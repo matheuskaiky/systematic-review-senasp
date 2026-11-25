@@ -390,3 +390,27 @@
     if (estado) { estado.textContent = ""; }
   });
 })();
+
+/* ---------- grade da matriz de revisão: mostra "Ver mais" só quando o valor está recolhido e alterna entre recolhido e aberto. ---------- */
+(function () {
+  "use strict";
+
+  var botoes = document.querySelectorAll("button.matriz-ver-mais");
+  if (!botoes.length) { return; }
+
+  for (var i = 0; i < botoes.length; i++) {
+    (function (btn) {
+      var id = btn.getAttribute("aria-controls");
+      var valor = id ? document.getElementById(id) : null;
+      if (!valor) { return; }
+      if (valor.scrollHeight > valor.clientHeight + 1) {
+        btn.hidden = false;
+      }
+      btn.addEventListener("click", function () {
+        var aberto = valor.classList.toggle("matriz-valor-aberto");
+        btn.setAttribute("aria-expanded", aberto ? "true" : "false");
+        btn.textContent = aberto ? "Ver menos" : "Ver mais";
+      });
+    })(botoes[i]);
+  }
+})();

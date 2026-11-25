@@ -32,15 +32,16 @@ COLS = [{"id": "objetivo", "rotulo": "Objetivo", "instrucao": "Qual o objetivo?"
 def test_colunas_fixas_e_parametros():
     assert [(c["id"], c["rotulo"]) for c in CM.COLUNAS_FIXAS] == [
         ("objetivo", "Objetivo"), ("metodo", "Método"), ("amostra", "Amostra e dados"), ("resultados", "Resultados"),
-        ("limitacoes", "Limitações")]
+        ("conclusoes", "Conclusões"), ("limitacoes", "Limitações")]
     assert [c["instrucao"] for c in CM.COLUNAS_FIXAS] == [
         "O objetivo ou a pergunta de pesquisa do artigo, como os autores o declaram.",
         "O desenho do estudo e os métodos de coleta e de análise dos dados.",
         "A população, a amostra, os casos ou as bases de dados estudados, com tamanho e período quando informados.",
         "Os principais resultados que os autores relatam.",
+        "As conclusões que os autores tiram do estudo, como as declaram.",
         "As limitações que os próprios autores reconhecem."]
     assert (CM.PROMPT_MATRIZ_VERSAO, CM.LIMITE_CARACTERES_TEXTO, CM.MAX_TOKENS_SAIDA, CM.MAX_CUSTO_PADRAO_USD, CM.PAUSA_SEGUNDOS) == (
-        "m2", 150_000, 2048, 0.50, 0.5)
+        "m3", 150_000, 2048, 0.50, 0.5)
     assert (CM.PROMPT_LEITURA_PDF_VERSAO, CM.MAX_TOKENS_SAIDA_LEITURA_PDF, CM.FRACAO_MINIMA_TEXTO, CM.MIN_CARACTERES_HTML) == (
         "l1", 65536, 0.5, 8000)
 
@@ -49,7 +50,8 @@ def test_sistema_do_prompt_exato():
     assert CM.SISTEMA == (
         "Você extrai informações de um artigo científico para uma matriz de revisão de literatura. Recebe o texto do artigo "
         "dividido em páginas ou seções, cada uma marcada como [página N], e, no fim, uma coluna com a sua instrução. Responda "
-        "só sobre essa coluna, com: valor (um resumo fiel em português, de no máximo três frases, só com o que está no texto), "
+        "só sobre essa coluna, com: valor (um resumo fiel em português, de três a oito frases, com os elementos concretos que o texto trouxer, como números, instrumentos, lugar e "
+        "período, técnicas e achados, só com o que está no texto), "
         "evidencia (um trecho copiado literalmente do texto, de até 40 palavras, que sustenta o valor) e pagina (o número da "
         "página ou seção de onde o trecho foi copiado). Se o texto não traz a informação, devolva valor e evidencia vazios e "
         "pagina 0, sem explicar a ausência; nunca invente nem complete com conhecimento próprio.")
@@ -492,3 +494,14 @@ def test_leitor_pdf_sem_candidatos(monkeypatch):
     monkeypatch.setattr(LG, "chamar", _chamar_falso([], resp))
     paginas, reg = LG.LeitorPdfGemini(chave="k", modelo="m", **_LEITURA).ler(b"%PDF-x")
     assert paginas is None and reg.erro.startswith("sem_candidatos")
+
+
+def test_banco_com_as_cinco_colunas_antigas_recebe_conclusoes_antes_de_limitacoes(tmp_path):
+    """Um banco preenchido com as cinco colunas fixas antigas ganha Conclusões; a ordem exibida continua com Limitações no fim."""
+    from adaptadores.repositorio_sqlite import RepositorioSQLite
+    repo = RepositorioSQLite(tmp_path / "b.db")
+    antigas = [c for c in CM.COLUNAS_FIXAS if c["id"] != "conclusoes"]
+    repo.garantir_colunas_fixas(antigas)
+    assert repo.garantir_colunas_fixas(list(CM.COLUNAS_FIXAS)) == 1
+    assert [c["coluna_id"] for c in repo.colunas_matriz()] == ["objetivo", "metodo", "amostra", "resultados", "conclusoes", "limitacoes"]
+    repo.conn.close()

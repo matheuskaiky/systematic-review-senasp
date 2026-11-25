@@ -512,17 +512,6 @@ def test_menu_do_vies_na_mesma_posicao(vies):  # noqa: F811
 
 
 # ---------------------------------------------------------------- retrabalho R1 (inspeção visual do cto)
-def test_celula_da_tabela_continua_celula_de_tabela():
-    from pathlib import Path
-    from test_painel_acessibilidade import _regras, _sem_comentarios
-    css = _sem_comentarios((Path(__file__).resolve().parent.parent / "painel" / "static" / "painel.css").read_text(encoding="utf-8"))
-    regras = _regras(css)
-    for seletor, decl in regras.items():
-        if "matriz-celula" in seletor and not seletor.rstrip().endswith((" a", ">a", "> a")) and "::" not in seletor and ":hover" not in seletor:
-            assert decl.get("display", "table-cell") == "table-cell", (seletor, decl)
-    assert any("matriz-celula" in s and s.rstrip().endswith("a") and regras[s].get("display") == "grid" for s in regras)
-
-
 def test_rotulos_do_formulario_de_coluna(mat):
     h = mat["cli"]["Revisor"].get("/literatura/matriz").text
     t = _t(h)

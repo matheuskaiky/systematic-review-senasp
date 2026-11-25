@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block titulo %}Matriz de revisão{% endblock %}
+{% block classe_layout %} layout-largo{% endblock %}
 {% block conteudo %}
 <p class="trilha"><a href="/literatura/artigos">Literatura</a> › Matriz de revisão</p>
 <h1>Matriz de revisão</h1>
@@ -8,8 +9,29 @@
 {% if ok == "coluna" %}<p class="aviso" role="status">Coluna criada. Ela será preenchida no próximo preenchimento pelo modelo.</p>{% endif %}
 {% if erros %}<div class="erro" role="alert"><ul>{% for e in erros %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
 
-{% if pode_seguir("/literatura/matriz.xlsx") %}
-<p><a class="botao secundario" href="/literatura/matriz.xlsx">Baixar a planilha</a></p>
+{% if ("triar_artigos" in perms and not ctx.somente_leitura) or pode_seguir("/literatura/matriz.xlsx") %}
+<div class="matriz-barra">
+  {% if "triar_artigos" in perms and not ctx.somente_leitura %}
+  <details class="matriz-nova-coluna"{% if erros %} open{% endif %}>
+    <summary class="botao">+ Nova coluna</summary>
+    <form class="cartao" method="post" action="/literatura/matriz/colunas">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="campo campo-espaco">
+        <label for="col_rotulo">Nome da coluna</label>
+        <input id="col_rotulo" name="rotulo" maxlength="60" value="{{ rotulo }}" required>
+      </div>
+      <div class="campo campo-espaco">
+        <label for="col_instrucao">Instrução para o modelo</label>
+        <textarea id="col_instrucao" name="instrucao" rows="3" maxlength="600" required>{{ instrucao }}</textarea>
+      </div>
+      <button class="botao" type="submit">Criar coluna</button>
+    </form>
+  </details>
+  {% endif %}
+  {% if pode_seguir("/literatura/matriz.xlsx") %}
+  <a class="botao secundario matriz-baixar" href="/literatura/matriz.xlsx">Baixar a planilha</a>
+  {% endif %}
+</div>
 {% endif %}
 
 {% if not linhas %}
@@ -20,7 +42,7 @@
 {% endif %}
 <section class="cartao">
   <div class="tabela-rolavel">
-    <table>
+    <table class="matriz-tabela">
       <thead>
         <tr>
           <th scope="col">Artigo</th>
@@ -31,29 +53,11 @@
         {% for l in linhas %}
         <tr>
           <th scope="row"><a href="/literatura/artigos/{{ l.artigo_id }}#matriz">{{ l.titulo }}</a>{% if l.ano %} ({{ l.ano }}){% endif %}</th>
-          {% for c in colunas %}{% set cel = l.celulas.get(c.coluna_id) %}<td class="matriz-celula">{% if cel %}<a href="/literatura/matriz/celulas/{{ cel.celula_id }}"><span class="matriz-valor">{{ cel.valor if cel.valor is not none else "Não informado no texto" }}</span><span class="matriz-selo">{{ selo(cel) }}</span></a>{% else %}—{% endif %}</td>{% endfor %}
+          {% for c in colunas %}{% set cel = l.celulas.get(c.coluna_id) %}<td class="matriz-celula">{% if cel %}<div class="matriz-conteudo"><span class="matriz-valor" id="mv-{{ cel.celula_id }}">{{ cel.valor if cel.valor is not none else "Não informado no texto" }}</span>{% if cel.valor is not none and cel.valor != "" %}<button type="button" class="matriz-ver-mais" aria-controls="mv-{{ cel.celula_id }}" aria-expanded="false" hidden>Ver mais</button>{% endif %}<a class="matriz-selo" href="/literatura/matriz/celulas/{{ cel.celula_id }}">{{ selo(cel) }}</a></div>{% else %}—{% endif %}</td>{% endfor %}
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 </section>
-
-{% if "triar_artigos" in perms and not ctx.somente_leitura %}
-<section class="cartao">
-  <h2>Nova coluna</h2>
-  <form method="post" action="/literatura/matriz/colunas">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <div class="campo campo-espaco">
-      <label for="col_rotulo">Nome da coluna</label>
-      <input id="col_rotulo" name="rotulo" maxlength="60" value="{{ rotulo }}" required>
-    </div>
-    <div class="campo campo-espaco">
-      <label for="col_instrucao">Instrução para o modelo</label>
-      <textarea id="col_instrucao" name="instrucao" rows="3" maxlength="600" required>{{ instrucao }}</textarea>
-    </div>
-    <button class="botao" type="submit">Criar coluna</button>
-  </form>
-</section>
-{% endif %}
 {% endblock %}

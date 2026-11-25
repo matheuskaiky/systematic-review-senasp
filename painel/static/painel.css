@@ -323,6 +323,7 @@ html.icones-ok .menu a[aria-current="page"]::before { content: var(--mi-f, var(-
 /* conteúdo: ocupa a coluna inteira; o miolo fica em até --larg-conteudo, centrado. A aura do topo e a grade de levantamento usam a coluna toda. */
 main { --pad-x: max(clamp(var(--esp-4), 2.6vw, 2.25rem), calc((100% - var(--larg-conteudo)) / 2)); position: relative; isolation: isolate; width: 100%; min-width: 0;
   padding: var(--esp-7) var(--pad-x) var(--esp-8); }
+.layout-largo main { --larg-conteudo: 100%; }
 main::before { content: ""; position: absolute; z-index: -1; inset: 0 0 auto 0; height: 19rem; pointer-events: none;
   background:
     repeating-linear-gradient(90deg, var(--grade) 0 1px, transparent 1px 3rem),
@@ -744,11 +745,21 @@ details.vg-definicoes > dl { padding: var(--esp-3) var(--esp-4); margin: 0; }
 .nesta-pagina a:hover { border-color: var(--acento); color: var(--acento); }
 
 /* matriz de revisão de literatura */
-.matriz-celula { min-width: 12rem; vertical-align: top; }
-.matriz-celula a { display: grid; gap: .35rem; text-decoration: none; color: inherit; }
-.matriz-celula a:hover .matriz-valor { color: var(--acento); }
-.matriz-valor { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--fs-sm); line-height: 1.4; }
-.matriz-selo { display: inline-flex; align-items: center; width: fit-content; padding: .1rem .55rem; border-radius: var(--raio-pilula); font-size: var(--fs-xs); font-weight: 600; background: var(--superficie-subtil); color: var(--texto-suave); border: 1px solid var(--borda); }
+.matriz-barra { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--esp-3); margin: var(--esp-4) 0; }
+.matriz-nova-coluna { max-width: 32rem; }
+.matriz-nova-coluna > summary { list-style: none; width: fit-content; }
+.matriz-nova-coluna > summary::-webkit-details-marker { display: none; }
+.matriz-nova-coluna > form { margin-top: var(--esp-3); width: min(32rem, 100%); }
+.matriz-baixar { margin-left: auto; }
+.matriz-tabela th[scope="row"] { min-width: 15rem; }
+.matriz-celula { min-width: 16rem; vertical-align: top; }
+.matriz-conteudo { display: grid; gap: .35rem; }
+.matriz-valor { display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--fs-sm); line-height: 1.45; }
+.matriz-valor.matriz-valor-aberto { display: block; -webkit-line-clamp: none; overflow: visible; }
+.matriz-ver-mais { justify-self: start; padding: 0; border: 0; background: none; color: var(--acento); font: inherit; font-size: var(--fs-xs); font-weight: 600; cursor: pointer; }
+.matriz-ver-mais:hover, .matriz-ver-mais:focus-visible { text-decoration: underline; }
+.matriz-selo { justify-self: end; font-size: var(--fs-xs); font-weight: 500; color: var(--texto-suave); text-decoration: none; }
+.matriz-selo:hover, .matriz-selo:focus-visible { text-decoration: underline; color: var(--acento); }
 .matriz-pagina { white-space: pre-wrap; padding: var(--esp-3) var(--esp-4); background: var(--superficie-subtil); border: 1px solid var(--borda); border-radius: var(--raio-md); line-height: 1.6; overflow-wrap: anywhere; }
 .matriz-pagina mark { background: var(--marca); color: inherit; box-shadow: 0 0 0 2px var(--marca-borda); border-radius: var(--raio-xs); padding: 0 .1em; }
 

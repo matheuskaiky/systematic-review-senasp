@@ -77,8 +77,8 @@ def test_localizar_tenta_primeiro_a_regra_do_painel(monkeypatch):
 
 
 # ---------------------------------------------------------------- prompt m2
-def test_prompt_m2_pede_vazio_sem_explicar():
-    assert CM.PROMPT_MATRIZ_VERSAO == "m2"
+def test_prompt_pede_vazio_sem_explicar():
+    assert CM.PROMPT_MATRIZ_VERSAO == "m3"
     assert CM.SISTEMA.endswith("Se o texto não traz a informação, devolva valor e evidencia vazios e pagina 0, sem explicar a "
                                "ausência; nunca invente nem complete com conhecimento próprio.")
     assert CM.TTL_CONTEXTO_SEGUNDOS == 600 and CM.PRECO_CACHE_POR_M == 0.03

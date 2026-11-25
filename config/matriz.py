@@ -1,6 +1,6 @@
 """Configuração da matriz de revisão de literatura: colunas fixas, prompts, esquemas e limites."""
 
-PROMPT_MATRIZ_VERSAO = "m2"
+PROMPT_MATRIZ_VERSAO = "m3"
 
 COLUNAS_FIXAS = (
     {
@@ -24,6 +24,11 @@ COLUNAS_FIXAS = (
         "instrucao": "Os principais resultados que os autores relatam.",
     },
     {
+        "id": "conclusoes",
+        "rotulo": "Conclusões",
+        "instrucao": "As conclusões que os autores tiram do estudo, como as declaram.",
+    },
+    {
         "id": "limitacoes",
         "rotulo": "Limitações",
         "instrucao": "As limitações que os próprios autores reconhecem.",
@@ -33,7 +38,8 @@ COLUNAS_FIXAS = (
 SISTEMA = (
     "Você extrai informações de um artigo científico para uma matriz de revisão de literatura. Recebe o texto do artigo "
     "dividido em páginas ou seções, cada uma marcada como [página N], e, no fim, uma coluna com a sua instrução. Responda "
-    "só sobre essa coluna, com: valor (um resumo fiel em português, de no máximo três frases, só com o que está no texto), "
+    "só sobre essa coluna, com: valor (um resumo fiel em português, de três a oito frases, com os elementos concretos que o "
+    "texto trouxer, como números, instrumentos, lugar e período, técnicas e achados, só com o que está no texto), "
     "evidencia (um trecho copiado literalmente do texto, de até 40 palavras, que sustenta o valor) e pagina (o número da "
     "página ou seção de onde o trecho foi copiado). Se o texto não traz a informação, devolva valor e evidencia vazios e "
     "pagina 0, sem explicar a ausência; nunca invente nem complete com conhecimento próprio."

@@ -127,6 +127,7 @@ ROTULOS_SENSIBILIDADE = {
 EXIGENCIAS_EXPORTACOES = {
     "/execucoes/resultado.xlsx": ("ver_chamadas", "ver_nomes_revisores", "ver_custos", "ver_registros_revisao"),
     "/literatura/catalogo.xlsx": ("triar_artigos", "ver_registros_revisao"),
+    "/literatura/matriz.xlsx": ("triar_artigos", "ver_registros_revisao"),
     "/achados/casos.xlsx": ("verificar_achados", "ver_registros_revisao"),
 }
 
@@ -156,6 +157,9 @@ REGRAS_ROTAS = (
     ("GET", "/literatura/artigos/{artigo_id}", "ver_painel"),
     ("GET", "/literatura/triagem", "ver_painel"),
     ("GET", "/literatura/prisma", "ver_painel"),
+    ("GET", "/literatura/matriz", "ver_painel"),
+    ("GET", "/literatura/matriz.xlsx", "triar_artigos"),
+    ("GET", "/literatura/matriz/celulas/{celula_id}", "ver_painel"),
     ("GET", "/achados", "ver_painel"),
     ("GET", "/achados/casos.xlsx", "verificar_achados"),
     ("GET", "/achados/{achado_id}", "ver_painel"),
@@ -183,6 +187,9 @@ REGRAS_ROTAS = (
     ("GET", "/admin/grupos/{grupo_id}/restaurar", SO_ADMIN),
     ("GET", "/admin/auditoria", SO_ADMIN),
     ("GET", "/admin/divulgacao", SO_ADMIN),
+    ("POST", "/literatura/artigos/{artigo_id}/pdf", "triar_artigos"),
+    ("POST", "/literatura/matriz/celulas/{celula_id}", "triar_artigos"),
+    ("POST", "/literatura/matriz/colunas", "triar_artigos"),
     ("POST", "/literatura/artigos/{artigo_id}/triar", "triar_artigos"),
     ("POST", "/literatura/artigos/{artigo_id}/sugerir", "triar_artigos"),
     ("POST", "/literatura/artigos/{artigo_id}/sugestoes/{sugestao_id}/{acao}", "triar_artigos"),

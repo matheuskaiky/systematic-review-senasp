@@ -13,6 +13,7 @@ from dominio.servicos import (normalizar_url, dominio_de, eh_oficial, chave_dedu
                               evidencia_cita_termo, evidencia_cita_lgpd, normalizar_status_final)
 from dominio.casos_estaduais import ano_da_data
 from dominio.entrada import separar_runs, juntar_runs
+from dominio import documentos as DD, matriz as DM
 from infra.sqlite_wal import ligar_wal
 from infra.util import agora
 from adaptadores import pacote_coleta
@@ -1419,3 +1420,374 @@ class RepositorioSQLite:
             ocorrencias += cur.rowcount
         self.conn.commit()
         return ocorrencias, novos
+
+    # ---------- matriz de revisao de literatura (RB44) ----------
+    def garantir_colunas_fixas(self, colunas):
+        """Insere colunas fixas ausentes na matriz; colunas existentes não são alteradas."""
+        quando = agora()
+        inseridas = 0
+        em_transacao = self.conn.in_transaction
+        if not em_transacao:
+            self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            existentes = {r["coluna_id"] for r in self.conn.execute("SELECT coluna_id FROM matriz_colunas")}
+            for ordem, c in enumerate(colunas, 1):
+                cid = c["id"]
+                if cid not in existentes:
+                    self._inserir("matriz_colunas", coluna_id=cid, rotulo=c["rotulo"], instrucao=c["instrucao"],
+                                  fixa=1, ordem=ordem, ativa=1, criado_por=None, criado_em=quando)
+                    existentes.add(cid)
+                    inseridas += 1
+            if not em_transacao:
+                self.conn.commit()
+            return inseridas
+        except BaseException:
+            if not em_transacao:
+                self.conn.rollback()
+            raise
+
+    def colunas_matriz(self, so_ativas=True):
+        """Lista as colunas da matriz ordenadas por `ordem`, depois `coluna_id`."""
+        sql = "SELECT coluna_id, rotulo, instrucao, fixa, ordem, ativa, criado_por, criado_em FROM matriz_colunas"
+        if so_ativas:
+            sql += " WHERE ativa = 1"
+        sql += " ORDER BY ordem, coluna_id"
+        saida = []
+        for r in self.conn.execute(sql).fetchall():
+            d = dict(r)
+            d["fixa"] = bool(d["fixa"])
+            d["ativa"] = bool(d["ativa"])
+            saida.append(d)
+        return saida
+
+    def criar_coluna_matriz(self, coluna_id, rotulo, instrucao, criado_por):
+        """Cria uma coluna personalizada ativa no fim da ordem."""
+        em_transacao = self.conn.in_transaction
+        if not em_transacao:
+            self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            if self.conn.execute("SELECT 1 FROM matriz_colunas WHERE coluna_id = ?", (coluna_id,)).fetchone():
+                raise ValueError("Já existe uma coluna com esse nome.")
+            row = self.conn.execute("SELECT COALESCE(MAX(ordem), 0) AS m FROM matriz_colunas").fetchone()
+            ordem = int(row["m"]) + 1
+            self._inserir("matriz_colunas", coluna_id=coluna_id, rotulo=rotulo, instrucao=instrucao,
+                          fixa=0, ordem=ordem, ativa=1, criado_por=criado_por, criado_em=agora())
+            if not em_transacao:
+                self.conn.commit()
+        except BaseException:
+            if not em_transacao:
+                self.conn.rollback()
+            raise
+
+    def desativar_coluna_matriz(self, coluna_id):
+        """Desativa uma coluna personalizada; recusa fixas ou desconhecidas."""
+        em_transacao = self.conn.in_transaction
+        if not em_transacao:
+            self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            row = self.conn.execute("SELECT fixa, ativa FROM matriz_colunas WHERE coluna_id = ?", (coluna_id,)).fetchone()
+            if row is None:
+                raise ValueError("Coluna inexistente.")
+            if row["fixa"]:
+                raise ValueError("As colunas fixas não podem ser removidas.")
+            if row["ativa"]:
+                self.conn.execute("UPDATE matriz_colunas SET ativa = 0 WHERE coluna_id = ?", (coluna_id,))
+            if not em_transacao:
+                self.conn.commit()
+        except BaseException:
+            if not em_transacao:
+                self.conn.rollback()
+            raise
+
+    def salvar_documento_artigo(self, artigo_id, formato, origem, raw_path, raw_sha256, paginas, extrator,
+                                enviado_por=None, url=None, doi=None, chamada_id=None):
+        """Salva um documento (PDF ou HTML) e suas páginas para um artigo, idempotente por `(artigo_id, raw_sha256)`."""
+        em_transacao = self.conn.in_transaction
+        if not em_transacao:
+            self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            if self.conn.execute("SELECT 1 FROM artigos WHERE artigo_id = ?", (artigo_id,)).fetchone() is None:
+                raise ValueError("Artigo inexistente.")
+            if formato not in ("pdf", "html"):
+                raise ValueError("Formato do documento inválido.")
+            if origem not in ("envio", "download"):
+                raise ValueError("Origem do documento inválida.")
+            if not isinstance(extrator, str) or not extrator.strip():
+                raise ValueError("Informe o extrator do documento.")
+            if not isinstance(paginas, list):
+                raise ValueError("Páginas inválidas.")
+            vistos = set()
+            tem_texto = False
+            for item in paginas:
+                if not isinstance(item, (tuple, list)) or len(item) != 2:
+                    raise ValueError("Páginas inválidas.")
+                num, txt = item
+                if isinstance(num, bool) or not isinstance(num, int) or num < 1 or num in vistos or not isinstance(txt, str):
+                    raise ValueError("Páginas inválidas.")
+                vistos.add(num)
+                if txt.strip():
+                    tem_texto = True
+            if not tem_texto:
+                raise ValueError("O documento não tem texto em nenhuma página.")
+
+            existente = self.conn.execute(
+                "SELECT documento_id FROM artigo_documentos WHERE artigo_id = ? AND raw_sha256 = ?",
+                (artigo_id, raw_sha256)).fetchone()
+            if existente is not None:
+                if not em_transacao:
+                    self.conn.commit()
+                return existente["documento_id"], False
+
+            doi_norm = DD.normalizar_doi(doi)
+            documento_id = self._inserir(
+                "artigo_documentos", artigo_id=artigo_id, formato=formato, origem=origem, url=url,
+                doi=doi_norm, extrator=extrator.strip(), enviado_por=enviado_por,
+                raw_path=raw_path, raw_sha256=raw_sha256, n_paginas=len(paginas),
+                chamada_id=chamada_id, criado_em=agora())
+            for num, txt in paginas:
+                self.conn.execute(
+                    "INSERT INTO documento_paginas (documento_id, numero, texto) VALUES (?, ?, ?)",
+                    (documento_id, num, txt))
+            if not em_transacao:
+                self.conn.commit()
+            return documento_id, True
+        except BaseException:
+            if not em_transacao:
+                self.conn.rollback()
+            raise
+
+    def _montar_documento(self, row):
+        if row is None:
+            return None
+        d = dict(row)
+        pags = self.conn.execute(
+            "SELECT numero, texto FROM documento_paginas WHERE documento_id = ? ORDER BY numero",
+            (d["documento_id"],)).fetchall()
+        d["paginas"] = [(r["numero"], r["texto"]) for r in pags]
+        return d
+
+    def documento_do_artigo(self, artigo_id):
+        """Devolve o documento mais recente do artigo com título e lista ordenada `(numero, texto)` de páginas."""
+        row = self.conn.execute(
+            """SELECT d.*, a.titulo FROM artigo_documentos d
+               JOIN artigos a ON a.artigo_id = d.artigo_id
+               WHERE d.artigo_id = ? ORDER BY d.documento_id DESC LIMIT 1""",
+            (artigo_id,)).fetchone()
+        return self._montar_documento(row)
+
+    def documento_por_conteudo(self, raw_sha256):
+        """Devolve o documento mais recente com o mesmo `raw_sha256`, de qualquer artigo."""
+        row = self.conn.execute(
+            """SELECT d.*, a.titulo FROM artigo_documentos d
+               JOIN artigos a ON a.artigo_id = d.artigo_id
+               WHERE d.raw_sha256 = ? ORDER BY d.documento_id DESC LIMIT 1""",
+            (raw_sha256,)).fetchone()
+        return self._montar_documento(row)
+
+    def documento_por_doi(self, doi):
+        """Devolve o documento mais recente com o mesmo DOI normalizado, de qualquer artigo."""
+        doi_norm = DD.normalizar_doi(doi)
+        if doi_norm is None:
+            return None
+        row = self.conn.execute(
+            """SELECT d.*, a.titulo FROM artigo_documentos d
+               JOIN artigos a ON a.artigo_id = d.artigo_id
+               WHERE d.doi = ? ORDER BY d.documento_id DESC LIMIT 1""",
+            (doi_norm,)).fetchone()
+        return self._montar_documento(row)
+
+    def salvar_celulas_matriz(self, artigo_id, documento_id, celulas, chamada_id, prompt_versao):
+        """Grava células da matriz para um artigo, preservando decisões humanas e evitando regravar `ia` idênticas."""
+        em_transacao = self.conn.in_transaction
+        if not em_transacao:
+            self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            if self.conn.execute("SELECT 1 FROM artigos WHERE artigo_id = ?", (artigo_id,)).fetchone() is None:
+                raise ValueError("Artigo inexistente.")
+            colunas_validas = {r["coluna_id"] for r in self.conn.execute("SELECT coluna_id FROM matriz_colunas")}
+            for c in celulas:
+                cid = c["coluna_id"]
+                if cid not in colunas_validas:
+                    raise ValueError(f"Coluna inexistente: {cid}.")
+            if documento_id is not None:
+                prow = self.conn.execute(
+                    "SELECT artigo_id FROM artigo_documentos WHERE documento_id = ?", (documento_id,)).fetchone()
+                if prow is None or prow["artigo_id"] != artigo_id:
+                    raise ValueError("O documento não é deste artigo.")
+
+            existentes = {
+                r["coluna_id"]: dict(r)
+                for r in self.conn.execute("SELECT * FROM matriz_celulas WHERE artigo_id = ?", (artigo_id,))
+            }
+            contagens = {"gravadas": 0, "inalteradas": 0, "preservadas": 0}
+            quando = agora()
+            for c in celulas:
+                cid = c["coluna_id"]
+                ev_conf = None if c["evidencia_confere"] is None else int(bool(c["evidencia_confere"]))
+                valido = None if c["valido"] is None else int(bool(c["valido"]))
+                problemas = list(c["problemas"])
+                prob_json = json.dumps(problemas, ensure_ascii=False)
+                atual = existentes.get(cid)
+                if atual is not None:
+                    if atual["estado"] in ("revisada", "rejeitada"):
+                        contagens["preservadas"] += 1
+                        continue
+                    atual_prob = json.loads(atual["problemas_json"]) if atual["problemas_json"] else []
+                    if (
+                        atual["estado"] == "ia"
+                        and atual["documento_id"] == documento_id
+                        and atual["valor"] == c["valor"]
+                        and atual["evidencia"] == c["evidencia"]
+                        and atual["pagina"] == c["pagina"]
+                        and atual["evidencia_confere"] == ev_conf
+                        and atual["valido"] == valido
+                        and atual_prob == problemas
+                        and atual["chamada_id"] == chamada_id
+                        and atual["prompt_versao"] == prompt_versao
+                    ):
+                        contagens["inalteradas"] += 1
+                        continue
+                    self.conn.execute(
+                        """UPDATE matriz_celulas
+                           SET documento_id=?, valor=?, evidencia=?, pagina=?, evidencia_confere=?, valido=?,
+                               problemas_json=?, estado='ia', chamada_id=?, prompt_versao=?, revisor=NULL, atualizado_em=?
+                           WHERE celula_id=?""",
+                        (documento_id, c["valor"], c["evidencia"], c["pagina"], ev_conf, valido,
+                         prob_json, chamada_id, prompt_versao, quando, atual["celula_id"]))
+                    contagens["gravadas"] += 1
+                else:
+                    self._inserir(
+                        "matriz_celulas", artigo_id=artigo_id, coluna_id=cid, documento_id=documento_id,
+                        valor=c["valor"], evidencia=c["evidencia"], pagina=c["pagina"],
+                        evidencia_confere=ev_conf, valido=valido, problemas_json=prob_json,
+                        estado="ia", chamada_id=chamada_id, prompt_versao=prompt_versao,
+                        revisor=None, atualizado_em=quando)
+                    contagens["gravadas"] += 1
+
+            if not em_transacao:
+                self.conn.commit()
+            return contagens
+        except BaseException:
+            if not em_transacao:
+                self.conn.rollback()
+            raise
+
+    @staticmethod
+    def _formatar_celula_matriz(row):
+        d = dict(row)
+        pj = d.pop("problemas_json", None)
+        d["problemas"] = json.loads(pj) if pj else []
+        d["evidencia_confere"] = None if d["evidencia_confere"] is None else bool(d["evidencia_confere"])
+        d["valido"] = None if d["valido"] is None else bool(d["valido"])
+        return d
+
+    def celulas_matriz(self, artigo_ids=None):
+        """Lista células da matriz ordenadas por `artigo_id` e pela ordem da coluna."""
+        if artigo_ids is not None and len(artigo_ids) == 0:
+            return []
+        sql = """SELECT m.celula_id, m.artigo_id, m.coluna_id, m.documento_id, m.valor, m.evidencia, m.pagina,
+                        m.evidencia_confere, m.valido, m.problemas_json, m.estado, m.chamada_id,
+                        m.prompt_versao, m.revisor, m.atualizado_em
+                 FROM matriz_celulas m
+                 JOIN matriz_colunas c ON c.coluna_id = m.coluna_id"""
+        params = ()
+        if artigo_ids is not None:
+            marcas = ", ".join("?" for _ in artigo_ids)
+            sql += f" WHERE m.artigo_id IN ({marcas})"
+            params = tuple(artigo_ids)
+        sql += " ORDER BY m.artigo_id, c.ordem, m.coluna_id"
+        return [self._formatar_celula_matriz(r) for r in self.conn.execute(sql, params).fetchall()]
+
+    def revisar_celula_matriz(self, celula_id, acao, valor, revisor):
+        """Aplica revisão humana a uma célula da matriz e registra histórico."""
+        em_transacao = self.conn.in_transaction
+        if not em_transacao:
+            self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            row = self.conn.execute("SELECT * FROM matriz_celulas WHERE celula_id = ?", (celula_id,)).fetchone()
+            if row is None:
+                raise ValueError("Célula inexistente.")
+            atual = self._formatar_celula_matriz(row)
+            nova, erros = DM.aplicar_revisao(atual, acao, valor)
+            if erros:
+                if not em_transacao:
+                    self.conn.rollback()
+                return None, erros
+            quando = agora()
+            anterior_json = json.dumps({"valor": atual["valor"], "estado": atual["estado"]}, ensure_ascii=False)
+            posterior_json = json.dumps({"valor": nova["valor"], "estado": nova["estado"]}, ensure_ascii=False)
+            self.conn.execute(
+                "UPDATE matriz_celulas SET valor=?, estado=?, revisor=?, atualizado_em=? WHERE celula_id=?",
+                (nova["valor"], nova["estado"], revisor, quando, celula_id))
+            self._inserir("matriz_revisoes", celula_id=celula_id, revisor=revisor, acao=acao,
+                          anterior_json=anterior_json, posterior_json=posterior_json, criado_em=quando)
+            nova_row = self.conn.execute("SELECT * FROM matriz_celulas WHERE celula_id = ?", (celula_id,)).fetchone()
+            if not em_transacao:
+                self.conn.commit()
+            return self._formatar_celula_matriz(nova_row), []
+        except BaseException:
+            if not em_transacao:
+                self.conn.rollback()
+            raise
+
+    def historico_celula_matriz(self, celula_id):
+        """Devolve o histórico de revisões de uma célula em ordem cronológica."""
+        rows = self.conn.execute(
+            """SELECT revisao_id, acao, revisor, anterior_json, posterior_json, criado_em
+               FROM matriz_revisoes WHERE celula_id = ? ORDER BY revisao_id""",
+            (celula_id,)).fetchall()
+        return [
+            {
+                "revisao_id": r["revisao_id"],
+                "acao": r["acao"],
+                "revisor": r["revisor"],
+                "anterior": json.loads(r["anterior_json"]),
+                "posterior": json.loads(r["posterior_json"]),
+                "criado_em": r["criado_em"],
+            }
+            for r in rows
+        ]
+
+    @staticmethod
+    def _validar_limite_positivo(limite):
+        if limite is not None and (isinstance(limite, bool) or not isinstance(limite, int) or limite < 1):
+            raise ValueError("O limite deve ser um inteiro positivo.")
+
+    def artigos_sem_documento(self, limite=None, ids=None):
+        """Artigos sem documento gravado, ordenados por `artigo_id`."""
+        self._validar_limite_positivo(limite)
+        params = ()
+        if ids is not None:
+            ids_unicos = list(dict.fromkeys(ids))
+            if not ids_unicos:
+                return []
+            marcas = ", ".join("?" for _ in ids_unicos)
+            sql = (f"SELECT a.artigo_id, a.titulo, a.link FROM artigos a "
+                   f"WHERE a.artigo_id IN ({marcas}) AND NOT EXISTS "
+                   f"(SELECT 1 FROM artigo_documentos d WHERE d.artigo_id = a.artigo_id) ORDER BY a.artigo_id")
+            params = tuple(ids_unicos)
+        else:
+            sql = ("SELECT a.artigo_id, a.titulo, a.link FROM artigos a "
+                   "WHERE NOT EXISTS (SELECT 1 FROM artigo_documentos d WHERE d.artigo_id = a.artigo_id) ORDER BY a.artigo_id")
+        if limite is not None:
+            sql += " LIMIT ?"
+            params = params + (limite,)
+        return [dict(r) for r in self.conn.execute(sql, params).fetchall()]
+
+    def artigos_com_documento(self, limite=None, ids=None):
+        """IDs dos artigos que possuem pelo menos um documento, em ordem crescente."""
+        self._validar_limite_positivo(limite)
+        params = ()
+        if ids is not None:
+            ids_unicos = list(dict.fromkeys(ids))
+            if not ids_unicos:
+                return []
+            marcas = ", ".join("?" for _ in ids_unicos)
+            sql = f"SELECT DISTINCT artigo_id FROM artigo_documentos WHERE artigo_id IN ({marcas}) ORDER BY artigo_id"
+            params = tuple(ids_unicos)
+        else:
+            sql = "SELECT DISTINCT artigo_id FROM artigo_documentos ORDER BY artigo_id"
+        if limite is not None:
+            sql += " LIMIT ?"
+            params = params + (limite,)
+        return [r["artigo_id"] for r in self.conn.execute(sql, params).fetchall()]

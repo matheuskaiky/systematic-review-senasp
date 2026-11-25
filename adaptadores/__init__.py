@@ -5,6 +5,8 @@ from adaptadores.fetcher_requests import FetcherRequests
 from adaptadores.extrator_padrao import ExtratorPadrao
 from adaptadores.classificador_gemini import ClassificadorGemini
 from adaptadores.triador_gemini import TriadorEscopoGemini
+from adaptadores.preenchedor_matriz_gemini import PreenchedorMatrizGemini
+from adaptadores.leitor_pdf_gemini import LeitorPdfGemini
 from adaptadores.classificador_openai_compat import ClassificadorOpenAICompat
 from adaptadores.repositorio_sqlite import RepositorioSQLite
 from adaptadores.bruto_local import BrutoLocal
@@ -17,6 +19,8 @@ REGISTROS = {
     "extrator": {"padrao": ExtratorPadrao},
     "classificador": {"gemini": ClassificadorGemini, "openai_compat": ClassificadorOpenAICompat},
     "triador": {"gemini": TriadorEscopoGemini},
+    "preenchedor_matriz": {"gemini": PreenchedorMatrizGemini},
+    "leitor_pdf": {"gemini": LeitorPdfGemini},
     "armazenamento": {"sqlite": RepositorioSQLite},
     "bruto": {"local": BrutoLocal},
     "exportador": {"excel": ExportadorExcel},

@@ -166,6 +166,7 @@ class Contexto:
     brutos_aqui: bool = True                                     # False na nuvem: os arquivos brutos ficam no computador da coleta (D99)
     aceita_envios: bool = False                                  # True so no painel da nuvem (PostgreSQL): POST /api/coletas (D98)
     apresentacao: dict = field(default_factory=dict)             # textos da apresentação pública (config/apresentacao.py), pela pesquisa aberta
+    colunas_matriz_fixas: tuple = ()                             # colunas fixas da matriz de revisão (config/matriz.py)
 
 
 def _filtros(params):
@@ -184,7 +185,7 @@ PRISMA_DO_MODELO = frozenset({"removidos por ferramenta automatica (triagem de e
                               "artigos unicos para triagem", "pendentes de titulo e resumo"})
 
 
-def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None):
+def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrator_pdf=None):
     if contexto.autenticacao and contas is None:
         raise ValueError("criar_app: contas é obrigatório com autenticação")
     if contexto.autenticacao:
@@ -946,7 +947,7 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None):
                 "base_sugestoes": ("/achados/%d" % alvo_id) if alvo_tipo == "achado" else ("/literatura/artigos/%d" % alvo_id)}
 
     @app.get("/literatura/artigos/{artigo_id}", response_class=HTMLResponse)
-    def artigo(request: Request, artigo_id: IdDoBanco, ok: int = 0):
+    def artigo(request: Request, artigo_id: IdDoBanco, ok: int = 0, documento: str = ""):
         if not leitura.existe():
             return sem_banco(request)
         a = leitura.artigo(artigo_id)
@@ -974,7 +975,7 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None):
             a_exibir = a
         return pagina(request, "artigo.html", a=a_exibir, em_fila=em_fila, restantes=len(ids), proximo=proximo, tri=leitura.contagem_triagem(),
                       query=_query_triagem(request), ok=ok if 0 <= ok <= MAX_PAGINA * 1000 else 0, fila_itens=fila_itens,
-                      **sug_ctx)
+                      matriz=leitura.matriz_do_artigo(artigo_id), documento=documento, **sug_ctx)
 
     @app.get("/literatura/triagem", response_class=HTMLResponse)
     def fila_triagem(request: Request):
@@ -1203,7 +1204,7 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None):
         _antes_de_escrever()
         repo = repositorio_fabrica()
         try:
-            acao(repo)
+            return acao(repo)
         finally:
             repo.fechar()
 
@@ -1364,5 +1365,6 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None):
     rotas_extras.registrar_todas(SimpleNamespace(app=app, leitura=leitura, bruto=bruto, contexto=contexto, modelos=modelos, entidades=entidades,
                                                  pagina=pagina, erro=erro, sem_banco=sem_banco, checar_escrita=checar_escrita, contas=contas,
                                                  contas_ocupadas=contas_ocupadas, novo_repositorio=repositorio_fabrica, escrever=_escrever,
-                                                 pode_seguir=_pode_seguir, perms=_perms, anonimo=_anonimo))
+                                                 pode_seguir=_pode_seguir, perms=_perms, anonimo=_anonimo, extrator_pdf=extrator_pdf,
+                                                 query_triagem=_query_triagem))
     return app

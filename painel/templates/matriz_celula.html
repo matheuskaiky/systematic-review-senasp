@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block titulo %}{{ cel.rotulo }} — Matriz de revisão{% endblock %}
+{% block conteudo %}
+<p class="trilha"><a href="/literatura/artigos">Literatura</a> › <a href="/literatura/matriz">Matriz de revisão</a> › {{ cel.rotulo }}</p>
+<h1>{{ cel.rotulo }}</h1>
+<p class="sub">Artigo: <a href="/literatura/artigos/{{ cel.artigo_id }}#matriz">{{ cel.titulo }}</a></p>
+{% if ok %}<p class="aviso" role="status">Decisão registrada.</p>{% endif %}
+{% if erros %}<div class="erro" role="alert"><ul>{% for e in erros %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+
+<section class="cartao">
+  <p><strong>Valor:</strong> {{ cel.valor if cel.valor is not none else "Não informado no texto" }} <span class="matriz-selo">{{ selo }}</span></p>
+  <h2>Instrução</h2>
+  <p>{{ cel.instrucao }}</p>
+</section>
+
+{% if mostrar_evidencia %}
+<section class="cartao">
+  <h2>Evidência na página {{ cel.pagina }} do documento</h2>
+  {% if evidencia_localizada %}
+  <pre class="matriz-pagina">{{ antes }}<mark>{{ marcado }}</mark>{{ depois }}</pre>
+  {% else %}
+  <p class="aviso" role="status">A evidência citada pelo modelo não foi localizada no texto da página indicada.</p>
+  <pre class="matriz-pagina">{{ cel.texto_pagina or "" }}</pre>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if not cel.valido %}
+<section class="cartao">
+  <h2>Problemas</h2>
+  <ul>{% for p in cel.problemas %}<li>{{ p }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+<section class="cartao">
+  <h2>Histórico</h2>
+  {% if historico %}
+  <ul>{% for h in historico %}<li>{{ h }}</li>{% endfor %}</ul>
+  {% else %}
+  <p>Nenhuma decisão humana registrada.</p>
+  {% endif %}
+</section>
+
+{% if "triar_artigos" in perms and not ctx.somente_leitura %}
+<section class="cartao">
+  <h2>Sua decisão</h2>
+  <form method="post" action="/literatura/matriz/celulas/{{ cel.celula_id }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="campo campo-espaco">
+      <label for="cel-valor">Novo valor</label>
+      <textarea id="cel-valor" name="valor" rows="3">{{ valor_form }}</textarea>
+    </div>
+    <div class="acoes-decisao">
+      <button class="btn-decisao acao-incluir" type="submit" name="acao" value="aceitar">Aceitar</button>
+      <button class="botao" type="submit" name="acao" value="editar">Salvar edição</button>
+      <button class="btn-decisao acao-excluir" type="submit" name="acao" value="rejeitar">Rejeitar</button>
+    </div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

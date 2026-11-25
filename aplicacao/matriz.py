@@ -1,0 +1,401 @@
+"""Casos de uso da matriz de revisão de literatura: registro de documentos enviados e pipeline de obtenção."""
+import hashlib
+import json
+import time
+
+from aplicacao.comum import item_gravado
+from dominio.documentos import extrair_doi
+from dominio.documentos_html import metadados_html
+from dominio.erros import CotaDiariaEsgotada
+from dominio.matriz import montar_texto_paginas, validar_resposta_matriz
+from dominio.modelos import Instrucoes
+from dominio.servicos import hash_chave
+
+ETAPA_DOCUMENTO = "matriz_documento"
+ETAPA_LEITURA_API = "matriz_leitura_api"
+ETAPA_PREENCHER = "matriz_preencher"
+
+
+class _DescritorExtrator:
+    def __init__(self, nome, formato):
+        self.nome = nome
+        self.formato = formato
+
+
+def _contar_paginas_com_texto(paginas):
+    return sum(1 for _, texto in paginas if texto.strip())
+
+
+def _copiar_documento(repo, artigo_id, doc, origem, enviado_por=None, url=None, doi=None, chamada_id=None):
+    doi_final = doc["doi"] if doc.get("doi") else doi
+    return repo.salvar_documento_artigo(
+        artigo_id, doc["formato"], origem, doc["raw_path"], doc["raw_sha256"],
+        doc["paginas"], doc["extrator"], enviado_por=enviado_por, url=url,
+        doi=doi_final, chamada_id=chamada_id)
+
+
+def registrar_documento(repo, bruto, extrator, artigo_id, conteudo, origem, enviado_por=None, url=None, doi=None,
+                        chamada_id=None, run_id="envios", max_bytes=20_000_000, paginas=None):
+    """Valida, extrai páginas se necessário, salva o arquivo bruto e registra o documento no repositório."""
+    if len(conteudo) > max_bytes:
+        raise ValueError(f"O arquivo passa de {max_bytes // 1_000_000} MB.")
+    if extrator.formato == "pdf" and not conteudo.startswith(b"%PDF-"):
+        raise ValueError("O arquivo não é um PDF.")
+
+    sha256 = hashlib.sha256(conteudo).hexdigest()
+    existente = repo.documento_por_conteudo(sha256)
+    if existente is not None:
+        doc_id, novo = _copiar_documento(
+            repo, artigo_id, existente, origem, enviado_por=enviado_por, url=url, doi=doi, chamada_id=chamada_id)
+        pags = existente["paginas"]
+        return {
+            "documento_id": doc_id,
+            "novo": novo,
+            "reaproveitado": True,
+            "n_paginas": len(pags),
+            "paginas_com_texto": _contar_paginas_com_texto(pags),
+        }
+
+    pags = paginas if paginas is not None else extrator.extrair(conteudo)
+    pags_com_texto = _contar_paginas_com_texto(pags)
+    if pags_com_texto == 0:
+        raise ValueError("O documento não tem texto em nenhuma página.")
+
+    raw_path, _ = bruto.salvar(ETAPA_DOCUMENTO, run_id, f"artigo-{artigo_id}", conteudo, extrator.formato)
+    doc_id, novo = repo.salvar_documento_artigo(
+        artigo_id, extrator.formato, origem, raw_path, sha256, pags, extrator.nome,
+        enviado_por=enviado_por, url=url, doi=doi, chamada_id=chamada_id)
+    return {
+        "documento_id": doc_id,
+        "novo": novo,
+        "reaproveitado": False,
+        "n_paginas": len(pags),
+        "paginas_com_texto": pags_com_texto,
+    }
+
+
+def _tratar_pdf(repo, bruto, extrator_pdf, artigo_id, conteudo, url, cid, doi, run_id, max_bytes,
+                leitor_api, fracao_minima_texto):
+    sha = hashlib.sha256(conteudo).hexdigest()
+    existente = repo.documento_por_conteudo(sha)
+    if existente is not None:
+        try:
+            _copiar_documento(repo, artigo_id, existente, "download", url=url, doi=doi, chamada_id=cid)
+            return "reaproveitado_conteudo", None
+        except ValueError as exc:
+            return f"recusado: {exc}", None
+
+    try:
+        paginas = extrator_pdf.extrair(conteudo)
+    except ValueError:
+        return "pdf_ilegivel", None
+
+    total = len(paginas)
+    com_texto = _contar_paginas_com_texto(paginas)
+    fracao = (com_texto / total) if total > 0 else 0.0
+    if leitor_api is not None and fracao < fracao_minima_texto:
+        return None, (conteudo, url, doi)
+    if com_texto == 0:
+        return "sem_texto", None
+
+    try:
+        registrar_documento(
+            repo, bruto, extrator_pdf, artigo_id, conteudo, "download",
+            url=url, doi=doi, chamada_id=cid, run_id=run_id, max_bytes=max_bytes, paginas=paginas)
+        return "pdf", None
+    except ValueError as exc:
+        if str(exc) == "O documento não tem texto em nenhuma página.":
+            return "sem_texto", None
+        return f"recusado: {exc}", None
+
+
+def _processar_html(repo, bruto, extrator_html, artigo_id, arquivo, cid, run_id, max_bytes, min_caracteres_html):
+    html_txt = arquivo.conteudo.decode("utf-8", errors="replace")
+    meta = metadados_html(html_txt, arquivo.url_final)
+    meta_doi = meta["doi"]
+    if meta_doi:
+        doc_doi = repo.documento_por_doi(meta_doi)
+        if doc_doi is not None:
+            try:
+                _copiar_documento(repo, artigo_id, doc_doi, "download", url=arquivo.url_final, doi=meta_doi, chamada_id=cid)
+                return "reaproveitado_doi", None, meta_doi
+            except ValueError as exc:
+                return f"recusado: {exc}", None, meta_doi
+
+    secoes = extrator_html.extrair(arquivo.conteudo)
+    total_chars = sum(len(t) for _, t in secoes)
+    if secoes and total_chars >= min_caracteres_html:
+        try:
+            res = registrar_documento(
+                repo, bruto, extrator_html, artigo_id, arquivo.conteudo, "download",
+                url=arquivo.url_final, doi=meta_doi, chamada_id=cid, run_id=run_id,
+                max_bytes=max_bytes, paginas=secoes)
+            return ("reaproveitado_conteudo" if res["reaproveitado"] else "html"), None, meta_doi
+        except ValueError as exc:
+            return f"recusado: {exc}", None, meta_doi
+
+    if meta["pdf_url"]:
+        return None, meta["pdf_url"], meta_doi
+    return "sem_texto_completo", None, meta_doi
+
+
+def obter_documentos(repo, bruto, fetcher, extrator_pdf, extrator_html, run_id, artigos,
+                     leitor_api=None, segredos=(), pausa=0.0, dormir=time.sleep, max_bytes=20_000_000,
+                     min_caracteres_html=8000, fracao_minima_texto=0.5):
+    """Obtém o texto completo de cada artigo (reaproveitando DOI/hash, HTML completo, PDF local ou leitura por API)."""
+    resultados = []
+    for item in artigos:
+        artigo_id = item["artigo_id"]
+        link = item.get("link")
+        if not isinstance(link, str) or not link.strip():
+            resultados.append({"artigo_id": artigo_id, "situacao": "sem_link"})
+            continue
+
+        link_limpo = link.strip()
+        doi_link = extrair_doi(link_limpo)
+        if doi_link:
+            doc_doi = repo.documento_por_doi(doi_link)
+            if doc_doi is not None:
+                try:
+                    _copiar_documento(repo, artigo_id, doc_doi, "download", url=link_limpo, doi=doi_link)
+                    resultados.append({"artigo_id": artigo_id, "situacao": "reaproveitado_doi"})
+                except ValueError as exc:
+                    resultados.append({"artigo_id": artigo_id, "situacao": f"recusado: {exc}"})
+                continue
+
+        chave = hash_chave(ETAPA_DOCUMENTO, fetcher.nome, artigo_id, link_limpo)
+        if repo.ja_feito(run_id, chave):
+            resultados.append({"artigo_id": artigo_id, "situacao": "ja_tentado"})
+            continue
+
+        arquivo = fetcher.baixar(link_limpo)
+        situacao = None
+        pdf_url_seguir = None
+        meta_doi = None
+        pdf_para_api = None
+
+        with item_gravado(repo, bruto, run_id, ETAPA_DOCUMENTO, "artigo", str(artigo_id),
+                          chave, arquivo.chamada, segredos) as cid:
+            if arquivo.chamada.erro:
+                situacao = f"falha: {arquivo.chamada.erro}"
+            elif arquivo.truncado:
+                situacao = "truncado"
+            elif arquivo.conteudo.startswith(b"%PDF-"):
+                situacao, pdf_para_api = _tratar_pdf(
+                    repo, bruto, extrator_pdf, artigo_id, arquivo.conteudo, arquivo.url_final,
+                    cid, None, run_id, max_bytes, leitor_api, fracao_minima_texto)
+            elif "html" in (arquivo.content_type or "").lower() or arquivo.conteudo.lstrip().startswith(b"<"):
+                situacao, pdf_url_seguir, meta_doi = _processar_html(
+                    repo, bruto, extrator_html, artigo_id, arquivo, cid, run_id, max_bytes, min_caracteres_html)
+            else:
+                situacao = "formato_nao_suportado"
+
+        if pdf_url_seguir:
+            chave_pdf = hash_chave(ETAPA_DOCUMENTO, fetcher.nome, artigo_id, pdf_url_seguir)
+            arq_pdf = fetcher.baixar(pdf_url_seguir)
+            with item_gravado(repo, bruto, run_id, ETAPA_DOCUMENTO, "artigo", str(artigo_id),
+                              chave_pdf, arq_pdf.chamada, segredos) as cid_pdf:
+                if arq_pdf.chamada.erro:
+                    situacao = f"falha: {arq_pdf.chamada.erro}"
+                elif arq_pdf.truncado:
+                    situacao = "truncado"
+                elif arq_pdf.conteudo.startswith(b"%PDF-"):
+                    situacao, pdf_para_api = _tratar_pdf(
+                        repo, bruto, extrator_pdf, artigo_id, arq_pdf.conteudo, arq_pdf.url_final,
+                        cid_pdf, meta_doi, run_id, max_bytes, leitor_api, fracao_minima_texto)
+                else:
+                    situacao = "nao_e_pdf"
+
+        if pdf_para_api is not None:
+            conteudo_pdf, url_pdf, doi_pdf = pdf_para_api
+            sha_pdf = hashlib.sha256(conteudo_pdf).hexdigest()
+            chave_api = hash_chave(ETAPA_LEITURA_API, leitor_api.nome, sha_pdf)
+            paginas_api, reg_api = leitor_api.ler(conteudo_pdf)
+            with item_gravado(repo, bruto, run_id, ETAPA_LEITURA_API, "artigo", str(artigo_id),
+                              chave_api, reg_api, segredos) as cid2:
+                if reg_api.erro:
+                    situacao = f"falha_api: {reg_api.erro}"
+                elif not paginas_api or _contar_paginas_com_texto(paginas_api) == 0:
+                    situacao = "sem_texto"
+                else:
+                    descritor = _DescritorExtrator(leitor_api.nome, "pdf")
+                    try:
+                        registrar_documento(
+                            repo, bruto, descritor, artigo_id, conteudo_pdf, "download",
+                            url=url_pdf, doi=doi_pdf, chamada_id=cid2, run_id=run_id,
+                            max_bytes=max_bytes, paginas=paginas_api)
+                        situacao = "pdf_api"
+                    except ValueError as exc:
+                        if str(exc) == "O documento não tem texto em nenhuma página.":
+                            situacao = "sem_texto"
+                        else:
+                            situacao = f"recusado: {exc}"
+
+        resultados.append({"artigo_id": artigo_id, "situacao": situacao})
+        dormir(pausa)
+
+    return resultados
+
+
+def mensagem_artigo(titulo, texto):
+    """Monta a parte do artigo (título e texto por página) para envio ou criação de contexto."""
+    return f"Artigo: {titulo}\n\nTexto do artigo:\n{texto.rstrip(chr(10))}"
+
+
+def mensagem_pergunta(coluna):
+    """Monta a pergunta de uma coluna da matriz."""
+    return f"Coluna: {coluna['rotulo']}\nInstrução: {coluna['instrucao']}"
+
+
+def mensagem_coluna(titulo, texto, coluna):
+    """Monta a mensagem do usuário com o texto do artigo no início e a coluna no fim."""
+    return mensagem_artigo(titulo, texto) + "\n\n" + mensagem_pergunta(coluna)
+
+
+def _recusar_constante(constante):
+    raise ValueError(f"Constante JSON inválida: {constante}")
+
+
+def resposta_da_coluna(coluna_id, resposta):
+    """Converte a resposta JSON de uma coluna no formato `{"celulas": [...]}` do domínio, ou `None`."""
+    if not isinstance(resposta, str) or not resposta.strip():
+        return None
+    try:
+        obj = json.loads(resposta, parse_constant=_recusar_constante)
+    except (ValueError, TypeError):
+        return None
+    if not isinstance(obj, dict):
+        return None
+    pagina = obj.get("pagina")
+    if isinstance(pagina, int) and not isinstance(pagina, bool) and pagina == 0:
+        pagina = None
+    return {
+        "celulas": [{
+            "coluna": coluna_id,
+            "valor": obj.get("valor"),
+            "evidencia": obj.get("evidencia"),
+            "pagina": pagina,
+        }]
+    }
+
+
+def preencher(repo, bruto, preenchedor, run_id, artigo_ids, colunas, config, segredos=(), pausa=0.0,
+              dormir=time.sleep, max_custo_usd=None, refazer=False, usar_contexto=True):
+    """Preenche a matriz uma coluna por chamada para cada artigo de `artigo_ids`."""
+    resultados = []
+    parou_por_custo = False
+    chamadas_feitas = 0
+    versao = config["versao"]
+
+    for artigo_id in artigo_ids:
+        if parou_por_custo or (max_custo_usd is not None and repo.custo_execucao(run_id) >= max_custo_usd):
+            parou_por_custo = True
+            resultados.append({"artigo_id": artigo_id, "situacao": "parou_por_custo"})
+            continue
+
+        doc = repo.documento_do_artigo(artigo_id)
+        if doc is None:
+            resultados.append({"artigo_id": artigo_id, "situacao": "sem_documento"})
+            continue
+
+        existentes = {c["coluna_id"]: c for c in repo.celulas_matriz([artigo_id])}
+        pendentes = []
+        for col in colunas:
+            cid_col = col["coluna_id"]
+            cel_atual = existentes.get(cid_col)
+            if not refazer and cel_atual is not None:
+                continue
+            if refazer and cel_atual is not None and cel_atual["estado"] != "ia":
+                continue
+            chave = hash_chave(ETAPA_PREENCHER, preenchedor.nome, versao, artigo_id, doc["raw_sha256"], cid_col)
+            if repo.ja_feito(run_id, chave):
+                continue
+            pendentes.append((col, chave))
+
+        if not pendentes:
+            resultados.append({"artigo_id": artigo_id, "situacao": "ja_preenchido"})
+            continue
+
+        texto, numeros = montar_texto_paginas(doc["paginas"], config["limite_caracteres"])
+        mapa_paginas = dict(doc["paginas"])
+        paginas_enviadas = [(n, mapa_paginas[n]) for n in numeros]
+
+        nome_contexto = None
+        pode_contexto = usar_contexto and callable(getattr(preenchedor, "criar_contexto", None))
+        if pode_contexto:
+            chave_ctx = hash_chave(
+                ETAPA_PREENCHER, "contexto", preenchedor.nome, versao, artigo_id, doc["raw_sha256"],
+                *(col["coluna_id"] for col, _ in pendentes),
+            )
+            if not repo.ja_feito(run_id, chave_ctx):
+                nome_contexto, reg_ctx = preenchedor.criar_contexto(
+                    config["sistema"], mensagem_artigo(doc["titulo"], texto))
+                chamadas_feitas += 1
+                with item_gravado(repo, bruto, run_id, ETAPA_PREENCHER, "artigo", str(artigo_id),
+                                  chave_ctx, reg_ctx, segredos):
+                    pass
+                if reg_ctx.extras.get("cota_diaria_esgotada"):
+                    raise CotaDiariaEsgotada(
+                        preenchedor.nome,
+                        "Os artigos restantes seguem sem preenchimento.",
+                        reg_ctx.extras.get("cota_renova_em_s"),
+                        reg_ctx.extras.get("cota_motivo", "cota_diaria"),
+                    )
+                dormir(pausa)
+
+        gravadas = invalidas = falhas = 0
+        parou_no_meio = False
+        try:
+            for col, chave in pendentes:
+                if chamadas_feitas > 0 and max_custo_usd is not None and repo.custo_execucao(run_id) >= max_custo_usd:
+                    parou_por_custo = True
+                    parou_no_meio = True
+                    break
+
+                if nome_contexto is not None:
+                    instr = Instrucoes(versao, config["sistema"], mensagem_pergunta(col), config["esquema"])
+                    res = preenchedor.preencher(instr, col, paginas_enviadas, contexto=nome_contexto)
+                else:
+                    instr = Instrucoes(
+                        versao, config["sistema"], mensagem_coluna(doc["titulo"], texto, col), config["esquema"])
+                    res = preenchedor.preencher(instr, col, paginas_enviadas)
+                chamadas_feitas += 1
+                reg = res.chamada
+                resp_col = None
+                if reg.erro is None:
+                    resp_col = resposta_da_coluna(col["coluna_id"], res.texto_resposta)
+                    if resp_col is None:
+                        reg.erro = "resposta_json_invalida"
+
+                with item_gravado(repo, bruto, run_id, ETAPA_PREENCHER, "artigo", str(artigo_id),
+                                  chave, reg, segredos) as cid:
+                    if reg.erro is not None:
+                        falhas += 1
+                    else:
+                        celulas, _ = validar_resposta_matriz(
+                            [{"id": col["coluna_id"]}], dict(paginas_enviadas), resp_col)
+                        res_salvo = repo.salvar_celulas_matriz(artigo_id, doc["documento_id"], celulas, cid, versao)
+                        gravadas += res_salvo["gravadas"]
+                        invalidas += sum(1 for c in celulas if not c["valido"])
+
+                if reg.extras.get("cota_diaria_esgotada"):
+                    raise CotaDiariaEsgotada(
+                        preenchedor.nome,
+                        "Os artigos restantes seguem sem preenchimento.",
+                        reg.extras.get("cota_renova_em_s"),
+                        reg.extras.get("cota_motivo", "cota_diaria"),
+                    )
+                dormir(pausa)
+        finally:
+            if nome_contexto is not None and callable(getattr(preenchedor, "apagar_contexto", None)):
+                preenchedor.apagar_contexto(nome_contexto)
+
+        resultados.append({
+            "artigo_id": artigo_id,
+            "situacao": "parou_por_custo" if parou_no_meio else "preenchido",
+            "gravadas": gravadas,
+            "invalidas": invalidas,
+            "falhas": falhas,
+        })
+
+    return resultados

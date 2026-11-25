@@ -190,6 +190,7 @@
         </article>
       </details>
 
+      {% include "_matriz_artigo.html" %}
       {% if a.decisao == "incluir" and not ctx.somente_leitura and "triar_artigos" in perms and "triar_texto_completo" in perms %}
       <div class="cartao"><h2>Texto completo</h2>
         <p><small>Etapa de elegibilidade: só para artigos incluídos por título e resumo.</small></p>

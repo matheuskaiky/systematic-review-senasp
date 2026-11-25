@@ -1,0 +1,37 @@
+<section class="cartao" id="matriz">
+  <h2>Matriz de revisão</h2>
+  {% if documento == "novo" %}<p class="aviso" role="status">Documento registrado.</p>
+  {% elif documento == "existente" %}<p class="aviso" role="status">Este documento já estava registrado.</p>{% endif %}
+
+  {% if matriz.documento %}
+  {% set unid = ("seção" if matriz.documento.n_paginas == 1 else "seções") if matriz.documento.formato == "html" else ("página" if matriz.documento.n_paginas == 1 else "páginas") %}
+  <p>Documento registrado: {{ matriz.documento.formato|upper }}, {{ matriz.documento.n_paginas }} {{ unid }} · <code>{{ matriz.documento.origem }}</code> · {{ (matriz.documento.criado_em or "")[:10] }}</p>
+  {% if matriz.celulas %}
+  <dl class="ficha">
+    {% for c in matriz.colunas %}{% set cel = matriz.celulas.get(c.coluna_id) %}{% if cel %}
+    <dt>{{ c.rotulo }}</dt>
+    <dd><a href="/literatura/matriz/celulas/{{ cel.celula_id }}">{{ cel.valor if cel.valor is not none else "Não informado no texto" }}</a> <span class="matriz-selo">{% if cel.estado == "revisada" %}Revisada{% elif cel.estado == "rejeitada" %}Rejeitada{% elif not cel.valido %}Segundo o modelo · conferir{% elif cel.valor is none %}Segundo o modelo{% else %}Segundo o modelo · p. {{ cel.pagina }}{% endif %}</span></dd>
+    {% endif %}{% endfor %}
+  </dl>
+  {% else %}
+  <p>Nenhuma célula preenchida ainda para este artigo.</p>
+  {% endif %}
+  {% else %}
+  <p>Nenhum documento registrado para este artigo.</p>
+  {% endif %}
+  {% if "triar_artigos" in perms and not ctx.somente_leitura %}
+    {% if ctx.brutos_aqui %}
+    <form method="post" action="/literatura/artigos/{{ a.artigo_id }}/pdf{% if query %}?{{ query }}{% endif %}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="campo campo-espaco">
+        <label for="pdf-artigo">PDF do artigo</label>
+        <input id="pdf-artigo" type="file" name="arquivo" accept="application/pdf" required>
+      </div>
+      <p class="explica">Até 20 MB. O texto de cada página é extraído e guardado; o PDF fica nos arquivos brutos.</p>
+      <button class="botao" type="submit">Enviar PDF</button>
+    </form>
+    {% else %}
+    <p>Envio de PDF disponível apenas na execução local do painel.</p>
+    {% endif %}
+  {% endif %}
+</section>

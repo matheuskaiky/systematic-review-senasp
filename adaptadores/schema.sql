@@ -1314,3 +1314,70 @@ CREATE TABLE IF NOT EXISTS validacao_vies (
     sorteado_em       TEXT NOT NULL,
     UNIQUE (fonte, item_id)
 );
+
+-- Matriz de revisão de literatura (RB44)
+CREATE TABLE IF NOT EXISTS matriz_colunas (
+    coluna_id  TEXT PRIMARY KEY,
+    rotulo     TEXT NOT NULL,
+    instrucao  TEXT NOT NULL,
+    fixa       INTEGER NOT NULL DEFAULT 0,
+    ordem      INTEGER NOT NULL,
+    ativa      INTEGER NOT NULL DEFAULT 1,
+    criado_por TEXT,
+    criado_em  TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS artigo_documentos (
+    documento_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    artigo_id    INTEGER NOT NULL REFERENCES artigos(artigo_id),
+    formato      TEXT NOT NULL CHECK (formato IN ('pdf', 'html')),
+    origem       TEXT NOT NULL CHECK (origem IN ('envio', 'download')),
+    url          TEXT,
+    doi          TEXT,
+    extrator     TEXT NOT NULL,
+    enviado_por  TEXT,
+    raw_path     TEXT NOT NULL,
+    raw_sha256   TEXT NOT NULL,
+    n_paginas    INTEGER NOT NULL,
+    chamada_id   INTEGER REFERENCES chamadas(chamada_id),
+    criado_em    TEXT NOT NULL,
+    UNIQUE (artigo_id, raw_sha256)
+);
+CREATE INDEX IF NOT EXISTS ix_artigo_documentos_doi ON artigo_documentos(doi);
+CREATE INDEX IF NOT EXISTS ix_artigo_documentos_sha256 ON artigo_documentos(raw_sha256);
+
+CREATE TABLE IF NOT EXISTS documento_paginas (
+    documento_id INTEGER NOT NULL REFERENCES artigo_documentos(documento_id),
+    numero       INTEGER NOT NULL,
+    texto        TEXT NOT NULL,
+    PRIMARY KEY (documento_id, numero)
+);
+
+CREATE TABLE IF NOT EXISTS matriz_celulas (
+    celula_id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    artigo_id         INTEGER NOT NULL REFERENCES artigos(artigo_id),
+    coluna_id         TEXT NOT NULL REFERENCES matriz_colunas(coluna_id),
+    documento_id      INTEGER REFERENCES artigo_documentos(documento_id),
+    valor             TEXT,
+    evidencia         TEXT,
+    pagina            INTEGER,
+    evidencia_confere INTEGER,
+    valido            INTEGER,
+    problemas_json    TEXT,
+    estado            TEXT NOT NULL CHECK (estado IN ('ia', 'revisada', 'rejeitada')),
+    chamada_id        INTEGER REFERENCES chamadas(chamada_id),
+    prompt_versao     TEXT,
+    revisor           TEXT,
+    atualizado_em     TEXT NOT NULL,
+    UNIQUE (artigo_id, coluna_id)
+);
+
+CREATE TABLE IF NOT EXISTS matriz_revisoes (
+    revisao_id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    celula_id      INTEGER NOT NULL REFERENCES matriz_celulas(celula_id),
+    revisor        TEXT,
+    acao           TEXT NOT NULL,
+    anterior_json  TEXT NOT NULL,
+    posterior_json TEXT NOT NULL,
+    criado_em      TEXT NOT NULL
+);

@@ -43,6 +43,9 @@ REGRAS = (
     ("GET", "/literatura/artigos/{artigo_id}", "ver_painel"),
     ("GET", "/literatura/triagem", "ver_painel"),
     ("GET", "/literatura/prisma", "ver_painel"),
+    ("GET", "/literatura/matriz", "ver_painel"),
+    ("GET", "/literatura/matriz.xlsx", "triar_artigos"),
+    ("GET", "/literatura/matriz/celulas/{celula_id}", "ver_painel"),
     ("GET", "/achados", "ver_painel"),
     ("GET", "/achados/casos.xlsx", "verificar_achados"),
     ("GET", "/achados/{achado_id}", "ver_painel"),
@@ -70,6 +73,9 @@ REGRAS = (
     ("GET", "/admin/grupos/{grupo_id}/restaurar", ADM),
     ("GET", "/admin/auditoria", ADM),
     ("GET", "/admin/divulgacao", ADM),
+    ("POST", "/literatura/artigos/{artigo_id}/pdf", "triar_artigos"),
+    ("POST", "/literatura/matriz/celulas/{celula_id}", "triar_artigos"),
+    ("POST", "/literatura/matriz/colunas", "triar_artigos"),
     ("POST", "/literatura/artigos/{artigo_id}/triar", "triar_artigos"),
     ("POST", "/literatura/artigos/{artigo_id}/sugerir", "triar_artigos"),
     ("POST", "/literatura/artigos/{artigo_id}/sugestoes/{sugestao_id}/{acao}", "triar_artigos"),
@@ -278,7 +284,7 @@ def _pares_registrados(app):
 
 def test_toda_rota_registrada_tem_regra_explicita(app_completo):
     pares = _pares_registrados(app_completo)
-    assert len(pares) == 76                       # os 75 pares da tabela e o HEAD que a rota de envios declara
+    assert len(pares) == 82                       # os 81 pares da tabela e o HEAD que a rota de envios declara
     sem_regra = sorted((m, p) for m, p in pares if A.regra_explicita("GET" if m == "HEAD" else m, _exemplo(p)) is None)
     assert sem_regra == []
 
@@ -373,7 +379,8 @@ def test_exportacoes_positivas_e_negativas(clientes):
     planilha tem os testes proprios: test_catalogo_painel, test_casos_estaduais, test_resultado_painel)."""
     casos = {"/literatura/catalogo.xlsx": {"Revisor", "Administrador"}, "/achados/casos.xlsx": {"Revisor", "Administrador"},
              "/execucoes/resultado.xlsx": {"Revisor", "Administrador"},
-             "/literatura/referencias.xlsx": set(GRUPOS) - {"Visitante"}}          # a planilha tem C2: fechada ao publico
+             "/literatura/referencias.xlsx": set(GRUPOS) - {"Visitante"},
+             "/literatura/matriz.xlsx": {"Revisor", "Administrador"}}          # a planilha tem C2: fechada ao publico
     planilha = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     for caminho, autorizados in casos.items():
         for grupo in GRUPOS:

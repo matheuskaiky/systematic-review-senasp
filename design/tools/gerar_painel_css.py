@@ -28,7 +28,7 @@ ICONES = json.loads((RAIZ / "build" / "icones.json").read_text(encoding="utf-8")
 # href, ícone, tom. A marcação do menu é fixada pelos testes, então ícone e matiz entram por CSS, pelo href.
 MENU = [
     ("/", "squares-four", "cobalto"), ("/literatura/prisma", "flow-arrow", "cobalto"), ("/estados", "map-trifold", "petroleo"),
-    ("/achados", "binoculars", "petroleo"), ("/revisao/achados", "seal-check", "petroleo"), ("/literatura/artigos", "article", "rosa"),
+    ("/achados", "binoculars", "petroleo"), ("/revisao/achados", "seal-check", "petroleo"), ("/literatura/artigos", "article", "rosa"), ("/literatura/matriz", "table", "rosa"),
     ("/literatura/referencias", "bookmarks", "rosa"), ("/literatura", "books", "rosa"), ("/literatura/triagem", "funnel", "rosa"),
     ("/observatorio", "compass", "violeta"), ("/analises", "chart-line-up", "violeta"), ("/triagem-escopo", "robot", "violeta"), ("/validacao", "user-check", "violeta"), ("/classificadores", "tag", "violeta"),
     ("/execucoes/comparar", "git-diff", "violeta"), ("/solucoes", "lightbulb", "ambar"),

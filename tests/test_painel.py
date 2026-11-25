@@ -466,7 +466,7 @@ def test_painel_demo_usa_a_lista_de_solucoes_da_demonstracao_e_o_real_usa_a_do_p
     from config.solucoes_conhecidas import SOLUCOES_CONHECIDAS
     capturado = {}
     criar_original = painel_app.criar_app
-    monkeypatch.setattr(painel_app, "criar_app", lambda leitura, fab, bruto, contexto: capturado.update(contexto=contexto) or criar_original(leitura, fab, bruto, contexto))
+    monkeypatch.setattr(painel_app, "criar_app", lambda leitura, fab, bruto, contexto, **kw: capturado.update(contexto=contexto) or criar_original(leitura, fab, bruto, contexto, **kw))
     monkeypatch.setattr(uvicorn, "run", lambda app, **kw: capturado.update(app=app))
     painel_demo.construir(main.S.DATA_DIR)
     a = types.SimpleNamespace(host="127.0.0.1", porta=8000, somente_leitura=True, demo=True, simulado=False)

@@ -141,6 +141,46 @@ class TriadorSimulado:
         return ResultadoTriagemLote(texto, reg)
 
 
+class PreenchedorMatrizSimulado:
+    nome = "simulado"
+
+    def __init__(self, falhar=False, cota_diaria=False, custo_por_chamada=0.0):
+        self._falhar = falhar
+        self._cota = cota_diaria
+        self._custo = custo_por_chamada
+
+    def preencher(self, instr, coluna, paginas):
+        primeira = next(((n, t.strip()) for n, t in paginas if isinstance(t, str) and t.strip()), None)
+        if primeira is not None:
+            num, txt = primeira
+            evidencia = " ".join(txt.split()[:6])
+            payload = {"valor": f"Simulado: {coluna['rotulo']}", "evidencia": evidencia, "pagina": num}
+        else:
+            payload = {"valor": "", "evidencia": "", "pagina": 0}
+        texto_resp = json.dumps(payload, ensure_ascii=False)
+        erro = "http_429" if self._cota else ("http_500" if self._falhar else None)
+        extras = {"cota_diaria_esgotada": True} if self._cota else {}
+        reg = RegistroChamada(
+            provedor=self.nome, operacao="preencher_matriz",
+            parametros={"coluna": coluna.get("coluna_id")}, requisitado_em=agora(),
+            http_status=429 if self._cota else (500 if self._falhar else 200), latencia_ms=1,
+            erro=erro, custo_usd=self._custo, raw=texto_resp.encode(), raw_ext="json", extras=extras)
+        return ResultadoTriagemLote(texto_resp, reg)
+
+
+class LeitorPdfSimulado:
+    nome = "simulado"
+
+    def ler(self, conteudo):
+        paginas = [(1, "Texto simulado da página 1."), (2, "Texto simulado da página 2.")]
+        raw = json.dumps({"paginas": [{"numero": n, "texto": t} for n, t in paginas]}, ensure_ascii=False).encode()
+        reg = RegistroChamada(
+            provedor=self.nome, operacao="ler_pdf", parametros={"pdf_bytes": len(conteudo)},
+            requisitado_em=agora(), http_status=200, latencia_ms=1, custo_usd=0.0, raw=raw, raw_ext="json")
+        return paginas, reg
+
+
 POR_PORTA = {"busca_web": BuscaSimulada, "academico": AcademicoSimulado, "fetcher": FetcherSimulado,
              "extrator": ExtratorSimulado, "classificador": ClassificadorSimulado,
-             "triador": TriadorSimulado}
+             "triador": TriadorSimulado, "preenchedor_matriz": PreenchedorMatrizSimulado,
+             "leitor_pdf": LeitorPdfSimulado}

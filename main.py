@@ -3,6 +3,7 @@ import dataclasses
 import hashlib
 import json
 import logging
+import math
 import os
 import re
 import subprocess
@@ -11,7 +12,7 @@ from pathlib import Path
 import pandas as pd
 
 import config.settings as S
-from config import consultas as C, prompts as P, vocabulario as V, triagem_escopo as TE
+from config import consultas as C, matriz as CM, prompts as P, vocabulario as V, triagem_escopo as TE
 from config.categorias_referencias import CATEGORIAS_REFERENCIAS
 from config.eixos_tematicos import EIXOS_EXPLORACAO, EIXOS_TEMATICOS
 from config.modelos_exportacao import MODELOS_REFERENCIAS, MODELO_REFERENCIAS_PADRAO
@@ -25,7 +26,7 @@ from dominio import casos_estaduais
 from dominio.rotulagem import FOLGA_PADRAO as FOLGA_PADRAO_ROTULAGEM
 from dominio.servicos import gerar_consultas_web, palavras_chave_tecnologia, dominio_de
 from dominio.triagem_escopo import atomo_do_modelo_de_consulta, estimar_custo
-from aplicacao import busca_academica, busca_literatura, busca_web, download, classificacao, manual, exportacao, rotulagem, triagem_escopo, catalogo
+from aplicacao import busca_academica, busca_literatura, busca_web, download, classificacao, manual, exportacao, rotulagem, triagem_escopo, catalogo, matriz as matriz_app
 from aplicacao.planejamento import planejar_download, planejar_classificacao
 from infra.log import iniciar_log
 from infra.util import coletar_ambiente
@@ -485,6 +486,179 @@ def triar_escopo(a):
         logging.info("Run %s: %s", run_id, status)
 
 
+_MAX_ID_BANCO = 9_223_372_036_854_775_807
+
+
+def _id_positivo(texto):
+    t = texto.strip()
+    if not t.isascii() or not t.isdigit():
+        raise argparse.ArgumentTypeError("precisa ser um inteiro positivo")
+    n = int(t)
+    if n < 1 or n > _MAX_ID_BANCO:
+        raise argparse.ArgumentTypeError("fora da faixa de IDs do banco")
+    return n
+
+
+def _ids(texto):
+    partes = [p.strip() for p in texto.split(",")]
+    if not partes or any(not p for p in partes):
+        raise argparse.ArgumentTypeError("informe IDs separados por vírgula")
+    return list(dict.fromkeys(_id_positivo(p) for p in partes))
+
+
+def _max_custo_positivo(texto):
+    try:
+        v = float(texto)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("precisa ser um número positivo") from exc
+    if not math.isfinite(v) or v <= 0:
+        raise argparse.ArgumentTypeError("precisa ser um número finito maior que zero")
+    return v
+
+
+def _pausa_nao_negativa(texto):
+    try:
+        v = float(texto)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("precisa ser um número maior ou igual a zero") from exc
+    if not math.isfinite(v) or v < 0:
+        raise argparse.ArgumentTypeError("precisa ser um número finito maior ou igual a zero")
+    return v
+
+
+def _imprimir_resumo_matriz(resultados):
+    contagens = {}
+    for r in resultados:
+        sit = r["situacao"]
+        contagens[sit] = contagens.get(sit, 0) + 1
+    for sit, n in contagens.items():
+        print(f"{sit}: {n}")
+    print(f"Total: {len(resultados)} artigos.")
+
+
+def _config_run_matriz(a):
+    snap = S.snapshot_config(getattr(a, "banco", "real"))
+    conteudo = json.loads(snap["json"])
+    conteudo["matriz"] = {"versao_matriz": CM.PROMPT_MATRIZ_VERSAO, "versao_leitura_pdf": CM.PROMPT_LEITURA_PDF_VERSAO}
+    texto = json.dumps(conteudo, sort_keys=True, ensure_ascii=False, default=str)
+    return hashlib.sha256(texto.encode()).hexdigest()[:12], texto
+
+
+def matriz_enviar_pdf(a, fab):
+    """Registra um PDF enviado manualmente para um artigo da matriz."""
+    caminho = Path(a.arquivo)
+    if not caminho.is_file():
+        raise SystemExit(f"Arquivo não encontrado: {a.arquivo}")
+    conteudo = caminho.read_bytes()
+    try:
+        res = matriz_app.registrar_documento(
+            fab.repo, fab.bruto, fab.extrator_pdf, a.artigo, conteudo,
+            "envio", enviado_por="linha-de-comando")
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
+    if res["novo"]:
+        print(f"Documento registrado: artigo {a.artigo}, {res['n_paginas']} páginas ({res['paginas_com_texto']} com texto).")
+    else:
+        print(f"Este documento já estava registrado para o artigo {a.artigo}.")
+
+
+def matriz_buscar_documentos(a, fab):
+    """Baixa documentos (HTML/PDF) para os artigos da matriz ainda sem documento."""
+    if a.limite is None and a.ids is None:
+        raise SystemExit("Informe --limite ou --ids: a busca de documentos acessa a internet.")
+    if a.leitura_api and not a.simulado and _precos_triagem() is None:
+        raise SystemExit("Preços do modelo não configurados em config/settings.py: o teto de custo não pode ser aplicado.")
+    repo = fab.repo
+    artigos = repo.artigos_sem_documento(a.limite, a.ids)
+    h, config_json = _config_run_matriz(a)
+    run_id = repo.iniciar_execucao(
+        a.cmd + (" [simulado]" if a.simulado else ""), h, config_json, _commit_git(),
+        None, run_origem=None, ambiente_json=_ambiente(a))
+    iniciar_log(run_id, S.LOG_DIR)
+    leitor_api = fab.leitor_pdf if a.leitura_api else None
+    status = "concluida"
+    try:
+        resultados = matriz_app.obter_documentos(
+            repo, fab.bruto, fab.fetcher, fab.extrator_pdf, fab.extrator_html,
+            run_id, artigos, leitor_api=leitor_api, segredos=fab.segredos,
+            pausa=0.0 if a.simulado else a.pausa,
+            min_caracteres_html=CM.MIN_CARACTERES_HTML,
+            fracao_minima_texto=CM.FRACAO_MINIMA_TEXTO,
+        )
+        _imprimir_resumo_matriz(resultados)
+    except KeyboardInterrupt:
+        repo.desfazer()
+        status = "interrompida"
+        logging.warning("Interrupted.")
+    except CotaDiariaEsgotada as e:
+        status = "interrompida"
+        _avisar_cota_diaria(e, a.cmd + _sufixo_banco(a), run_id)
+    except SystemExit:
+        repo.desfazer()
+        status = "falhou"
+        raise
+    except Exception:
+        repo.desfazer()
+        status = "falhou"
+        logging.exception("Run failed")
+        raise
+    finally:
+        repo.finalizar_execucao(run_id, status)
+        logging.info("Run %s: %s", run_id, status)
+
+
+def matriz_preencher(a, fab):
+    """Preenche a matriz de revisão de literatura uma coluna por chamada."""
+    if a.limite is None and a.ids is None:
+        raise SystemExit("Informe --limite ou --ids: o preenchimento chama o modelo de linguagem, que é pago.")
+    if not a.simulado and _precos_triagem() is None:
+        raise SystemExit("Preços do modelo não configurados em config/settings.py: o teto de custo não pode ser aplicado.")
+    teto = a.max_custo if a.max_custo is not None else CM.MAX_CUSTO_PADRAO_USD
+    repo = fab.repo
+    repo.garantir_colunas_fixas(list(CM.COLUNAS_FIXAS))
+    artigos_ids = repo.artigos_com_documento(a.limite, a.ids)
+    colunas = repo.colunas_matriz()
+    h, config_json = _config_run_matriz(a)
+    run_id = repo.iniciar_execucao(
+        a.cmd + (" [simulado]" if a.simulado else ""), h, config_json, _commit_git(),
+        None, run_origem=None, ambiente_json=_ambiente(a))
+    iniciar_log(run_id, S.LOG_DIR)
+    cfg = {
+        "versao": CM.PROMPT_MATRIZ_VERSAO,
+        "sistema": CM.SISTEMA,
+        "esquema": CM.ESQUEMA_COLUNA,
+        "limite_caracteres": CM.LIMITE_CARACTERES_TEXTO,
+    }
+    status = "concluida"
+    try:
+        resultados = matriz_app.preencher(
+            repo, fab.bruto, fab.preenchedor_matriz, run_id, artigos_ids, colunas, cfg,
+            segredos=fab.segredos, pausa=0.0 if a.simulado else CM.PAUSA_SEGUNDOS,
+            max_custo_usd=teto, refazer=a.refazer,
+            usar_contexto=not getattr(a, "sem_contexto", False),
+        )
+        _imprimir_resumo_matriz(resultados)
+    except KeyboardInterrupt:
+        repo.desfazer()
+        status = "interrompida"
+        logging.warning("Interrupted.")
+    except CotaDiariaEsgotada as e:
+        status = "interrompida"
+        _avisar_cota_diaria(e, a.cmd + _sufixo_banco(a), run_id)
+    except SystemExit:
+        repo.desfazer()
+        status = "falhou"
+        raise
+    except Exception:
+        repo.desfazer()
+        status = "falhou"
+        logging.exception("Run failed")
+        raise
+    finally:
+        repo.finalizar_execucao(run_id, status)
+        logging.info("Run %s: %s", run_id, status)
+
+
 def _avisar_conflitos(repo, rotulo):
     """Linhas ignoradas porque o banco mudou depois da exportacao (painel ou outra planilha): nada foi sobrescrito."""
     conflitos = getattr(repo, "conflitos_importacao", [])
@@ -525,6 +699,7 @@ def abrir_painel(a, fab):
     elif a.host not in ("127.0.0.1", "localhost"):
         raise SystemExit("O painel só aceita conexões locais (127.0.0.1).")
     import uvicorn
+    from adaptadores.extrator_paginas import ExtratorPaginas
     from adaptadores.repositorio_sqlite import RepositorioSQLite
     from adaptadores.contas_sqlite import ContasSQLite
     from config import apresentacao as config_apresentacao
@@ -579,10 +754,11 @@ def abrir_painel(a, fab):
         elif not RepositorioSQLite.esquema_atualizado(fab.caminho_banco):
             raise SystemExit("O esquema do banco está desatualizado em relação ao código e --somente-leitura não grava. "
                              "Abra o painel sem essa opção (ou rode qualquer comando de coleta) uma vez para atualizá-lo.")
+    contexto.colunas_matriz_fixas = tuple(CM.COLUNAS_FIXAS)
     if contas is not None:
-        app = criar_app(fab.leitura_painel(), fab.novo_repositorio, fab.bruto, contexto, contas=contas)
+        app = criar_app(fab.leitura_painel(), fab.novo_repositorio, fab.bruto, contexto, contas=contas, extrator_pdf=ExtratorPaginas())
     else:
-        app = criar_app(fab.leitura_painel(), fab.novo_repositorio, fab.bruto, contexto)
+        app = criar_app(fab.leitura_painel(), fab.novo_repositorio, fab.bruto, contexto, extrator_pdf=ExtratorPaginas())
     if servidor:
         # atras do Caddy: o esquema (https) vem do X-Forwarded-Proto, aceito so de quem esta em PAINEL_PROXY_IPS (padrao: a
         # propria maquina; o docker-compose.yml libera a rede interna, onde so o Caddy alcanca a porta)
@@ -1064,6 +1240,28 @@ def main():
     s.add_argument("--simulado", action="store_true", help="fake adapters, no cost")
     s.add_argument("--demo", action="store_true", help="banco de demonstração")
 
+    s = sub.add_parser("matriz-enviar-pdf", help="registra manualmente um PDF para um artigo da matriz")
+    s.add_argument("--artigo", required=True, type=_id_positivo, help="ID do artigo")
+    s.add_argument("--arquivo", required=True, help="caminho do arquivo PDF")
+    s.add_argument("--simulado", action="store_true")
+
+    s = sub.add_parser("matriz-buscar-documentos", help="baixa o texto completo (HTML ou PDF) dos artigos da matriz sem documento")
+    g = s.add_mutually_exclusive_group()
+    g.add_argument("--limite", type=_limite, help="máximo de artigos nesta execução")
+    g.add_argument("--ids", type=_ids, help="IDs de artigos separados por vírgula")
+    s.add_argument("--leitura-api", action="store_true", help="usa o leitor pago por API quando o PDF local não tiver texto")
+    s.add_argument("--pausa", type=_pausa_nao_negativa, default=1.0, help="pausa em segundos após cada artigo com chamada (padrão 1.0)")
+    s.add_argument("--simulado", action="store_true")
+
+    s = sub.add_parser("matriz-preencher", help="preenche a matriz de revisão uma coluna por chamada")
+    g = s.add_mutually_exclusive_group()
+    g.add_argument("--limite", type=_limite, help="máximo de artigos nesta execução")
+    g.add_argument("--ids", type=_ids, help="IDs de artigos separados por vírgula")
+    s.add_argument("--max-custo", type=_max_custo_positivo, help=f"teto de custo em US$ (padrão {CM.MAX_CUSTO_PADRAO_USD})")
+    s.add_argument("--refazer", action="store_true", help="reprocessa células ainda no estado `ia` (decisões humanas são preservadas)")
+    s.add_argument("--sem-contexto", action="store_true", help="desativa o cache explícito de contexto por artigo")
+    s.add_argument("--simulado", action="store_true")
+
     # --banco em todo comando que abre o banco da pesquisa (D111) e nos do PostgreSQL que escolhem o esquema; a demonstracao tem banco proprio
     for nome, s in sub.choices.items():
         if nome not in ("pg-demo", "painel-demo"):
@@ -1098,6 +1296,12 @@ def _executar_comando(a):
         rodar(a, ETAPAS[a.cmd])
     elif a.cmd == "triar-escopo":
         triar_escopo(a)
+    elif a.cmd == "matriz-enviar-pdf":
+        matriz_enviar_pdf(a, fab)
+    elif a.cmd == "matriz-buscar-documentos":
+        matriz_buscar_documentos(a, fab)
+    elif a.cmd == "matriz-preencher":
+        matriz_preencher(a, fab)
     elif a.cmd == "exportar":
         tabelas = exportacao.montar_tabelas(fab.repo, C.UFS)
         # C6: com --simulado o arquivo padrao ganha o prefixo "simulado_"

@@ -5,9 +5,11 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 import config.settings as S
-from config import triagem_escopo as TE
+from config import matriz as CM, triagem_escopo as TE
 from adaptadores import REGISTROS, simulados
 from adaptadores.contas_sqlite import ContasSQLite
+from adaptadores.extrator_html_secoes import ExtratorHtmlSecoes
+from adaptadores.extrator_paginas import ExtratorPaginas
 from adaptadores.leitura_sqlite import LeituraPainelSQLite
 
 load_dotenv()
@@ -121,6 +123,23 @@ class Fabrica:
         opcoes["chave"] = chave
         return REGISTROS["triador"][nome](**opcoes)
 
+    def _criar_adaptador_matriz(self, porta, max_tokens_saida, **extras):
+        """Adaptadores da matriz (preenchedor e leitor de PDF): mesma configuracao do classificador."""
+        if self.simulado:
+            return simulados.POR_PORTA[porta]()
+        nome = S.PROVEDORES["classificador"]
+        if nome not in REGISTROS[porta]:
+            raise SystemExit(f"Adapter '{nome}' is not registered for port '{porta}'")
+        opcoes = dict(S.OPCOES[nome])
+        opcoes["max_tokens_saida"] = max_tokens_saida
+        opcoes.update(extras)
+        env = S.SEGREDOS[nome]
+        chave = os.environ.get(env)
+        if not chave:
+            raise SystemExit(f"Set {env} in .env to use '{nome}'")
+        opcoes["chave"] = chave
+        return REGISTROS[porta][nome](**opcoes)
+
     @property
     def caminho_banco(self):
         if self.demo:
@@ -225,4 +244,17 @@ class Fabrica:
     extrator = cached_property(lambda self: self._criar("extrator"))
     classificador = cached_property(lambda self: self._criar("classificador"))
     triador = cached_property(lambda self: self._criar_triador())
+    preenchedor_matriz = cached_property(
+        lambda self: self._criar_adaptador_matriz(
+            "preenchedor_matriz", CM.MAX_TOKENS_SAIDA,
+            preco_cache_por_m=CM.PRECO_CACHE_POR_M,
+            ttl_contexto=CM.TTL_CONTEXTO_SEGUNDOS,
+            preco_armazenamento_por_m_hora=CM.PRECO_ARMAZENAMENTO_CACHE_POR_M_HORA,
+        ))
+    leitor_pdf = cached_property(
+        lambda self: self._criar_adaptador_matriz(
+            "leitor_pdf", CM.MAX_TOKENS_SAIDA_LEITURA_PDF,
+            versao=CM.PROMPT_LEITURA_PDF_VERSAO, instrucao=CM.INSTRUCAO_LEITURA_PDF, esquema=CM.ESQUEMA_LEITURA_PDF))
+    extrator_pdf = cached_property(lambda self: ExtratorPaginas())
+    extrator_html = cached_property(lambda self: ExtratorHtmlSecoes())
     exportador = cached_property(lambda self: self._criar("exportador"))

@@ -773,3 +773,142 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
         return {l["achado_id"]: l for l in self._consulta(
             f"SELECT achado_id, tecnologia, uf, cidade FROM v_achados_revisao WHERE achado_id IN ({marcas})", tuple(ids))}
 
+    @staticmethod
+    def _formatar_celula_matriz(row):
+        d = dict(row)
+        pj = d.pop("problemas_json", None)
+        d["problemas"] = json.loads(pj) if pj else []
+        d["evidencia_confere"] = None if d["evidencia_confere"] is None else bool(d["evidencia_confere"])
+        d["valido"] = None if d["valido"] is None else bool(d["valido"])
+        return d
+
+    def matriz_literatura(self):
+        """Colunas ativas, artigos com documento e células da matriz em 4 consultas."""
+        try:
+            colunas = self._consulta(
+                "SELECT coluna_id, rotulo, instrucao, fixa, ordem FROM matriz_colunas "
+                "WHERE ativa = 1 ORDER BY ordem, coluna_id")
+            docs = self._consulta(
+                "SELECT d.documento_id, d.artigo_id, d.formato, d.n_paginas, d.origem, d.extrator, "
+                "d.enviado_por, d.criado_em, a.titulo, a.ano "
+                "FROM artigo_documentos d JOIN artigos a ON a.artigo_id = d.artigo_id "
+                "ORDER BY d.artigo_id, d.documento_id DESC")
+            paginas = self._consulta("SELECT documento_id, texto FROM documento_paginas") if docs else []
+            celulas = self._consulta(
+                "SELECT celula_id, artigo_id, coluna_id, documento_id, valor, evidencia, pagina, "
+                "evidencia_confere, valido, problemas_json, estado, chamada_id, prompt_versao, revisor, atualizado_em "
+                "FROM matriz_celulas") if docs else []
+        except sqlite3.OperationalError:
+            return {"colunas": [], "linhas": []}
+
+        for c in colunas:
+            c["fixa"] = bool(c["fixa"])
+
+        com_texto = {}
+        for p in paginas:
+            if (p.get("texto") or "").strip():
+                did = p["documento_id"]
+                com_texto[did] = com_texto.get(did, 0) + 1
+
+        por_artigo = {}
+        for d in docs:
+            aid = d["artigo_id"]
+            if aid not in por_artigo:
+                por_artigo[aid] = {
+                    "artigo_id": aid,
+                    "titulo": d["titulo"],
+                    "ano": d["ano"],
+                    "documento": {
+                        "documento_id": d["documento_id"],
+                        "formato": d["formato"],
+                        "n_paginas": d["n_paginas"],
+                        "paginas_com_texto": com_texto.get(d["documento_id"], 0),
+                        "origem": d["origem"],
+                        "extrator": d["extrator"],
+                        "enviado_por": d["enviado_por"],
+                        "criado_em": d["criado_em"],
+                    },
+                    "celulas": {},
+                }
+
+        for row in celulas:
+            cel = self._formatar_celula_matriz(row)
+            linha = por_artigo.get(cel["artigo_id"])
+            if linha is not None:
+                linha["celulas"][cel["coluna_id"]] = cel
+
+        return {"colunas": colunas, "linhas": list(por_artigo.values())}
+
+    def celula_matriz(self, celula_id):
+        """Dados completos de uma célula da matriz, texto da página citada e histórico."""
+        try:
+            row = self._um(
+                "SELECT m.celula_id, m.artigo_id, m.coluna_id, m.documento_id, m.valor, m.evidencia, m.pagina, "
+                "m.evidencia_confere, m.valido, m.problemas_json, m.estado, m.chamada_id, m.prompt_versao, "
+                "m.revisor, m.atualizado_em, a.titulo, c.rotulo, c.instrucao "
+                "FROM matriz_celulas m "
+                "JOIN artigos a ON a.artigo_id = m.artigo_id "
+                "JOIN matriz_colunas c ON c.coluna_id = m.coluna_id "
+                "WHERE m.celula_id = ?", (celula_id,))
+            if row is None:
+                return None
+            cel = self._formatar_celula_matriz(row)
+            texto_pagina = None
+            if cel["documento_id"] is not None and cel["pagina"] is not None:
+                pag = self._um(
+                    "SELECT texto FROM documento_paginas WHERE documento_id = ? AND numero = ?",
+                    (cel["documento_id"], cel["pagina"]))
+                if pag is not None:
+                    texto_pagina = pag["texto"]
+            revs = self._consulta(
+                "SELECT revisao_id, acao, revisor, anterior_json, posterior_json, criado_em "
+                "FROM matriz_revisoes WHERE celula_id = ? ORDER BY revisao_id", (celula_id,))
+        except sqlite3.OperationalError:
+            return None
+
+        cel["texto_pagina"] = texto_pagina
+        cel["historico"] = [
+            {
+                "revisao_id": r["revisao_id"],
+                "acao": r["acao"],
+                "revisor": r["revisor"],
+                "anterior": json.loads(r["anterior_json"]),
+                "posterior": json.loads(r["posterior_json"]),
+                "criado_em": r["criado_em"],
+            }
+            for r in revs
+        ]
+        return cel
+
+    def matriz_do_artigo(self, artigo_id):
+        """Documento mais recente, colunas ativas e células de um artigo."""
+        try:
+            colunas = self._consulta(
+                "SELECT coluna_id, rotulo, instrucao, fixa, ordem FROM matriz_colunas "
+                "WHERE ativa = 1 ORDER BY ordem, coluna_id")
+            for c in colunas:
+                c["fixa"] = bool(c["fixa"])
+            doc_row = self._um(
+                "SELECT documento_id, formato, n_paginas, origem, extrator, enviado_por, criado_em "
+                "FROM artigo_documentos WHERE artigo_id = ? ORDER BY documento_id DESC LIMIT 1", (artigo_id,))
+            documento = None
+            if doc_row is not None:
+                pags = self._consulta(
+                    "SELECT texto FROM documento_paginas WHERE documento_id = ?", (doc_row["documento_id"],))
+                documento = {
+                    **doc_row,
+                    "paginas_com_texto": sum(1 for p in pags if (p.get("texto") or "").strip()),
+                }
+            cel_rows = self._consulta(
+                "SELECT celula_id, artigo_id, coluna_id, documento_id, valor, evidencia, pagina, "
+                "evidencia_confere, valido, problemas_json, estado, chamada_id, prompt_versao, revisor, atualizado_em "
+                "FROM matriz_celulas WHERE artigo_id = ?", (artigo_id,))
+        except sqlite3.OperationalError:
+            return {"documento": None, "colunas": [], "celulas": {}}
+
+        celulas = {}
+        for row in cel_rows:
+            cel = self._formatar_celula_matriz(row)
+            celulas[cel["coluna_id"]] = cel
+        return {"documento": documento, "colunas": colunas, "celulas": celulas}
+

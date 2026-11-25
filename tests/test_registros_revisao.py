@@ -29,6 +29,7 @@ NOVAS = {"ver_registros_revisao", "ver_custos"}
 EXPORTACOES = {
     "/execucoes/resultado.xlsx": ("ver_chamadas", "ver_nomes_revisores", "ver_custos", "ver_registros_revisao"),
     "/literatura/catalogo.xlsx": ("triar_artigos", "ver_registros_revisao"),
+    "/literatura/matriz.xlsx": ("triar_artigos", "ver_registros_revisao"),
     "/achados/casos.xlsx": ("verificar_achados", "ver_registros_revisao"),
 }
 # grupos criados no teste: um "Leitor" e um "Revisor" antigos, ainda sem as permissoes novas, e quem decide sem ver registros
@@ -293,7 +294,7 @@ def test_botao_de_cada_planilha_passa_pela_regra():
                 condicao = antes[se:antes.index("%}", se)]
                 assert f'pode_seguir("{caminho}")' in condicao and "{% endif %}" not in antes[se:], (arq.name, caminho)
                 achados += 1
-    assert achados == 4          # resultado.xlsx, casos.xlsx e os dois modelos do catalogo
+    assert achados == 5          # resultado.xlsx, casos.xlsx, os dois modelos do catalogo e a matriz
 
 
 # ---------------- decisoes da pre-revisao: o que chega ao modelo, a mesma constante nas tres rotas, o texto da recusa ----------------

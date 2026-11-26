@@ -785,15 +785,23 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
         d["valido"] = None if d["valido"] is None else bool(d["valido"])
         return d
 
-    def matriz_literatura(self):
-        """Colunas ativas, artigos admitidos com documento e células da matriz numa única conexão de leitura."""
-        if not self.existe():
-            return {"colunas": [], "linhas": [], "n_fora": 0, "n_sem_tipo": 0}
+    @contextlib.contextmanager
+    def _conexao_somente_leitura(self):
+        """Abre uma única conexão SQLite somente leitura com transação iniciada e fecha ao sair."""
         conn = sqlite3.connect(f"file:{self._caminho.as_posix()}?mode=ro", uri=True)
         try:
             conn.row_factory = sqlite3.Row
             conn.execute("PRAGMA busy_timeout = 5000")
             conn.execute("BEGIN")
+            yield conn
+        finally:
+            conn.close()
+
+    def matriz_literatura(self):
+        """Colunas ativas, artigos admitidos com documento e células da matriz numa única conexão de leitura."""
+        if not self.existe():
+            return {"colunas": [], "linhas": [], "n_fora": 0, "n_sem_tipo": 0}
+        with self._conexao_somente_leitura() as conn:
             q = lambda sql, args=(): [dict(linha) for linha in conn.execute(sql, args).fetchall()]
             try:
                 colunas = q(
@@ -863,8 +871,6 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
                 marcas = ", ".join("?" for _ in lote)
                 for r in q(f"SELECT artigo_id, decisao FROM triagem WHERE artigo_id IN ({marcas})", tuple(lote)):
                     decisoes[r["artigo_id"]] = r["decisao"]
-        finally:
-            conn.close()
 
         linhas = []
         n_fora = n_sem_tipo = 0

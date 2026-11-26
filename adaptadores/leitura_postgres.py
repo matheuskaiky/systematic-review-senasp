@@ -41,6 +41,22 @@ class LeituraPainelPostgres(LeituraPainelSQLite):
             conn.close()
 
     @contextlib.contextmanager
+    def _conexao_somente_leitura(self):
+        """Abre uma conexão PostgreSQL somente leitura (REPEATABLE READ) do pool e fecha ao sair."""
+        try:
+            conn = ConexaoPostgres(self._pool, self._chaves)
+        except sqlite3.OperationalError:
+            raise BancoIndisponivel() from None
+        try:
+            try:
+                conn.somente_leitura(instantaneo=True)
+            except sqlite3.OperationalError:
+                raise BancoIndisponivel() from None
+            yield conn
+        finally:
+            conn.close()
+
+    @contextlib.contextmanager
     def instantaneo(self):
         """Como no SQLite: uma so conexao do pool, numa transacao REPEATABLE READ somente leitura; volta ao pool no fim do
         bloco, mesmo com erro."""

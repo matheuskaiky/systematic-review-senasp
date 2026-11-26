@@ -259,11 +259,16 @@ _COLUNAS_CELULAS_MATRIZ = [
 
 def planilha_matriz(colunas, linhas, ver_nomes, selo_celula):
     """Planilha .xlsx da matriz de revisão com as abas `Matriz` e `Celulas`."""
-    cols_matriz = ["artigo_id", "titulo", *[c["rotulo"] for c in colunas]]
+    cols_matriz = ["artigo_id", "titulo", "Resumo (abstract)", *[c["rotulo"] for c in colunas]]
     dados_matriz = []
     dados_celulas = []
     for linha in linhas:
-        item = {"artigo_id": linha["artigo_id"], "titulo": linha["titulo"]}
+        resumo = (linha.get("documento") or {}).get("resumo")
+        item = {
+            "artigo_id": linha["artigo_id"],
+            "titulo": linha["titulo"],
+            "Resumo (abstract)": resumo["texto"] if resumo else "Resumo não localizado no documento",
+        }
         for col in colunas:
             cel = linha["celulas"].get(col["coluna_id"])
             if cel is None:

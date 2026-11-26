@@ -3,9 +3,21 @@ import json
 import re
 import unicodedata
 
-from dominio import servicos, servicos_painel
+from dominio import analises_vies, servicos, servicos_painel
 
 ESTADOS = ("ia", "revisada", "rejeitada")
+
+TIPOS_ADMITIDOS_MATRIZ = (
+    "Artigo científico",
+    "Artigo jurídico",
+    "Artigo técnico",
+    "Revisão sistemática",
+    "Revisão de escopo",
+    "Revisão narrativa",
+    "Revisão bibliométrica",
+    "Dissertação",
+    "TCC",
+)
 
 MIN_CARACTERES_COMPACTO = 20
 
@@ -275,3 +287,27 @@ def localizar_evidencia_matriz(evidencia, texto):
     if pos < 0:
         return None
     return mapa[pos], mapa[pos + len(comp_e) - 1] + 1
+
+
+def tipo_base(tipo_fonte):
+    """Devolve o tipo de fonte sem o sufixo de literatura cinzenta/primária, ou `None`."""
+    if not isinstance(tipo_fonte, str):
+        return None
+    limpo = tipo_fonte.strip()
+    if not limpo:
+        return None
+    for sufixo in (analises_vies.SUFIXO_CINZENTA, analises_vies.SUFIXO_PRIMARIA):
+        if sufixo and limpo.endswith(sufixo):
+            limpo = limpo[:-len(sufixo)].strip()
+            break
+    return limpo or None
+
+
+def admitido_na_matriz(tipo_fonte, tem_resumo):
+    """Informa se o item entra na matriz de revisão (tipo admitido ou outro tipo com resumo literal)."""
+    base = tipo_base(tipo_fonte)
+    if base is None:
+        return False
+    if base in TIPOS_ADMITIDOS_MATRIZ:
+        return True
+    return tem_resumo is True

@@ -44,6 +44,13 @@ def _revisor_da_requisicao(request):
     return usuario["login"] if usuario else "local"
 
 
+def _filtrar_linhas(linhas, mostrar):
+    """Filtra as linhas da grade/planilha entre todos os artigos ou só os triados por pessoas."""
+    if mostrar == "triados":
+        return "triados", [l for l in linhas if l.get("decisao_humana") in ("incluir", "excluir")]
+    return "todos", linhas
+
+
 def registrar(c):
     """Registra as rotas da matriz de revisão no app FastAPI."""
     app, leitura, contexto = c.app, c.leitura, c.contexto
@@ -94,9 +101,12 @@ def registrar(c):
             return c.sem_banco(request)
         dados = leitura.matriz_literatura()
         colunas = _colunas_exibicao(dados["colunas"], contexto)
+        mostrar, linhas = _filtrar_linhas(dados["linhas"], request.query_params.get("mostrar"))
         return c.pagina(
             request, "matriz.html",
-            colunas=colunas, linhas=dados["linhas"], selo=selo_celula,
+            colunas=colunas, linhas=linhas, selo=selo_celula,
+            mostrar=mostrar, n_matriz=len(dados["linhas"]),
+            n_fora=dados["n_fora"], n_sem_tipo=dados["n_sem_tipo"],
             ok=request.query_params.get("ok", ""), erros=[], rotulo="", instrucao="",
         )
 
@@ -108,7 +118,8 @@ def registrar(c):
             return c.sem_banco(request)
         dados = leitura.matriz_literatura()
         colunas = _colunas_exibicao(dados["colunas"], contexto)
-        conteudo = exportacao.planilha_matriz(colunas, dados["linhas"], _ver_nomes(request), selo_celula)
+        _, linhas = _filtrar_linhas(dados["linhas"], request.query_params.get("mostrar"))
+        conteudo = exportacao.planilha_matriz(colunas, linhas, _ver_nomes(request), selo_celula)
         prefixo = "" if contexto.banco == "real" else f"{contexto.banco}_"
         nome = f"{prefixo}matriz_revisao.xlsx"
         return Response(
@@ -171,6 +182,8 @@ def registrar(c):
             return c.pagina(
                 request, "matriz.html", status=400,
                 colunas=colunas, linhas=dados["linhas"], selo=selo_celula,
+                mostrar="todos", n_matriz=len(dados["linhas"]),
+                n_fora=dados["n_fora"], n_sem_tipo=dados["n_sem_tipo"],
                 ok="", erros=erros, rotulo=rotulo, instrucao=instrucao,
             )
         return RedirectResponse("/literatura/matriz?ok=coluna", status_code=303)

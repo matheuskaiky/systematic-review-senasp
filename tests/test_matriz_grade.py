@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from adaptadores.repositorio_sqlite import RepositorioSQLite
 from test_painel import _app, demo  # noqa: F401
 from test_painel_acessibilidade import _regras, _sem_comentarios
-from test_matriz_painel import FIXAS, PAGS, _cel, _post, mat, _t  # noqa: F401
+from test_matriz_painel import FIXAS, PAGS, _cel, _post, mat, _t, tipar_artigos  # noqa: F401
 
 RAIZ = Path(__file__).resolve().parent.parent
 CSS = _sem_comentarios((RAIZ / "painel" / "static" / "painel.css").read_text(encoding="utf-8"))
@@ -133,6 +133,7 @@ def navegador_matriz(demo, tmp_path_factory):  # noqa: F811
     pasta = tmp_path_factory.mktemp("matriz_navegador")
     copia = pasta / "demo.db"
     shutil.copy(demo[0], copia)
+    tipar_artigos(copia)
     repo = RepositorioSQLite(copia)
     aid = repo.conn.execute("SELECT MIN(artigo_id) FROM artigos").fetchone()[0]
     repo.garantir_colunas_fixas(FIXAS)

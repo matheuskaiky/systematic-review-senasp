@@ -55,6 +55,7 @@ MAX_BUSCA = 200
 MAX_ENTIDADES_NO_RESUMO = 12      # entidades listadas no resumo de /achados (as demais estao no filtro e em /solucoes)
 LIMITE_BRUTO = 200_000            # o visor de arquivos brutos mostra no maximo isto; o arquivo inteiro vai por download
 TEMAS_VALIDOS = {"light", "dark"}  # mesmos valores do atributo data-theme; qualquer outra coisa no cookie e ignorada
+MENUS_VALIDOS = {"recolhido", "aberto"}
 JANELA_FILA = 15
 
 
@@ -109,6 +110,12 @@ def tema_do_cookie(request):
     """Le o cookie `tema` com lista fechada de valores. Valor desconhecido vira None (= seguir o sistema)."""
     valor = request.cookies.get("tema")
     return valor if valor in TEMAS_VALIDOS else None
+
+
+def menu_do_cookie(request):
+    """Lê o cookie `menu` com lista fechada de valores. Valor desconhecido vira None (= aberto)."""
+    valor = request.cookies.get("menu")
+    return valor if valor in MENUS_VALIDOS else None
 
 
 # numero de linha no banco no caminho do endereco: fora de 1..2^63-1 o SQLite nao aceita o valor (OverflowError, erro 500);
@@ -301,6 +308,7 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
                 ver_detalhes_tecnicos = autenticacao.ve_detalhes_tecnicos(usuario is not None, grupo_acesso, permissoes_acesso)
         return modelos.TemplateResponse(request, modelo, {"revisor": revisor, "csrf": getattr(request.state, "csrf", ""),
                                                           "tema": tema_do_cookie(request),
+                                                          "menu": menu_do_cookie(request),
                                                           "usuario": usuario, "ver_nomes": ver_nomes,
                                                           "pode_estatisticas": pode_estatisticas,
                                                           "ver_custos": "ver_custos" in _perms(request),

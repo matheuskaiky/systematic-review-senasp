@@ -2,10 +2,27 @@
 import re
 
 TAMANHO_SECAO_HTML = 3000
+PAGINAS_RESUMO = 3
+MIN_CARACTERES_RESUMO = 100
+MAX_CARACTERES_RESUMO = 5000
 
 _RE_PREFIXO_DOI = re.compile(r"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)")
 _RE_DOI_VALIDO = re.compile(r"10\.\d{4,9}/\S+")
 _RE_DOI_TEXTO = re.compile(r'10\.\d{4,9}/[^\s"<>]+', re.IGNORECASE)
+_RE_TITULO_RESUMO = re.compile(
+    r"^[^\S\n]*(?:resumo|abstract|resumen)[^\S\n]*(?:$|[:.\-–—][^\S\n]*)",
+    re.IGNORECASE | re.MULTILINE,
+)
+_RE_FIM_RESUMO = re.compile(
+    r"^[^\S\n]*(?:(?:\d+(?:\.\d+)*|[ivx]+)[^\S\n]*[.)\-–—]?[^\S\n]*)?"
+    r"(?:palavras[- ]chaves?|keywords|key words|palabras clave|descritores|resumo|abstract|resumen|sumário|introdução|introduction)"
+    r"[^\S\n]*(?:$|[:.\-–—])",
+    re.IGNORECASE | re.MULTILINE,
+)
+_RE_PALAVRAS_CHAVE_LINHA = re.compile(
+    r"(?:palavras[- ]chaves?|keywords|key words|palabras clave|descritores)[^\S\n]*:",
+    re.IGNORECASE | re.MULTILINE,
+)
 
 
 def normalizar_doi(texto):
@@ -58,3 +75,22 @@ def dividir_em_secoes(texto, limite):
         secoes.append(atual)
 
     return [(n, s) for n, s in enumerate(secoes, 1)]
+
+
+def extrair_resumo_literal(paginas):
+    """Extrai literalmente o resumo/abstract nas primeiras `PAGINAS_RESUMO` páginas ou seções."""
+    for numero, texto in sorted((p for p in paginas if p[0] <= PAGINAS_RESUMO), key=lambda p: p[0]):
+        if not isinstance(texto, str) or not texto.strip():
+            continue
+        for m in _RE_TITULO_RESUMO.finditer(texto):
+            inicio = m.end()
+            quebra = texto.find("\n", m.start())
+            m_fim_linha = _RE_FIM_RESUMO.search(texto, quebra + 1) if quebra >= 0 else None
+            m_kw = _RE_PALAVRAS_CHAVE_LINHA.search(texto, inicio)
+            fins = [x.start() for x in (m_fim_linha, m_kw) if x is not None]
+            if not fins:
+                continue
+            candidato = texto[inicio:min(fins)].strip()
+            if MIN_CARACTERES_RESUMO <= len(candidato) <= MAX_CARACTERES_RESUMO:
+                return {"texto": candidato, "pagina": numero}
+    return None

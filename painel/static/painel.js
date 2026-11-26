@@ -224,6 +224,59 @@
   }
 })();
 
+/* Barra lateral recolhível: botão na faixa do topo alterna data-menu="recolhido" em <html>, grava o cookie `menu` e sincroniza `title` nos links. */
+(function () {
+  "use strict";
+
+  var raiz = document.documentElement;
+  var links = document.querySelectorAll("nav.menu a");
+
+  function estaRecolhido() {
+    return raiz.getAttribute("data-menu") === "recolhido";
+  }
+
+  function sincronizar(recolhido) {
+    var botoes = document.querySelectorAll("[data-menu-alternar]");
+    for (var i = 0; i < botoes.length; i++) {
+      botoes[i].setAttribute("aria-expanded", recolhido ? "false" : "true");
+      botoes[i].setAttribute("aria-label", recolhido ? "Expandir a barra lateral" : "Recolher a barra lateral");
+    }
+    for (var j = 0; j < links.length; j++) {
+      var a = links[j];
+      if (recolhido) {
+        var txt = (a.textContent || "").trim();
+        if (txt) { a.setAttribute("title", txt); }
+      } else {
+        a.removeAttribute("title");
+      }
+    }
+  }
+
+  function gravar(valor) {
+    try {
+      var seguro = window.location.protocol === "https:" ? "; Secure" : "";
+      document.cookie = "menu=" + valor + "; Path=/; Max-Age=31536000; SameSite=Strict" + seguro;
+    } catch (e) { /* cookie opcional */ }
+  }
+
+  sincronizar(estaRecolhido());
+
+  document.addEventListener("click", function (ev) {
+    var alvo = ev.target && ev.target.closest ? ev.target.closest("[data-menu-alternar]") : null;
+    if (!alvo) { return; }
+    ev.preventDefault();
+    var novoRecolhido = !estaRecolhido();
+    if (novoRecolhido) {
+      raiz.setAttribute("data-menu", "recolhido");
+      gravar("recolhido");
+    } else {
+      raiz.removeAttribute("data-menu");
+      gravar("aberto");
+    }
+    sincronizar(novoRecolhido);
+  });
+})();
+
 /* ===== TRECHO PARA COLAR NO FIM DE painel/static/painel.js — fontes locais e ícones, SEM @font-face e SEM função de endereço no CSS =====
    Por quê: os testes proíbem a função de endereço em painel.css (o relatório estático embute esse arquivo) e só admitem um link de folha nas páginas.
    Então o CSS só NOMEIA as famílias ("Inter" em --fonte-base, "Source Serif 4" em --fonte-leitura e "Observatorio Icones" em --fonte-icones, com pilha de

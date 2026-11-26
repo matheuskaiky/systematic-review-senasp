@@ -446,7 +446,8 @@ def test_doi_e_guardado_normalizado(repo):
 # ---------------------------------------------------------------- contrato da porta e normalização do extrator
 NOVOS = ("garantir_colunas_fixas", "colunas_matriz", "criar_coluna_matriz", "desativar_coluna_matriz", "salvar_documento_artigo",
          "documento_do_artigo", "documento_por_conteudo", "documento_por_doi", "salvar_celulas_matriz", "celulas_matriz",
-         "revisar_celula_matriz", "historico_celula_matriz", "artigos_sem_documento", "artigos_com_documento")
+         "revisar_celula_matriz", "historico_celula_matriz", "artigos_sem_documento", "artigos_com_documento",
+         "triagem_da_matriz", "artigos_da_matriz", "artigos_para_buscar_documento")
 
 
 @pytest.mark.parametrize("metodo", NOVOS)

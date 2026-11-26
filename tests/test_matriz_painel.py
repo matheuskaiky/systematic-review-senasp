@@ -35,10 +35,22 @@ def _cel(coluna, valor, evid, pag, confere=True, valido=True, problemas=()):
             "valido": valido, "problemas": list(problemas)}
 
 
+def tipar_artigos(banco, tipo="Artigo científico"):
+    """O demo não tem triagem de escopo; a matriz só mostra artigos com tipo de fonte (D164): todos recebem `tipo`."""
+    repo = RepositorioSQLite(banco)
+    run = repo.iniciar_execucao("triagem-escopo", "h", "{}", None)
+    for (aid,) in repo.conn.execute("SELECT artigo_id FROM artigos").fetchall():
+        repo._inserir("triagem_escopo", run_id=run, fonte="artigo", item_id=aid, uf="", status="elegivel", valido=1,
+                      criado_em="2026-10-01T00:00:00+00:00", tipo_fonte=tipo)
+    repo.conn.commit()
+    repo.conn.close()
+
+
 def _montar(demo, tmp_path, extrator=True, logins=True, **ctx_extra):  # noqa: F811
     banco, raw = demo
     copia = tmp_path / "demo.db"
     shutil.copy(banco, copia)
+    tipar_artigos(copia)
     ctx = Contexto(banco="real", nome_banco=copia.name, somente_leitura=False, pasta_backup=tmp_path / "backups",
                    ufs=dict(C.UFS), status_permitidos=set(V.STATUS) | set(V.STATUS_FINAL_EXTRA),
                    status_definicoes=dict(V.STATUS), hosts_permitidos=("testserver",), autenticacao=True)
@@ -121,7 +133,7 @@ def test_item_do_menu_na_literatura(mat):
 def test_grade_mostra_colunas_artigo_e_celulas(mat):
     h = mat["cli"]["Leitor"].get("/literatura/matriz").text
     assert "<h1>Matriz de revisão</h1>" in h and 'class="tabela-rolavel"' in h
-    assert re.findall(r'<th scope="col"[^>]*>([^<]+)</th>', h) == ["Artigo", "Objetivo", "Método"]
+    assert re.findall(r'<th scope="col"[^>]*>([^<]+)</th>', h) == ["Artigo", "Resumo (abstract)", "Objetivo", "Método"]
     for col in ("objetivo", "metodo"):
         assert f'href="/literatura/matriz/celulas/{mat["cels"][col]}"' in h
     t = _t(h)
@@ -140,7 +152,7 @@ def test_grade_vazia_explica_como_comecar(vazio):
 def test_grade_sem_colunas_no_banco_mostra_as_fixas_da_configuracao(demo, tmp_path):  # noqa: F811
     clis, _ = _montar(demo, tmp_path, colunas_matriz_fixas=tuple(FIXAS))
     h = clis["Leitor"].get("/literatura/matriz").text
-    assert re.findall(r'<th scope="col"[^>]*>([^<]+)</th>', h) == ["Artigo", "Objetivo", "Método"]
+    assert re.findall(r'<th scope="col"[^>]*>([^<]+)</th>', h) == ["Artigo", "Resumo (abstract)", "Objetivo", "Método"]
 
 
 def test_leitor_nao_ve_formularios_e_revisor_ve(mat):
@@ -212,7 +224,7 @@ def test_criar_coluna(mat):
     r = _post(cli, "/literatura/matriz/colunas", {"rotulo": "Lacunas", "instrucao": "Quais lacunas os autores apontam?"})
     assert r.status_code == 303 and r.headers["location"] == "/literatura/matriz?ok=coluna"
     h = cli.get("/literatura/matriz?ok=coluna").text
-    assert re.findall(r'<th scope="col"[^>]*>([^<]+)</th>', h) == ["Artigo", "Objetivo", "Método", "Lacunas"]
+    assert re.findall(r'<th scope="col"[^>]*>([^<]+)</th>', h) == ["Artigo", "Resumo (abstract)", "Objetivo", "Método", "Lacunas"]
     assert "Coluna criada. Ela será preenchida no próximo preenchimento pelo modelo." in _t(h)
 
 
@@ -309,8 +321,9 @@ def test_planilha_da_matriz(mat):
     assert r.status_code == 200 and "matriz_revisao.xlsx" in r.headers["content-disposition"]
     wb = openpyxl.load_workbook(io.BytesIO(r.content))
     assert wb.sheetnames == ["Matriz", "Celulas"]
-    assert [c.value for c in wb["Matriz"][1]] == ["artigo_id", "titulo", "Objetivo", "Método"]
-    assert [c.value for c in wb["Matriz"][2]][:3] == [mat["aid"], mat["titulo"], "Analisar o reconhecimento facial"]
+    assert [c.value for c in wb["Matriz"][1]] == ["artigo_id", "titulo", "Resumo (abstract)", "Objetivo", "Método"]
+    assert [c.value for c in wb["Matriz"][2]][:4] == [mat["aid"], mat["titulo"], "Resumo não localizado no documento",
+                                                     "Analisar o reconhecimento facial"]
     assert [c.value for c in wb["Celulas"][1]] == ["artigo_id", "titulo", "coluna", "valor", "situacao", "evidencia", "pagina",
                                                    "evidencia_localizada", "problemas", "revisor", "prompt_versao"]
     linhas = [[c.value for c in row] for row in wb["Celulas"].iter_rows(min_row=2)]
@@ -343,7 +356,7 @@ def test_grade_le_tudo_em_poucas_consultas(mat):
         m = leitura.matriz_literatura()
     finally:
         sqlite3.connect = original
-    assert len(m["linhas"]) >= 40 and len(contagem) <= 6
+    assert len(m["linhas"]) >= 40 and len(contagem) <= 8
 
 
 # ---------------------------------------------------------------- casos de borda adicionais
@@ -353,9 +366,9 @@ def test_leituras_formatos_exatos(mat):
     assert [(c["coluna_id"], c["rotulo"]) for c in m["colunas"]] == [("objetivo", "Objetivo"), ("metodo", "Método")]
     assert set(m["colunas"][0]) == {"coluna_id", "rotulo", "instrucao", "fixa", "ordem"}
     linha = m["linhas"][0]
-    assert set(linha) == {"artigo_id", "titulo", "ano", "documento", "celulas"} and linha["artigo_id"] == mat["aid"]
+    assert set(linha) == {"artigo_id", "titulo", "ano", "documento", "celulas", "tipo_fonte", "decisao_humana"} and linha["artigo_id"] == mat["aid"]
     assert set(linha["documento"]) == {"documento_id", "formato", "n_paginas", "paginas_com_texto", "origem", "extrator",
-                                       "enviado_por", "criado_em"}
+                                       "enviado_por", "criado_em", "resumo"}
     assert linha["documento"]["paginas_com_texto"] == 2 and set(linha["celulas"]) == {"objetivo", "metodo"}
     cel = linha["celulas"]["objetivo"]
     assert cel["valido"] is True and cel["evidencia_confere"] is True and cel["problemas"] == []
@@ -379,7 +392,7 @@ def test_banco_antigo_sem_as_tabelas(tmp_path):
     con.commit()
     con.close()
     leitura = LeituraPainelSQLite(caminho)
-    assert leitura.matriz_literatura() == {"colunas": [], "linhas": []}
+    assert leitura.matriz_literatura() == {"colunas": [], "linhas": [], "n_fora": 0, "n_sem_tipo": 0}
     assert leitura.celula_matriz(1) is None
     assert leitura.matriz_do_artigo(1) == {"documento": None, "colunas": [], "celulas": {}}
 

@@ -32,6 +32,10 @@
       transform var(--dur-curta) var(--ease), filter var(--dur-curta) ease;
   }
   .ajuda-balao { transition: opacity var(--dur-media) var(--ease), visibility var(--dur-media) linear; }
+  .menu-alternar, .menu-alternar-icone { transition: background-color var(--dur-curta) ease, transform var(--dur-media) var(--ease); }
+  .layout { transition: grid-template-columns var(--dur-media) var(--ease); }
+  .menu-alternar:hover { transform: scale(1.08); }
+  .menu-alternar:active { transform: scale(0.92); }
   html.icones-ok .menu-grupo > summary::after { transition: transform var(--dur-media) var(--ease); }
   .kpi:hover, .caixa-prisma:hover { transform: translateY(-1px); }
 }

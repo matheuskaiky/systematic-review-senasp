@@ -21,6 +21,38 @@ from adaptadores.consultas_exportacao import CONSULTAS_EXPORTACAO
 from dominio.sugestoes import CAMPOS_ACHADO, CAMPOS_ARTIGO, chave_autor, ficha_da_decisao
 
 
+def triagem_da_matriz_em(conn, ids):
+    """Tipo de fonte e exclusão pelo modelo da última triagem válida com tipo para cada artigo."""
+    ids_unicos = list(dict.fromkeys(ids))
+    if not ids_unicos:
+        return {}
+    saida = {aid: {"tipo_fonte": None, "excluido_pelo_modelo": False} for aid in ids_unicos}
+    existe = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='triagem_escopo'"
+    ).fetchone()
+    if existe is None:
+        return saida
+    for i in range(0, len(ids_unicos), 500):
+        lote = ids_unicos[i:i + 500]
+        marcas = ", ".join("?" for _ in lote)
+        sql = (
+            "SELECT te.item_id, te.tipo_fonte, te.status, t.decisao "
+            "FROM ("
+            "    SELECT item_id, tipo_fonte, status, "
+            "           ROW_NUMBER() OVER (PARTITION BY item_id ORDER BY criado_em DESC, id DESC) AS pos "
+            "    FROM triagem_escopo "
+            f"   WHERE fonte = 'artigo' AND uf = '' AND valido = 1 AND tipo_fonte IS NOT NULL AND item_id IN ({marcas})"
+            ") te "
+            "LEFT JOIN triagem t ON t.artigo_id = te.item_id "
+            "WHERE te.pos = 1"
+        )
+        for row in conn.execute(sql, tuple(lote)).fetchall():
+            tipo = row["tipo_fonte"] if isinstance(row["tipo_fonte"], str) else None
+            excluido = row["status"] == "excluido" and row["decisao"] in (None, "pendente")
+            saida[row["item_id"]] = {"tipo_fonte": tipo, "excluido_pelo_modelo": excluido}
+    return saida
+
+
 def _v(x):
     return None if pd.isna(x) else x
 
@@ -1791,3 +1823,46 @@ class RepositorioSQLite:
             sql += " LIMIT ?"
             params = params + (limite,)
         return [r["artigo_id"] for r in self.conn.execute(sql, params).fetchall()]
+
+    def triagem_da_matriz(self, ids):
+        """Tipo de fonte e exclusão pelo modelo da última triagem válida com tipo para cada artigo."""
+        return triagem_da_matriz_em(self.conn, ids)
+
+    def artigos_da_matriz(self, limite=None, ids=None):
+        """IDs em ordem crescente dos artigos com documento admitidos na matriz."""
+        self._validar_limite_positivo(limite)
+        candidatos = self.artigos_com_documento(ids=ids)
+        if not candidatos:
+            return []
+        triagens = self.triagem_da_matriz(candidatos)
+        admitidos = []
+        for aid in candidatos:
+            info = triagens[aid]
+            if info["excluido_pelo_modelo"]:
+                continue
+            tipo = info["tipo_fonte"]
+            base = DM.tipo_base(tipo)
+            if base is not None and base not in DM.TIPOS_ADMITIDOS_MATRIZ:
+                doc = self.documento_do_artigo(aid)
+                tem_resumo = (DD.extrair_resumo_literal(doc["paginas"]) is not None) if doc is not None else False
+            else:
+                tem_resumo = False
+            if DM.admitido_na_matriz(tipo, tem_resumo):
+                admitidos.append(aid)
+                if limite is not None and len(admitidos) >= limite:
+                    break
+        return admitidos
+
+    def artigos_para_buscar_documento(self, limite=None, ids=None):
+        """Artigos sem documento que possuem tipo de fonte e não foram excluídos pelo modelo."""
+        self._validar_limite_positivo(limite)
+        candidatos = self.artigos_sem_documento(ids=ids)
+        if not candidatos:
+            return []
+        triagens = self.triagem_da_matriz([a["artigo_id"] for a in candidatos])
+        selecionados = [
+            a for a in candidatos
+            if triagens[a["artigo_id"]]["tipo_fonte"] is not None
+            and not triagens[a["artigo_id"]]["excluido_pelo_modelo"]
+        ]
+        return selecionados[:limite] if limite is not None else selecionados

@@ -569,7 +569,7 @@ def matriz_buscar_documentos(a, fab):
     if a.leitura_api and not a.simulado and _precos_triagem() is None:
         raise SystemExit("Preços do modelo não configurados em config/settings.py: o teto de custo não pode ser aplicado.")
     repo = fab.repo
-    artigos = repo.artigos_sem_documento(a.limite, a.ids)
+    artigos = repo.artigos_para_buscar_documento(a.limite, a.ids)
     h, config_json = _config_run_matriz(a)
     run_id = repo.iniciar_execucao(
         a.cmd + (" [simulado]" if a.simulado else ""), h, config_json, _commit_git(),
@@ -616,7 +616,7 @@ def matriz_preencher(a, fab):
     teto = a.max_custo if a.max_custo is not None else CM.MAX_CUSTO_PADRAO_USD
     repo = fab.repo
     repo.garantir_colunas_fixas(list(CM.COLUNAS_FIXAS))
-    artigos_ids = repo.artigos_com_documento(a.limite, a.ids)
+    artigos_ids = repo.artigos_da_matriz(a.limite, a.ids)
     colunas = repo.colunas_matriz()
     h, config_json = _config_run_matriz(a)
     run_id = repo.iniciar_execucao(

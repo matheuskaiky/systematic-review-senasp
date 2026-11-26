@@ -5,6 +5,9 @@ import json
 import sqlite3
 from pathlib import Path
 
+from adaptadores import repositorio_sqlite
+from dominio import documentos, matriz
+
 LIMITE_POR_PAGINA = 200
 FILTRO_BRASIL = ("sim", "certo", "talvez", "fora", "sem")   # opcoes do filtro `brasil` de /literatura/artigos
 
@@ -783,61 +786,103 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
         return d
 
     def matriz_literatura(self):
-        """Colunas ativas, artigos com documento e células da matriz em 4 consultas."""
+        """Colunas ativas, artigos admitidos com documento e células da matriz numa única conexão de leitura."""
+        if not self.existe():
+            return {"colunas": [], "linhas": [], "n_fora": 0, "n_sem_tipo": 0}
+        conn = sqlite3.connect(f"file:{self._caminho.as_posix()}?mode=ro", uri=True)
         try:
-            colunas = self._consulta(
-                "SELECT coluna_id, rotulo, instrucao, fixa, ordem FROM matriz_colunas "
-                "WHERE ativa = 1 ORDER BY ordem, coluna_id")
-            docs = self._consulta(
-                "SELECT d.documento_id, d.artigo_id, d.formato, d.n_paginas, d.origem, d.extrator, "
-                "d.enviado_por, d.criado_em, a.titulo, a.ano "
-                "FROM artigo_documentos d JOIN artigos a ON a.artigo_id = d.artigo_id "
-                "ORDER BY d.artigo_id, d.documento_id DESC")
-            paginas = self._consulta("SELECT documento_id, texto FROM documento_paginas") if docs else []
-            celulas = self._consulta(
-                "SELECT celula_id, artigo_id, coluna_id, documento_id, valor, evidencia, pagina, "
-                "evidencia_confere, valido, problemas_json, estado, chamada_id, prompt_versao, revisor, atualizado_em "
-                "FROM matriz_celulas") if docs else []
-        except sqlite3.OperationalError:
-            return {"colunas": [], "linhas": []}
+            conn.row_factory = sqlite3.Row
+            conn.execute("PRAGMA busy_timeout = 5000")
+            conn.execute("BEGIN")
+            q = lambda sql, args=(): [dict(linha) for linha in conn.execute(sql, args).fetchall()]
+            try:
+                colunas = q(
+                    "SELECT coluna_id, rotulo, instrucao, fixa, ordem FROM matriz_colunas "
+                    "WHERE ativa = 1 ORDER BY ordem, coluna_id")
+                docs = q(
+                    "SELECT d.documento_id, d.artigo_id, d.formato, d.n_paginas, d.origem, d.extrator, "
+                    "d.enviado_por, d.criado_em, a.titulo, a.ano "
+                    "FROM artigo_documentos d JOIN artigos a ON a.artigo_id = d.artigo_id "
+                    "ORDER BY d.artigo_id, d.documento_id DESC")
+                paginas = q("SELECT documento_id, numero, texto FROM documento_paginas") if docs else []
+                celulas = q(
+                    "SELECT celula_id, artigo_id, coluna_id, documento_id, valor, evidencia, pagina, "
+                    "evidencia_confere, valido, problemas_json, estado, chamada_id, prompt_versao, revisor, atualizado_em "
+                    "FROM matriz_celulas") if docs else []
+            except sqlite3.OperationalError:
+                return {"colunas": [], "linhas": [], "n_fora": 0, "n_sem_tipo": 0}
 
-        for c in colunas:
-            c["fixa"] = bool(c["fixa"])
+            for c in colunas:
+                c["fixa"] = bool(c["fixa"])
 
-        com_texto = {}
-        for p in paginas:
-            if (p.get("texto") or "").strip():
+            com_texto = {}
+            paginas_doc = {}
+            for p in paginas:
                 did = p["documento_id"]
-                com_texto[did] = com_texto.get(did, 0) + 1
+                paginas_doc.setdefault(did, []).append((p["numero"], p["texto"]))
+                if (p.get("texto") or "").strip():
+                    com_texto[did] = com_texto.get(did, 0) + 1
 
-        por_artigo = {}
-        for d in docs:
-            aid = d["artigo_id"]
-            if aid not in por_artigo:
-                por_artigo[aid] = {
-                    "artigo_id": aid,
-                    "titulo": d["titulo"],
-                    "ano": d["ano"],
-                    "documento": {
-                        "documento_id": d["documento_id"],
-                        "formato": d["formato"],
-                        "n_paginas": d["n_paginas"],
-                        "paginas_com_texto": com_texto.get(d["documento_id"], 0),
-                        "origem": d["origem"],
-                        "extrator": d["extrator"],
-                        "enviado_por": d["enviado_por"],
-                        "criado_em": d["criado_em"],
-                    },
-                    "celulas": {},
-                }
+            por_artigo = {}
+            for d in docs:
+                aid = d["artigo_id"]
+                if aid not in por_artigo:
+                    did = d["documento_id"]
+                    por_artigo[aid] = {
+                        "artigo_id": aid,
+                        "titulo": d["titulo"],
+                        "ano": d["ano"],
+                        "documento": {
+                            "documento_id": did,
+                            "formato": d["formato"],
+                            "n_paginas": d["n_paginas"],
+                            "paginas_com_texto": com_texto.get(did, 0),
+                            "origem": d["origem"],
+                            "extrator": d["extrator"],
+                            "enviado_por": d["enviado_por"],
+                            "criado_em": d["criado_em"],
+                            "resumo": documentos.extrair_resumo_literal(paginas_doc.get(did, [])),
+                        },
+                        "celulas": {},
+                    }
 
-        for row in celulas:
-            cel = self._formatar_celula_matriz(row)
-            linha = por_artigo.get(cel["artigo_id"])
-            if linha is not None:
-                linha["celulas"][cel["coluna_id"]] = cel
+            for row in celulas:
+                cel = self._formatar_celula_matriz(row)
+                linha = por_artigo.get(cel["artigo_id"])
+                if linha is not None:
+                    linha["celulas"][cel["coluna_id"]] = cel
 
-        return {"colunas": colunas, "linhas": list(por_artigo.values())}
+            if not por_artigo:
+                return {"colunas": colunas, "linhas": [], "n_fora": 0, "n_sem_tipo": 0}
+
+            ids_docs = list(por_artigo)
+            triagens = repositorio_sqlite.triagem_da_matriz_em(conn, ids_docs)
+            decisoes = {}
+            for i in range(0, len(ids_docs), 500):
+                lote = ids_docs[i:i + 500]
+                marcas = ", ".join("?" for _ in lote)
+                for r in q(f"SELECT artigo_id, decisao FROM triagem WHERE artigo_id IN ({marcas})", tuple(lote)):
+                    decisoes[r["artigo_id"]] = r["decisao"]
+        finally:
+            conn.close()
+
+        linhas = []
+        n_fora = n_sem_tipo = 0
+        for aid, linha in por_artigo.items():
+            info = triagens[aid]
+            tipo = info["tipo_fonte"]
+            tem_resumo = linha["documento"]["resumo"] is not None
+            if not info["excluido_pelo_modelo"] and matriz.admitido_na_matriz(tipo, tem_resumo):
+                dec = decisoes.get(aid)
+                linha["tipo_fonte"] = tipo
+                linha["decisao_humana"] = dec if dec in ("incluir", "excluir") else None
+                linhas.append(linha)
+            else:
+                n_fora += 1
+                if tipo is None:
+                    n_sem_tipo += 1
+
+        return {"colunas": colunas, "linhas": linhas, "n_fora": n_fora, "n_sem_tipo": n_sem_tipo}
 
     def celula_matriz(self, celula_id):
         """Dados completos de uma célula da matriz, texto da página citada e histórico."""

@@ -50,9 +50,9 @@ def test_compactar_e_limite():
 def test_validar_resposta_usa_a_conferencia_da_matriz(monkeypatch):
     chamadas = []
     monkeypatch.setattr(DM, "evidencia_confere_matriz", lambda e, t: chamadas.append((e, t)) or True)
-    r = json.dumps({"celulas": [{"coluna": "c", "valor": "A", "evidencia": "qualquer", "pagina": 1}]})
+    r = json.dumps({"celulas": [{"coluna": "c", "valor": "A", "evidencia": "qualquer trecho citado pelo modelo", "pagina": 1}]})
     cel, _ = DM.validar_resposta_matriz([{"id": "c"}], {1: "texto"}, r)
-    assert chamadas == [("qualquer", "texto")] and cel[0]["evidencia_confere"] is True and cel[0]["valido"] is True
+    assert chamadas == [("qualquer trecho citado pelo modelo", "texto")] and cel[0]["evidencia_confere"] is True and cel[0]["valido"] is True
 
 
 def test_validar_resposta_aceita_a_evidencia_com_artefato_de_pdf():

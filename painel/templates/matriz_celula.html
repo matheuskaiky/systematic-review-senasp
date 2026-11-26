@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}{{ cel.rotulo }} — Matriz de revisão{% endblock %}
 {% block conteudo %}
-<p class="trilha"><a href="/literatura/artigos">Literatura</a> › <a href="/literatura/matriz">Matriz de revisão</a> › {{ cel.rotulo }}</p>
+<p class="trilha"><a href="/literatura/artigos">Literatura</a> › <a href="/literatura/matriz{{ q }}">Matriz de revisão</a> › {{ cel.rotulo }}</p>
 <h1>{{ cel.rotulo }}</h1>
 <p class="sub">Artigo: <a href="/literatura/artigos/{{ cel.artigo_id }}#matriz">{{ cel.titulo }}</a></p>
 {% if ok %}<p class="aviso" role="status">Decisão registrada.</p>{% endif %}
@@ -44,7 +44,7 @@
 {% if "triar_artigos" in perms and not ctx.somente_leitura %}
 <section class="cartao">
   <h2>Sua decisão</h2>
-  <form method="post" action="/literatura/matriz/celulas/{{ cel.celula_id }}">
+  <form method="post" action="/literatura/matriz/celulas/{{ cel.celula_id }}{{ q }}">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <div class="campo campo-espaco">
       <label for="cel-valor">Novo valor</label>

@@ -155,6 +155,9 @@ def _conferir_celula(cid, obj, paginas):
             evidencia_confere = bool(evidencia_confere_matriz(evidencia, paginas[pagina]))
             if not evidencia_confere:
                 problemas.append("evidencia_nao_literal")
+            elif len(compactar(evidencia)) < MIN_CARACTERES_COMPACTO:
+                evidencia_confere = False
+                problemas.append("evidencia_curta")
 
     return {
         "coluna_id": cid,

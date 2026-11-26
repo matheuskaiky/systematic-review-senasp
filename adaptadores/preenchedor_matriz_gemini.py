@@ -116,17 +116,19 @@ class PreenchedorMatrizGemini(TriadorEscopoGemini):
         self._marcar_cota(reg, r)
         if reg.erro is not None:
             return None, reg
+        d = None
+        nome = None
         try:
             d = json.loads(r["resp"].text) if r["resp"] is not None else None
         except (ValueError, TypeError):
             reg.erro = "resposta_json_invalida"
-            return None, reg
-        if not isinstance(d, dict) or not isinstance(d.get("name"), str) or not d["name"].strip():
-            reg.erro = "sem_nome_de_contexto"
-            return None, reg
+        if reg.erro is None:
+            if not isinstance(d, dict) or not isinstance(d.get("name"), str) or not d["name"].strip():
+                reg.erro = "sem_nome_de_contexto"
+            else:
+                nome = d["name"]
 
-        nome = d["name"]
-        uso = d.get("usageMetadata") if isinstance(d.get("usageMetadata"), dict) else {}
+        uso = d.get("usageMetadata") if isinstance(d, dict) and isinstance(d.get("usageMetadata"), dict) else {}
         total = _int_nao_negativo(uso.get("totalTokenCount"))
         if total is None:
             tokens = (len(sistema) + len(texto)) // 3
@@ -145,7 +147,7 @@ class PreenchedorMatrizGemini(TriadorEscopoGemini):
                 custo += armaz
             reg.custo_usd = custo
             reg.extras["custo_origem"] = "calculado_por_tokens"
-        return nome, reg
+        return (None, reg) if reg.erro is not None else (nome, reg)
 
     def apagar_contexto(self, nome):
         """Apaga o contexto no provedor; ignora qualquer falha."""

@@ -246,5 +246,5 @@ def test_comandos_usam_as_selecoes_da_matriz():
     import inspect
     import main
     preencher, buscar = inspect.getsource(main.matriz_preencher), inspect.getsource(main.matriz_buscar_documentos)
-    assert "repo.artigos_da_matriz(a.limite, a.ids)" in preencher and "artigos_com_documento" not in preencher
-    assert "repo.artigos_para_buscar_documento(a.limite, a.ids)" in buscar and "artigos_sem_documento" not in buscar
+    assert "repo.artigos_da_matriz(a.limite, a.ids, refazer=a.refazer)" in preencher and "artigos_com_documento" not in preencher
+    assert "repo.artigos_para_buscar_documento(a.limite, a.ids, repetir=a.repetir_falhas)" in buscar and "artigos_sem_documento" not in buscar

@@ -3,6 +3,7 @@ import base64
 import hashlib
 import json
 
+from adaptadores.preenchedor_matriz_gemini import _int_nao_negativo
 from adaptadores.triador_gemini import TriadorEscopoGemini
 from dominio.modelos import RegistroChamada
 from infra.http import chamar, cota_diaria_esgotada, extras_http
@@ -55,6 +56,29 @@ class LeitorPdfGemini(TriadorEscopoGemini):
         self._esquema = esquema
         self.nome = self.nome_leitor
 
+    def _aplicar_contagens(self, reg, uso, pdf_bytes_len, paginas):
+        t_in = _int_nao_negativo(uso.get("promptTokenCount"))
+        t_out = _int_nao_negativo(uso.get("candidatesTokenCount"))
+        estimado = False
+        if t_in is None:
+            if paginas:
+                t_in = 258 * len(paginas)  # TODO(verificar): tokens por página de PDF na documentação do Gemini
+            else:
+                t_in = pdf_bytes_len // 4
+            estimado = True
+        if t_out is None:
+            t_out = self._max
+            estimado = True
+        reg.tokens_entrada = t_in
+        reg.tokens_saida = t_out
+        if estimado:
+            reg.extras["tokens_estimados"] = True
+        else:
+            reg.extras.pop("tokens_estimados", None)
+        reg.custo_usd = self._custo(t_in, t_out)
+        if reg.custo_usd is not None:
+            reg.extras["custo_origem"] = "calculado_por_tokens"
+
     def ler(self, conteudo):
         """Envia o PDF inline e devolve `(lista[(numero, texto)] | None, RegistroChamada)`."""
         pdf_b64 = base64.b64encode(conteudo).decode("ascii")
@@ -101,36 +125,39 @@ class LeitorPdfGemini(TriadorEscopoGemini):
         if reg.erro is not None:
             return None, reg
 
-        texto = ""
+        raw_texto = r["resp"].text if r["resp"] is not None else ""
         try:
-            meta = self.metadados(r["resp"].text)
+            bruto = json.loads(raw_texto)
+            uso = bruto.get("usageMetadata") if isinstance(bruto, dict) else {}
+            if not isinstance(uso, dict):
+                uso = {}
+        except (ValueError, TypeError):
+            uso = {}
+
+        paginas = None
+        try:
+            meta = self.metadados(raw_texto)
             reg.extras.update({k: v for k, v in meta.items()
                                if v is not None and v is not False and k not in ("tokens_entrada", "tokens_saida")})
             reg.id_externo = meta.get("response_id")
             if meta.get("sem_candidatos") or meta.get("sem_conteudo"):
-                reg.tokens_entrada, reg.tokens_saida = meta.get("tokens_entrada"), meta.get("tokens_saida")
-                reg.custo_usd = self._custo(reg.tokens_entrada, reg.tokens_saida)
-                if reg.custo_usd is not None:
-                    reg.extras["custo_origem"] = "calculado_por_tokens"
                 if meta.get("sem_candidatos"):
                     reg.extras["custo_cobranca_incerta"] = True
                     reg.erro = f"sem_candidatos: {meta.get('bloqueio') or 'sem_motivo'}"
                 else:
                     reg.erro = f"sem_conteudo: {meta.get('finish_reason') or 'sem_motivo'}"
-                return None, reg
-            texto, reg.tokens_entrada, reg.tokens_saida = self.interpretar(r["resp"].text)
-            reg.custo_usd = self._custo(reg.tokens_entrada, reg.tokens_saida)
-            if reg.custo_usd is not None:
-                reg.extras["custo_origem"] = "calculado_por_tokens"
-            if meta.get("finish_reason") == "MAX_TOKENS":
-                reg.erro = "resposta_truncada: MAX_TOKENS"
-                return None, reg
+            else:
+                texto, _, _ = self.interpretar(raw_texto)
+                if meta.get("finish_reason") == "MAX_TOKENS":
+                    reg.erro = "resposta_truncada: MAX_TOKENS"
+                else:
+                    paginas = _interpretar_paginas(texto)
+                    if paginas is None:
+                        reg.erro = "resposta_json_invalida"
         except (ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
             reg.erro = f"resposta_inesperada: {exc!r}"
-            return None, reg
 
-        paginas = _interpretar_paginas(texto)
-        if paginas is None:
-            reg.erro = "resposta_json_invalida"
+        self._aplicar_contagens(reg, uso, len(conteudo), paginas)
+        if reg.erro is not None:
             return None, reg
         return paginas, reg

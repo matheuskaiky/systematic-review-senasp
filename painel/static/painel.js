@@ -451,19 +451,49 @@
   var botoes = document.querySelectorAll("button.matriz-ver-mais");
   if (!botoes.length) { return; }
 
+  var pares = [];
   for (var i = 0; i < botoes.length; i++) {
-    (function (btn) {
-      var id = btn.getAttribute("aria-controls");
-      var valor = id ? document.getElementById(id) : null;
-      if (!valor) { return; }
-      if (valor.scrollHeight > valor.clientHeight + 1) {
-        btn.hidden = false;
-      }
-      btn.addEventListener("click", function () {
-        var aberto = valor.classList.toggle("matriz-valor-aberto");
-        btn.setAttribute("aria-expanded", aberto ? "true" : "false");
-        btn.textContent = aberto ? "Ver menos" : "Ver mais";
+    var btn = botoes[i];
+    var id = btn.getAttribute("aria-controls");
+    var valor = id ? document.getElementById(id) : null;
+    if (!valor) { continue; }
+    pares.push({ btn: btn, valor: valor });
+    (function (b, v) {
+      b.addEventListener("click", function () {
+        var aberto = v.classList.toggle("matriz-valor-aberto");
+        b.setAttribute("aria-expanded", aberto ? "true" : "false");
+        b.textContent = aberto ? "Ver menos" : "Ver mais";
       });
-    })(botoes[i]);
+    })(btn, valor);
+  }
+
+  function medir() {
+    for (var j = 0; j < pares.length; j++) {
+      var item = pares[j];
+      if (item.valor.classList.contains("matriz-valor-aberto")) {
+        item.btn.hidden = false;
+      } else {
+        item.btn.hidden = !(item.valor.scrollHeight > item.valor.clientHeight + 1);
+      }
+    }
+  }
+
+  medir();
+
+  var temporizador = null;
+  window.addEventListener("resize", function () {
+    if (temporizador) { window.clearTimeout(temporizador); }
+    temporizador = window.setTimeout(medir, 120);
+  });
+
+  if (window.MutationObserver) {
+    new window.MutationObserver(function () {
+      medir();
+      window.setTimeout(medir, 220);
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-menu"] });
+  }
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(medir);
   }
 })();

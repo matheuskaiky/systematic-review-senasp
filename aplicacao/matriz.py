@@ -141,11 +141,17 @@ def _processar_html(repo, bruto, extrator_html, artigo_id, arquivo, cid, run_id,
 
 def obter_documentos(repo, bruto, fetcher, extrator_pdf, extrator_html, run_id, artigos,
                      leitor_api=None, segredos=(), pausa=0.0, dormir=time.sleep, max_bytes=20_000_000,
-                     min_caracteres_html=8000, fracao_minima_texto=0.5):
+                     min_caracteres_html=8000, fracao_minima_texto=0.5, max_custo_usd=None):
     """Obtém o texto completo de cada artigo (reaproveitando DOI/hash, HTML completo, PDF local ou leitura por API)."""
     resultados = []
+    parou_por_custo = False
     for item in artigos:
         artigo_id = item["artigo_id"]
+        if parou_por_custo or (max_custo_usd is not None and repo.custo_execucao(run_id) >= max_custo_usd):
+            parou_por_custo = True
+            resultados.append({"artigo_id": artigo_id, "situacao": "parou_por_custo"})
+            continue
+
         link = item.get("link")
         if not isinstance(link, str) or not link.strip():
             resultados.append({"artigo_id": artigo_id, "situacao": "sem_link"})
@@ -183,7 +189,7 @@ def obter_documentos(repo, bruto, fetcher, extrator_pdf, extrator_html, run_id, 
             elif arquivo.conteudo.startswith(b"%PDF-"):
                 situacao, pdf_para_api = _tratar_pdf(
                     repo, bruto, extrator_pdf, artigo_id, arquivo.conteudo, arquivo.url_final,
-                    cid, None, run_id, max_bytes, leitor_api, fracao_minima_texto)
+                    cid, doi_link, run_id, max_bytes, leitor_api, fracao_minima_texto)
             elif "html" in (arquivo.content_type or "").lower() or arquivo.conteudo.lstrip().startswith(b"<"):
                 situacao, pdf_url_seguir, meta_doi = _processar_html(
                     repo, bruto, extrator_html, artigo_id, arquivo, cid, run_id, max_bytes, min_caracteres_html)
@@ -202,7 +208,7 @@ def obter_documentos(repo, bruto, fetcher, extrator_pdf, extrator_html, run_id, 
                 elif arq_pdf.conteudo.startswith(b"%PDF-"):
                     situacao, pdf_para_api = _tratar_pdf(
                         repo, bruto, extrator_pdf, artigo_id, arq_pdf.conteudo, arq_pdf.url_final,
-                        cid_pdf, meta_doi, run_id, max_bytes, leitor_api, fracao_minima_texto)
+                        cid_pdf, meta_doi or doi_link, run_id, max_bytes, leitor_api, fracao_minima_texto)
                 else:
                     situacao = "nao_e_pdf"
 
@@ -230,6 +236,13 @@ def obter_documentos(repo, bruto, fetcher, extrator_pdf, extrator_html, run_id, 
                             situacao = "sem_texto"
                         else:
                             situacao = f"recusado: {exc}"
+            if reg_api.extras.get("cota_diaria_esgotada"):
+                raise CotaDiariaEsgotada(
+                    leitor_api.nome,
+                    "Os artigos restantes seguem sem documento.",
+                    reg_api.extras.get("cota_renova_em_s"),
+                    reg_api.extras.get("cota_motivo", "cota_diaria"),
+                )
 
         resultados.append({"artigo_id": artigo_id, "situacao": situacao})
         dormir(pausa)
@@ -303,10 +316,11 @@ def preencher(repo, bruto, preenchedor, run_id, artigo_ids, colunas, config, seg
         for col in colunas:
             cid_col = col["coluna_id"]
             cel_atual = existentes.get(cid_col)
-            if not refazer and cel_atual is not None:
-                continue
-            if refazer and cel_atual is not None and cel_atual["estado"] != "ia":
-                continue
+            if cel_atual is not None:
+                if cel_atual["estado"] in ("revisada", "rejeitada"):
+                    continue
+                if not refazer and cel_atual["documento_id"] == doc["documento_id"]:
+                    continue
             chave = hash_chave(ETAPA_PREENCHER, preenchedor.nome, versao, artigo_id, doc["raw_sha256"], cid_col)
             if repo.ja_feito(run_id, chave):
                 continue
@@ -318,10 +332,20 @@ def preencher(repo, bruto, preenchedor, run_id, artigo_ids, colunas, config, seg
 
         texto, numeros = montar_texto_paginas(doc["paginas"], config["limite_caracteres"])
         mapa_paginas = dict(doc["paginas"])
-        paginas_enviadas = [(n, mapa_paginas[n]) for n in numeros]
+        if len(numeros) == 1:
+            n0 = numeros[0]
+            cab = f"[página {n0}]\n"
+            bloco_completo = f"{cab}{mapa_paginas[n0].strip()}\n"
+            if len(texto) < len(bloco_completo):
+                texto_enviado = texto[len(cab):] if texto.startswith(cab) else ""
+                paginas_enviadas = [(n0, texto_enviado)]
+            else:
+                paginas_enviadas = [(n0, mapa_paginas[n0])]
+        else:
+            paginas_enviadas = [(n, mapa_paginas[n]) for n in numeros]
 
         nome_contexto = None
-        pode_contexto = usar_contexto and callable(getattr(preenchedor, "criar_contexto", None))
+        pode_contexto = usar_contexto and len(pendentes) >= 2 and callable(getattr(preenchedor, "criar_contexto", None))
         if pode_contexto:
             chave_ctx = hash_chave(
                 ETAPA_PREENCHER, "contexto", preenchedor.nome, versao, artigo_id, doc["raw_sha256"],

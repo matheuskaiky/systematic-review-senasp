@@ -1,5 +1,7 @@
 """Rotas do painel para a matriz de revisão de literatura (grade, célula, revisão, colunas, envio de PDF e planilha)."""
-from fastapi import File, Form, Request, UploadFile
+import re
+
+from fastapi import Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from aplicacao import exportacao
@@ -44,11 +46,20 @@ def _revisor_da_requisicao(request):
     return usuario["login"] if usuario else "local"
 
 
+LIMITE_CORPO_ENVIO = 21_000_000
+
+
 def _filtrar_linhas(linhas, mostrar):
     """Filtra as linhas da grade/planilha entre todos os artigos ou só os triados por pessoas."""
     if mostrar == "triados":
         return "triados", [l for l in linhas if l.get("decisao_humana") in ("incluir", "excluir")]
     return "todos", linhas
+
+
+def _query_filtro(request):
+    """Sufixo de consulta do filtro ativo (`?mostrar=triados` ou `""`)."""
+    mostrar, _ = _filtrar_linhas((), request.query_params.get("mostrar"))
+    return "?mostrar=triados" if mostrar == "triados" else ""
 
 
 def registrar(c):
@@ -93,6 +104,7 @@ def registrar(c):
             mostrar_evidencia=mostrar_evidencia, evidencia_localizada=evidencia_localizada,
             antes=antes, marcado=marcado, depois=depois,
             historico=historico, erros=list(erros), valor_form=valor_textarea, ok=ok,
+            q=_query_filtro(request),
         )
 
     @app.get("/literatura/matriz", response_class=HTMLResponse)
@@ -105,7 +117,7 @@ def registrar(c):
         return c.pagina(
             request, "matriz.html",
             colunas=colunas, linhas=linhas, selo=selo_celula,
-            mostrar=mostrar, n_matriz=len(dados["linhas"]),
+            mostrar=mostrar, q=_query_filtro(request), n_matriz=len(dados["linhas"]),
             n_fora=dados["n_fora"], n_sem_tipo=dados["n_sem_tipo"],
             ok=request.query_params.get("ok", ""), erros=[], rotulo="", instrucao="",
         )
@@ -152,7 +164,9 @@ def registrar(c):
         _, erros = c.escrever(lambda repo: repo.revisar_celula_matriz(celula_id, acao, valor, revisor))
         if erros:
             return _render_celula(request, cel, status=400, erros=erros, valor_form=valor)
-        return RedirectResponse(f"/literatura/matriz/celulas/{celula_id}?ok=1", status_code=303)
+        q = _query_filtro(request)
+        destino = f"/literatura/matriz/celulas/{celula_id}?ok=1&mostrar=triados" if q else f"/literatura/matriz/celulas/{celula_id}?ok=1"
+        return RedirectResponse(destino, status_code=303)
 
     @app.post("/literatura/matriz/colunas")
     def criar_coluna(request: Request, rotulo: str = Form(""), instrucao: str = Form(""), csrf: str = Form("")):
@@ -179,18 +193,30 @@ def registrar(c):
         if erros:
             dados = leitura.matriz_literatura()
             colunas = _colunas_exibicao(dados["colunas"], contexto)
+            mostrar, linhas = _filtrar_linhas(dados["linhas"], request.query_params.get("mostrar"))
             return c.pagina(
                 request, "matriz.html", status=400,
-                colunas=colunas, linhas=dados["linhas"], selo=selo_celula,
-                mostrar="todos", n_matriz=len(dados["linhas"]),
+                colunas=colunas, linhas=linhas, selo=selo_celula,
+                mostrar=mostrar, q=_query_filtro(request), n_matriz=len(dados["linhas"]),
                 n_fora=dados["n_fora"], n_sem_tipo=dados["n_sem_tipo"],
                 ok="", erros=erros, rotulo=rotulo, instrucao=instrucao,
             )
-        return RedirectResponse("/literatura/matriz?ok=coluna", status_code=303)
+        q = _query_filtro(request)
+        destino = "/literatura/matriz?ok=coluna&mostrar=triados" if q else "/literatura/matriz?ok=coluna"
+        return RedirectResponse(destino, status_code=303)
 
     @app.post("/literatura/artigos/{artigo_id}/pdf")
-    def enviar_pdf(request: Request, artigo_id: IdDoBanco, csrf: str = Form(""),
-                   arquivo: UploadFile | None = File(None)):
+    async def enviar_pdf(request: Request, artigo_id: IdDoBanco):
+        tam = request.headers.get("content-length", "").strip()
+        if not re.fullmatch(r"[0-9]+", tam):
+            return c.erro(request, 400, "PDF não registrado", "O envio precisa declarar o tamanho do arquivo.")
+        sem_zeros = tam.lstrip("0") or "0"
+        if len(sem_zeros) > len(str(LIMITE_CORPO_ENVIO)) or int(sem_zeros) > LIMITE_CORPO_ENVIO:
+            return c.erro(request, 400, "PDF não registrado", "O arquivo passa de 20 MB.")
+        form = await request.form(max_files=1, max_fields=5)
+        raw_csrf = form.get("csrf")
+        csrf = raw_csrf if isinstance(raw_csrf, str) else ""
+        arquivo = form.get("arquivo")
         bloqueio = c.checar_escrita(request, csrf)
         if bloqueio:
             return bloqueio

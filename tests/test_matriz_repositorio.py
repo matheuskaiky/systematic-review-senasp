@@ -173,7 +173,8 @@ def test_reprocessar_o_mesmo_resultado_nao_muda_nada(com_doc):
 
 def test_novo_resultado_do_modelo_substitui_celula_ia(com_doc):
     repo, pid = com_doc
-    repo.salvar_celulas_matriz(1, pid, [_cel("objetivo", "A")], None, "m1")
+    repo.salvar_celulas_matriz(1, pid, [_cel("objetivo", "A", problemas=["evidencia_ausente"], valido=False, confere=False)],
+                               None, "m1")                               # inválida antes: a nova (também inválida) substitui
     r = repo.salvar_celulas_matriz(1, pid, [_cel("objetivo", "B", problemas=["evidencia_nao_literal"], valido=False,
                                                  confere=False)], None, "m2")
     assert r["gravadas"] == 1

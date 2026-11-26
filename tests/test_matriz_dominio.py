@@ -105,14 +105,14 @@ def test_resposta_invalida_vira_celulas_invalidas_na_ordem_das_colunas(resposta)
 
 
 def test_lista_na_raiz_e_objeto_ja_lido_sao_aceitos():
-    obj = [_ok("objetivo", "A", "Usamos entrevistas", 2), _ok("metodo", None, "", None)]
+    obj = [_ok("objetivo", "A", "Usamos entrevistas com 30 policiais", 2), _ok("metodo", None, "", None)]
     for r in (json.dumps(obj), obj, {"celulas": obj}):
         celulas, extras = M.validar_resposta_matriz(COLUNAS, PAGINAS, r)
         assert extras["json_valido"] and [c["valido"] for c in celulas] == [True, True]
 
 
 def test_coluna_ausente_desconhecida_duplicada_e_item_que_nao_e_objeto():
-    r = _resp(_ok("objetivo", "A", "analisa o", 1), _ok("objetivo", "B", "analisa o", 1), _ok("extra", "C", "x", 1), "lixo", 3)
+    r = _resp(_ok("objetivo", "A", "Este estudo analisa o reconhecimento", 1), _ok("objetivo", "B", "Este estudo analisa o reconhecimento", 1), _ok("extra", "C", "x", 1), "lixo", 3)
     celulas, extras = M.validar_resposta_matriz(COLUNAS, PAGINAS, r)
     assert celulas[0]["valor"] == "A" and celulas[0]["valido"] is False and celulas[0]["problemas"] == ["coluna_duplicada_na_resposta"]
     assert celulas[1]["problemas"] == ["coluna_ausente_na_resposta"] and celulas[1]["valido"] is False
@@ -121,7 +121,7 @@ def test_coluna_ausente_desconhecida_duplicada_e_item_que_nao_e_objeto():
 
 
 def test_identificador_da_coluna_com_espacos_e_sem_texto():
-    r = _resp(_ok(" objetivo ", "A", "analisa o", 1), {"valor": "B"}, _ok(None, "C", "x", 1), _ok(5, "D", "x", 1))
+    r = _resp(_ok(" objetivo ", "A", "Este estudo analisa o reconhecimento", 1), {"valor": "B"}, _ok(None, "C", "x", 1), _ok(5, "D", "x", 1))
     celulas, extras = M.validar_resposta_matriz(COLUNAS, PAGINAS, r)
     assert celulas[0]["valido"] is True
     assert extras["colunas_desconhecidas"] == ["", "", "5"]
@@ -133,31 +133,31 @@ def test_identificador_da_coluna_com_espacos_e_sem_texto():
     ("A", "análisa o reconhecimento", 1, [], "A", True),
     ("A", "texto inventado", 1, ["evidencia_nao_literal"], "A", False),
     ("A", "analisa o reconhecimento", 2, ["evidencia_nao_literal"], "A", False),
-    ("A", "analisa", 3, ["pagina_invalida"], "A", False),
-    ("A", "analisa", 0, ["pagina_invalida"], "A", False),
-    ("A", "analisa", "1", ["pagina_invalida"], "A", False),
-    ("A", "analisa", 1.0, ["pagina_invalida"], "A", False),
-    ("A", "analisa", True, ["pagina_invalida"], "A", False),
-    ("A", "analisa", None, ["pagina_invalida"], "A", False),
+    ("A", "Este estudo analisa o reconhecimento", 3, ["pagina_invalida"], "A", False),
+    ("A", "Este estudo analisa o reconhecimento", 0, ["pagina_invalida"], "A", False),
+    ("A", "Este estudo analisa o reconhecimento", "1", ["pagina_invalida"], "A", False),
+    ("A", "Este estudo analisa o reconhecimento", 1.0, ["pagina_invalida"], "A", False),
+    ("A", "Este estudo analisa o reconhecimento", True, ["pagina_invalida"], "A", False),
+    ("A", "Este estudo analisa o reconhecimento", None, ["pagina_invalida"], "A", False),
     ("A", "", 1, ["evidencia_ausente"], "A", False),
     ("A", None, 1, ["evidencia_ausente"], "A", False),
     ("A", "   ", 1, ["evidencia_ausente"], "A", False),
     ("A", 7, 1, ["evidencia_ausente"], "A", False),
     ("A", None, None, ["evidencia_ausente", "pagina_invalida"], "A", False),
     ("A", "a" * 401, 1, ["evidencia_longa"], "A", False),
-    ("x" * 2001, "analisa", 1, ["valor_longo"], "x" * 2001, True),
-    ("x" * 2000, "analisa", 1, [], "x" * 2000, True),
+    ("x" * 2001, "Este estudo analisa o reconhecimento", 1, ["valor_longo"], "x" * 2001, True),
+    ("x" * 2000, "Este estudo analisa o reconhecimento", 1, [], "x" * 2000, True),
     (None, None, None, [], None, False),
     ("", "", None, [], None, False),
     ("   ", None, None, [], None, False),
     ("null", None, None, [], None, False),
     ("None", None, None, [], None, False),
-    (None, "analisa", 1, ["evidencia_sem_valor"], None, False),
+    (None, "Este estudo analisa o reconhecimento", 1, ["evidencia_sem_valor"], None, False),
     (None, None, 1, ["evidencia_sem_valor"], None, False),
-    (7, "analisa", 1, ["valor_tipo_invalido"], None, False),
-    (["A"], "analisa", 1, ["valor_tipo_invalido"], None, False),
-    ({"a": 1}, "analisa", 1, ["valor_tipo_invalido"], None, False),
-    (True, "analisa", 1, ["valor_tipo_invalido"], None, False),
+    (7, "Este estudo analisa o reconhecimento", 1, ["valor_tipo_invalido"], None, False),
+    (["A"], "Este estudo analisa o reconhecimento", 1, ["valor_tipo_invalido"], None, False),
+    ({"a": 1}, "Este estudo analisa o reconhecimento", 1, ["valor_tipo_invalido"], None, False),
+    (True, "Este estudo analisa o reconhecimento", 1, ["valor_tipo_invalido"], None, False),
 ])
 def test_conferencia_de_cada_celula(valor, evidencia, pagina, problemas, valor_esperado, confere):
     r = _resp(_ok("objetivo", valor, evidencia, pagina), _ok("metodo", None, None, None))
@@ -171,9 +171,9 @@ def test_conferencia_de_cada_celula(valor, evidencia, pagina, problemas, valor_e
 def test_evidencia_conferida_pela_funcao_do_dominio(monkeypatch):
     chamadas = []
     monkeypatch.setattr(servicos, "evidencia_confere", lambda e, t: chamadas.append((e, t)) or True)
-    r = _resp(_ok("objetivo", "A", "qualquer coisa", 2), _ok("metodo", None, None, None))
+    r = _resp(_ok("objetivo", "A", "qualquer coisa citada pelo modelo", 2), _ok("metodo", None, None, None))
     c = M.validar_resposta_matriz(COLUNAS, PAGINAS, r)[0][0]
-    assert chamadas == [("qualquer coisa", PAGINAS[2])] and c["evidencia_confere"] is True and c["valido"] is True
+    assert chamadas == [("qualquer coisa citada pelo modelo", PAGINAS[2])] and c["evidencia_confere"] is True and c["valido"] is True
 
 
 def test_sem_colunas_devolve_vazio():

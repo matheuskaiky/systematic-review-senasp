@@ -569,7 +569,7 @@ def matriz_buscar_documentos(a, fab):
     if a.leitura_api and not a.simulado and _precos_triagem() is None:
         raise SystemExit("Preços do modelo não configurados em config/settings.py: o teto de custo não pode ser aplicado.")
     repo = fab.repo
-    artigos = repo.artigos_para_buscar_documento(a.limite, a.ids)
+    artigos = repo.artigos_para_buscar_documento(a.limite, a.ids, repetir=a.repetir_falhas)
     h, config_json = _config_run_matriz(a)
     run_id = repo.iniciar_execucao(
         a.cmd + (" [simulado]" if a.simulado else ""), h, config_json, _commit_git(),
@@ -584,6 +584,7 @@ def matriz_buscar_documentos(a, fab):
             pausa=0.0 if a.simulado else a.pausa,
             min_caracteres_html=CM.MIN_CARACTERES_HTML,
             fracao_minima_texto=CM.FRACAO_MINIMA_TEXTO,
+            max_custo_usd=a.max_custo if a.max_custo is not None else CM.MAX_CUSTO_PADRAO_USD,
         )
         _imprimir_resumo_matriz(resultados)
     except KeyboardInterrupt:
@@ -616,7 +617,7 @@ def matriz_preencher(a, fab):
     teto = a.max_custo if a.max_custo is not None else CM.MAX_CUSTO_PADRAO_USD
     repo = fab.repo
     repo.garantir_colunas_fixas(list(CM.COLUNAS_FIXAS))
-    artigos_ids = repo.artigos_da_matriz(a.limite, a.ids)
+    artigos_ids = repo.artigos_da_matriz(a.limite, a.ids, refazer=a.refazer)
     colunas = repo.colunas_matriz()
     h, config_json = _config_run_matriz(a)
     run_id = repo.iniciar_execucao(
@@ -1250,6 +1251,8 @@ def main():
     g.add_argument("--limite", type=_limite, help="máximo de artigos nesta execução")
     g.add_argument("--ids", type=_ids, help="IDs de artigos separados por vírgula")
     s.add_argument("--leitura-api", action="store_true", help="usa o leitor pago por API quando o PDF local não tiver texto")
+    s.add_argument("--max-custo", type=_max_custo_positivo, help=f"teto de custo em US$ (padrão {CM.MAX_CUSTO_PADRAO_USD})")
+    s.add_argument("--repetir-falhas", action="store_true", help="inclui artigos cuja busca de documento já foi tentada")
     s.add_argument("--pausa", type=_pausa_nao_negativa, default=1.0, help="pausa em segundos após cada artigo com chamada (padrão 1.0)")
     s.add_argument("--simulado", action="store_true")
 

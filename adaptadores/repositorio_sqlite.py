@@ -1562,15 +1562,18 @@ class RepositorioSQLite:
             if not tem_texto:
                 raise ValueError("O documento não tem texto em nenhuma página.")
 
+            doi_norm = DD.normalizar_doi(doi)
             existente = self.conn.execute(
-                "SELECT documento_id FROM artigo_documentos WHERE artigo_id = ? AND raw_sha256 = ?",
+                "SELECT documento_id, doi FROM artigo_documentos WHERE artigo_id = ? AND raw_sha256 = ?",
                 (artigo_id, raw_sha256)).fetchone()
             if existente is not None:
+                if existente["doi"] is None and doi_norm is not None:
+                    self.conn.execute(
+                        "UPDATE artigo_documentos SET doi = ? WHERE documento_id = ?",
+                        (doi_norm, existente["documento_id"]))
                 if not em_transacao:
                     self.conn.commit()
                 return existente["documento_id"], False
-
-            doi_norm = DD.normalizar_doi(doi)
             documento_id = self._inserir(
                 "artigo_documentos", artigo_id=artigo_id, formato=formato, origem=origem, url=url,
                 doi=doi_norm, extrator=extrator.strip(), enviado_por=enviado_por,
@@ -1662,6 +1665,14 @@ class RepositorioSQLite:
                 atual = existentes.get(cid)
                 if atual is not None:
                     if atual["estado"] in ("revisada", "rejeitada"):
+                        contagens["preservadas"] += 1
+                        continue
+                    if (
+                        atual["estado"] == "ia"
+                        and atual["documento_id"] == documento_id
+                        and atual["valido"] == 1
+                        and not valido
+                    ):
                         contagens["preservadas"] += 1
                         continue
                     atual_prob = json.loads(atual["problemas_json"]) if atual["problemas_json"] else []
@@ -1828,17 +1839,53 @@ class RepositorioSQLite:
         """Tipo de fonte e exclusão pelo modelo da última triagem válida com tipo para cada artigo."""
         return triagem_da_matriz_em(self.conn, ids)
 
-    def artigos_da_matriz(self, limite=None, ids=None):
-        """IDs em ordem crescente dos artigos com documento admitidos na matriz."""
+    def artigos_da_matriz(self, limite=None, ids=None, refazer=False):
+        """IDs em ordem crescente dos artigos com documento admitidos na matriz e com coluna pendente."""
         self._validar_limite_positivo(limite)
         candidatos = self.artigos_com_documento(ids=ids)
         if not candidatos:
             return []
+        cols_ativas = [c["coluna_id"] for c in self.colunas_matriz()]
         triagens = self.triagem_da_matriz(candidatos)
+        docs_atuais = {}
+        cels_atuais = {}
+        if cols_ativas:
+            for i in range(0, len(candidatos), 500):
+                lote = candidatos[i:i + 500]
+                marcas = ", ".join("?" for _ in lote)
+                for r in self.conn.execute(
+                    f"SELECT artigo_id, MAX(documento_id) AS documento_id FROM artigo_documentos "
+                    f"WHERE artigo_id IN ({marcas}) GROUP BY artigo_id",
+                    tuple(lote),
+                ).fetchall():
+                    docs_atuais[r["artigo_id"]] = r["documento_id"]
+                for r in self.conn.execute(
+                    f"SELECT artigo_id, coluna_id, documento_id, estado FROM matriz_celulas "
+                    f"WHERE artigo_id IN ({marcas})",
+                    tuple(lote),
+                ).fetchall():
+                    cels_atuais.setdefault(r["artigo_id"], {})[r["coluna_id"]] = (r["documento_id"], r["estado"])
+
+        def _tem_pendente(aid):
+            if not cols_ativas:
+                return True
+            por_col = cels_atuais.get(aid, {})
+            doc_atual = docs_atuais.get(aid)
+            for cid_col in cols_ativas:
+                cel = por_col.get(cid_col)
+                if cel is None:
+                    return True
+                doc_cel, estado = cel
+                if estado in ("revisada", "rejeitada"):
+                    continue
+                if refazer or doc_cel != doc_atual:
+                    return True
+            return False
+
         admitidos = []
         for aid in candidatos:
             info = triagens[aid]
-            if info["excluido_pelo_modelo"]:
+            if info["excluido_pelo_modelo"] or not _tem_pendente(aid):
                 continue
             tipo = info["tipo_fonte"]
             base = DM.tipo_base(tipo)
@@ -1853,8 +1900,8 @@ class RepositorioSQLite:
                     break
         return admitidos
 
-    def artigos_para_buscar_documento(self, limite=None, ids=None):
-        """Artigos sem documento que possuem tipo de fonte e não foram excluídos pelo modelo."""
+    def artigos_para_buscar_documento(self, limite=None, ids=None, repetir=False):
+        """Artigos sem documento que possuem tipo de fonte, não excluídos pelo modelo e ainda não tentados."""
         self._validar_limite_positivo(limite)
         candidatos = self.artigos_sem_documento(ids=ids)
         if not candidatos:
@@ -1865,4 +1912,17 @@ class RepositorioSQLite:
             if triagens[a["artigo_id"]]["tipo_fonte"] is not None
             and not triagens[a["artigo_id"]]["excluido_pelo_modelo"]
         ]
+        if not repetir and selecionados:
+            tentados = set()
+            ids_sel = [str(a["artigo_id"]) for a in selecionados]
+            for i in range(0, len(ids_sel), 500):
+                lote = ids_sel[i:i + 500]
+                marcas = ", ".join("?" for _ in lote)
+                for r in self.conn.execute(
+                    f"SELECT DISTINCT alvo_id FROM chamadas WHERE etapa = 'matriz_documento' "
+                    f"AND alvo_tipo = 'artigo' AND alvo_id IN ({marcas})",
+                    tuple(lote),
+                ).fetchall():
+                    tentados.add(r["alvo_id"])
+            selecionados = [a for a in selecionados if str(a["artigo_id"]) not in tentados]
         return selecionados[:limite] if limite is not None else selecionados

@@ -1,5 +1,8 @@
 <section class="cartao" id="matriz">
   <h2>Matriz de revisão</h2>
+  {% if matriz.fora_da_matriz == "regra" %}<p class="aviso" role="status">Este artigo não entra na matriz: ela vale só para artigos e trabalhos com estrutura de artigo, conforme o tipo de fonte da triagem de escopo.</p>
+  {% elif matriz.fora_da_matriz == "excluido_pelo_modelo" %}<p class="aviso" role="status">Este artigo foi excluído do escopo pelo modelo na triagem e não entra na matriz.</p>
+  {% elif matriz.fora_da_matriz == "excluido_por_pessoa" %}<p class="aviso" role="status">Este artigo foi excluído por pessoa na triagem e não entra na matriz.</p>{% endif %}
   {% if documento == "novo" %}<p class="aviso" role="status">Documento registrado.</p>
   {% elif documento == "existente" %}<p class="aviso" role="status">Este documento já estava registrado.</p>{% endif %}
 

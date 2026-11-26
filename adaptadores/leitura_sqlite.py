@@ -810,9 +810,22 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
                 docs = q(
                     "SELECT d.documento_id, d.artigo_id, d.formato, d.n_paginas, d.origem, d.extrator, "
                     "d.enviado_por, d.criado_em, a.titulo, a.ano "
-                    "FROM artigo_documentos d JOIN artigos a ON a.artigo_id = d.artigo_id "
+                    "FROM artigo_documentos d "
+                    "JOIN artigos a ON a.artigo_id = d.artigo_id "
                     "ORDER BY d.artigo_id, d.documento_id DESC")
-                paginas = q("SELECT documento_id, numero, texto FROM documento_paginas") if docs else []
+                paginas = q(
+                    "SELECT p.documento_id, p.numero, p.texto "
+                    "FROM documento_paginas p "
+                    "JOIN (SELECT MAX(documento_id) AS documento_id FROM artigo_documentos GROUP BY artigo_id) atu "
+                    "  ON atu.documento_id = p.documento_id "
+                    "WHERE p.numero <= 3") if docs else []
+                contagem_paginas = q(
+                    "SELECT p.documento_id, COUNT(*) AS n "
+                    "FROM documento_paginas p "
+                    "JOIN (SELECT MAX(documento_id) AS documento_id FROM artigo_documentos GROUP BY artigo_id) atu "
+                    "  ON atu.documento_id = p.documento_id "
+                    "WHERE TRIM(COALESCE(p.texto, '')) <> '' "
+                    "GROUP BY p.documento_id") if docs else []
                 celulas = q(
                     "SELECT celula_id, artigo_id, coluna_id, documento_id, valor, evidencia, pagina, "
                     "evidencia_confere, valido, problemas_json, estado, chamada_id, prompt_versao, revisor, atualizado_em "
@@ -823,13 +836,10 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
             for c in colunas:
                 c["fixa"] = bool(c["fixa"])
 
-            com_texto = {}
+            com_texto = {r["documento_id"]: r["n"] for r in contagem_paginas}
             paginas_doc = {}
             for p in paginas:
-                did = p["documento_id"]
-                paginas_doc.setdefault(did, []).append((p["numero"], p["texto"]))
-                if (p.get("texto") or "").strip():
-                    com_texto[did] = com_texto.get(did, 0) + 1
+                paginas_doc.setdefault(p["documento_id"], []).append((p["numero"], p["texto"]))
 
             por_artigo = {}
             for d in docs:
@@ -864,24 +874,26 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
                 return {"colunas": colunas, "linhas": [], "n_fora": 0, "n_sem_tipo": 0}
 
             ids_docs = list(por_artigo)
-            triagens = repositorio_sqlite.triagem_da_matriz_em(conn, ids_docs)
+            situacoes = repositorio_sqlite.situacao_na_matriz_em(conn, ids_docs)
+            triagens = repositorio_sqlite._ULTIMA_TRIAGEM.pop(id(conn), {})
             decisoes = {}
             for i in range(0, len(ids_docs), 500):
                 lote = ids_docs[i:i + 500]
                 marcas = ", ".join("?" for _ in lote)
-                for r in q(f"SELECT artigo_id, decisao FROM triagem WHERE artigo_id IN ({marcas})", tuple(lote)):
-                    decisoes[r["artigo_id"]] = r["decisao"]
+                for r in q(f"SELECT artigo_id, decisao, revisor FROM triagem WHERE artigo_id IN ({marcas})", tuple(lote)):
+                    decisoes[r["artigo_id"]] = (r["decisao"], r["revisor"])
 
         linhas = []
         n_fora = n_sem_tipo = 0
         for aid, linha in por_artigo.items():
-            info = triagens[aid]
-            tipo = info["tipo_fonte"]
+            tipo = (triagens.get(aid) or {}).get("tipo_fonte")
+            sit = situacoes[aid]
             tem_resumo = linha["documento"]["resumo"] is not None
-            if not info["excluido_pelo_modelo"] and matriz.admitido_na_matriz(tipo, tem_resumo):
-                dec = decisoes.get(aid)
+            if sit is None or (sit == "excluido_por_pessoa" and matriz.admitido_na_matriz(tipo, tem_resumo)):
+                dec, rev = decisoes.get(aid, (None, None))
                 linha["tipo_fonte"] = tipo
                 linha["decisao_humana"] = dec if dec in ("incluir", "excluir") else None
+                linha["revisor_triagem"] = rev if dec in ("incluir", "excluir") else None
                 linhas.append(linha)
             else:
                 n_fora += 1
@@ -914,10 +926,13 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
             revs = self._consulta(
                 "SELECT revisao_id, acao, revisor, anterior_json, posterior_json, criado_em "
                 "FROM matriz_revisoes WHERE celula_id = ? ORDER BY revisao_id", (celula_id,))
+            with self._conexao_somente_leitura() as conn:
+                fora = repositorio_sqlite.situacao_na_matriz_em(conn, [cel["artigo_id"]]).get(cel["artigo_id"])
         except sqlite3.OperationalError:
             return None
 
         cel["texto_pagina"] = texto_pagina
+        cel["fora_da_matriz"] = fora
         cel["historico"] = [
             {
                 "revisao_id": r["revisao_id"],
@@ -954,12 +969,14 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
                 "SELECT celula_id, artigo_id, coluna_id, documento_id, valor, evidencia, pagina, "
                 "evidencia_confere, valido, problemas_json, estado, chamada_id, prompt_versao, revisor, atualizado_em "
                 "FROM matriz_celulas WHERE artigo_id = ?", (artigo_id,))
+            with self._conexao_somente_leitura() as conn:
+                fora = repositorio_sqlite.situacao_na_matriz_em(conn, [artigo_id]).get(artigo_id)
         except sqlite3.OperationalError:
-            return {"documento": None, "colunas": [], "celulas": {}}
+            return {"documento": None, "colunas": [], "celulas": {}, "fora_da_matriz": None}
 
         celulas = {}
         for row in cel_rows:
             cel = self._formatar_celula_matriz(row)
             celulas[cel["coluna_id"]] = cel
-        return {"documento": documento, "colunas": colunas, "celulas": celulas}
+        return {"documento": documento, "colunas": colunas, "celulas": celulas, "fora_da_matriz": fora}
 

@@ -259,7 +259,21 @@ _COLUNAS_CELULAS_MATRIZ = [
 
 def planilha_matriz(colunas, linhas, ver_nomes, selo_celula):
     """Planilha .xlsx da matriz de revisão com as abas `Matriz` e `Celulas`."""
-    cols_matriz = ["artigo_id", "titulo", "Resumo (abstract)", *[c["rotulo"] for c in colunas]]
+    fixos = [celula_segura(h) for h in ("artigo_id", "titulo", "Resumo (abstract)")]
+    usados = set(fixos)
+    cab_colunas = []
+    for c in colunas:
+        cab = celula_segura(c["rotulo"])
+        if cab in usados:
+            base = celula_segura(f"{cab} [{c['coluna_id']}]")
+            cab = base
+            n = 2
+            while cab in usados:
+                cab = celula_segura(f"{base} ({n})")
+                n += 1
+        usados.add(cab)
+        cab_colunas.append(cab)
+    cols_matriz = fixos + cab_colunas
     dados_matriz = []
     dados_celulas = []
     for linha in linhas:
@@ -269,13 +283,24 @@ def planilha_matriz(colunas, linhas, ver_nomes, selo_celula):
             "titulo": linha["titulo"],
             "Resumo (abstract)": resumo["texto"] if resumo else "Resumo não localizado no documento",
         }
-        for col in colunas:
+        for col, cab in zip(colunas, cab_colunas):
             cel = linha["celulas"].get(col["coluna_id"])
             if cel is None:
-                item[col["rotulo"]] = ""
+                item[cab] = ""
                 continue
             valor_texto = "Não informado no texto" if cel["valor"] is None else cel["valor"]
-            item[col["rotulo"]] = valor_texto
+            estado = cel.get("estado")
+            if estado == "rejeitada":
+                item[cab] = ""
+            elif estado == "ia" and not cel.get("valido"):
+                item[cab] = f"[conferir] {valor_texto}"
+            else:
+                item[cab] = valor_texto
+            evidencia_loc = (
+                "revisada por pessoa"
+                if estado in ("revisada", "rejeitada")
+                else ("sim" if (cel["evidencia"] and cel["evidencia_confere"]) else "não")
+            )
             dados_celulas.append({
                 "artigo_id": linha["artigo_id"],
                 "titulo": linha["titulo"],
@@ -284,7 +309,7 @@ def planilha_matriz(colunas, linhas, ver_nomes, selo_celula):
                 "situacao": selo_celula(cel),
                 "evidencia": cel["evidencia"] or "",
                 "pagina": cel["pagina"],
-                "evidencia_localizada": "sim" if (cel["evidencia"] and cel["evidencia_confere"]) else "não",
+                "evidencia_localizada": evidencia_loc,
                 "problemas": ", ".join(cel["problemas"]),
                 "revisor": (cel["revisor"] or "") if ver_nomes else "",
                 "prompt_versao": cel["prompt_versao"] or "",
@@ -293,5 +318,7 @@ def planilha_matriz(colunas, linhas, ver_nomes, selo_celula):
 
     abas = OrderedDict()
     abas["Matriz"] = pd.DataFrame(dados_matriz, columns=cols_matriz)
-    abas["Celulas"] = pd.DataFrame(dados_celulas, columns=_COLUNAS_CELULAS_MATRIZ)
+    df_celulas = pd.DataFrame(dados_celulas, columns=_COLUNAS_CELULAS_MATRIZ)
+    df_celulas.columns = [celula_segura(c) for c in df_celulas.columns]
+    abas["Celulas"] = df_celulas
     return planilha_xlsx(abas)

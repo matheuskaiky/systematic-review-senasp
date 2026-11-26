@@ -10,7 +10,20 @@
 {% if erros %}<div class="erro" role="alert"><ul>{% for e in erros %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
 
 <div class="matriz-barra">
-  <nav class="matriz-mostrar" aria-label="Mostrar"><a href="/literatura/matriz"{% if mostrar != "triados" %} aria-current="page"{% endif %}>Todos os artigos</a><a href="/literatura/matriz?mostrar=triados"{% if mostrar == "triados" %} aria-current="page"{% endif %}>Só os triados por pessoas</a></nav>
+  <nav class="matriz-mostrar" aria-label="Mostrar"><a href="/literatura/matriz{{ q_todos }}"{% if mostrar != "triados" %} aria-current="page"{% endif %}>Todos os artigos</a><a href="/literatura/matriz{{ q_triados }}"{% if mostrar == "triados" %} aria-current="page"{% endif %}>Só os triados por pessoas</a></nav>
+  <form class="matriz-filtros" method="get" action="/literatura/matriz">
+    {% if mostrar == "triados" %}<input type="hidden" name="mostrar" value="triados">{% endif %}
+    <label><input type="checkbox" name="incluir_excluidos" value="1"{% if incluir_excluidos %} checked{% endif %}> Incluir excluídos</label>
+    {% if ver_nomes %}
+    <label for="filtro-revisor">Revisado por</label>
+    <select id="filtro-revisor" name="revisor">
+      <option value="">Todas as pessoas</option>
+      {% for r in revisores %}<option{% if r == revisor %} selected{% endif %}>{{ r }}</option>{% endfor %}
+      {% if revisor and revisor not in revisores %}<option selected>{{ revisor }}</option>{% endif %}
+    </select>
+    {% endif %}
+    <button class="botao secundario" type="submit">Filtrar</button>
+  </form>
   {% if "triar_artigos" in perms and not ctx.somente_leitura %}
   <details class="matriz-nova-coluna"{% if erros %} open{% endif %}>
     <summary class="botao">+ Nova coluna</summary>
@@ -29,7 +42,7 @@
   </details>
   {% endif %}
   {% if pode_seguir("/literatura/matriz.xlsx") %}
-  <a class="botao secundario matriz-baixar" href="/literatura/matriz.xlsx{% if mostrar == 'triados' %}?mostrar=triados{% endif %}">Baixar a planilha</a>
+  <a class="botao secundario matriz-baixar" href="/literatura/matriz.xlsx{{ q }}">Baixar a planilha</a>
   {% endif %}
 </div>
 
@@ -47,8 +60,12 @@
   <p>Envie o PDF na ficha do artigo ou use python main.py matriz-buscar-documentos.</p>
 </div>
 {% endif %}
-{% if mostrar == "triados" and n_matriz > 0 and not linhas %}
-<p class="explica">Nenhum artigo da matriz foi triado por uma pessoa ainda.</p>
+{% if n_matriz > 0 and not linhas %}
+  {% if mostrar == "triados" and not incluir_excluidos and not revisor %}
+  <p class="explica">Nenhum artigo da matriz foi triado por uma pessoa ainda.</p>
+  {% else %}
+  <p class="explica">Nenhum artigo da matriz corresponde aos filtros escolhidos.</p>
+  {% endif %}
 {% endif %}
 
 <section class="cartao">

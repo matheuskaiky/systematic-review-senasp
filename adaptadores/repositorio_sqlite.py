@@ -21,17 +21,18 @@ from adaptadores.consultas_exportacao import CONSULTAS_EXPORTACAO
 from dominio.sugestoes import CAMPOS_ACHADO, CAMPOS_ARTIGO, chave_autor, ficha_da_decisao
 
 
+_ULTIMA_TRIAGEM = {}
+
+
 def triagem_da_matriz_em(conn, ids):
     """Tipo de fonte e exclusão pelo modelo da última triagem válida com tipo para cada artigo."""
     ids_unicos = list(dict.fromkeys(ids))
     if not ids_unicos:
         return {}
-    saida = {aid: {"tipo_fonte": None, "excluido_pelo_modelo": False} for aid in ids_unicos}
-    existe = conn.execute(
-        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='triagem_escopo'"
-    ).fetchone()
-    if existe is None:
-        return saida
+    saida = {
+        aid: {"tipo_fonte": None, "excluido_pelo_modelo": False, "excluido_por_pessoa": False}
+        for aid in ids_unicos
+    }
     for i in range(0, len(ids_unicos), 500):
         lote = ids_unicos[i:i + 500]
         marcas = ", ".join("?" for _ in lote)
@@ -46,10 +47,75 @@ def triagem_da_matriz_em(conn, ids):
             "LEFT JOIN triagem t ON t.artigo_id = te.item_id "
             "WHERE te.pos = 1"
         )
-        for row in conn.execute(sql, tuple(lote)).fetchall():
+        try:
+            rows = conn.execute(sql, tuple(lote)).fetchall()
+        except sqlite3.OperationalError:
+            return saida
+        for row in rows:
             tipo = row["tipo_fonte"] if isinstance(row["tipo_fonte"], str) else None
             excluido = row["status"] == "excluido" and row["decisao"] in (None, "pendente")
-            saida[row["item_id"]] = {"tipo_fonte": tipo, "excluido_pelo_modelo": excluido}
+            saida[row["item_id"]] = {
+                "tipo_fonte": tipo,
+                "excluido_pelo_modelo": excluido,
+                "excluido_por_pessoa": row["decisao"] == "excluir",
+            }
+    if len(_ULTIMA_TRIAGEM) > 64:
+        _ULTIMA_TRIAGEM.clear()
+    _ULTIMA_TRIAGEM[id(conn)] = saida
+    return saida
+
+
+def situacao_na_matriz_em(conn, ids):
+    """Motivo pelo qual cada artigo fica fora da matriz (`None` quando entra), por precedência."""
+    ids_unicos = list(dict.fromkeys(ids))
+    if not ids_unicos:
+        return {}
+    triagens = triagem_da_matriz_em(conn, ids_unicos)
+    saida = {}
+    precisam_resumo = []
+    for aid in ids_unicos:
+        info = triagens[aid]
+        if info["excluido_por_pessoa"]:
+            saida[aid] = "excluido_por_pessoa"
+        elif info["excluido_pelo_modelo"]:
+            saida[aid] = "excluido_pelo_modelo"
+        else:
+            tipo = info["tipo_fonte"]
+            base = DM.tipo_base(tipo)
+            if base is not None and base not in DM.TIPOS_ADMITIDOS_MATRIZ:
+                precisam_resumo.append(aid)
+            else:
+                saida[aid] = None if DM.admitido_na_matriz(tipo, False) else "regra"
+
+    if precisam_resumo:
+        docs_atuais = {}
+        paginas_por_artigo = {}
+        for i in range(0, len(precisam_resumo), 500):
+            lote = precisam_resumo[i:i + 500]
+            marcas = ", ".join("?" for _ in lote)
+            sql = (
+                "SELECT d.artigo_id, p.numero, p.texto "
+                "FROM ("
+                "    SELECT artigo_id, MAX(documento_id) AS documento_id "
+                "    FROM artigo_documentos "
+                f"   WHERE artigo_id IN ({marcas}) "
+                "    GROUP BY artigo_id"
+                ") d "
+                "LEFT JOIN documento_paginas p "
+                "  ON p.documento_id = d.documento_id AND p.numero <= 3 "
+                "ORDER BY d.artigo_id, p.numero"
+            )
+            for row in conn.execute(sql, tuple(lote)).fetchall():
+                aid = row["artigo_id"]
+                docs_atuais[aid] = True
+                if row["numero"] is not None:
+                    paginas_por_artigo.setdefault(aid, []).append((row["numero"], row["texto"]))
+        for aid in precisam_resumo:
+            if aid not in docs_atuais:
+                saida[aid] = None
+            else:
+                tem_resumo = DD.extrair_resumo_literal(paginas_por_artigo.get(aid, [])) is not None
+                saida[aid] = None if DM.admitido_na_matriz(triagens[aid]["tipo_fonte"], tem_resumo) else "regra"
     return saida
 
 
@@ -1846,7 +1912,7 @@ class RepositorioSQLite:
         if not candidatos:
             return []
         cols_ativas = [c["coluna_id"] for c in self.colunas_matriz()]
-        triagens = self.triagem_da_matriz(candidatos)
+        situacoes = situacao_na_matriz_em(self.conn, candidatos)
         docs_atuais = {}
         cels_atuais = {}
         if cols_ativas:
@@ -1884,20 +1950,11 @@ class RepositorioSQLite:
 
         admitidos = []
         for aid in candidatos:
-            info = triagens[aid]
-            if info["excluido_pelo_modelo"] or not _tem_pendente(aid):
+            if situacoes[aid] is not None or not _tem_pendente(aid):
                 continue
-            tipo = info["tipo_fonte"]
-            base = DM.tipo_base(tipo)
-            if base is not None and base not in DM.TIPOS_ADMITIDOS_MATRIZ:
-                doc = self.documento_do_artigo(aid)
-                tem_resumo = (DD.extrair_resumo_literal(doc["paginas"]) is not None) if doc is not None else False
-            else:
-                tem_resumo = False
-            if DM.admitido_na_matriz(tipo, tem_resumo):
-                admitidos.append(aid)
-                if limite is not None and len(admitidos) >= limite:
-                    break
+            admitidos.append(aid)
+            if limite is not None and len(admitidos) >= limite:
+                break
         return admitidos
 
     def artigos_para_buscar_documento(self, limite=None, ids=None, repetir=False):
@@ -1911,6 +1968,7 @@ class RepositorioSQLite:
             a for a in candidatos
             if triagens[a["artigo_id"]]["tipo_fonte"] is not None
             and not triagens[a["artigo_id"]]["excluido_pelo_modelo"]
+            and not triagens[a["artigo_id"]]["excluido_por_pessoa"]
         ]
         if not repetir and selecionados:
             tentados = set()

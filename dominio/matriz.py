@@ -26,6 +26,7 @@ _LIMITE_SLUG = 40
 _LIMITE_INSTRUCAO = 600
 _LIMITE_VALOR = 2000
 _LIMITE_EVIDENCIA = 400
+_RESERVADOS_MATRIZ = frozenset({"artigo_id", "titulo", "resumo_abstract"})
 
 
 def validar_nova_coluna(rotulo, instrucao, ids_existentes):
@@ -33,17 +34,23 @@ def validar_nova_coluna(rotulo, instrucao, ids_existentes):
     erros = []
     slug = None
     rotulo_limpo = rotulo.strip() if isinstance(rotulo, str) else ""
-    if not rotulo_limpo:
-        erros.append("Informe o nome da coluna.")
-    elif len(rotulo_limpo) > _LIMITE_ROTULO:
-        erros.append("O nome da coluna tem no máximo 60 caracteres.")
-    else:
+    if rotulo_limpo:
+        if any(unicodedata.category(ch) in ("Cc", "Cf") for ch in rotulo_limpo):
+            erros.append("O nome da coluna não pode ter caracteres de controle.")
+        if rotulo_limpo[0] in ("=", "+", "-", "@"):
+            erros.append("O nome da coluna não pode começar com =, +, - ou @.")
         ascii_txt = unicodedata.normalize("NFKD", rotulo_limpo).encode("ascii", "ignore").decode("ascii").lower()
         candidato = re.sub(r"[^a-z0-9]+", "_", ascii_txt).strip("_")[:_LIMITE_SLUG].strip("_")
-        if not candidato:
+        if candidato in _RESERVADOS_MATRIZ:
+            erros.append("Esse nome é reservado pela planilha da matriz.")
+        if len(rotulo_limpo) > _LIMITE_ROTULO:
+            erros.append("O nome da coluna tem no máximo 60 caracteres.")
+        elif not candidato:
             erros.append("O nome da coluna precisa ter letras ou números.")
         else:
             slug = candidato
+    else:
+        erros.append("Informe o nome da coluna.")
 
     inst_limpa = instrucao.strip() if isinstance(instrucao, str) else ""
     if not inst_limpa:

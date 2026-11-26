@@ -1,5 +1,6 @@
 """Rotas do painel para a matriz de revisão de literatura (grade, célula, revisão, colunas, envio de PDF e planilha)."""
 import re
+from urllib.parse import urlencode
 
 from fastapi import Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
@@ -49,17 +50,40 @@ def _revisor_da_requisicao(request):
 LIMITE_CORPO_ENVIO = 21_000_000
 
 
-def _filtrar_linhas(linhas, mostrar):
-    """Filtra as linhas da grade/planilha entre todos os artigos ou só os triados por pessoas."""
+def _ultimo_param(request, nome, padrao=""):
+    vals = request.query_params.getlist(nome)
+    return vals[-1] if vals else padrao
+
+
+def _ler_filtros(request, ver_nomes):
+    """Lê os filtros da grade/planilha na consulta (último valor vence; `revisor` só com permissão)."""
+    mostrar = "triados" if _ultimo_param(request, "mostrar") == "triados" else "todos"
+    incluir_excluidos = _ultimo_param(request, "incluir_excluidos") == "1"
+    revisor = _ultimo_param(request, "revisor") if ver_nomes else ""
+    return mostrar, incluir_excluidos, revisor
+
+
+def _filtrar_linhas(linhas, mostrar, incluir_excluidos=False, revisor=""):
+    """Filtra as linhas da grade/planilha: excluídos por pessoa, triados por pessoas e revisor."""
+    if not incluir_excluidos:
+        linhas = [l for l in linhas if l.get("decisao_humana") != "excluir"]
     if mostrar == "triados":
-        return "triados", [l for l in linhas if l.get("decisao_humana") in ("incluir", "excluir")]
-    return "todos", linhas
+        linhas = [l for l in linhas if l.get("decisao_humana") in ("incluir", "excluir")]
+    if revisor:
+        linhas = [l for l in linhas if l.get("revisor_triagem") == revisor]
+    return linhas
 
 
-def _query_filtro(request):
-    """Sufixo de consulta do filtro ativo (`?mostrar=triados` ou `""`)."""
-    mostrar, _ = _filtrar_linhas((), request.query_params.get("mostrar"))
-    return "?mostrar=triados" if mostrar == "triados" else ""
+def _query_filtro(mostrar="todos", incluir_excluidos=False, revisor=""):
+    """Sufixo de consulta canônico dos filtros ativos (`?mostrar=triados&...` ou `""`)."""
+    pares = []
+    if mostrar == "triados":
+        pares.append(("mostrar", "triados"))
+    if incluir_excluidos:
+        pares.append(("incluir_excluidos", "1"))
+    if revisor:
+        pares.append(("revisor", revisor))
+    return ("?" + urlencode(pares)) if pares else ""
 
 
 def registrar(c):
@@ -104,23 +128,35 @@ def registrar(c):
             mostrar_evidencia=mostrar_evidencia, evidencia_localizada=evidencia_localizada,
             antes=antes, marcado=marcado, depois=depois,
             historico=historico, erros=list(erros), valor_form=valor_textarea, ok=ok,
-            q=_query_filtro(request),
+            q=_query_filtro(*_ler_filtros(request, ver_nomes)),
+        )
+
+    def _render_matriz(request, dados, status=200, erros=(), rotulo="", instrucao="", ok=""):
+        ver_nomes = _ver_nomes(request)
+        mostrar, incluir_excluidos, revisor = _ler_filtros(request, ver_nomes)
+        colunas = _colunas_exibicao(dados["colunas"], contexto)
+        linhas = _filtrar_linhas(dados["linhas"], mostrar, incluir_excluidos, revisor)
+        revisores = sorted(
+            {l["revisor_triagem"] for l in dados["linhas"] if l.get("revisor_triagem")},
+            key=lambda s: (s.casefold(), s),
+        ) if ver_nomes else []
+        return c.pagina(
+            request, "matriz.html", status=status,
+            colunas=colunas, linhas=linhas, selo=selo_celula,
+            mostrar=mostrar, incluir_excluidos=incluir_excluidos, revisor=revisor,
+            revisores=revisores, ver_nomes=ver_nomes,
+            q=_query_filtro(mostrar, incluir_excluidos, revisor),
+            q_todos=_query_filtro("todos", incluir_excluidos, revisor),
+            q_triados=_query_filtro("triados", incluir_excluidos, revisor),
+            n_matriz=len(dados["linhas"]), n_fora=dados["n_fora"], n_sem_tipo=dados["n_sem_tipo"],
+            ok=ok, erros=list(erros), rotulo=rotulo, instrucao=instrucao,
         )
 
     @app.get("/literatura/matriz", response_class=HTMLResponse)
     def matriz(request: Request):
         if not leitura.existe():
             return c.sem_banco(request)
-        dados = leitura.matriz_literatura()
-        colunas = _colunas_exibicao(dados["colunas"], contexto)
-        mostrar, linhas = _filtrar_linhas(dados["linhas"], request.query_params.get("mostrar"))
-        return c.pagina(
-            request, "matriz.html",
-            colunas=colunas, linhas=linhas, selo=selo_celula,
-            mostrar=mostrar, q=_query_filtro(request), n_matriz=len(dados["linhas"]),
-            n_fora=dados["n_fora"], n_sem_tipo=dados["n_sem_tipo"],
-            ok=request.query_params.get("ok", ""), erros=[], rotulo="", instrucao="",
-        )
+        return _render_matriz(request, leitura.matriz_literatura(), ok=request.query_params.get("ok", ""))
 
     @app.get("/literatura/matriz.xlsx")
     def matriz_xlsx(request: Request):
@@ -130,8 +166,10 @@ def registrar(c):
             return c.sem_banco(request)
         dados = leitura.matriz_literatura()
         colunas = _colunas_exibicao(dados["colunas"], contexto)
-        _, linhas = _filtrar_linhas(dados["linhas"], request.query_params.get("mostrar"))
-        conteudo = exportacao.planilha_matriz(colunas, linhas, _ver_nomes(request), selo_celula)
+        ver_nomes = _ver_nomes(request)
+        mostrar, incluir_excluidos, revisor = _ler_filtros(request, ver_nomes)
+        linhas = _filtrar_linhas(dados["linhas"], mostrar, incluir_excluidos, revisor)
+        conteudo = exportacao.planilha_matriz(colunas, linhas, ver_nomes, selo_celula)
         prefixo = "" if contexto.banco == "real" else f"{contexto.banco}_"
         nome = f"{prefixo}matriz_revisao.xlsx"
         return Response(
@@ -164,8 +202,8 @@ def registrar(c):
         _, erros = c.escrever(lambda repo: repo.revisar_celula_matriz(celula_id, acao, valor, revisor))
         if erros:
             return _render_celula(request, cel, status=400, erros=erros, valor_form=valor)
-        q = _query_filtro(request)
-        destino = f"/literatura/matriz/celulas/{celula_id}?ok=1&mostrar=triados" if q else f"/literatura/matriz/celulas/{celula_id}?ok=1"
+        q = _query_filtro(*_ler_filtros(request, _ver_nomes(request)))
+        destino = f"/literatura/matriz/celulas/{celula_id}?ok=1&{q[1:]}" if q else f"/literatura/matriz/celulas/{celula_id}?ok=1"
         return RedirectResponse(destino, status_code=303)
 
     @app.post("/literatura/matriz/colunas")
@@ -191,18 +229,12 @@ def registrar(c):
         except ValueError as exc:
             erros = [str(exc)]
         if erros:
-            dados = leitura.matriz_literatura()
-            colunas = _colunas_exibicao(dados["colunas"], contexto)
-            mostrar, linhas = _filtrar_linhas(dados["linhas"], request.query_params.get("mostrar"))
-            return c.pagina(
-                request, "matriz.html", status=400,
-                colunas=colunas, linhas=linhas, selo=selo_celula,
-                mostrar=mostrar, q=_query_filtro(request), n_matriz=len(dados["linhas"]),
-                n_fora=dados["n_fora"], n_sem_tipo=dados["n_sem_tipo"],
-                ok="", erros=erros, rotulo=rotulo, instrucao=instrucao,
+            return _render_matriz(
+                request, leitura.matriz_literatura(), status=400,
+                erros=erros, rotulo=rotulo, instrucao=instrucao,
             )
-        q = _query_filtro(request)
-        destino = "/literatura/matriz?ok=coluna&mostrar=triados" if q else "/literatura/matriz?ok=coluna"
+        q = _query_filtro(*_ler_filtros(request, _ver_nomes(request)))
+        destino = f"/literatura/matriz?ok=coluna&{q[1:]}" if q else "/literatura/matriz?ok=coluna"
         return RedirectResponse(destino, status_code=303)
 
     @app.post("/literatura/artigos/{artigo_id}/pdf")

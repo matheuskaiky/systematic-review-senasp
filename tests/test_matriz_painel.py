@@ -366,7 +366,7 @@ def test_leituras_formatos_exatos(mat):
     assert [(c["coluna_id"], c["rotulo"]) for c in m["colunas"]] == [("objetivo", "Objetivo"), ("metodo", "Método")]
     assert set(m["colunas"][0]) == {"coluna_id", "rotulo", "instrucao", "fixa", "ordem"}
     linha = m["linhas"][0]
-    assert set(linha) == {"artigo_id", "titulo", "ano", "documento", "celulas", "tipo_fonte", "decisao_humana"} and linha["artigo_id"] == mat["aid"]
+    assert set(linha) == {"artigo_id", "titulo", "ano", "documento", "celulas", "tipo_fonte", "decisao_humana", "revisor_triagem"} and linha["artigo_id"] == mat["aid"]
     assert set(linha["documento"]) == {"documento_id", "formato", "n_paginas", "paginas_com_texto", "origem", "extrator",
                                        "enviado_por", "criado_em", "resumo"}
     assert linha["documento"]["paginas_com_texto"] == 2 and set(linha["celulas"]) == {"objetivo", "metodo"}
@@ -380,8 +380,8 @@ def test_leituras_formatos_exatos(mat):
     assert c["texto_pagina"] == PAGS[1][1] and c["historico"] == [] and c["problemas"] == ["evidencia_nao_literal"]
     assert leitura.celula_matriz(999999) is None
     a = leitura.matriz_do_artigo(mat["aid"])
-    assert set(a) == {"documento", "colunas", "celulas"} and a["documento"]["formato"] == "pdf"
-    assert leitura.matriz_do_artigo(mat["sem_doc"]) == {"documento": None, "colunas": a["colunas"], "celulas": {}}
+    assert set(a) == {"documento", "colunas", "celulas", "fora_da_matriz"} and a["documento"]["formato"] == "pdf"
+    assert leitura.matriz_do_artigo(mat["sem_doc"]) == {"documento": None, "colunas": a["colunas"], "celulas": {}, "fora_da_matriz": None}
 
 
 def test_banco_antigo_sem_as_tabelas(tmp_path):
@@ -394,7 +394,7 @@ def test_banco_antigo_sem_as_tabelas(tmp_path):
     leitura = LeituraPainelSQLite(caminho)
     assert leitura.matriz_literatura() == {"colunas": [], "linhas": [], "n_fora": 0, "n_sem_tipo": 0}
     assert leitura.celula_matriz(1) is None
-    assert leitura.matriz_do_artigo(1) == {"documento": None, "colunas": [], "celulas": {}}
+    assert leitura.matriz_do_artigo(1) == {"documento": None, "colunas": [], "celulas": {}, "fora_da_matriz": None}
 
 
 def test_nomes_mascarados_sem_ver_nomes_revisores(mat):

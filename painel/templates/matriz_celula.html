@@ -4,6 +4,9 @@
 <p class="trilha"><a href="/literatura/artigos">Literatura</a> › <a href="/literatura/matriz{{ q }}">Matriz de revisão</a> › {{ cel.rotulo }}</p>
 <h1>{{ cel.rotulo }}</h1>
 <p class="sub">Artigo: <a href="/literatura/artigos/{{ cel.artigo_id }}#matriz">{{ cel.titulo }}</a></p>
+{% if cel.fora_da_matriz == "regra" %}<p class="aviso" role="status">Este artigo não entra na matriz: ela vale só para artigos e trabalhos com estrutura de artigo, conforme o tipo de fonte da triagem de escopo.</p>
+{% elif cel.fora_da_matriz == "excluido_pelo_modelo" %}<p class="aviso" role="status">Este artigo foi excluído do escopo pelo modelo na triagem e não entra na matriz.</p>
+{% elif cel.fora_da_matriz == "excluido_por_pessoa" %}<p class="aviso" role="status">Este artigo foi excluído por pessoa na triagem e não entra na matriz.</p>{% endif %}
 {% if ok %}<p class="aviso" role="status">Decisão registrada.</p>{% endif %}
 {% if erros %}<div class="erro" role="alert"><ul>{% for e in erros %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
 

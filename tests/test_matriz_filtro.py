@@ -100,9 +100,9 @@ def test_banco_sem_tabelas_da_matriz_continua_vazio(tmp_path):
 
 
 @pytest.mark.parametrize("consulta, esperado", [
-    ("", [0, 1, 5, 6]), ("?mostrar=todos", [0, 1, 5, 6]), ("?mostrar=triados", [1, 5]),
-    ("?mostrar=TRIADOS", [0, 1, 5, 6]), ("?mostrar=", [0, 1, 5, 6]), ("?mostrar=x", [0, 1, 5, 6]),
-    ("?mostrar=triados&mostrar=todos", [0, 1, 5, 6]), ("?mostrar=todos&mostrar=triados", [1, 5])])
+    ("", [0, 1, 6]), ("?mostrar=todos", [0, 1, 6]), ("?mostrar=triados", [1]),
+    ("?mostrar=TRIADOS", [0, 1, 6]), ("?mostrar=", [0, 1, 6]), ("?mostrar=x", [0, 1, 6]),
+    ("?mostrar=triados&mostrar=todos", [0, 1, 6]), ("?mostrar=todos&mostrar=triados", [1])])
 def test_filtro_mostrar(grade, consulta, esperado):
     h = grade["cli"]["Revisor"].get("/literatura/matriz" + consulta).text
     achados = [int(x) for x in re.findall(r'<th scope="row"><a href="/literatura/artigos/(\d+)#matriz"', h)]
@@ -126,7 +126,7 @@ def test_leitor_tambem_ve_o_controle(grade):
 
 
 def test_etiqueta_da_decisao_humana(grade):
-    h = grade["cli"]["Revisor"].get("/literatura/matriz").text
+    h = grade["cli"]["Revisor"].get("/literatura/matriz?incluir_excluidos=1").text
     ids = grade["ids"]
 
     def linha(aid):
@@ -174,7 +174,7 @@ def test_filtro_sem_triados(demo, tmp_path):  # noqa: F811
 
 def test_planilha_segue_a_regra_e_o_filtro(grade):
     ids = grade["ids"]
-    for consulta, esperado in (("", [0, 1, 5, 6]), ("?mostrar=triados", [1, 5]), ("?mostrar=x", [0, 1, 5, 6])):
+    for consulta, esperado in (("", [0, 1, 6]), ("?mostrar=triados", [1]), ("?mostrar=x", [0, 1, 6])):
         r = grade["cli"]["Revisor"].get("/literatura/matriz.xlsx" + consulta)
         wb = openpyxl.load_workbook(io.BytesIO(r.content))
         assert [row[0].value for row in wb["Matriz"].iter_rows(min_row=2)] == [ids[i] for i in esperado], consulta

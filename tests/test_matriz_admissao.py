@@ -144,14 +144,14 @@ def test_tipo_que_nao_e_texto_vira_nenhum(repo):
 def test_triagem_da_matriz_sem_ids_e_repetidos(repo):
     _triar(repo, 1, "TCC")
     assert repo.triagem_da_matriz([]) == {}
-    assert repo.triagem_da_matriz([1, 1]) == {1: {"tipo_fonte": "TCC", "excluido_pelo_modelo": False}}
+    assert repo.triagem_da_matriz([1, 1]) == {1: {"tipo_fonte": "TCC", "excluido_pelo_modelo": False, "excluido_por_pessoa": False}}
 
 
 def test_triagem_da_matriz_sem_a_tabela_de_triagem(tmp_path):
     r = RepositorioSQLite(tmp_path / "b.db")
     r.conn.execute("DROP TABLE triagem_escopo")
-    assert r.triagem_da_matriz([1, 2]) == {1: {"tipo_fonte": None, "excluido_pelo_modelo": False},
-                                           2: {"tipo_fonte": None, "excluido_pelo_modelo": False}}
+    assert r.triagem_da_matriz([1, 2]) == {1: {"tipo_fonte": None, "excluido_pelo_modelo": False, "excluido_por_pessoa": False},
+                                           2: {"tipo_fonte": None, "excluido_pelo_modelo": False, "excluido_por_pessoa": False}}
     r.conn.close()
 
 

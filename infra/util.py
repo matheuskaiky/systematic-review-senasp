@@ -10,6 +10,11 @@ def agora():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def int_nao_negativo(valor):
+    """Devolve `valor` quando for um inteiro nao negativo (nunca bool), senao `None`."""
+    return None if isinstance(valor, bool) or not isinstance(valor, int) or valor < 0 else valor
+
+
 def coletar_ambiente(extras=None):
     """Versoes do Python, do sistema e das bibliotecas, mais o que o chamador acrescentar (pausas, argumentos...)."""
     def versao(nome):

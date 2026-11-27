@@ -5,11 +5,7 @@ import json
 from adaptadores.triador_gemini import TriadorEscopoGemini
 from dominio.modelos import RegistroChamada, ResultadoTriagemLote
 from infra.http import chamar, cota_diaria_esgotada, extras_http
-from infra.util import agora
-
-
-def _int_nao_negativo(valor):
-    return None if isinstance(valor, bool) or not isinstance(valor, int) or valor < 0 else valor
+from infra.util import agora, int_nao_negativo
 
 
 def _extrair_texto(dados):
@@ -53,8 +49,8 @@ class PreenchedorMatrizGemini(TriadorEscopoGemini):
 
     def _aplicar_contagens(self, reg, uso, chars_enviados):
         uso = uso if isinstance(uso, dict) else {}
-        t_cache = _int_nao_negativo(uso.get("cachedContentTokenCount")) or 0
-        t_in = _int_nao_negativo(uso.get("promptTokenCount"))
+        t_cache = int_nao_negativo(uso.get("cachedContentTokenCount")) or 0
+        t_in = int_nao_negativo(uso.get("promptTokenCount"))
         estimado = False
         if t_in is None:
             t_in = (chars_enviados // 3) + t_cache
@@ -62,12 +58,12 @@ class PreenchedorMatrizGemini(TriadorEscopoGemini):
         else:
             t_cache = min(t_cache, t_in)
 
-        t_cand = _int_nao_negativo(uso.get("candidatesTokenCount"))
+        t_cand = int_nao_negativo(uso.get("candidatesTokenCount"))
         if t_cand is None:
             t_out = self._max
             estimado = True
         else:
-            t_out = t_cand + (_int_nao_negativo(uso.get("thoughtsTokenCount")) or 0)
+            t_out = t_cand + (int_nao_negativo(uso.get("thoughtsTokenCount")) or 0)
 
         reg.tokens_entrada = t_in
         reg.tokens_saida = t_out
@@ -129,7 +125,7 @@ class PreenchedorMatrizGemini(TriadorEscopoGemini):
                 nome = d["name"]
 
         uso = d.get("usageMetadata") if isinstance(d, dict) and isinstance(d.get("usageMetadata"), dict) else {}
-        total = _int_nao_negativo(uso.get("totalTokenCount"))
+        total = int_nao_negativo(uso.get("totalTokenCount"))
         if total is None:
             tokens = (len(sistema) + len(texto)) // 3
             reg.extras["tokens_estimados"] = True

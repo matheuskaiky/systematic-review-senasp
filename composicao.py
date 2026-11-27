@@ -23,6 +23,16 @@ def banco_do_ambiente():
     return backend
 
 
+def _conferir_modelo_autorizado(nome, opcoes):
+    """Recusa modelos nao autorizados para provedores listados em `S.MODELOS_AUTORIZADOS`."""
+    lista = S.MODELOS_AUTORIZADOS.get(nome)
+    if lista is None:
+        return
+    modelo = opcoes.get("modelo")
+    if modelo not in lista:
+        raise SystemExit(f"Modelo '{modelo}' não autorizado para '{nome}'. Autorizados: {', '.join(lista)}.")
+
+
 _banco_em_uso = []         # o banco escolhido no comando em curso (um so de cada vez)
 
 
@@ -79,6 +89,7 @@ class Fabrica:
         nome = S.PROVEDORES[porta]
         if self.simulado and porta in simulados.POR_PORTA:
             return simulados.POR_PORTA[porta]()
+        _conferir_modelo_autorizado(nome, S.OPCOES.get(nome, {}))
         try:
             cls = REGISTROS[porta][nome]
         except KeyError:
@@ -112,6 +123,7 @@ class Fabrica:
         if self.simulado:
             return simulados.POR_PORTA["triador"]()
         nome = S.PROVEDORES["classificador"]
+        _conferir_modelo_autorizado(nome, S.OPCOES.get(nome, {}))
         if nome not in REGISTROS["triador"]:
             raise SystemExit(f"Adapter '{nome}' is not registered for port 'triador'")
         opcoes = dict(S.OPCOES[nome])
@@ -128,6 +140,7 @@ class Fabrica:
         if self.simulado:
             return simulados.POR_PORTA[porta]()
         nome = S.PROVEDORES["classificador"]
+        _conferir_modelo_autorizado(nome, S.OPCOES.get(nome, {}))
         if nome not in REGISTROS[porta]:
             raise SystemExit(f"Adapter '{nome}' is not registered for port '{porta}'")
         opcoes = dict(S.OPCOES[nome])

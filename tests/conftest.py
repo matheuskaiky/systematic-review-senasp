@@ -5,7 +5,7 @@ import pytest
 
 import config.settings as S
 
-CHAVES = ("SERPAPI_KEY", "PERPLEXITY_API_KEY", "GEMINI_API_KEY", "LLM_API_KEY", "RESEARCHER_EMAIL",
+CHAVES = ("SERPAPI_KEY", "PERPLEXITY_API_KEY", "GEMINI_API_KEY", "LLM_API_KEY", "ANTHROPIC_API_KEY", "RESEARCHER_EMAIL",
           "DATABASE_URL", "DATABASE_URL_DIRECT")         # nenhum teste toca um banco PostgreSQL real
 
 

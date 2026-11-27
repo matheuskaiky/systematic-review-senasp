@@ -14,7 +14,7 @@ PROVEDORES = {
     "academico": "serpapi_scholar",
     "fetcher": "requests",
     "extrator": "padrao",
-    "classificador": "gemini",              # alternative: "openai_compat"
+    "classificador": "gemini",              # alternatives: "openai_compat", "anthropic"
     "armazenamento": "sqlite",
     "bruto": "local",
     "exportador": "excel",
@@ -77,6 +77,15 @@ OPCOES = {
         "preco_entrada_por_m": None,
         "preco_saida_por_m": None,
     },
+    # Claude Haiku 5.5 pela API Messages da Anthropic (versao 2026-10-21). Precos conferidos em 26/11/2026 em platform.claude.com/docs/en/about-claude/pricing: ate 100.000 tokens de prompt (entrada + leitura + escrita de cache), US$ 0,10 de entrada, 0,50 de saida, 0,01 de leitura e 0,125 de escrita de cache (5 min) por 1M; acima disso, 0,50 / 2,50 / 0,05 / 0,625. O raciocinio conta como saida. A API rejeita temperature: nenhum campo de amostragem e enviado.
+    "anthropic": {
+        "modelo": "claude-haiku-5-5",
+        "max_tokens_saida": 4096,
+        "esforco": "low",
+        "precos_por_m": {"entrada": 0.10, "saida": 0.50, "cache_leitura": 0.01, "cache_escrita": 0.125},
+        "precos_por_m_prompt_longo": {"entrada": 0.50, "saida": 2.50, "cache_leitura": 0.05, "cache_escrita": 0.625},
+        "limite_prompt_longo": 100_000,
+    },
     "sqlite": {"caminho": DATA_DIR / "busca.db"},
     "local": {"raiz": DATA_DIR / "raw"},
     "excel": {"pasta": OUT_DIR},
@@ -89,7 +98,11 @@ SEGREDOS = {
     "serpapi_scholar": "SERPAPI_KEY",
     "gemini": "GEMINI_API_KEY",
     "openai_compat": "LLM_API_KEY",
+    "anthropic": "ANTHROPIC_API_KEY",
 }
+
+# modelos autorizados pelo pesquisador por provedor (26/11/2026: so o Haiku 5.5); provedor ausente aqui nao e conferido
+MODELOS_AUTORIZADOS = {"anthropic": ("claude-haiku-5-5",)}
 
 # variavel de ambiente com o e-mail de contato do pesquisador (vai no User-Agent dos downloads)
 EMAIL_PESQUISADOR_ENV = "RESEARCHER_EMAIL"

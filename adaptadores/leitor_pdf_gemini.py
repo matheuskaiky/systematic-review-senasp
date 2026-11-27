@@ -3,11 +3,10 @@ import base64
 import hashlib
 import json
 
-from adaptadores.preenchedor_matriz_gemini import _int_nao_negativo
 from adaptadores.triador_gemini import TriadorEscopoGemini
 from dominio.modelos import RegistroChamada
 from infra.http import chamar, cota_diaria_esgotada, extras_http
-from infra.util import agora
+from infra.util import agora, int_nao_negativo
 
 
 def _interpretar_paginas(texto):
@@ -57,8 +56,8 @@ class LeitorPdfGemini(TriadorEscopoGemini):
         self.nome = self.nome_leitor
 
     def _aplicar_contagens(self, reg, uso, pdf_bytes_len, paginas):
-        t_in = _int_nao_negativo(uso.get("promptTokenCount"))
-        t_out = _int_nao_negativo(uso.get("candidatesTokenCount"))
+        t_in = int_nao_negativo(uso.get("promptTokenCount"))
+        t_out = int_nao_negativo(uso.get("candidatesTokenCount"))
         estimado = False
         if t_in is None:
             if paginas:

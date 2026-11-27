@@ -73,12 +73,16 @@ mimetypes.add_type("font/woff2", ".woff2")  # garante o tipo certo em qualquer s
 
 class StaticComCache(StaticFiles):
     """Fontes tem nome com o conteudo congelado (versao no nome), entao podem ficar um ano em cache.
-    Troque o nome do arquivo ao trocar a fonte. CSS e JS continuam como hoje (sem esta politica)."""
+    Troque o nome do arquivo ao trocar a fonte. CSS e JS usam Cache-Control: no-cache para revalidar
+    com o servidor a cada pagina."""
 
     async def get_response(self, path, scope):
         resposta = await super().get_response(path, scope)
-        if path.replace("\\", "/").startswith("fonts/") and resposta.status_code == 200:   # 200 tambem cobre pedidos parciais (206 sai depois)
+        caminho = path.replace("\\", "/")
+        if caminho.startswith("fonts/") and resposta.status_code == 200:   # 200 tambem cobre pedidos parciais (206 sai depois)
             resposta.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        elif caminho.endswith((".css", ".js")) and resposta.status_code in (200, 304):
+            resposta.headers["Cache-Control"] = "no-cache"
         return resposta
 
 

@@ -9,6 +9,7 @@ from adaptadores.preenchedor_matriz_gemini import PreenchedorMatrizGemini
 from adaptadores.leitor_pdf_gemini import LeitorPdfGemini
 from adaptadores.classificador_openai_compat import ClassificadorOpenAICompat
 from adaptadores.classificador_anthropic import ClassificadorAnthropic
+from adaptadores.triador_anthropic import TriadorEscopoAnthropic
 from adaptadores.repositorio_sqlite import RepositorioSQLite
 from adaptadores.bruto_local import BrutoLocal
 from adaptadores.exportador_excel import ExportadorExcel
@@ -19,7 +20,7 @@ REGISTROS = {
     "fetcher": {"requests": FetcherRequests},
     "extrator": {"padrao": ExtratorPadrao},
     "classificador": {"gemini": ClassificadorGemini, "openai_compat": ClassificadorOpenAICompat, "anthropic": ClassificadorAnthropic},
-    "triador": {"gemini": TriadorEscopoGemini},
+    "triador": {"gemini": TriadorEscopoGemini, "anthropic": TriadorEscopoAnthropic},
     "preenchedor_matriz": {"gemini": PreenchedorMatrizGemini},
     "leitor_pdf": {"gemini": LeitorPdfGemini},
     "armazenamento": {"sqlite": RepositorioSQLite},

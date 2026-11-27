@@ -109,8 +109,8 @@ class ClassificadorAnthropic:
             return None, "sem_conteudo: end_turn"
         return texto, None
 
-    def classificar(self, entrada, instr):
-        """Envia o artigo à API Messages e devolve `ResultadoClassificacao`."""
+    def _executar(self, instr, operacao, parametros):
+        """Envia a requisição à API Messages, aplica o mascaramento e lê a resposta."""
         corpo = {
             "model": self._modelo,
             "max_tokens": self._max,
@@ -134,16 +134,14 @@ class ClassificadorAnthropic:
         )
         reg = RegistroChamada(
             provedor=self.nome,
-            operacao="classificar",
+            operacao=operacao,
             parametros={
                 "modelo": self._modelo,
                 "max_tokens_saida": self._max,
                 "esforco": self._esforco,
                 "versao_api": self._versao_api,
                 "prompt_versao": instr.versao,
-                "uf": entrada.uf,
-                "url": entrada.url,
-                "n_chars": len(entrada.texto),
+                **parametros,
                 "entrada_sha256": hashlib.sha256(instr.usuario.encode()).hexdigest(),
                 "sistema_sha256": hashlib.sha256(instr.sistema.encode()).hexdigest(),
             },
@@ -154,7 +152,7 @@ class ClassificadorAnthropic:
             erro=r["erro"],
         )
         reg.extras.update(extras_http(r))
-        texto, relevante, achados, valido = "", False, [], False
+        texto = ""
         if r["resp"] is not None:
             bruto = r["resp"].content
             if self._chave:
@@ -165,7 +163,7 @@ class ClassificadorAnthropic:
                 d = json.loads(reg.raw.decode("utf-8", errors="replace"))
                 if not isinstance(d, dict):
                     reg.erro = "resposta_inesperada: corpo_nao_e_objeto"
-                    return ResultadoClassificacao(relevante, achados, valido, texto, reg)
+                    return texto, reg
                 reg.id_externo = d.get("id")
                 if isinstance(d.get("model"), str) and d["model"]:
                     reg.extras["modelo_versao"] = d["model"]
@@ -190,7 +188,16 @@ class ClassificadorAnthropic:
                         reg.erro = erro_conteudo
                     else:
                         texto = texto_extraido
-                        relevante, achados, valido = interpretar_json_classificacao(texto)
             except (ValueError, KeyError, IndexError, TypeError, AttributeError) as e:
                 reg.erro = f"resposta_inesperada: {e!r}"
+        return texto, reg
+
+    def classificar(self, entrada, instr):
+        """Envia o artigo à API Messages e devolve `ResultadoClassificacao`."""
+        texto, reg = self._executar(
+            instr,
+            "classificar",
+            {"uf": entrada.uf, "url": entrada.url, "n_chars": len(entrada.texto)},
+        )
+        relevante, achados, valido = interpretar_json_classificacao(texto) if reg.erro is None else (False, [], False)
         return ResultadoClassificacao(relevante, achados, valido, texto, reg)

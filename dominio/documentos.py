@@ -94,3 +94,18 @@ def extrair_resumo_literal(paginas):
             if MIN_CARACTERES_RESUMO <= len(candidato) <= MAX_CARACTERES_RESUMO:
                 return {"texto": candidato, "pagina": numero}
     return None
+
+
+_RE_ARQUIVO_ARTIGO = re.compile(r"([1-9][0-9]*)\.pdf", re.ASCII)
+_MAX_ID_ARQUIVO = 9_223_372_036_854_775_807
+
+
+def artigo_do_nome_de_arquivo(nome):
+    """Devolve o ID inteiro do artigo quando `nome` é `<id>.pdf` válido (64 bits, sem zero à esquerda)."""
+    if not isinstance(nome, str):
+        return None
+    m = _RE_ARQUIVO_ARTIGO.fullmatch(nome)
+    if not m or len(m.group(1)) > 19:
+        return None
+    n = int(m.group(1))
+    return n if n <= _MAX_ID_ARQUIVO else None

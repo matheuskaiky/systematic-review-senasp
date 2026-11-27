@@ -5,6 +5,7 @@ import time
 
 from aplicacao.comum import item_gravado
 from dominio.documentos import extrair_doi
+from dominio.documentos_crawler import e_pagina_de_desafio, e_pagina_de_login, links_de_pdf, origem
 from dominio.documentos_dspace import href_bitstreams_original, href_pdf, rota_dspace, uuid_do_item_api
 from dominio.documentos_html import metadados_html
 from dominio.erros import CotaDiariaEsgotada
@@ -140,23 +141,28 @@ def _processar_html(repo, bruto, extrator_html, artigo_id, arquivo, cid, run_id,
     return "sem_texto_completo", None, meta_doi
 
 
+def _baixar_registrado(repo, bruto, fetcher, run_id, artigo_id, url, segredos, ao_sucesso=None):
+    """Baixa `url`, grava a chamada com sigilo e devolve `(arq, erro_ou_situacao, pdf_para_api)`."""
+    chave = hash_chave(ETAPA_DOCUMENTO, fetcher.nome, artigo_id, url)
+    arq = fetcher.baixar(url)
+    with item_gravado(repo, bruto, run_id, ETAPA_DOCUMENTO, "artigo", str(artigo_id),
+                      chave, arq.chamada, segredos) as cid:
+        if arq.chamada.erro:
+            return arq, f"falha: {arq.chamada.erro}", None
+        if arq.truncado:
+            return arq, "truncado", None
+        if ao_sucesso is not None:
+            return arq, *ao_sucesso(arq, cid)
+    return arq, None, None
+
+
 def _buscar_pdf_dspace(repo, bruto, fetcher, extrator_pdf, artigo_id, rota, doi,
                        run_id, max_bytes, leitor_api, fracao_minima_texto, segredos):
     """Tenta obter o PDF do bundle `ORIGINAL` via API REST pública de um repositório DSpace 7."""
     api = rota["api"]
 
     def _baixar(url, ao_sucesso=None):
-        chave = hash_chave(ETAPA_DOCUMENTO, fetcher.nome, artigo_id, url)
-        arq = fetcher.baixar(url)
-        with item_gravado(repo, bruto, run_id, ETAPA_DOCUMENTO, "artigo", str(artigo_id),
-                          chave, arq.chamada, segredos) as cid:
-            if arq.chamada.erro:
-                return arq, f"falha: {arq.chamada.erro}", None
-            if arq.truncado:
-                return arq, "truncado", None
-            if ao_sucesso is not None:
-                return arq, *ao_sucesso(arq, cid)
-        return arq, None, None
+        return _baixar_registrado(repo, bruto, fetcher, run_id, artigo_id, url, segredos, ao_sucesso=ao_sucesso)
 
     def _baixar_json(url):
         arq, erro, _ = _baixar(url)
@@ -203,6 +209,37 @@ def _buscar_pdf_dspace(repo, bruto, fetcher, extrator_pdf, artigo_id, rota, doi,
 
     _, situacao, pdf_para_api = _baixar(href_conteudo, ao_sucesso=_tratar_conteudo)
     return situacao, pdf_para_api
+
+
+def _rastrear_pdf_pagina(repo, bruto, fetcher, extrator_pdf, artigo_id, candidatos, orig_pagina, doi,
+                         run_id, max_bytes, leitor_api, fracao_minima_texto, segredos):
+    """Tenta até 3 links candidatos da página na mesma origem, parando em bloqueios."""
+    def _tratar_candidato(arq, cid):
+        if origem(arq.url_final) != orig_pagina:
+            return None, None
+        if arq.conteudo.startswith(b"%PDF-"):
+            return _tratar_pdf(
+                repo, bruto, extrator_pdf, artigo_id, arq.conteudo, arq.url_final,
+                cid, doi, run_id, max_bytes, leitor_api, fracao_minima_texto)
+        texto = arq.conteudo.decode("utf-8", errors="replace")
+        if e_pagina_de_desafio(texto):
+            return "bloqueado_desafio", None
+        if e_pagina_de_login(texto):
+            return "bloqueado_login", None
+        return None, None
+
+    for url in candidatos[:3]:
+        arq, situacao, pdf_para_api = _baixar_registrado(
+            repo, bruto, fetcher, run_id, artigo_id, url, segredos, ao_sucesso=_tratar_candidato)
+        if arq.chamada.erro:
+            if arq.chamada.http_status in (401, 402, 403) or arq.chamada.erro in ("bloqueado_por_robots", "robots_inacessivel"):
+                return situacao, None
+            continue
+        if arq.truncado:
+            continue
+        if situacao is not None or pdf_para_api is not None:
+            return situacao, pdf_para_api
+    return "sem_pdf_na_pagina", None
 
 
 def obter_documentos(repo, bruto, fetcher, extrator_pdf, extrator_html, run_id, artigos,
@@ -279,11 +316,24 @@ def obter_documentos(repo, bruto, fetcher, extrator_pdf, extrator_html, run_id, 
                     situacao = "nao_e_pdf"
 
         if situacao == "sem_texto_completo":
-            rota = rota_dspace(arquivo.url_final)
-            if rota is not None:
-                situacao, pdf_para_api = _buscar_pdf_dspace(
-                    repo, bruto, fetcher, extrator_pdf, artigo_id, rota, meta_doi or doi_link,
-                    run_id, max_bytes, leitor_api, fracao_minima_texto, segredos)
+            html_pagina = arquivo.conteudo.decode("utf-8", errors="replace")
+            if e_pagina_de_desafio(html_pagina):
+                situacao = "bloqueado_desafio"
+            elif e_pagina_de_login(html_pagina):
+                situacao = "bloqueado_login"
+            else:
+                rota = rota_dspace(arquivo.url_final)
+                if rota is not None:
+                    situacao, pdf_para_api = _buscar_pdf_dspace(
+                        repo, bruto, fetcher, extrator_pdf, artigo_id, rota, meta_doi or doi_link,
+                        run_id, max_bytes, leitor_api, fracao_minima_texto, segredos)
+                else:
+                    candidatos = links_de_pdf(html_pagina, arquivo.url_final)
+                    if candidatos:
+                        situacao, pdf_para_api = _rastrear_pdf_pagina(
+                            repo, bruto, fetcher, extrator_pdf, artigo_id, candidatos,
+                            origem(arquivo.url_final), meta_doi or doi_link,
+                            run_id, max_bytes, leitor_api, fracao_minima_texto, segredos)
 
         if pdf_para_api is not None:
             conteudo_pdf, url_pdf, doi_pdf = pdf_para_api

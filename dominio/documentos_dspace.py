@@ -2,6 +2,8 @@
 import re
 from urllib.parse import urlsplit
 
+from dominio.documentos_crawler import origem
+
 _UUID = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
 _RE_ITEM = re.compile(rf"^/items/({_UUID})(?:/|/full)?$")
 _RE_ENTIDADE = re.compile(rf"^/entities/[a-z]+/({_UUID})$")
@@ -11,24 +13,15 @@ _RE_UUID = re.compile(_UUID)
 
 def rota_dspace(url):
     """Identifica URL de item ou handle DSpace 7 e devolve `{"api", "uuid", "handle"}` ou `None`."""
-    if not isinstance(url, str):
+    orig = origem(url)
+    if orig is None:
         return None
-    try:
-        partes = urlsplit(url)
-        netloc = partes.netloc
-        if "@" in netloc or netloc.endswith(":"):
-            return None
-        hostname = partes.hostname
-        port = partes.port
-    except ValueError:
-        return None
-    esquema = partes.scheme.lower()
-    if esquema not in ("http", "https") or not hostname:
-        return None
+    esquema, hostname, port = orig
     host = f"[{hostname}]" if ":" in hostname else hostname
     port_part = f":{port}" if port is not None else ""
     # TODO(verificar): raiz da API REST do DSpace 7 (/server/api no padrão; instalações podem variar)
     api = f"{esquema}://{host}{port_part}/server/api"
+    partes = urlsplit(url)
     m = _RE_ITEM.match(partes.path) or _RE_ENTIDADE.match(partes.path)
     if m:
         return {"api": api, "uuid": m.group(1).lower(), "handle": None}

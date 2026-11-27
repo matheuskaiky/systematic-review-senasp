@@ -5,6 +5,7 @@ import time
 
 from aplicacao.comum import item_gravado
 from dominio.documentos import extrair_doi
+from dominio.documentos_dspace import href_bitstreams_original, href_pdf, rota_dspace, uuid_do_item_api
 from dominio.documentos_html import metadados_html
 from dominio.erros import CotaDiariaEsgotada
 from dominio.matriz import montar_texto_paginas, validar_resposta_matriz
@@ -139,6 +140,71 @@ def _processar_html(repo, bruto, extrator_html, artigo_id, arquivo, cid, run_id,
     return "sem_texto_completo", None, meta_doi
 
 
+def _buscar_pdf_dspace(repo, bruto, fetcher, extrator_pdf, artigo_id, rota, doi,
+                       run_id, max_bytes, leitor_api, fracao_minima_texto, segredos):
+    """Tenta obter o PDF do bundle `ORIGINAL` via API REST pública de um repositório DSpace 7."""
+    api = rota["api"]
+
+    def _baixar(url, ao_sucesso=None):
+        chave = hash_chave(ETAPA_DOCUMENTO, fetcher.nome, artigo_id, url)
+        arq = fetcher.baixar(url)
+        with item_gravado(repo, bruto, run_id, ETAPA_DOCUMENTO, "artigo", str(artigo_id),
+                          chave, arq.chamada, segredos) as cid:
+            if arq.chamada.erro:
+                return arq, f"falha: {arq.chamada.erro}", None
+            if arq.truncado:
+                return arq, "truncado", None
+            if ao_sucesso is not None:
+                return arq, *ao_sucesso(arq, cid)
+        return arq, None, None
+
+    def _baixar_json(url):
+        arq, erro, _ = _baixar(url)
+        if erro is not None:
+            return None, erro
+        try:
+            dados = json.loads(arq.conteudo.decode("utf-8"))
+        except (ValueError, RecursionError):
+            return None, "dspace_resposta_invalida"
+        if not isinstance(dados, dict):
+            return None, "dspace_resposta_invalida"
+        return dados, None
+
+    if rota["handle"]:
+        arq_pid, erro, _ = _baixar(f"{api}/pid/find?id={rota['handle']}")
+        if erro is not None:
+            return erro, None
+        uuid = uuid_do_item_api(arq_pid.url_final, api)
+        if uuid is None:
+            return "dspace_sem_item", None
+    else:
+        uuid = rota["uuid"]
+
+    dados_bundles, erro = _baixar_json(f"{api}/core/items/{uuid}/bundles")
+    if erro is not None:
+        return erro, None
+    href_bits = href_bitstreams_original(dados_bundles, api)
+    if href_bits is None:
+        return "dspace_sem_original", None
+
+    dados_bits, erro = _baixar_json(href_bits)
+    if erro is not None:
+        return erro, None
+    href_conteudo = href_pdf(dados_bits, api, max_bytes)
+    if href_conteudo is None:
+        return "dspace_sem_pdf", None
+
+    def _tratar_conteudo(arq_cont, cid_cont):
+        if arq_cont.conteudo.startswith(b"%PDF-"):
+            return _tratar_pdf(
+                repo, bruto, extrator_pdf, artigo_id, arq_cont.conteudo, arq_cont.url_final,
+                cid_cont, doi, run_id, max_bytes, leitor_api, fracao_minima_texto)
+        return "nao_e_pdf", None
+
+    _, situacao, pdf_para_api = _baixar(href_conteudo, ao_sucesso=_tratar_conteudo)
+    return situacao, pdf_para_api
+
+
 def obter_documentos(repo, bruto, fetcher, extrator_pdf, extrator_html, run_id, artigos,
                      leitor_api=None, segredos=(), pausa=0.0, dormir=time.sleep, max_bytes=20_000_000,
                      min_caracteres_html=8000, fracao_minima_texto=0.5, max_custo_usd=None):
@@ -211,6 +277,13 @@ def obter_documentos(repo, bruto, fetcher, extrator_pdf, extrator_html, run_id, 
                         cid_pdf, meta_doi or doi_link, run_id, max_bytes, leitor_api, fracao_minima_texto)
                 else:
                     situacao = "nao_e_pdf"
+
+        if situacao == "sem_texto_completo":
+            rota = rota_dspace(arquivo.url_final)
+            if rota is not None:
+                situacao, pdf_para_api = _buscar_pdf_dspace(
+                    repo, bruto, fetcher, extrator_pdf, artigo_id, rota, meta_doi or doi_link,
+                    run_id, max_bytes, leitor_api, fracao_minima_texto, segredos)
 
         if pdf_para_api is not None:
             conteudo_pdf, url_pdf, doi_pdf = pdf_para_api

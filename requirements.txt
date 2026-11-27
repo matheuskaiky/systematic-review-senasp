@@ -4,6 +4,7 @@ openpyxl
 python-dotenv
 trafilatura
 pypdf
+cryptography==50.0.2
 pytest
 fastapi==0.143.1
 uvicorn==0.54.0

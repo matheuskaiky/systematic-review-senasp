@@ -1984,3 +1984,38 @@ class RepositorioSQLite:
                     tentados.add(r["alvo_id"])
             selecionados = [a for a in selecionados if str(a["artigo_id"]) not in tentados]
         return selecionados[:limite] if limite is not None else selecionados
+
+    def ultima_tentativa_documento(self, ids):
+        """Última tentativa registrada em `chamadas` (`matriz_documento`) para cada artigo de `ids`."""
+        ids_unicos = []
+        vistos = set()
+        for x in ids:
+            if isinstance(x, bool) or not isinstance(x, int) or x < 1:
+                raise ValueError(f"ID de artigo inválido: {x!r}")
+            if x not in vistos:
+                vistos.add(x)
+                ids_unicos.append(x)
+        if not ids_unicos:
+            return {}
+        saida = {}
+        for i in range(0, len(ids_unicos), 500):
+            lote = [str(aid) for aid in ids_unicos[i:i + 500]]
+            marcas = ", ".join("?" for _ in lote)
+            sql = (
+                "SELECT alvo_id, requisitado_em, http_status, erro "
+                "FROM ("
+                "    SELECT alvo_id, requisitado_em, http_status, erro, "
+                "           ROW_NUMBER() OVER (PARTITION BY alvo_id ORDER BY chamada_id DESC) AS pos "
+                "    FROM chamadas "
+                "    WHERE etapa = 'matriz_documento' AND alvo_tipo = 'artigo' "
+                f"     AND alvo_id IN ({marcas})"
+                ") c "
+                "WHERE c.pos = 1"
+            )
+            for r in self.conn.execute(sql, tuple(lote)).fetchall():
+                saida[int(r["alvo_id"])] = {
+                    "requisitado_em": r["requisitado_em"],
+                    "http_status": r["http_status"],
+                    "erro": r["erro"],
+                }
+        return saida

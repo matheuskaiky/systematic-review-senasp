@@ -322,3 +322,32 @@ def planilha_matriz(colunas, linhas, ver_nomes, selo_celula):
     df_celulas.columns = [celula_segura(c) for c in df_celulas.columns]
     abas["Celulas"] = df_celulas
     return planilha_xlsx(abas)
+
+
+_COLUNAS_PENDENTES = ["artigo_id", "titulo", "link", "ultima_tentativa", "resultado", "salvar_como"]
+
+
+def planilha_pendentes(linhas):
+    """Planilha .xlsx dos artigos da matriz ainda sem documento, para download manual e envio em lote."""
+    registros = []
+    for linha in linhas:
+        artigo_id = linha["artigo_id"]
+        tent = linha["tentativa"]
+        quando = tent.get("requisitado_em") if isinstance(tent, dict) else None
+        ultima = quando if isinstance(quando, str) and quando else ""
+        if tent is None:
+            resultado = "não tentado"
+        else:
+            erro = tent.get("erro")
+            resultado = erro if isinstance(erro, str) and erro else "a página abriu, mas não rendeu o documento"
+        registros.append({
+            "artigo_id": artigo_id,
+            "titulo": linha["titulo"],
+            "link": "" if linha["link"] is None else linha["link"],
+            "ultima_tentativa": ultima,
+            "resultado": resultado,
+            "salvar_como": f"{artigo_id}.pdf",
+        })
+    abas = OrderedDict()
+    abas["Pendentes"] = pd.DataFrame(registros, columns=_COLUNAS_PENDENTES)
+    return planilha_xlsx(abas)

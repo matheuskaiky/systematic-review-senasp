@@ -15,7 +15,7 @@ svg.barra-progresso { width: 100%; height: 12px; display: block; margin: var(--e
 .prontidao .condicao { margin: var(--esp-2) 0; }
 .prontidao .condicao-texto { display: flex; justify-content: space-between; gap: var(--esp-2); font-size: var(--fs-sm); }
 .prontidao .condicao-texto span:first-child { color: var(--texto-suave); }
-.prontidao .condicao-texto span:last-child { font-weight: 650; }
+.prontidao .condicao-texto span:last-child { font-weight: 600; }
 .prontidao p { margin: var(--esp-2) 0; }
 .gr-rotulo { fill: var(--texto); font-size: 13px; } .gr-valor { fill: var(--texto-suave); font-size: 13px; font-weight: 600; }
 .gr-barra { fill: var(--tom-solido); rx: 4px; ry: 4px; }
@@ -87,7 +87,7 @@ summary.titulo-recolhivel small { font-weight: 400; color: var(--texto-suave); }
 .resumo-entidades { margin: 0 0 var(--esp-4); }
 .resumo-entidades .corrente { margin: 0 0 var(--esp-2); }
 .resumo-entidades ul { list-style: none; display: flex; flex-wrap: wrap; gap: var(--esp-2); margin: 0; padding: 0; }
-.resumo-entidades li a { display: inline-block; padding: .2em .75em; border: 1px solid var(--acento-borda); border-radius: var(--raio-pilula); background: var(--acento-fundo); color: var(--acento); text-decoration: none; overflow-wrap: anywhere; font-weight: 550; }
+.resumo-entidades li a { display: inline-block; padding: .2em .75em; border: 1px solid var(--acento-borda); border-radius: var(--raio-pilula); background: var(--acento-fundo); color: var(--acento); text-decoration: none; overflow-wrap: anywhere; font-weight: 500; }
 .resumo-entidades li a:hover { background: var(--acento-solido); border-color: var(--acento-solido); color: var(--texto-botao); }
 .resumo-entidades li a[aria-current="true"] { border-width: 2px; font-weight: 700; }
 .resumo-entidades .n { font-weight: 700; }

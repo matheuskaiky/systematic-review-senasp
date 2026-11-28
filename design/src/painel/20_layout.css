@@ -1,6 +1,6 @@
 /* ===== Faixa do banco, estrutura da página, barra lateral, topo da página ===== */
-.banner { position: relative; z-index: 3; display: flex; align-items: center; gap: var(--esp-3); min-height: 2.5rem; padding: .3rem var(--esp-5); font-size: var(--fs-sm); letter-spacing: .01em; }
-.banner strong { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; letter-spacing: .025em; }
+.banner { position: relative; z-index: 3; display: flex; align-items: center; gap: var(--esp-3); min-height: 2.5rem; padding: .3rem var(--esp-5); font-size: var(--fs-sm); }
+.banner strong { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .banner-real { background: var(--banner-real); color: var(--texto-banner); }
 .banner-vies { background: var(--banner-vies); color: var(--texto-banner); }
 .banner-simulado { background: var(--banner-simulado); color: var(--texto-banner); }
@@ -26,7 +26,7 @@ html[data-menu="recolhido"] .menu-alternar-icone { transform: rotate(180deg); }
 .tema-alternar:focus-visible { outline-color: var(--texto-banner); }
 /* anel de foco claro sobre o azul-marinho do menu: o cobalto padrão mede 2,8:1 no tema claro */
 .menu a:focus-visible, .menu summary:focus-visible { outline-color: var(--menu-texto); }
-.tema-alternar .tema-glifo { font-size: 1.05rem; }
+.tema-alternar .tema-glifo { font-size: var(--fs-base); }
 .tema-alternar .tema-lua { display: none; }
 .tema-alternar[aria-pressed="true"] .tema-sol { display: none; }
 .tema-alternar[aria-pressed="true"] .tema-lua { display: inline; }
@@ -56,8 +56,8 @@ html.icones-ok[data-menu="recolhido"] .layout:not(.layout-entrada) .menu-lista a
 
 /* marca: emblema (mira de levantamento) e nome */
 .menu .marca { position: relative; display: block; min-height: 2.75rem; padding: .15rem var(--esp-2) .15rem 3.6rem; margin: 0 0 var(--esp-2); color: var(--menu-texto); text-decoration: none;
-  font-family: var(--fonte-titulo); font-size: 1.2rem; font-weight: 600; letter-spacing: -.01em; line-height: 1.15; border-radius: var(--raio-md); }
-.menu .marca small { display: block; margin-top: .2rem; font-family: var(--fonte-base); font-size: .6875rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--menu-rotulo); line-height: 1.25; }
+  font-family: var(--fonte-titulo); font-size: var(--fs-lg); font-weight: 600; letter-spacing: -.01em; line-height: 1.15; border-radius: var(--raio-md); }
+.menu .marca small { display: block; margin-top: .2rem; font-family: var(--fonte-base); font-size: var(--fs-xs); font-weight: 600; color: var(--menu-rotulo); line-height: 1.25; }
 .menu .marca::before { content: ""; position: absolute; left: .5rem; top: .1rem; width: 2.6rem; height: 2.6rem; border-radius: .85rem;
   background: var(--acento-solido); box-shadow: 0 6px 16px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .25); }
 html.icones-ok .menu .marca::before { content: %ic(marca)%; display: grid; place-items: center; font-family: var(--fonte-icones); font-size: 1.85rem; line-height: 1; color: var(--tinta-0); }
@@ -67,7 +67,7 @@ html.icones-ok .menu .marca::after { content: %icd(marca)%; position: absolute; 
 /* grupos do menu: elemento details nativo (abrem e fecham sem JavaScript); o grupo da página atual já vem aberto do servidor */
 .menu-grupo { margin: var(--esp-3) 0 0; }
 .menu-grupo > summary { position: relative; display: flex; align-items: center; gap: .55rem; padding: .5rem .7rem; border-radius: var(--raio-sm); cursor: pointer; list-style: none;
-  font-size: .6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--menu-rotulo); }
+  font-size: var(--fs-xs); font-weight: 700; color: var(--menu-rotulo); }
 .menu-grupo > summary::-webkit-details-marker { display: none; }
 .menu-grupo > summary::before { content: "\25B8"; display: inline-block; width: 1em; text-align: center; }
 .menu-grupo[open] > summary::before { content: "\25BE"; }
@@ -79,13 +79,13 @@ html.icones-ok .menu-grupo[open] > summary::after { transform: none; }
 .menu-grupo:has(a[aria-current="page"]) > summary { color: var(--menu-texto); }
 .menu-lista { list-style: none; margin: .2rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .menu-lista a { position: relative; display: flex; align-items: center; min-height: 2.5rem; padding: .45rem .7rem .45rem 3.05rem; border-radius: var(--raio-md); text-decoration: none;
-  color: var(--menu-suave); font-size: .9rem; font-weight: 500; line-height: 1.25; }
+  color: var(--menu-suave); font-size: var(--fs-md); font-weight: 500; line-height: 1.25; }
 .menu-lista a::before { content: ""; position: absolute; left: .55rem; top: 50%; width: 1.85rem; height: 1.85rem; margin-top: -.925rem; border-radius: .6rem;
   background: var(--mt-fundo, var(--menu-ativo)); color: var(--mt-tx, var(--menu-texto)); display: grid; place-items: center; font-size: 1.05rem; line-height: 1; }
 html.icones-ok .menu-lista a::before { content: var(--mi, ""); font-family: var(--fonte-icones); font-weight: 400; }
 .menu-lista a:hover { background: var(--menu-hover); color: var(--menu-texto); }
 /* item atual: placa mais clara com anel inteiro e ladrilho cheio (nunca uma barra de um lado só) */
-.menu a[aria-current="page"] { background: var(--menu-ativo); color: var(--menu-texto); font-weight: 650; box-shadow: inset 0 0 0 1px var(--menu-anel), 0 4px 14px rgba(0, 0, 0, .28); }
+.menu a[aria-current="page"] { background: var(--menu-ativo); color: var(--menu-texto); font-weight: 600; box-shadow: inset 0 0 0 1px var(--menu-anel), 0 4px 14px rgba(0, 0, 0, .28); }
 .menu a[aria-current="page"]::before { background: var(--mt-solido, var(--acento-solido)); color: var(--tinta-0); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28); }
 html.icones-ok .menu a[aria-current="page"]::before { content: var(--mi-f, var(--mi, "")); }
 
@@ -125,15 +125,14 @@ html.icones-ok .layout:has(.menu-lista a[aria-current="page"]) main > h1::before
   .layout:has(.menu-lista a[aria-current="page"]) main > h1 { padding-left: 3.4rem; min-height: 2.6rem; }
   .layout:has(.menu-lista a[aria-current="page"]) main > h1::before { width: 2.6rem; height: 2.6rem; font-size: 1.4rem; border-radius: .8rem; }
   .layout:has(.menu-lista a[aria-current="page"]) main > h1 + .sub { padding-left: 0; margin-top: var(--esp-2); }
-  h1 { font-size: var(--fs-2xl); }
   .menu-alternar { display: none; }
   html.icones-ok[data-menu="recolhido"] .layout:not(.layout-entrada) { --larg-menu: 16.5rem; grid-template-columns: minmax(0, 1fr); }
   html.icones-ok[data-menu="recolhido"] .layout:not(.layout-entrada) .menu { padding: var(--esp-2) var(--esp-3) var(--esp-3); overflow: visible; }
-  html.icones-ok[data-menu="recolhido"] .layout:not(.layout-entrada) .menu .marca { width: auto; padding: .15rem var(--esp-2) .15rem 3.6rem; margin: 0; color: var(--menu-texto); font-size: 1.2rem; }
+  html.icones-ok[data-menu="recolhido"] .layout:not(.layout-entrada) .menu .marca { width: auto; padding: .15rem var(--esp-2) .15rem 3.6rem; margin: 0; color: var(--menu-texto); font-size: var(--fs-lg); }
   html.icones-ok[data-menu="recolhido"] .layout:not(.layout-entrada) .menu .marca small { display: block; }
   html.icones-ok[data-menu="recolhido"] .layout:not(.layout-entrada) .menu .marca::before,
   html.icones-ok[data-menu="recolhido"] .layout:not(.layout-entrada) .menu .marca::after { left: .5rem; transform: none; }
-  html.icones-ok[data-menu="recolhido"] .layout:not(.layout-entrada) .menu-grupo > summary { justify-content: flex-start; padding: .3rem .7rem; font-size: .6875rem; gap: .55rem; }
+  html.icones-ok[data-menu="recolhido"] .layout:not(.layout-entrada) .menu-grupo > summary { justify-content: flex-start; padding: .3rem .7rem; font-size: var(--fs-xs); gap: .55rem; }
   html.icones-ok[data-menu="recolhido"] .layout:not(.layout-entrada) .menu-grupo > summary::after { display: block; }
   html.icones-ok[data-menu="recolhido"] .layout:not(.layout-entrada) .menu-lista a { width: auto; min-height: 2rem; margin: 0; padding: .25rem .75rem; color: var(--menu-suave); font-size: var(--fs-sm); }
   .tema-alternar { margin-left: auto; }

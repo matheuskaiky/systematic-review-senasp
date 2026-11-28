@@ -24,14 +24,14 @@ body:has(.layout-entrada) { display: flex; flex-direction: column; min-height: 1
 
 /* ---- apresentação: frase-guia em serifa, um parágrafo e três itens com ladrilho de ícone em matizes diferentes ---- */
 .entrada-apresentacao { display: flex; flex-direction: column; max-width: 33rem; margin-block: auto; }
-.entrada-chamada { margin: 0; font-family: var(--fonte-titulo); font-size: clamp(1.75rem, 1.05rem + 1.45vw, 2.5rem); font-weight: 600; line-height: 1.14; letter-spacing: -.018em;
+.entrada-chamada { margin: 0; font-family: var(--fonte-titulo); font-size: clamp(1.625rem, 1.35rem + 1.1vw, 2.125rem); font-weight: 600; line-height: 1.14; letter-spacing: -.018em;
   color: var(--menu-texto); text-wrap: balance; }
 .entrada-texto { max-width: 31rem; margin: var(--esp-4) 0 0; font-size: var(--fs-lg); line-height: 1.6; color: var(--menu-suave); }
 .entrada-itens { display: grid; gap: var(--esp-5); margin: var(--esp-7) 0 0; padding: 0; list-style: none; }
 .entrada-itens li { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); gap: var(--esp-3) var(--esp-4); align-items: start; }
-.entrada-itens strong { display: block; font-size: var(--fs-base); font-weight: 650; line-height: 1.3; color: var(--menu-texto); }
+.entrada-itens strong { display: block; font-size: var(--fs-base); font-weight: 600; line-height: 1.3; color: var(--menu-texto); }
 .entrada-itens li > div > span { display: block; margin-top: .15rem; font-size: var(--fs-md); line-height: 1.5; color: var(--menu-suave); }
-.entrada-icone { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: .85rem; font-size: 1.45rem; line-height: 1; color: var(--tinta-0); background: var(--mt-solido);
+.entrada-icone { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: .85rem; font-size: var(--fs-xl); line-height: 1; color: var(--tinta-0); background: var(--mt-solido);
   box-shadow: 0 8px 18px -8px var(--mt-solido), inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 -1px 0 rgba(0, 0, 0, .14); }
 html.icones-ok .entrada-icone::before { content: var(--ic-f); font-family: var(--fonte-icones); font-weight: 400; }
 html:not(.icones-ok) .entrada-icone { visibility: hidden; }
@@ -47,7 +47,7 @@ html:not(.icones-ok) .entrada-icone { visibility: hidden; }
 
 .entrada-cartao { width: min(100%, 28rem); margin: 0; padding: 2.25rem 2.25rem 2rem; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio-lg); box-shadow: var(--sombra-alta); }
 /* título com o ladrilho do escudo, o mesmo desenho do ladrilho do título das outras páginas */
-.entrada-cartao h1 { position: relative; min-height: 3rem; margin: 0 0 var(--esp-3); padding: .2rem 0 0 4rem; font-size: 2rem; line-height: 1.1; }
+.entrada-cartao h1 { position: relative; min-height: 3rem; margin: 0 0 var(--esp-3); padding: .2rem 0 0 4rem; font-size: var(--fs-2xl); line-height: 1.1; }
 .entrada-cartao h1::before { content: ""; position: absolute; left: 0; top: -.1rem; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: .95rem; font-size: 1.6rem; line-height: 1;
   color: var(--tom-solido-tx); background: var(--tom-solido); box-shadow: 0 8px 20px -6px var(--tom-solido), inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 -1px 0 rgba(0, 0, 0, .12); }
 html.icones-ok .entrada-cartao h1::before { content: %icf(shield-check)%; font-family: var(--fonte-icones); font-weight: 400; }

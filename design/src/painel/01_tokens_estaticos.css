@@ -12,7 +12,7 @@
   --tap: 3.25rem; --tap-grande: 4rem;
   /* raios: 4px peças utilitárias (teclas, marcas), 8px campos, 10px botões, 16px cartões e painéis; pílula para selos, chips e barras */
   --raio-xs: 4px; --raio-sm: 8px; --raio-md: 10px; --raio: 16px; --raio-lg: 20px; --raio-xl: 24px; --raio-pilula: 999px;
-  --dur-curta: .12s; --dur-media: .2s; --ease: cubic-bezier(.2, .7, .2, 1);
+  --dur-curta: .12s; --dur-media: .2s; --ease: cubic-bezier(.32, .72, 0, 1);
   --larg-menu: 16rem; --larg-fila: clamp(280px, 15vw, 300px); --larg-decisao: clamp(340px, 19vw, 360px); --larg-conteudo: 1320px;
   --foco-largura: 3px; --foco-recuo: 2px;   /* --foco (a cor) é semântico: vem de tokens.py */
   /* anel inteiro no lugar da antiga barra lateral do estado "sugerido" ou "ativo" */

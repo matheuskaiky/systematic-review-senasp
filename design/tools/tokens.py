@@ -224,7 +224,7 @@ TEXTO_45 = [
     ("--ok", "--superficie"), ("--ok", "--ok-fundo"), ("--alerta", "--superficie"), ("--alerta", "--alerta-fundo"),
     ("--perigo", "--superficie"), ("--perigo", "--perigo-fundo"), ("--perigo", "--fundo"), ("--texto-botao", "--acento-solido"),
 ]
-COMPONENTE_3 = [("--borda-controle", "--fundo"), ("--borda-controle", "--superficie"), ("--acento", "--fundo"), ("--acento", "--superficie")]
+COMPONENTE_3 = [("--borda-controle", "--fundo"), ("--borda-controle", "--superficie"), ("--acento", "--fundo"), ("--acento", "--superficie"), ("--foco", "--fundo"), ("--foco", "--superficie")]
 PROPRIOS_45 = [
     # seletores de selo e botões (v4/v5)
     ("--st-anunciado", "--st-anunciado-fundo"), ("--st-em_estudo", "--st-em_estudo-fundo"), ("--ok", "--fundo"),

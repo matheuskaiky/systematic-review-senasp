@@ -78,8 +78,8 @@ html.icones-ok .entrada-formulario .botao[type="submit"]::after { content: %ic(a
 .entrada-credito { margin: 0; font-size: var(--fs-xs); line-height: 1.5; text-align: center; color: var(--texto-mutado); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .campo-mostrar { transition: background-color var(--dur-curta) ease, color var(--dur-curta) ease; }
-  html.icones-ok .campo-controle[data-ic]::before { transition: color var(--dur-curta) ease; }
+  .campo-mostrar { transition: background-color var(--dur-curta) var(--ease), color var(--dur-curta) var(--ease); }
+  html.icones-ok .campo-controle[data-ic]::before { transition: color var(--dur-curta) var(--ease); }
 }
 
 /* ---- telas estreitas: o painel de apresentação encolhe para a faixa da marca e o cartão passa a ocupar a largura ---- */

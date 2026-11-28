@@ -322,7 +322,7 @@ html.icones-ok .an-memoria > summary::before, html.icones-ok .an-memoria[open] >
 .an-pares dt:last-of-type, .an-pares dd:last-of-type { border-bottom: 0; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .an-abas a, .an-memoria > summary { transition: background-color var(--dur-curta) ease, border-color var(--dur-curta) ease, color var(--dur-curta) ease, box-shadow var(--dur-media) var(--ease); }
+  .an-abas a, .an-memoria > summary { transition: background-color var(--dur-curta) var(--ease), border-color var(--dur-curta) var(--ease), color var(--dur-curta) var(--ease); }
 }
 
 /* telas estreitas: as abas viram uma faixa que rola de lado (só ela rola; a página não ganha rolagem horizontal); indicadores em duas colunas; cartões mais justos */

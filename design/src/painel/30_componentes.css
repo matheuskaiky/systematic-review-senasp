@@ -102,7 +102,7 @@ td .selo { white-space: normal; font-size: var(--fs-xs); }
   color: var(--texto-botao); text-decoration: none; font: inherit; font-weight: 600; line-height: 1.2; cursor: pointer;
   box-shadow: var(--sombra-botao), var(--realce-solido); }
 .botao:hover { background-color: var(--acento-solido-hover); border-color: var(--acento-solido-hover); }
-.botao:active { background-color: var(--acento-solido-ativo); border-color: var(--acento-solido-ativo); transform: translateY(1px); }
+.botao:active { background-color: var(--acento-solido-ativo); border-color: var(--acento-solido-ativo); }
 .botao.secundario, .vg-bloco .botao ~ .botao, #vg-bloco-links .botao { background-color: var(--superficie); background-image: none; color: var(--texto); border-color: var(--borda-controle); box-shadow: var(--sombra-botao), var(--realce); }
 .botao.secundario:hover, .vg-bloco .botao ~ .botao:hover, #vg-bloco-links .botao:hover { border-color: var(--acento); color: var(--acento); filter: none; }
 /* formularios da administracao: campos empilhados com largura de leitura; botao de perigo (desativar conta) em contorno vermelho */

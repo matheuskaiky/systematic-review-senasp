@@ -145,7 +145,7 @@ html.icones-ok .btn-pular::before { content: %ic(skip-forward)%; }
 .btn-decisao.acao-confirmar:hover::before { background: var(--acento-solido); color: var(--texto-botao); box-shadow: none; }
 .btn-decisao.acao-excluir:hover::before { background: var(--exclusao); color: var(--superficie); box-shadow: none; }
 .btn-decisao:hover .btn-texto small { color: inherit; }
-.btn-decisao:active, .btn-pular:active { transform: translateY(1px); box-shadow: none; }
+.btn-decisao:active, .btn-pular:active { box-shadow: none; }
 /* Pular: mesmo corpo dos outros; o âmbar só aparece ao apontar */
 .btn-pular { display: flex; align-items: center; gap: var(--esp-3); min-height: 2.75rem; padding: var(--esp-2) var(--esp-3); font-size: var(--fs-md);
   border: 1px solid var(--borda-forte); border-radius: var(--raio-md); background: var(--superficie-elevada); color: var(--texto); font-weight: 600; text-decoration: none;
@@ -233,7 +233,7 @@ html.icones-ok .escopo-guia[open] > summary::before { content: %icf(crosshair)%;
 .chip-motivo { min-height: 1.9rem; padding: 0 .8em; border: 1px solid var(--borda-forte); border-radius: var(--raio-pilula); background: var(--superficie-elevada);
   color: var(--texto-suave); font: inherit; font-size: var(--fs-xs); font-weight: 550; cursor: pointer; touch-action: manipulation; box-shadow: var(--sombra-botao), var(--realce); }
 .chip-motivo:hover { background: var(--exclusao-fundo); border-color: var(--exclusao); color: var(--exclusao); }
-.chip-motivo:active { transform: translateY(1px); box-shadow: none; }
+.chip-motivo:active { box-shadow: none; }
 
 /* ---- teclas: aparência de tecla física, pequena e silenciosa ---- */
 kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 1.7em; height: 1.7em; padding: 0 .4em; vertical-align: .08em;

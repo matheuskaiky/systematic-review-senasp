@@ -24,20 +24,16 @@
   .prontidao { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Movimento: só transições curtas de cor, contorno e relevo, e só para quem não pediu menos movimento. Nada se mexe sozinho. */
+/* Movimento: transições curtas de cor e o abrir e fechar do menu, só para quem não pediu menos movimento. Nada se mexe sozinho nem ao apontar. */
 @media (prefers-reduced-motion: no-preference) {
   .botao, .btn-decisao, .btn-pular, .btn-status, .chip-motivo, .paginacao a, a.selo, .resumo-entidades li a, .menu-lista a, .menu .marca, .menu-grupo > summary, .fila-link, .kpi,
   .caixa-prisma, .lista-achados li, tbody tr, select, input, textarea, .ajuda-termo, .tema-alternar {
-    transition: background-color var(--dur-curta) ease, border-color var(--dur-curta) ease, color var(--dur-curta) ease, box-shadow var(--dur-media) var(--ease),
-      transform var(--dur-curta) var(--ease), filter var(--dur-curta) ease;
+    transition: background-color var(--dur-curta) var(--ease), border-color var(--dur-curta) var(--ease), color var(--dur-curta) var(--ease);
   }
   .ajuda-balao { transition: opacity var(--dur-media) var(--ease), visibility var(--dur-media) linear; }
-  .menu-alternar, .menu-alternar-icone { transition: background-color var(--dur-curta) ease, transform var(--dur-media) var(--ease); }
+  .menu-alternar, .menu-alternar-icone { transition: background-color var(--dur-curta) var(--ease), transform var(--dur-media) var(--ease); }
   .layout { transition: grid-template-columns var(--dur-media) var(--ease); }
-  .menu-alternar:hover { transform: scale(1.08); }
-  .menu-alternar:active { transform: scale(0.92); }
   html.icones-ok .menu-grupo > summary::after { transition: transform var(--dur-media) var(--ease); }
-  .kpi:hover, .caixa-prisma:hover { transform: translateY(-1px); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 

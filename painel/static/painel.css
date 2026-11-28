@@ -112,7 +112,7 @@
   --tap: 3.25rem; --tap-grande: 4rem;
   /* raios: 4px peças utilitárias (teclas, marcas), 8px campos, 10px botões, 16px cartões e painéis; pílula para selos, chips e barras */
   --raio-xs: 4px; --raio-sm: 8px; --raio-md: 10px; --raio: 16px; --raio-lg: 20px; --raio-xl: 24px; --raio-pilula: 999px;
-  --dur-curta: .12s; --dur-media: .2s; --ease: cubic-bezier(.2, .7, .2, 1);
+  --dur-curta: .12s; --dur-media: .2s; --ease: cubic-bezier(.32, .72, 0, 1);
   --larg-menu: 16rem; --larg-fila: clamp(280px, 15vw, 300px); --larg-decisao: clamp(340px, 19vw, 360px); --larg-conteudo: 1320px;
   --foco-largura: 3px; --foco-recuo: 2px;   /* --foco (a cor) é semântico: vem de tokens.py */
   /* anel inteiro no lugar da antiga barra lateral do estado "sugerido" ou "ativo" */
@@ -603,7 +603,7 @@ td .selo { white-space: normal; font-size: var(--fs-xs); }
   color: var(--texto-botao); text-decoration: none; font: inherit; font-weight: 600; line-height: 1.2; cursor: pointer;
   box-shadow: var(--sombra-botao), var(--realce-solido); }
 .botao:hover { background-color: var(--acento-solido-hover); border-color: var(--acento-solido-hover); }
-.botao:active { background-color: var(--acento-solido-ativo); border-color: var(--acento-solido-ativo); transform: translateY(1px); }
+.botao:active { background-color: var(--acento-solido-ativo); border-color: var(--acento-solido-ativo); }
 .botao.secundario, .vg-bloco .botao ~ .botao, #vg-bloco-links .botao { background-color: var(--superficie); background-image: none; color: var(--texto); border-color: var(--borda-controle); box-shadow: var(--sombra-botao), var(--realce); }
 .botao.secundario:hover, .vg-bloco .botao ~ .botao:hover, #vg-bloco-links .botao:hover { border-color: var(--acento); color: var(--acento); filter: none; }
 /* formularios da administracao: campos empilhados com largura de leitura; botao de perigo (desativar conta) em contorno vermelho */
@@ -1184,7 +1184,7 @@ html.icones-ok .btn-pular::before { content: "\e179"; content: "\e179" / ""; }
 .btn-decisao.acao-confirmar:hover::before { background: var(--acento-solido); color: var(--texto-botao); box-shadow: none; }
 .btn-decisao.acao-excluir:hover::before { background: var(--exclusao); color: var(--superficie); box-shadow: none; }
 .btn-decisao:hover .btn-texto small { color: inherit; }
-.btn-decisao:active, .btn-pular:active { transform: translateY(1px); box-shadow: none; }
+.btn-decisao:active, .btn-pular:active { box-shadow: none; }
 /* Pular: mesmo corpo dos outros; o âmbar só aparece ao apontar */
 .btn-pular { display: flex; align-items: center; gap: var(--esp-3); min-height: 2.75rem; padding: var(--esp-2) var(--esp-3); font-size: var(--fs-md);
   border: 1px solid var(--borda-forte); border-radius: var(--raio-md); background: var(--superficie-elevada); color: var(--texto); font-weight: 600; text-decoration: none;
@@ -1272,7 +1272,7 @@ html.icones-ok .escopo-guia[open] > summary::before { content: "\e1d1"; content:
 .chip-motivo { min-height: 1.9rem; padding: 0 .8em; border: 1px solid var(--borda-forte); border-radius: var(--raio-pilula); background: var(--superficie-elevada);
   color: var(--texto-suave); font: inherit; font-size: var(--fs-xs); font-weight: 550; cursor: pointer; touch-action: manipulation; box-shadow: var(--sombra-botao), var(--realce); }
 .chip-motivo:hover { background: var(--exclusao-fundo); border-color: var(--exclusao); color: var(--exclusao); }
-.chip-motivo:active { transform: translateY(1px); box-shadow: none; }
+.chip-motivo:active { box-shadow: none; }
 
 /* ---- teclas: aparência de tecla física, pequena e silenciosa ---- */
 kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 1.7em; height: 1.7em; padding: 0 .4em; vertical-align: .08em;
@@ -1432,8 +1432,8 @@ html.icones-ok .entrada-formulario .botao[type="submit"]::after { content: "\e04
 .entrada-credito { margin: 0; font-size: var(--fs-xs); line-height: 1.5; text-align: center; color: var(--texto-mutado); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .campo-mostrar { transition: background-color var(--dur-curta) ease, color var(--dur-curta) ease; }
-  html.icones-ok .campo-controle[data-ic]::before { transition: color var(--dur-curta) ease; }
+  .campo-mostrar { transition: background-color var(--dur-curta) var(--ease), color var(--dur-curta) var(--ease); }
+  html.icones-ok .campo-controle[data-ic]::before { transition: color var(--dur-curta) var(--ease); }
 }
 
 /* ---- telas estreitas: o painel de apresentação encolhe para a faixa da marca e o cartão passa a ocupar a largura ---- */
@@ -1567,20 +1567,16 @@ html.icones-ok .entrada-formulario .botao[type="submit"]::after { content: "\e04
   .prontidao { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Movimento: só transições curtas de cor, contorno e relevo, e só para quem não pediu menos movimento. Nada se mexe sozinho. */
+/* Movimento: transições curtas de cor e o abrir e fechar do menu, só para quem não pediu menos movimento. Nada se mexe sozinho nem ao apontar. */
 @media (prefers-reduced-motion: no-preference) {
   .botao, .btn-decisao, .btn-pular, .btn-status, .chip-motivo, .paginacao a, a.selo, .resumo-entidades li a, .menu-lista a, .menu .marca, .menu-grupo > summary, .fila-link, .kpi,
   .caixa-prisma, .lista-achados li, tbody tr, select, input, textarea, .ajuda-termo, .tema-alternar {
-    transition: background-color var(--dur-curta) ease, border-color var(--dur-curta) ease, color var(--dur-curta) ease, box-shadow var(--dur-media) var(--ease),
-      transform var(--dur-curta) var(--ease), filter var(--dur-curta) ease;
+    transition: background-color var(--dur-curta) var(--ease), border-color var(--dur-curta) var(--ease), color var(--dur-curta) var(--ease);
   }
   .ajuda-balao { transition: opacity var(--dur-media) var(--ease), visibility var(--dur-media) linear; }
-  .menu-alternar, .menu-alternar-icone { transition: background-color var(--dur-curta) ease, transform var(--dur-media) var(--ease); }
+  .menu-alternar, .menu-alternar-icone { transition: background-color var(--dur-curta) var(--ease), transform var(--dur-media) var(--ease); }
   .layout { transition: grid-template-columns var(--dur-media) var(--ease); }
-  .menu-alternar:hover { transform: scale(1.08); }
-  .menu-alternar:active { transform: scale(0.92); }
   html.icones-ok .menu-grupo > summary::after { transition: transform var(--dur-media) var(--ease); }
-  .kpi:hover, .caixa-prisma:hover { transform: translateY(-1px); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 

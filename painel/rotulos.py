@@ -1,4 +1,4 @@
-"""Rotulos em portugues para toda chave que aparece na tela. As definicoes dos status vem de config/vocabulario."""
+"""Rotulos em portugues para toda chave que aparece na tela. As definicoes dos status enviadas ao modelo vem de config/vocabulario; as mostradas na tela, de DEFINICAO_STATUS."""
 NOMES_PESQUISA = {"real": "Secretarias Estaduais de Segurança Pública",
                   "vies": "Viés Algorítmico e Inteligência Artificial na Segurança Pública"}
 TECNOLOGIAS = {
@@ -12,6 +12,15 @@ TECNOLOGIAS = {
 STATUS = {
     "em_uso": "Em uso", "piloto": "Piloto", "licitacao": "Licitação/contrato", "anunciado": "Anunciado",
     "em_estudo": "Em estudo", "apenas_citado": "Apenas citado", "descartado": "Descartado (achado incorreto)",
+}
+DEFINICAO_STATUS = {
+    "em_uso": "A tecnologia já está implantada e em operação.",
+    "piloto": "Teste, projeto-piloto ou implantação parcial.",
+    "licitacao": "Licitação, pregão, contrato ou aquisição em andamento ou assinada.",
+    "anunciado": "Anúncio ou plano futuro, sem contrato ou operação comprovados.",
+    "em_estudo": ("Tecnologia em estudo, avaliação de viabilidade ou desenvolvimento interno, sem implantação, piloto, "
+                  "aquisição nem data anunciada."),
+    "apenas_citado": "Menção genérica, sem indício de implantação pelo órgão.",
 }
 CONFIANCA = {"alta": "Alta", "media": "Média", "baixa": "Baixa"}
 # etapas que fazem chamadas externas (chamadas.etapa)

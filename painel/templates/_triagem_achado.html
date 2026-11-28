@@ -52,7 +52,7 @@
           {% else %}<p class="selos">{{ s.evidencia(false) }}</p>
             <div class="aviso aviso-forte"><strong>Evidência não localizada no texto enviado.</strong>
               {% if ev.similaridade is not none %}O destaque abaixo é o trecho mais parecido, uma <em>aproximação</em> ({{ fmt.pct(ev.similaridade, 1) }} de semelhança), não uma prova.{% else %}Nenhum trecho parecido foi encontrado.{% endif %}</div>{% endif %}
-          <div class="texto-pagina" tabindex="0" aria-label="Texto enviado ao classificador">{% if ev.prefixo %}<span class="corte">…</span>{% endif %}{{ ev.antes }}{% if ev.trecho %}<mark id="evidencia"{% if not ev.encontrada %} class="aprox"{% endif %}>{{ ev.trecho }}</mark>{% endif %}{{ ev.depois }}{% if ev.sufixo %}<span class="corte">…</span>{% endif %}</div>
+          {% if ev.tem_texto %}<div class="texto-pagina" role="region" tabindex="0" aria-label="Texto enviado ao classificador">{% if ev.prefixo %}<span class="corte">…</span>{% endif %}{{ ev.antes }}{% if ev.trecho %}<mark id="evidencia"{% if not ev.encontrada %} class="aprox"{% endif %}>{{ ev.trecho }}</mark>{% endif %}{{ ev.depois }}{% if ev.sufixo %}<span class="corte">…</span>{% endif %}</div>{% endif %}
           {% if ev.recortado %}<p><a href="?{{ (query ~ '&') if query }}completo=1#evidencia">Mostrar o texto completo</a></p>{% elif completo %}<p><a href="?{{ query }}#evidencia">Mostrar só o contexto</a></p>{% endif %}
 
           <details class="detalhes-tecnicos">

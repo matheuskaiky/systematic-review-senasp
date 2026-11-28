@@ -1103,7 +1103,7 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
             aprox = trecho_mais_parecido(a["evidencia"], texto)
             par = aprox[:2] if aprox else None
         out = {"aviso": aviso, "encontrada": aprox is None and par is not None, "similaridade": aprox[2] if aprox else None,
-               "n_texto": len(texto), "recortado": False, "antes": texto, "trecho": "", "depois": ""}
+               "n_texto": len(texto), "tem_texto": bool(texto.strip()), "recortado": False, "antes": texto, "trecho": "", "depois": ""}
         if par:
             ini, fim = par
             a0, b0 = (0, len(texto)) if completo else (max(ini - JANELA_CONTEXTO, 0), min(fim + JANELA_CONTEXTO, len(texto)))
@@ -1182,7 +1182,11 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
                       query=_query_fila(request), ok=ok, restantes=len(ids),
                       pode_desfazer=pode_desfazer, pode_desfazer_ok=pode_desfazer_ok, fila_itens=fila_itens,
                       **sug_ctx,
-                      status_opcoes=[(k, contexto.status_definicoes[k]) for k in contexto.status_definicoes])
+                      status_opcoes=[
+                          (k, rotulos.DEFINICAO_STATUS[k] if k in rotulos.DEFINICAO_STATUS
+                           else rotulos.rotulo(rotulos.STATUS, k))
+                          for k in contexto.status_definicoes
+                      ])
 
     @app.get("/revisao/achados", response_class=HTMLResponse)
     def fila(request: Request):

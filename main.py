@@ -19,6 +19,7 @@ from config.modelos_exportacao import MODELOS_REFERENCIAS, MODELO_REFERENCIAS_PA
 from composicao import Fabrica, banco_do_ambiente, banco_escolhido
 from dominio.esquemas import esquema_classificacao
 from dominio.modelos import ParametrosClassificacao
+from dominio.precos import preco_valido
 from dominio.erros import CotaDiariaEsgotada
 from dominio.entrada import separar_runs, descricao_motivos_falha_download
 from dominio import auditoria_negativos as AN
@@ -362,9 +363,12 @@ def _opcoes_llm():
 
 def _precos_triagem():
     o = _opcoes_llm()
-    if o.get("preco_entrada_por_m") is None or o.get("preco_saida_por_m") is None:
-        return None
-    return {"entrada": o["preco_entrada_por_m"], "saida": o["preco_saida_por_m"]}
+    if o.get("preco_entrada_por_m") is not None and o.get("preco_saida_por_m") is not None:
+        return {"entrada": o["preco_entrada_por_m"], "saida": o["preco_saida_por_m"]}
+    tabela = o.get("precos_por_m")
+    if isinstance(tabela, dict) and preco_valido(tabela.get("entrada")) and preco_valido(tabela.get("saida")):
+        return {"entrada": tabela["entrada"], "saida": tabela["saida"]}
+    return None
 
 
 def _config_triagem_run(lote, cfg, banco="real"):

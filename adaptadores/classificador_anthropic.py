@@ -2,9 +2,9 @@
 import copy
 import hashlib
 import json
-import math
 
 from dominio.modelos import RegistroChamada, ResultadoClassificacao
+from dominio.precos import preco_valido
 from dominio.servicos import interpretar_json_classificacao
 from infra.http import chamar, extras_http
 from infra.util import agora, int_nao_negativo
@@ -33,18 +33,8 @@ def esquema_estrito(esquema):
     return copia
 
 
-def _preco_valido(valor):
-    if isinstance(valor, bool):
-        return False
-    if isinstance(valor, int):
-        return 0 <= valor <= 1_000_000
-    if isinstance(valor, float):
-        return math.isfinite(valor) and 0.0 <= valor <= 1_000_000.0
-    return False
-
-
 def _tabela_precos_valida(tabela):
-    return isinstance(tabela, dict) and all(k in tabela and _preco_valido(tabela[k]) for k in _CHAVES_PRECO)
+    return isinstance(tabela, dict) and all(k in tabela and preco_valido(tabela[k]) for k in _CHAVES_PRECO)
 
 
 class ClassificadorAnthropic:

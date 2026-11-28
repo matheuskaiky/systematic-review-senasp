@@ -51,7 +51,7 @@ def _e(valor):
 
 
 def _link_externo(url, texto):
-    """Link para a fonte original: so http(s); qualquer outra coisa (javascript:, data:) vira texto simples."""
+    """Link para a fonte original: so http ou https; qualquer outra coisa (javascript:, data:) vira texto simples."""
     if str(url or "").lower().startswith(("http://", "https://")):
         return f'<a href="{_e(url)}" target="_blank" rel="noopener noreferrer">{_e(texto)}</a>'
     return _e(texto)
@@ -157,9 +157,9 @@ def _mapa(d):
     for uf in d["ufs"]:
         l = d["por_uf"].get(uf) or {}
         if l.get("n_confirmados"):
-            blocos[uf] = ("confirmado", f"{l['n_confirmados']} achado(s) confirmado(s)")
+            blocos[uf] = ("confirmado", f"{l['n_confirmados']} {fmt.pl(l['n_confirmados'], 'achado confirmado', 'achados confirmados')}")
         elif l.get("n_achados"):
-            blocos[uf] = ("classificado", f"{l['n_achados']} achado(s), nenhum confirmado ainda")
+            blocos[uf] = ("classificado", f"{l['n_achados']} {fmt.pl(l['n_achados'], 'achado', 'achados')}, nenhum confirmado ainda")
         else:
             blocos[uf] = ("sem-achados", "nenhum achado")
     mapa = _sem_links_do_painel(mapa_do_brasil(blocos, "Situação por estado", "Mapa do Brasil: cada estado é pintado conforme tenha achado confirmado, só classificado ou nenhum"))
@@ -227,7 +227,7 @@ def _literatura(d):
     valores.update({(l["termo_id"], l["termo_id"]): l["n_artigos"] for l in lit["por_termo"]})
     calor = mapa_de_calor(termos, valores, "Artigos em comum entre termos", "Cada célula é o número de artigos encontrados pelos dois termos",
                           {t: d["termos"].get(t, "") for t in termos})
-    sem_ano = f'<p><small>{fmt.numero(lit["sem_ano"])} artigo(s) sem ano identificado não aparecem no gráfico.</small></p>' if lit["sem_ano"] else ""
+    sem_ano = f'<p><small>{fmt.numero(lit["sem_ano"])} {fmt.pl(lit["sem_ano"], "artigo sem ano identificado não aparece", "artigos sem ano identificado não aparecem")} no gráfico.</small></p>' if lit["sem_ano"] else ""
     manuais = (_tabela(["Base", "Buscas", "Resultados informados", "Após o filtro", "Selecionados"],
                        [[_e(m["base"]), fmt.numero(m["n_buscas"]), fmt.numero(m["total_resultados"]), fmt.numero(m["total_apos_filtro"]),
                          fmt.numero(m["total_selecionados"])] for m in lit["manuais"]], ["", "num", "num", "num", "num"])
@@ -321,11 +321,11 @@ def montar_relatorio(dados, incluir_nao_verificados, css):
     pend = rev["total"] - rev["verificados"]
     if incluir_nao_verificados:
         nota = (f'<p class="aviso aviso-forte"><strong>Atenção:</strong> este relatório inclui, em seção separada, {fmt.numero(len(d["nao_verificados"]))} '
-                f'achado(s) <strong>não verificado(s) por humano</strong>. Eles são hipóteses do classificador, cada um marcado com o aviso '
+                f'{fmt.pl(len(d["nao_verificados"]), "achado", "achados")} <strong>{fmt.pl(len(d["nao_verificados"]), "não verificado", "não verificados")} por humano</strong>. {fmt.pl(len(d["nao_verificados"]), "Ele é uma hipótese", "Eles são hipóteses")} do classificador, cada um marcado com o aviso '
                 f'“{AVISO_NAO_VERIFICADO}”, e não são resultados da pesquisa.</p>')
     else:
         nota = (f'<p class="aviso ok">Este relatório inclui <strong>somente achados confirmados por humano</strong> '
-                f'({fmt.numero(rev["confirmados"])}). {fmt.numero(pend)} achado(s) ainda sem verificação humana ficaram de fora.</p>')
+                f'({fmt.numero(rev["confirmados"])}). {fmt.numero(pend)} {fmt.pl(pend, "achado ainda sem verificação humana ficou", "achados ainda sem verificação humana ficaram")} de fora.</p>')
     if m["ressalvas"]:
         nota += (f'<p class="aviso aviso-lista"><strong>{fmt.numero(len(m["ressalvas"]))} '
                  f'{"ressalva" if len(m["ressalvas"]) == 1 else "ressalvas"} sobre os dados</strong> (dados incompletos ou execuções fora do padrão): '

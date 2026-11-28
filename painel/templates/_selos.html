@@ -50,7 +50,7 @@
 {% elif r.nivel == "media" %}<span class="selo rel-media"><span aria-hidden="true">◆</span> Média · {{ "só Brasil" if r.brasil else "só tema" }}</span>
 {% else %}<span class="selo rel-baixa"><span aria-hidden="true">▽</span> Baixa</span>{% endif %}
 {%- endmacro %}
-{% macro triagem(decisao, etapa="titulo e resumo") -%}
+{% macro triagem(decisao, etapa="título e resumo") -%}
 {% if decisao == "incluir" %}<span class="selo ok"><span aria-hidden="true">✔</span> Incluído ({{ etapa }})</span>
 {% elif decisao == "excluir" %}<span class="selo st-descartado"><span aria-hidden="true">✕</span> Excluído ({{ etapa }})</span>
 {% else %}<span class="selo neutro"><span aria-hidden="true">○</span> Pendente ({{ etapa }})</span>{% endif %}

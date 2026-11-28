@@ -116,7 +116,7 @@
 {% if not n_div %}<p class="aviso ok">Nenhuma divergência: nas páginas em comum, A e B responderam o mesmo em relevância, tecnologias, status e confiança.</p>
 {% else %}
 <p class="selos">{% for t, rotulo in (("relevancia", "relevância"), ("tecnologia", "tecnologia"), ("status", "status"), ("confianca", "confiança")) %}<span class="selo neutro">{{ fmt.numero(r.divergencias_por_tipo[t]) }} de {{ rotulo }}</span>{% endfor %}</p>
-<p class="contagem">{% if n_div > limite %}Mostrando as primeiras {{ fmt.numero(limite) }} de {{ fmt.numero(n_div) }} divergências.{% else %}{{ fmt.numero(n_div) }} divergência(s).{% endif %}</p>
+<p class="contagem">{% if n_div > limite %}Mostrando as primeiras {{ fmt.numero(limite) }} de {{ fmt.numero(n_div) }} divergências.{% else %}{{ fmt.numero(n_div) }} {{ fmt.pl(n_div, "divergência", "divergências") }}.{% endif %}</p>
 <div class="tabela-rolavel"><table class="divergencias">
   <thead><tr><th scope="col">Tipo</th><th scope="col">UF</th><th scope="col">Página</th><th scope="col">Tecnologia</th><th scope="col">A</th><th scope="col">B</th><th scope="col">O que difere</th><th scope="col">Achados</th></tr></thead>
   <tbody>{% for d in r.divergencias[:limite] %}

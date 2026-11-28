@@ -21,7 +21,7 @@
     </div>
   </details>{% if base %} <a href="/literatura/referencias">Limpar</a>{% endif %}
 </form>
-<p><strong>{{ fmt.numero(total) }}</strong> referência(s).</p>
+<p><strong>{{ fmt.numero(total) }}</strong> {{ fmt.pl(total, "referência", "referências") }}.</p>
 {% if not total %}
 <p class="vazio">Nenhuma referência{% if filtros %} com estes filtros. <a href="/literatura/referencias">Limpar filtros</a>{% else %} ainda{% endif %}.</p>
 {% else %}

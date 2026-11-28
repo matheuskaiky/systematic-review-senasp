@@ -257,11 +257,11 @@ def test_entradas_das_filas_no_corpo(clientes):
         h = _corpo(cli.get("/achados").text)
         assert ("revisar esta fila" in h) is decide, grupo
         if not decide:
-            assert re.search(r"<strong>[\d.]+</strong> achado\(s\)</p>", h), grupo
+            assert re.search(r"<strong>[\d.]+</strong> achados?</p>", h), grupo
         h = _corpo(cli.get("/literatura/artigos").text)
         assert ("triar os pendentes desta lista" in h) is decide, grupo
         if not decide:
-            assert re.search(r"<strong>[\d.]+</strong> artigo\(s\)</p>", h), grupo
+            assert re.search(r"<strong>[\d.]+</strong> artigos?</p>", h), grupo
         h = _corpo(cli.get(f"/revisao/achados?q={NENHUM}").text)
         assert "Nenhum achado pendente com estes filtros." in h
         assert ("Ver a fila completa" in h) is decide, grupo

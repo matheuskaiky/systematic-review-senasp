@@ -47,6 +47,19 @@ PRIM = {
     "vermelho-50": "#fdebe9", "vermelho-300": "#f7a29b", "vermelho-700": "#b0231a", "vermelho-900": "#3a1c1d",
     # marca-texto do trecho citado
     "amarelo-100": "#f9efb5", "amarelo-300": "#e6c93a", "amarelo-500": "#cfae20", "amarelo-900": "#4a4219",
+    # paleta semantica UX-01 (neutros, azul de marca, estados e status)
+    "cinza-50": "#f5f5f7", "cinza-100": "#ececf0", "cinza-150": "#e3e3e8", "cinza-200": "#e8e8ed", "cinza-300": "#d2d2d7",
+    "cinza-500": "#86868b", "cinza-600": "#68686d", "cinza-700": "#515154", "cinza-900": "#1d1d1f",
+    "escuro-200": "#d1d1d6", "escuro-300": "#a6a6ab", "escuro-400": "#8e8e93", "escuro-600": "#48484a",
+    "escuro-650": "#3a3a3c", "escuro-700": "#38383a", "escuro-750": "#2c2c2e", "escuro-850": "#1c1c1e", "escuro-950": "#111113",
+    "azul-50": "#e8f1fc", "azul-200": "#bcd5f3", "azul-400": "#2997ff", "azul-500": "#0071e3", "azul-600": "#0066cc",
+    "azul-650": "#0063c8", "azul-700": "#005ab4", "azul-750": "#0058b1", "azul-800": "#00509f", "azul-900": "#1d4a78", "azul-950": "#0f2a45",
+    "verde-50": "#e8f5ec", "verde-200": "#c2e4cd", "verde-400": "#32d74b", "verde-700": "#1a7f37", "verde-850": "#1e5a2d", "verde-950": "#11301a",
+    "laranja-50": "#fdeee4", "laranja-200": "#f4cfb9", "laranja-400": "#ff9f64", "laranja-700": "#b4440a", "laranja-850": "#6a3d1b", "laranja-950": "#35200f",
+    "ouro-50": "#fff4dc", "ouro-200": "#f0dba6", "ouro-400": "#ffd60a", "ouro-700": "#8a5300", "ouro-850": "#66530f", "ouro-950": "#33290a",
+    "carmim-50": "#fdecee", "carmim-400": "#ff6961", "carmim-700": "#d70015", "carmim-950": "#3a1618",
+    "indigo-50": "#eeecfc", "indigo-300": "#a8a2ff", "indigo-700": "#5143c4", "indigo-950": "#24214a",
+    "ciano-50": "#e3f4f7", "ciano-300": "#5fd3e6", "ciano-700": "#0a6f80", "ciano-950": "#0f2f35",
 }
 
 # ------------------------------------------------------------------ camada 2: semânticos
@@ -54,25 +67,26 @@ PRIM = {
 TONS = ("cobalto", "petroleo", "violeta", "ambar", "rosa")
 
 SEM_CLARO = {
-    "--fundo": "tinta-50", "--superficie": "tinta-0", "--superficie-subtil": "tinta-75", "--superficie-elevada": "tinta-0",
-    "--texto": "tinta-900", "--texto-suave": "tinta-500", "--texto-mutado": "tinta-400", "--texto-botao": "tinta-0",
-    "--borda": "tinta-100", "--borda-forte": "tinta-150", "--borda-controle": "tinta-300",
-    "--acento": "cobalto-600", "--acento-fundo": "cobalto-50", "--acento-borda": "cobalto-200",
-    "--inclusao": "esmeralda-700", "--inclusao-fundo": "esmeralda-50", "--inclusao-borda": "esmeralda-200",
-    "--exclusao": "terracota-700", "--exclusao-fundo": "terracota-50", "--exclusao-borda": "terracota-200",
-    "--duvida": "ambar-700", "--duvida-fundo": "ambar-50", "--duvida-fundo-suave": "ambar-25", "--duvida-borda": "ambar-100",
-    "--perigo": "vermelho-700", "--perigo-fundo": "vermelho-50",
+    "--fundo": "cinza-50", "--superficie": "tinta-0", "--superficie-subtil": "cinza-50", "--superficie-elevada": "tinta-0",
+    "--texto": "cinza-900", "--texto-suave": "cinza-700", "--texto-mutado": "cinza-600", "--texto-botao": "tinta-0",
+    "--borda": "cinza-200", "--borda-forte": "cinza-300", "--borda-controle": "cinza-500",
+    "--acento": "azul-600", "--acento-fundo": "azul-50", "--acento-borda": "azul-200",
+    "--acento-solido": "azul-600", "--acento-solido-hover": "azul-700", "--acento-solido-ativo": "azul-800",
+    "--fill": "cinza-100", "--fill-2": "cinza-150",
+    "--inclusao": "verde-700", "--inclusao-fundo": "verde-50", "--inclusao-borda": "verde-200",
+    "--exclusao": "laranja-700", "--exclusao-fundo": "laranja-50", "--exclusao-borda": "laranja-200",
+    "--duvida": "ouro-700", "--duvida-fundo": "ouro-50", "--duvida-fundo-suave": "ouro-50", "--duvida-borda": "ouro-200",
+    "--perigo": "carmim-700", "--perigo-fundo": "carmim-50",
     "--marca": "amarelo-100", "--marca-borda": "amarelo-500", "--marca-aprox": "cobalto-100",
-    "--st-anunciado": "violeta-700", "--st-anunciado-fundo": "violeta-50",
-    "--st-em_estudo": "petroleo-700", "--st-em_estudo-fundo": "petroleo-50",
+    "--st-anunciado": "indigo-700", "--st-anunciado-fundo": "indigo-50",
+    "--st-em_estudo": "ciano-700", "--st-em_estudo-fundo": "ciano-50",
     # solido da inclusão (botão "Incluir" quando escolhido)
     "--inclusao-solido": "esmeralda-700", "--inclusao-solido-hover": "esmeralda-800", "--inclusao-solido-borda": "esmeralda-800", "--inclusao-solido-texto": "esmeralda-25",
-    # tons de página (cinco matizes): texto/ícone sobre superfície, fundo suave, borda do fundo suave, sólido de ladrilho e texto sobre o sólido
-    "--tom-cobalto-tx": "cobalto-600", "--tom-cobalto-fundo": "cobalto-50", "--tom-cobalto-borda": "cobalto-200", "--tom-cobalto-solido": "cobalto-500", "--tom-cobalto-solido-tx": "tinta-0",
-    "--tom-petroleo-tx": "petroleo-700", "--tom-petroleo-fundo": "petroleo-50", "--tom-petroleo-borda": "petroleo-100", "--tom-petroleo-solido": "petroleo-500", "--tom-petroleo-solido-tx": "tinta-0",
-    "--tom-violeta-tx": "violeta-700", "--tom-violeta-fundo": "violeta-50", "--tom-violeta-borda": "violeta-100", "--tom-violeta-solido": "violeta-500", "--tom-violeta-solido-tx": "tinta-0",
-    "--tom-ambar-tx": "ambar-700", "--tom-ambar-fundo": "ambar-50", "--tom-ambar-borda": "ambar-100", "--tom-ambar-solido": "ambar-500", "--tom-ambar-solido-tx": "tinta-0",
-    "--tom-rosa-tx": "rosa-700", "--tom-rosa-fundo": "rosa-50", "--tom-rosa-borda": "rosa-100", "--tom-rosa-solido": "rosa-500", "--tom-rosa-solido-tx": "tinta-0",
+    # tons de página (todos convergem para o acento; os nomes dos tokens permanecem)
+    **{k: v for t in TONS for k, v in (
+        (f"--tom-{t}-tx", "azul-600"), (f"--tom-{t}-fundo", "azul-50"), (f"--tom-{t}-borda", "azul-200"),
+        (f"--tom-{t}-solido", "azul-600"), (f"--tom-{t}-solido-tx", "tinta-0"),
+    )},
     # barra lateral (escura nos dois temas)
     "--menu-fundo": "noite-800", "--menu-fundo-2": "noite-850", "--menu-texto": "noite-0", "--menu-suave": "noite-200", "--menu-rotulo": "noite-300",
     "--menu-borda": "noite-700", "--menu-hover": "noite-700", "--menu-ativo": "noite-600", "--menu-anel": "noite-400",
@@ -89,23 +103,24 @@ SEM_CLARO = {
 
 # o que o tema escuro troca (todo o resto herda do claro)
 SEM_ESCURO = {
-    "--fundo": "noite-900", "--superficie": "noite-850", "--superficie-subtil": "noite-800", "--superficie-elevada": "noite-700",
-    "--texto": "noite-0", "--texto-suave": "noite-200", "--texto-mutado": "noite-300", "--texto-botao": "cobalto-950",
-    "--borda": "noite-700", "--borda-forte": "noite-500", "--borda-controle": "noite-400",
-    "--acento": "cobalto-300", "--acento-fundo": "cobalto-900", "--acento-borda": "cobalto-700",
-    "--inclusao": "esmeralda-300", "--inclusao-fundo": "esmeralda-950", "--inclusao-borda": "esmeralda-750",
-    "--exclusao": "terracota-300", "--exclusao-fundo": "terracota-950", "--exclusao-borda": "terracota-800",
-    "--duvida": "ambar-300", "--duvida-fundo": "ambar-900", "--duvida-fundo-suave": "ambar-950", "--duvida-borda": "ambar-800",
-    "--perigo": "vermelho-300", "--perigo-fundo": "vermelho-900",
+    "--fundo": "escuro-950", "--superficie": "escuro-850", "--superficie-subtil": "escuro-750", "--superficie-elevada": "escuro-750",
+    "--texto": "cinza-50", "--texto-suave": "escuro-200", "--texto-mutado": "escuro-300", "--texto-botao": "tinta-0",
+    "--borda": "escuro-700", "--borda-forte": "escuro-600", "--borda-controle": "escuro-400",
+    "--acento": "azul-400", "--acento-fundo": "azul-950", "--acento-borda": "azul-900",
+    "--acento-solido": "azul-500", "--acento-solido-hover": "azul-650", "--acento-solido-ativo": "azul-750",
+    "--fill": "escuro-750", "--fill-2": "escuro-650",
+    "--inclusao": "verde-400", "--inclusao-fundo": "verde-950", "--inclusao-borda": "verde-850",
+    "--exclusao": "laranja-400", "--exclusao-fundo": "laranja-950", "--exclusao-borda": "laranja-850",
+    "--duvida": "ouro-400", "--duvida-fundo": "ouro-950", "--duvida-fundo-suave": "ouro-950", "--duvida-borda": "ouro-850",
+    "--perigo": "carmim-400", "--perigo-fundo": "carmim-950",
     "--marca": "amarelo-900", "--marca-borda": "amarelo-300", "--marca-aprox": "cobalto-900",
-    "--st-anunciado": "violeta-300", "--st-anunciado-fundo": "violeta-900",
-    "--st-em_estudo": "petroleo-300", "--st-em_estudo-fundo": "petroleo-900",
+    "--st-anunciado": "indigo-300", "--st-anunciado-fundo": "indigo-950",
+    "--st-em_estudo": "ciano-300", "--st-em_estudo-fundo": "ciano-950",
     "--inclusao-solido": "esmeralda-900", "--inclusao-solido-hover": "esmeralda-850", "--inclusao-solido-borda": "esmeralda-600", "--inclusao-solido-texto": "esmeralda-100",
-    "--tom-cobalto-tx": "cobalto-300", "--tom-cobalto-fundo": "cobalto-900", "--tom-cobalto-borda": "cobalto-700", "--tom-cobalto-solido": "cobalto-500", "--tom-cobalto-solido-tx": "tinta-0",
-    "--tom-petroleo-tx": "petroleo-300", "--tom-petroleo-fundo": "petroleo-900", "--tom-petroleo-borda": "petroleo-700", "--tom-petroleo-solido": "petroleo-300", "--tom-petroleo-solido-tx": "petroleo-950",
-    "--tom-violeta-tx": "violeta-300", "--tom-violeta-fundo": "violeta-900", "--tom-violeta-borda": "violeta-700", "--tom-violeta-solido": "violeta-500", "--tom-violeta-solido-tx": "tinta-0",
-    "--tom-ambar-tx": "ambar-300", "--tom-ambar-fundo": "ambar-900", "--tom-ambar-borda": "ambar-800", "--tom-ambar-solido": "ambar-300", "--tom-ambar-solido-tx": "ambar-950",
-    "--tom-rosa-tx": "rosa-300", "--tom-rosa-fundo": "rosa-900", "--tom-rosa-borda": "rosa-700", "--tom-rosa-solido": "rosa-300", "--tom-rosa-solido-tx": "rosa-950",
+    **{k: v for t in TONS for k, v in (
+        (f"--tom-{t}-tx", "azul-400"), (f"--tom-{t}-fundo", "azul-950"), (f"--tom-{t}-borda", "azul-900"),
+        (f"--tom-{t}-solido", "azul-500"), (f"--tom-{t}-solido-tx", "tinta-0"),
+    )},
     "--menu-fundo": "noite-950", "--menu-fundo-2": "noite-950", "--menu-borda": "noite-800", "--menu-hover": "noite-800", "--menu-ativo": "noite-700",
     "--grade": "noite-800", "--grade-forte": "noite-700",
     "--sombra": "0 1px 2px rgba(0, 0, 0, .5), 0 2px 8px rgba(0, 0, 0, .25)",
@@ -207,14 +222,15 @@ TEXTO_45 = [
     ("--texto", "--marca"), ("--texto", "--marca-aprox"), ("--texto-suave", "--fundo"), ("--texto-suave", "--superficie"),
     ("--texto-suave", "--acento-fundo"), ("--acento", "--fundo"), ("--acento", "--superficie"), ("--acento", "--acento-fundo"),
     ("--ok", "--superficie"), ("--ok", "--ok-fundo"), ("--alerta", "--superficie"), ("--alerta", "--alerta-fundo"),
-    ("--perigo", "--superficie"), ("--perigo", "--perigo-fundo"), ("--perigo", "--fundo"), ("--texto-botao", "--acento"),
+    ("--perigo", "--superficie"), ("--perigo", "--perigo-fundo"), ("--perigo", "--fundo"), ("--texto-botao", "--acento-solido"),
 ]
 COMPONENTE_3 = [("--borda-controle", "--fundo"), ("--borda-controle", "--superficie"), ("--acento", "--fundo"), ("--acento", "--superficie")]
 PROPRIOS_45 = [
     # seletores de selo e botões (v4/v5)
     ("--st-anunciado", "--st-anunciado-fundo"), ("--st-em_estudo", "--st-em_estudo-fundo"), ("--ok", "--fundo"),
     ("--exclusao", "--exclusao-fundo"), ("--exclusao", "--superficie"), ("--duvida", "--duvida-fundo-suave"),
-    ("--inclusao-solido-texto", "--inclusao-solido"), ("--texto-botao", "--acento"),
+    ("--inclusao-solido-texto", "--inclusao-solido"), ("--texto-botao", "--acento-solido"),
+    ("--texto-botao", "--acento-solido-hover"), ("--texto-botao", "--acento-solido-ativo"),
     ("--texto-banner", "--banner-real"), ("--texto-banner", "--banner-vies"), ("--texto-banner", "--banner-simulado"), ("--texto-banner", "--banner-demo"),
     ("--texto-suave", "--superficie-subtil"), ("--texto", "--superficie-subtil"), ("--texto-mutado", "--superficie"),
     ("--texto-mutado", "--fundo"), ("--acento", "--superficie-subtil"),
@@ -227,7 +243,9 @@ PROPRIOS_45 = [
 for t in TONS:
     PROPRIOS_45 += [(f"--tom-{t}-tx", "--superficie"), (f"--tom-{t}-tx", f"--tom-{t}-fundo"), (f"--tom-{t}-tx", "--fundo"),
                     (f"--tom-{t}-tx", "--superficie-subtil")]
-PROPRIOS_3 = [(f"--tom-{t}-solido-tx", f"--tom-{t}-solido") for t in TONS] + [("--tom-cobalto-solido", "--superficie")]
+PROPRIOS_3 = [(f"--tom-{t}-solido-tx", f"--tom-{t}-solido") for t in TONS] + [
+    ("--tom-cobalto-solido", "--superficie"), ("--acento-solido", "--superficie"), ("--acento-solido", "--fundo"),
+]
 # glifo dos ladrilhos de ícone dos avisos de recusa (vermelho) e de recado (âmbar); o do aviso verde usa --inclusao-solido-texto (par já em PROPRIOS_45)
 PROPRIOS_3 += [("--superficie", "--perigo"), ("--superficie", "--duvida")]
 # glifo branco (tinta-0) sobre o ladrilho de cada matiz da apresentação do login: --menu-<tom>-solido é o primitivo <tom>-500 nos dois temas (gráfico: mínimo 3:1)

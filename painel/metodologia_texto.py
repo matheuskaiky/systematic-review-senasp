@@ -56,7 +56,7 @@ def _periodo(primeira, ultima):
 
 
 def _pl(n, singular, plural):
-    return singular if n == 1 else plural
+    return fmt.pl(n, singular, plural)
 
 
 class _P:

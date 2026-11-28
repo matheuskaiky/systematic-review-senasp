@@ -23,7 +23,7 @@
   --an-res-menos3-ln: rgba(255,255,255,.55); --an-fx: #d1383d; --an-fx-ln: rgba(255,255,255,.7); --an-ic: rgba(31,95,139,.16);
   --an-ic-ln: rgba(31,95,139,.75); --an-nv-aberto: #2e8b57; --an-nv-aberto-ln: rgba(255,255,255,.5); --an-nv-parcial: #e0a526;
   --an-nv-parcial-ln: #6b4a00; --an-nv-fechado: #b3282d; --an-nv-fechado-ln: rgba(255,255,255,.7); --an-calor0: #ffffff; --an-calor1: #cdeeea;
-  --an-calor2: #86d3ca; --an-calor3: #2fa59a; --an-calor4: #0b6560; --an-calor-tx0: #121a2c; --an-calor-tx1: #0b1620; --an-calor-tx2: #0b1620;
+  --an-calor2: #86d3ca; --an-calor3: #2fa59a; --an-calor4: #0b6560; --an-calor-tx0: #1d1d1f; --an-calor-tx1: #0b1620; --an-calor-tx2: #0b1620;
   --an-calor-tx3: #0b1620; --an-calor-tx4: #ffffff;
   /* guarda das duas paletas de dados: os blocos do botão de tema (data-theme) só podem usar var(), nunca hexadecimal */
   --an-claro-em_uso: #12306b; --an-claro-em_uso-ln: #2f5aa8; --an-claro-em_uso-tx: #ffffff; --an-claro-piloto: #9cc7ee;
@@ -43,7 +43,7 @@
   --an-claro-fx-ln: rgba(255,255,255,.7); --an-claro-ic: rgba(31,95,139,.16); --an-claro-ic-ln: rgba(31,95,139,.75); --an-claro-nv-aberto: #2e8b57;
   --an-claro-nv-aberto-ln: rgba(255,255,255,.5); --an-claro-nv-parcial: #e0a526; --an-claro-nv-parcial-ln: #6b4a00; --an-claro-nv-fechado: #b3282d;
   --an-claro-nv-fechado-ln: rgba(255,255,255,.7); --an-claro-calor0: #ffffff; --an-claro-calor1: #cdeeea; --an-claro-calor2: #86d3ca;
-  --an-claro-calor3: #2fa59a; --an-claro-calor4: #0b6560; --an-claro-calor-tx0: #121a2c; --an-claro-calor-tx1: #0b1620;
+  --an-claro-calor3: #2fa59a; --an-claro-calor4: #0b6560; --an-claro-calor-tx0: #1d1d1f; --an-claro-calor-tx1: #0b1620;
   --an-claro-calor-tx2: #0b1620; --an-claro-calor-tx3: #0b1620; --an-claro-calor-tx4: #ffffff;
   --an-escuro-em_uso: #a9d1fa; --an-escuro-em_uso-ln: #7fb0e6; --an-escuro-em_uso-tx: #0a1f38; --an-escuro-piloto: #6fa8dc;
   --an-escuro-piloto-ln: #3f78b4; --an-escuro-piloto-tx: #0a1f38; --an-escuro-licitacao: #3f9f6e; --an-escuro-licitacao-ln: #1d6b43;
@@ -61,8 +61,8 @@
   --an-escuro-res-menos2-ln: rgba(255,255,255,.35); --an-escuro-res-menos3: #f0a35e; --an-escuro-res-menos3-ln: rgba(0,0,0,.4);
   --an-escuro-fx: #f08a8d; --an-escuro-fx-ln: rgba(0,0,0,.45); --an-escuro-ic: rgba(143,192,234,.16); --an-escuro-ic-ln: rgba(143,192,234,.8);
   --an-escuro-nv-aberto: #62c28e; --an-escuro-nv-aberto-ln: rgba(0,0,0,.4); --an-escuro-nv-parcial: #e8b45a; --an-escuro-nv-parcial-ln: #2b1f00;
-  --an-escuro-nv-fechado: #f08a8d; --an-escuro-nv-fechado-ln: rgba(0,0,0,.45); --an-escuro-calor0: #101828; --an-escuro-calor1: #143a3a;
-  --an-escuro-calor2: #1f6b66; --an-escuro-calor3: #34a89c; --an-escuro-calor4: #8de6da; --an-escuro-calor-tx0: #e8edf7;
+  --an-escuro-nv-fechado: #f08a8d; --an-escuro-nv-fechado-ln: rgba(0,0,0,.45); --an-escuro-calor0: #1c1c1e; --an-escuro-calor1: #143a3a;
+  --an-escuro-calor2: #1f6b66; --an-escuro-calor3: #34a89c; --an-escuro-calor4: #8de6da; --an-escuro-calor-tx0: #f5f5f7;
   --an-escuro-calor-tx1: #ffffff; --an-escuro-calor-tx2: #ffffff; --an-escuro-calor-tx3: #0b1620; --an-escuro-calor-tx4: #0b1620;
 }
 @media (prefers-color-scheme: dark) {
@@ -80,8 +80,8 @@
     --an-res-zero-ln: #2a323d; --an-res-menos2: #8f5a24; --an-res-menos2-ln: rgba(255,255,255,.35); --an-res-menos3: #f0a35e;
     --an-res-menos3-ln: rgba(0,0,0,.4); --an-fx: #f08a8d; --an-fx-ln: rgba(0,0,0,.45); --an-ic: rgba(143,192,234,.16);
     --an-ic-ln: rgba(143,192,234,.8); --an-nv-aberto: #62c28e; --an-nv-aberto-ln: rgba(0,0,0,.4); --an-nv-parcial: #e8b45a;
-    --an-nv-parcial-ln: #2b1f00; --an-nv-fechado: #f08a8d; --an-nv-fechado-ln: rgba(0,0,0,.45); --an-calor0: #101828; --an-calor1: #143a3a;
-    --an-calor2: #1f6b66; --an-calor3: #34a89c; --an-calor4: #8de6da; --an-calor-tx0: #e8edf7; --an-calor-tx1: #ffffff; --an-calor-tx2: #ffffff;
+    --an-nv-parcial-ln: #2b1f00; --an-nv-fechado: #f08a8d; --an-nv-fechado-ln: rgba(0,0,0,.45); --an-calor0: #1c1c1e; --an-calor1: #143a3a;
+    --an-calor2: #1f6b66; --an-calor3: #34a89c; --an-calor4: #8de6da; --an-calor-tx0: #f5f5f7; --an-calor-tx1: #ffffff; --an-calor-tx2: #ffffff;
     --an-calor-tx3: #0b1620; --an-calor-tx4: #0b1620;
   }
 }
@@ -146,9 +146,9 @@
 }
 @media print {
   :root {
-    --an-texto: #121a2c; --an-suave: #4a5462; --an-borda: #9aa3b0; --an-fundo: #ffffff; --an-acento: #2a5bd7; --an-perigo: #b0231a; --an-ok: #0b7249;
-    --an-ok-fundo: #e2f6ec; --an-perigo-fundo: #fdebe9; --an-alerta: #8f4a04; --an-alerta-fundo: #fef3df; --an-descartado-ln: #b0231a;
-    --an-k-quase: #0b7249; --an-cal-alta: #0b7249; --an-em_uso: #12306b; --an-em_uso-ln: #2f5aa8; --an-em_uso-tx: #ffffff; --an-piloto: #9cc7ee;
+    --an-texto: #1d1d1f; --an-suave: #4a5462; --an-borda: #9aa3b0; --an-fundo: #ffffff; --an-acento: #0066cc; --an-perigo: #d70015; --an-ok: #1a7f37;
+    --an-ok-fundo: #e8f5ec; --an-perigo-fundo: #fdecee; --an-alerta: #8a5300; --an-alerta-fundo: #fff4dc; --an-descartado-ln: #d70015;
+    --an-k-quase: #1a7f37; --an-cal-alta: #1a7f37; --an-em_uso: #12306b; --an-em_uso-ln: #2f5aa8; --an-em_uso-tx: #ffffff; --an-piloto: #9cc7ee;
     --an-piloto-ln: #4f86c0; --an-piloto-tx: #0b2540; --an-licitacao: #237a4b; --an-licitacao-ln: #5fb88a; --an-licitacao-tx: #ffffff;
     --an-anunciado: #f2c14e; --an-anunciado-ln: #b8860b; --an-anunciado-tx: #3b2a00; --an-em_estudo: #b5bcc6; --an-em_estudo-ln: #7d8795;
     --an-em_estudo-tx: #1c2430; --an-apenas_citado: #eceff3; --an-apenas_citado-ln: #6b7686; --an-apenas_citado-tx: #3d4756;
@@ -163,7 +163,7 @@
     --an-fx-ln: rgba(255,255,255,.7); --an-ic: rgba(31,95,139,.16); --an-ic-ln: rgba(31,95,139,.75); --an-nv-aberto: #2e8b57;
     --an-nv-aberto-ln: rgba(255,255,255,.5); --an-nv-parcial: #e0a526; --an-nv-parcial-ln: #6b4a00; --an-nv-fechado: #b3282d;
     --an-nv-fechado-ln: rgba(255,255,255,.7); --an-calor0: #ffffff; --an-calor1: #cdeeea; --an-calor2: #86d3ca; --an-calor3: #2fa59a;
-    --an-calor4: #0b6560; --an-calor-tx0: #121a2c; --an-calor-tx1: #0b1620; --an-calor-tx2: #0b1620; --an-calor-tx3: #0b1620;
+    --an-calor4: #0b6560; --an-calor-tx0: #1d1d1f; --an-calor-tx1: #0b1620; --an-calor-tx2: #0b1620; --an-calor-tx3: #0b1620;
     --an-calor-tx4: #ffffff; --an-claro-em_uso: #12306b; --an-claro-em_uso-ln: #2f5aa8; --an-claro-em_uso-tx: #ffffff; --an-claro-piloto: #9cc7ee;
     --an-claro-piloto-ln: #4f86c0; --an-claro-piloto-tx: #0b2540; --an-claro-licitacao: #237a4b; --an-claro-licitacao-ln: #5fb88a;
     --an-claro-licitacao-tx: #ffffff; --an-claro-anunciado: #f2c14e; --an-claro-anunciado-ln: #b8860b; --an-claro-anunciado-tx: #3b2a00;
@@ -181,7 +181,7 @@
     --an-claro-fx: #d1383d; --an-claro-fx-ln: rgba(255,255,255,.7); --an-claro-ic: rgba(31,95,139,.16); --an-claro-ic-ln: rgba(31,95,139,.75);
     --an-claro-nv-aberto: #2e8b57; --an-claro-nv-aberto-ln: rgba(255,255,255,.5); --an-claro-nv-parcial: #e0a526; --an-claro-nv-parcial-ln: #6b4a00;
     --an-claro-nv-fechado: #b3282d; --an-claro-nv-fechado-ln: rgba(255,255,255,.7); --an-claro-calor0: #ffffff; --an-claro-calor1: #cdeeea;
-    --an-claro-calor2: #86d3ca; --an-claro-calor3: #2fa59a; --an-claro-calor4: #0b6560; --an-claro-calor-tx0: #121a2c; --an-claro-calor-tx1: #0b1620;
+    --an-claro-calor2: #86d3ca; --an-claro-calor3: #2fa59a; --an-claro-calor4: #0b6560; --an-claro-calor-tx0: #1d1d1f; --an-claro-calor-tx1: #0b1620;
     --an-claro-calor-tx2: #0b1620; --an-claro-calor-tx3: #0b1620; --an-claro-calor-tx4: #ffffff; --an-escuro-em_uso: #a9d1fa;
     --an-escuro-em_uso-ln: #7fb0e6; --an-escuro-em_uso-tx: #0a1f38; --an-escuro-piloto: #6fa8dc; --an-escuro-piloto-ln: #3f78b4;
     --an-escuro-piloto-tx: #0a1f38; --an-escuro-licitacao: #3f9f6e; --an-escuro-licitacao-ln: #1d6b43; --an-escuro-licitacao-tx: #04170d;
@@ -200,8 +200,8 @@
     --an-escuro-res-menos3-ln: rgba(0,0,0,.4); --an-escuro-fx: #f08a8d; --an-escuro-fx-ln: rgba(0,0,0,.45); --an-escuro-ic: rgba(143,192,234,.16);
     --an-escuro-ic-ln: rgba(143,192,234,.8); --an-escuro-nv-aberto: #62c28e; --an-escuro-nv-aberto-ln: rgba(0,0,0,.4);
     --an-escuro-nv-parcial: #e8b45a; --an-escuro-nv-parcial-ln: #2b1f00; --an-escuro-nv-fechado: #f08a8d; --an-escuro-nv-fechado-ln: rgba(0,0,0,.45);
-    --an-escuro-calor0: #101828; --an-escuro-calor1: #143a3a; --an-escuro-calor2: #1f6b66; --an-escuro-calor3: #34a89c; --an-escuro-calor4: #8de6da;
-    --an-escuro-calor-tx0: #e8edf7; --an-escuro-calor-tx1: #ffffff; --an-escuro-calor-tx2: #ffffff; --an-escuro-calor-tx3: #0b1620;
+    --an-escuro-calor0: #1c1c1e; --an-escuro-calor1: #143a3a; --an-escuro-calor2: #1f6b66; --an-escuro-calor3: #34a89c; --an-escuro-calor4: #8de6da;
+    --an-escuro-calor-tx0: #f5f5f7; --an-escuro-calor-tx1: #ffffff; --an-escuro-calor-tx2: #ffffff; --an-escuro-calor-tx3: #0b1620;
     --an-escuro-calor-tx4: #0b1620;
   }
 }

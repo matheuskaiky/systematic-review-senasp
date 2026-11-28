@@ -35,9 +35,9 @@ def test_nenhum_css_poe_o_strong_do_aviso_em_bloco():
 
 
 @pytest.mark.parametrize("arquivo,trecho", [
-    ("artigos.html", '<strong class="em-linha">{{ fmt.numero(res.ocultos_llm) }}</strong> artigo(s)'),
-    ("literatura.html", '<strong class="em-linha">{{ fmt.numero(d.n_ocultos_llm) }}</strong> artigo(s)'),
-    ("triagem_escopo.html", '<strong class="em-linha">{{ fmt.numero(res.ocultos) }}</strong> item(ns)'),
+    ("artigos.html", '<strong class="em-linha">{{ fmt.numero(res.ocultos_llm) }}</strong> {{ fmt.pl(res.ocultos_llm, "artigo excluído pelo modelo está oculto", "artigos excluídos pelo modelo estão ocultos") }}'),
+    ("literatura.html", '<strong class="em-linha">{{ fmt.numero(d.n_ocultos_llm) }}</strong> {{ fmt.pl(d.n_ocultos_llm, "artigo excluído pelo modelo está oculto", "artigos excluídos pelo modelo estão ocultos") }}'),
+    ("triagem_escopo.html", '<strong class="em-linha">{{ fmt.numero(res.ocultos) }}</strong> {{ fmt.pl(res.ocultos, "item excluído pelo modelo está oculto", "itens excluídos pelo modelo estão ocultos") }}'),
     ("metodologia.html", '<strong class="em-linha">Antes de usar este texto</strong>: {{ m.ressalvas|length }}'),
 ])
 def test_os_quatro_avisos_que_comecam_frase(arquivo, trecho):

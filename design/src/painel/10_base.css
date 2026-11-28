@@ -13,7 +13,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 main:focus-visible { outline: 2px dashed var(--foco); outline-offset: -2px; }
 ::placeholder { color: var(--texto-suave); opacity: 1; }
 ::selection { background: var(--acento-fundo); color: var(--texto); }
-.pular { position: absolute; left: .75rem; top: -5rem; z-index: 100; padding: .6rem var(--esp-4); border-radius: var(--raio-md); background: var(--acento);
+.pular { position: absolute; left: .75rem; top: -5rem; z-index: 100; padding: .6rem var(--esp-4); border-radius: var(--raio-md); background: var(--acento-solido);
   color: var(--texto-botao); font-weight: 600; text-decoration: none; box-shadow: var(--sombra-alta); }
 .pular:focus { top: .5rem; }
 .so-leitor { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0);

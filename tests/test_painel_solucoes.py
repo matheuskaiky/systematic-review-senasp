@@ -181,15 +181,16 @@ def test_filtro_por_uf_e_contagem_de_paginas_pesquisadas(cli, modelo):
     leitura = LeituraPainelSQLite(modelo[2])
     total = len(leitura.paginas_para_busca_texto())
     h = cli.get("/buscar-texto?q=delta+bot&inteira=1").text
-    assert f"Foram pesquisadas <strong>{total}</strong> página(s)" in h
+    assert f"Foram pesquisadas <strong>{total}</strong> {'página' if total == 1 else 'páginas'}" in h
     assert "ce.gov.br" in h
     so_pi = cli.get("/buscar-texto?q=delta+bot&inteira=1&uf=PI").text
-    assert "ce.gov.br" not in so_pi and f"<strong>{len(leitura.paginas_para_busca_texto(['PI']))}</strong> página(s) da UF PI" in so_pi
+    assert "ce.gov.br" not in so_pi and f"<strong>{len(leitura.paginas_para_busca_texto(['PI']))}</strong> {'página' if len(leitura.paginas_para_busca_texto(['PI'])) == 1 else 'páginas'} da UF PI" in so_pi
     assert 'href="/achados?q=delta+bot&amp;uf=PI"' in so_pi
 
 
 def test_pagina_sem_arquivo_e_avisada(cli):
-    assert "ficaram de fora porque o arquivo de texto não foi encontrado" in cli.get("/buscar-texto?q=delta+bot").text
+    assert re.search(r"\b(1 página ficou|(?!1 )\d+ páginas ficaram) de fora porque o arquivo de texto não foi encontrado",
+                     cli.get("/buscar-texto?q=delta+bot").text)
 
 
 def test_formulario_vazio_explica_e_nao_busca(cli):
@@ -395,7 +396,7 @@ def _contagens(banco):
 
 
 def _total(html):
-    return int(re.search(r"<strong>([\d.]+)</strong> achado\(s\)", html).group(1).replace(".", ""))
+    return int(re.search(r"<strong>([\d.]+)</strong> achados?\b", html).group(1).replace(".", ""))
 
 
 def test_entidades_o_resumo_conta_entidades_e_achados_nomeados(modelo_entidades):
@@ -403,7 +404,7 @@ def test_entidades_o_resumo_conta_entidades_e_achados_nomeados(modelo_entidades)
     contagens = _contagens(banco)
     res = resolver_entidades(contagens, ctx.solucoes_conhecidas)
     h = cli.get("/achados").text
-    assert f"Soluções nomeadas: {len(res.entidades)} entidade(s), {sum(contagens.values())} achado(s)" in texto(h)
+    assert f"Soluções nomeadas: {len(res.entidades)} {'entidade' if len(res.entidades) == 1 else 'entidades'}, {sum(contagens.values())} {'achado' if sum(contagens.values()) == 1 else 'achados'}" in texto(h)
     assert 'href="/achados?solucao=nomeada"' in h
     # cada entidade do resumo e um link para o filtro pelo nome canonico (a UF vai junto quando a entidade e de uma UF so)
     assert 'href="/achados?solucao=Delta+Bot&amp;uf=PI"' in h and 'href="/achados?solucao=Delta+Bot&amp;uf=SP"' in h
@@ -462,7 +463,7 @@ def test_entidades_detalhe_mostra_o_canonico_e_o_valor_bruto_como_o_modelo_escre
     assert '<span class="solucao-nome">Delta Bot</span>' in d
     assert "Como o modelo escreveu: <q>DB Bot</q>" in d
     assert "<dt>Como o modelo escreveu</dt><dd>DB Bot</dd>" in d
-    assert 'href="/achados?solucao=Delta+Bot&amp;uf=PI"' in d and "ver os 3 achado(s) desta solução" in d
+    assert 'href="/achados?solucao=Delta+Bot&amp;uf=PI"' in d and "ver os 3 achados desta solução" in d
     assert "O painel a reúne ao nome «Delta Bot» (cadastro: «DB Bot» equivale ao apelido cadastrado «DB Bot» de Delta Bot)" in texto(d)
     assert "/achados?q=DB%20Bot" in d                                                  # o link da busca pelo texto bruto continua
     so = cli.get(f"/achados/{ids['sp']['Radar Alfa'][0]}").text                        # "Radar Alfa": nada unificado

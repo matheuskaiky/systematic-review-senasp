@@ -121,8 +121,8 @@ def test_tela_mostra_recorte_local_e_consultas_por_extenso(banco, tmp_path):
 
 def test_filtro_do_recorte_na_tela_e_nos_dois_downloads(banco, tmp_path):
     cli = _cli(banco, tmp_path)
-    assert "<strong>1</strong> referência(s)" in cli.get("/literatura/referencias?recorte=aplicacoes_tecnologicas").text
-    assert "<strong>3</strong> referência(s)" in cli.get("/literatura/referencias?recorte=vies_algoritmico").text
+    assert "<strong>1</strong> referência" in cli.get("/literatura/referencias?recorte=aplicacoes_tecnologicas").text
+    assert "<strong>3</strong> referências" in cli.get("/literatura/referencias?recorte=vies_algoritmico").text
     erico = openpyxl.load_workbook(io.BytesIO(cli.get("/literatura/referencias.xlsx?recorte=aplicacoes_tecnologicas&modelo=erico").content))
     assert erico.sheetnames == ["Referências ampliadas", "Esquema de exploração"] and erico.active.max_row == 2
     colunas = openpyxl.load_workbook(io.BytesIO(cli.get("/literatura/referencias.xlsx?recorte=vies_algoritmico&modelo=colunas").content))

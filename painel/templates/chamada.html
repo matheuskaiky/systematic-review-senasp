@@ -12,7 +12,7 @@
 {% if mr %}<div class="aviso {{ 'robots-proibido' if mr.chave == 'bloqueado_por_robots' else 'robots-preventivo' }}" role="note">
   <strong>{{ mr.rotulo }}.</strong> {{ mr.explicacao }}
   {% set rs = extras.get("robots_status") if extras is mapping and not mr.apos_redirecionamento else none %}
-  {% if rs is not none or extras.get("robots_tentativas") %}<br><small>robots.txt respondeu {{ "HTTP " ~ rs if rs is not none else "sem resposta" }}{% if extras.get("robots_tentativas") %} · {{ extras.get("robots_tentativas") }} leitura(s){% endif %}.</small>{% endif %}
+  {% if rs is not none or extras.get("robots_tentativas") %}<br><small>robots.txt respondeu {{ "HTTP " ~ rs if rs is not none else "sem resposta" }}{% if extras.get("robots_tentativas") %} · {{ extras.get("robots_tentativas") }} {{ fmt.pl(extras.get("robots_tentativas"), "leitura", "leituras") }}{% endif %}.</small>{% endif %}
   {% if c.erro and mr.apos_redirecionamento %}<br><small>{{ c.erro }}</small>{% endif %}</div>
 {% elif c.erro %}<div class="aviso aviso-forte"><strong>Erro:</strong> {{ c.erro }}</div>{% endif %}
 <dl class="ficha">
@@ -36,7 +36,7 @@
 </div>
 
 {% if c.classificacao %}<section class="cartao"><h2>Classificação gravada</h2>
-  <p>{% if c.classificacao.relevante %}Página relevante{% else %}Página sem achados{% endif %} · {{ c.classificacao.n_achados }} achado(s){% if c.classificacao.n_achados_invalidos %}, {{ c.classificacao.n_achados_invalidos }} fora do vocabulário (descartados){% endif %} ·
+  <p>{% if c.classificacao.relevante %}Página relevante{% else %}Página sem achados{% endif %} · {{ c.classificacao.n_achados }} {{ fmt.pl(c.classificacao.n_achados, "achado", "achados") }}{% if c.classificacao.n_achados_invalidos %}, {{ c.classificacao.n_achados_invalidos }} fora do vocabulário (descartados){% endif %} ·
     {{ rotulos.rotulo(rotulos.ORIGEM_TEXTO, c.classificacao.origem_texto) }}{% if c.classificacao.texto_truncado %} (texto cortado){% endif %} · {{ fmt.numero(c.classificacao.n_chars_enviados) }} caracteres · prompt {{ c.classificacao.prompt_versao }}{% if not c.classificacao.json_valido %} · <span class="selo alerta">JSON inválido</span>{% endif %}</p>
   {% if c.achados %}<ul class="lista-simples">{% for a in c.achados %}<li><a href="/achados/{{ a.achado_id }}">nº {{ a.achado_id }}</a> · {{ rotulos.rotulo(rotulos.TECNOLOGIAS, a.tecnologia) }}{% if a.nome_solucao %} · <strong>{{ a.nome_solucao }}</strong>{% endif %} · {{ s.status(a.status_reportado) }} {{ s.evidencia(a.evidencia_confere) }}</li>{% endfor %}</ul>{% endif %}
 </section>{% endif %}

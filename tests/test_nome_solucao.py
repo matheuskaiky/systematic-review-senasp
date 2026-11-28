@@ -329,7 +329,7 @@ def test_telas_unem_as_grafias_sem_alterar_o_valor_do_banco(tmp_path, silencio):
     antes, bytes_antes = _valores_brutos(tmp_path), (tmp_path / "n.db").read_bytes()
     cli = _cliente(tmp_path)
     import re
-    total = lambda h: int(re.search(r"<strong>([\d.]+)</strong> achado\(s\)", h).group(1))        # noqa: E731
+    total = lambda h: int(re.search(r"<strong>([\d.]+)</strong> achados?\b", h).group(1))        # noqa: E731
     h = cli.get("/achados").text
     assert h.count('<span class="solucao-nome">BO Fácil</span>') == 3                               # o rotulo e o canonico, nos tres
     assert 'title="BO Fácil (inclui: B.O Fácil; B.O. Fácil)"' in h

@@ -26,11 +26,11 @@
 </form>
 
 {% if total > 0 %}
-<p class="contagem"><strong>{{ fmt.numero(total) }}</strong> registro(s)</p>
+<p class="contagem"><strong>{{ fmt.numero(total) }}</strong> {{ fmt.pl(total, "registro", "registros") }}</p>
 {% endif %}
 
 {% if total > 0 and not linhas %}
-<p class="vazio">Não há registros nesta página: são {{ fmt.numero(total) }} em {{ paginas }} página(s). <a href="/admin/auditoria?{{ base }}{{ '&' if base }}p=1">Ir para a primeira</a>.</p>
+<p class="vazio">Não há registros nesta página: são {{ fmt.numero(total) }} em {{ paginas }} {{ fmt.pl(paginas, "página", "páginas") }}. <a href="/admin/auditoria?{{ base }}{{ '&' if base }}p=1">Ir para a primeira</a>.</p>
 {% elif total == 0 and (acao_ativa or alvo_ativo) %}
 <p class="vazio">Nenhuma ação registrada com estes filtros. <a href="/admin/auditoria">Limpar filtros</a>.</p>
 {% elif total == 0 %}

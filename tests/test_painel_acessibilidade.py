@@ -291,7 +291,7 @@ PARES_TEXTO = [
     ("--acento", "--fundo"), ("--acento", "--superficie"), ("--acento", "--acento-fundo"),
     ("--ok", "--superficie"), ("--ok", "--ok-fundo"), ("--alerta", "--superficie"), ("--alerta", "--alerta-fundo"),
     ("--perigo", "--superficie"), ("--perigo", "--perigo-fundo"), ("--perigo", "--fundo"),
-    ("--texto-botao", "--acento"),
+    ("--texto-botao", "--acento-solido"),            # o texto branco vai so sobre o acento solido (D168, UX-01)
 ]
 
 

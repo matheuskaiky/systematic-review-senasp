@@ -33,7 +33,7 @@
 <p class="contagem">{% if run %}Mostrando só as respostas da execução {% if pode_seguir("/execucoes/" ~ run) %}<a href="/execucoes/{{ run }}"><code>{{ run }}</code></a>{% else %}<code>{{ run }}</code>{% endif %}. <a href="{{ url(run=none) }}">Voltar à avaliação mais recente de cada item</a>.
   {% else %}Mostrando a avaliação <strong>mais recente de cada item</strong>, de qualquer execução.{% endif %}
   {% if ver_custos %}Custo das chamadas que produziram estas respostas: <strong>{% if resumo.custo_usd is none %}não registrado{% else %}{{ fmt.moeda_usd(resumo.custo_usd) }}{% endif %}</strong>
-  ({{ fmt.numero(resumo.n_chamadas) }} chamada(s)).{% endif %}</p>
+  ({{ fmt.numero(resumo.n_chamadas) }} {{ fmt.pl(resumo.n_chamadas, "chamada", "chamadas") }}).{% endif %}</p>
 
 {% if not resumo.n_total %}
 {% if ver_detalhes_tecnicos %}<p class="vazio">Esta fonte ainda não tem itens avaliados{% if run %} nesta execução{% endif %}. Use a outra aba ou rode <code>python main.py triar-escopo --fonte {{ "artigos" if fonte == "artigo" else "web" }} --amostra 40 --estimar</code>.</p>{% else %}<p class="vazio">Esta fonte ainda não tem itens avaliados{% if run %} nesta execução{% endif %}. Use a outra aba.</p>{% endif %}
@@ -67,7 +67,7 @@
     <thead><tr><th scope="col">Termo</th><th scope="col" class="num">Itens</th><th scope="col" class="num">% elegível</th><th scope="col" class="num">% quar.</th><th scope="col" class="num">% excluído</th>
       <th scope="col" class="num">Ruído</th><th scope="col">Motivo principal</th><th scope="col">Área principal do ruído</th><th scope="col" class="num">% intern.</th><th scope="col">Operadores seguros</th></tr></thead>
     <tbody>{% for f in fichas %}
-      <tr><th scope="row" class="quebra"><a href="{{ url(termo=f.termo, status='todos') }}#lista">{{ f.termo }}</a>{% if f.n_invalidos %}<br><small class="fornecedor">{{ f.n_invalidos }} linha(s) com conferência falha</small>{% endif %}</th>
+      <tr><th scope="row" class="quebra"><a href="{{ url(termo=f.termo, status='todos') }}#lista">{{ f.termo }}</a>{% if f.n_invalidos %}<br><small class="fornecedor">{{ f.n_invalidos }} {{ fmt.pl(f.n_invalidos, "linha", "linhas") }} com conferência falha</small>{% endif %}</th>
         <td class="num">{{ fmt.numero(f.n_itens) }}</td>
         <td class="num">{{ fmt.pct(f.n_elegivel, f.n_itens) }}</td><td class="num">{{ fmt.pct(f.n_quarentena, f.n_itens) }}</td><td class="num">{{ fmt.pct(f.n_excluido, f.n_itens) }}</td>
         <td class="num"><strong>{{ fmt.pct(f.n_quarentena + f.n_excluido, f.n_itens) }}</strong></td>
@@ -83,7 +83,7 @@
   <p class="aviso" role="note"><strong>Sugestão do modelo, validada contra os itens bons; a decisão é sua.</strong> Para cada palavra que o modelo apontou em itens excluídos, o programa conta quantos itens
     do acervo inteiro a contêm e quantos deles são bons (elegíveis, em quarentena ou incluídos por você): o <em>dano colateral</em>. Nenhuma consulta é alterada por esta página.</p>
   {% if negativos %}
-  <p class="contagem">{{ fmt.numero(n_negativos) }} operador(es) sugerido(s), {{ fmt.numero(n_perigosos) }} perigoso(s).{% if n_negativos > limite_negativos %} Mostrando os {{ limite_negativos }} primeiros (os seguros e os que mais tirariam itens excluídos).{% endif %}</p>
+  <p class="contagem">{{ fmt.numero(n_negativos) }} {{ fmt.pl(n_negativos, "operador sugerido", "operadores sugeridos") }}, {{ fmt.numero(n_perigosos) }} {{ fmt.pl(n_perigosos, "perigoso", "perigosos") }}.{% if n_negativos > limite_negativos %} Mostrando os {{ limite_negativos }} primeiros (os seguros e os que mais tirariam itens excluídos).{% endif %}</p>
   <div class="tabela-rolavel"><table class="negativos">
     <thead><tr><th scope="col">Operador</th><th scope="col">Veredito</th><th scope="col" class="num">Itens excluídos que o sugeriram</th><th scope="col" class="num">Itens excluídos que ele tiraria</th>
       <th scope="col" class="num">Itens do acervo que o contêm</th><th scope="col" class="num">Dano colateral</th><th scope="col">Itens bons que se perderiam</th></tr></thead>
@@ -113,12 +113,12 @@
     <label>Conferência automática <select name="valido"><option value="">qualquer</option><option value="1"{% if filtros.valido == "1" %} selected{% endif %}>aprovada</option><option value="0"{% if filtros.valido == "0" %} selected{% endif %}>falhou</option></select></label>
     <button class="botao" type="submit">Filtrar</button>{% if filtros %}<a href="{{ url(status=none, categoria_motivo=none, termo=none, dominio_tematico=none, escopo_geografico=none, confianca=none, valido=none) }}#lista">Limpar</a>{% endif %}
   </form>
-  <p class="contagem"><strong>{{ fmt.numero(res.total) }}</strong> item(ns){% if not filtros.status %} (elegíveis e em quarentena){% endif %}</p>
+  <p class="contagem"><strong>{{ fmt.numero(res.total) }}</strong> {{ fmt.pl(res.total, "item", "itens") }}{% if not filtros.status %} (elegíveis e em quarentena){% endif %}</p>
   {% if res.ocultos %}
-  <p class="aviso" role="status"><strong class="em-linha">{{ fmt.numero(res.ocultos) }}</strong> item(ns) excluído(s) pelo modelo estão ocultos desta lista (quarentena temporária: nada foi apagado e a decisão é sua).
+  <p class="aviso" role="status"><strong class="em-linha">{{ fmt.numero(res.ocultos) }}</strong> {{ fmt.pl(res.ocultos, "item excluído pelo modelo está oculto", "itens excluídos pelo modelo estão ocultos") }} desta lista (quarentena temporária: nada foi apagado e a decisão é sua).
     <a href="{{ url(status='todos') }}#lista">Mostrar</a> · <a href="{{ url(status='excluido') }}#lista">ver só os excluídos</a></p>{% endif %}
   {% if not res.itens and res.total %}
-  <p class="vazio">Não há itens nesta página: são {{ fmt.numero(res.total) }} em {{ paginas }} página(s). <a href="{{ url() }}#lista">Ir para a primeira</a>.</p>
+  <p class="vazio">Não há itens nesta página: são {{ fmt.numero(res.total) }} em {{ paginas }} {{ fmt.pl(paginas, "página", "páginas") }}. <a href="{{ url() }}#lista">Ir para a primeira</a>.</p>
   {% elif not res.itens %}<p class="vazio">Nenhum item com estes filtros.{% if filtros %} <a href="{{ url(status=none, categoria_motivo=none, termo=none, dominio_tematico=none, escopo_geografico=none, confianca=none, valido=none) }}#lista">Limpar filtros</a>.{% endif %}</p>
   {% else %}
   <div class="tabela-rolavel"><table class="itens-escopo">
@@ -149,7 +149,7 @@
   <div class="tabela-rolavel"><table>
     <thead><tr><th scope="col">Execução</th><th scope="col">Fonte</th><th scope="col">Prompt</th><th scope="col" class="num">Linhas</th><th scope="col" class="num">Conferência falhou</th>{% if ver_custos %}<th scope="col" class="num">Custo</th>{% endif %}<th scope="col">Quando</th><th scope="col">Ver</th></tr></thead>
     <tbody>{% for e in execucoes %}
-      <tr><th scope="row">{% if pode_seguir("/execucoes/" ~ e.run_id) %}<a href="/execucoes/{{ e.run_id }}"><code>{{ e.run_id }}</code></a>{% else %}<code>{{ e.run_id }}</code>{% endif %}</th><td>{{ e.fontes or "—" }}</td><td>{{ e.prompt_versao or "—" }}</td><td class="num">{{ fmt.numero(e.n_linhas) }}</td>
+      <tr><th scope="row">{% if pode_seguir("/execucoes/" ~ e.run_id) %}<a href="/execucoes/{{ e.run_id }}"><code>{{ e.run_id }}</code></a>{% else %}<code>{{ e.run_id }}</code>{% endif %}</th><td>{{ rotulos.rotulo_fontes(e.fontes) }}</td><td>{{ e.prompt_versao or "—" }}</td><td class="num">{{ fmt.numero(e.n_linhas) }}</td>
         <td class="num">{{ fmt.numero(e.n_invalidos) }}</td>{% if ver_custos %}<td class="num">{% if e.custo_usd is none %}—{% else %}{{ fmt.moeda_usd(e.custo_usd) }}{% endif %}</td>{% endif %}
         <td>{{ fmt.data_hora(e.criado_em) }}</td><td>{% if e.run_id == run %}<span class="selo neutro">em exibição</span>{% else %}<a href="{{ url(run=e.run_id, status=none, categoria_motivo=none, termo=none, dominio_tematico=none, escopo_geografico=none, confianca=none, valido=none) }}">só esta execução</a>{% endif %}</td></tr>
     {% endfor %}</tbody></table></div>

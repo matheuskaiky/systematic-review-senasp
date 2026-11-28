@@ -185,8 +185,8 @@ def _sem_arquivo(n):
 @pytest.mark.parametrize("n, quem, esperado", [
     (1, "sem_detalhes", "1 página ficou de fora porque o texto dela não está disponível aqui."),
     (2, "sem_detalhes", "2 páginas ficaram de fora porque o texto delas não está disponível aqui."),
-    (2, "com_detalhes", "2 página(s) ficaram de fora porque o arquivo de texto não foi encontrado em data/raw."),
-    (1, "sem_login", "1 página(s) ficaram de fora porque o arquivo de texto não foi encontrado em data/raw."),
+    (2, "com_detalhes", "2 páginas ficaram de fora porque o arquivo de texto não foi encontrado em data/raw."),
+    (1, "sem_login", "1 página ficou de fora porque o arquivo de texto não foi encontrado em data/raw."),
 ])
 def test_busca_no_texto_com_paginas_sem_arquivo(tmp_path, demo, n, quem, esperado):  # noqa: F811
     cli = _cliente(tmp_path, demo, quem, base="demo", preparo=_sem_arquivo(n))

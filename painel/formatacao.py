@@ -45,3 +45,8 @@ def duracao(inicio, fim):
         return f"{m} min {s} s"
     h, m = divmod(m, 60)
     return f"{h} h {m} min"
+
+
+def pl(n, singular, plural):
+    """Devolve `singular` quando `n == 1` (inclusive `1.0`) e `plural` nos demais casos."""
+    return singular if n == 1 else plural

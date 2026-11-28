@@ -7,7 +7,7 @@
 {% elif filtros %}
 <p class="vazio">Nenhum achado pendente com estes filtros.{% if pode_seguir("/revisao/achados") %} <a href="/revisao/achados">Ver a fila completa</a>.{% endif %}</p>
 {% else %}
-<div class="aviso ok" role="status">Tudo revisado: {{ fmt.numero(rev.confirmados) }} confirmado(s) e {{ fmt.numero(rev.descartados) }} descartado(s).</div>
+<div class="aviso ok" role="status">Tudo revisado: {{ fmt.numero(rev.confirmados) }} {{ fmt.pl(rev.confirmados, "confirmado", "confirmados") }} e {{ fmt.numero(rev.descartados) }} {{ fmt.pl(rev.descartados, "descartado", "descartados") }}.</div>
 <p><a class="botao" href="/achados">Ver todos os achados</a> <a class="botao secundario" href="/estados">Ver por estado</a></p>
 {% endif %}
 {% endblock %}

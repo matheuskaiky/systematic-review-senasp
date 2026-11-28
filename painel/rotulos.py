@@ -116,6 +116,25 @@ def rotulo(tabela, chave, padrao=None):
     return tabela.get(chave, padrao if padrao is not None else (chave or "—"))
 
 
+FONTE_TRIAGEM = {
+    "artigo": "Artigos (Google Scholar)",
+    "web": "Resultados da busca web",
+    "referencia": "Referências da web",
+}
+
+
+def rotulo_fontes(texto):
+    """Converte códigos separados por vírgula (`artigo,referencia`) em rótulos únicos na ordem de entrada."""
+    if not texto:
+        return "—"
+    vistos = []
+    for parte in str(texto).split(","):
+        codigo = parte.strip()
+        if codigo and codigo not in vistos:
+            vistos.append(codigo)
+    return ", ".join(rotulo(FONTE_TRIAGEM, c) for c in vistos) if vistos else "—"
+
+
 def motivo_robots(erro):
     """Classifica o `erro` de uma chamada de download pelo robots.txt. Devolve None se o erro não é de robots.txt; senão
     {"chave": "bloqueado_por_robots" | "robots_inacessivel", "rotulo", "explicacao", "apos_redirecionamento": bool}.

@@ -195,14 +195,14 @@ def test_tela_mostra_as_colunas_do_modelo_e_conta(banco, tmp_path):
     # as 11 colunas do modelo, a execução logo ao lado delas, depois a fonte da busca e o conjunto
     assert cabecalhos == list(RB.COLUNAS) + ["Recorte", "Local", "Consultas", "Execução", "Fonte da busca", "Idioma da busca",
                                              "Conjunto"]
-    assert "<strong>5</strong> referência(s)" in r.text
+    assert "<strong>5</strong> referências" in r.text
     assert 'href="/literatura/referencias"' in _cli(banco, tmp_path).get("/").text          # item do menu
 
 
 @pytest.mark.parametrize("consulta, n", [("conjunto=B", 3), ("fonte=Scholar", 1), ("q=s%C3%B3", 3), ("conjunto=A&fonte=Scholar", 0)])
 def test_filtros_na_tela(consulta, n, banco, tmp_path):
     r = _cli(banco, tmp_path).get(f"/literatura/referencias?{consulta}")
-    assert r.status_code == 200 and f"<strong>{n}</strong> referência(s)" in r.text
+    assert r.status_code == 200 and f"<strong>{n}</strong> {'referência' if n == 1 else 'referências'}" in r.text
 
 
 @pytest.mark.parametrize("consulta", ["conjunto=D", "fonte=Google", "p=0", "p=abc", "conjunto=+A", "conjunto=a", "fonte=web", "fonte=Perplexity",
@@ -299,7 +299,7 @@ def test_sem_permissao_de_ver_execucoes_a_execucao_e_so_texto(banco, tmp_path):
 
 def test_texto_so_com_espacos_nao_vira_filtro(banco, tmp_path):
     r = _cli(banco, tmp_path).get("/literatura/referencias?q=+++")
-    assert "<strong>5</strong> referência(s)" in r.text and "Limpar" not in r.text and 'href="/literatura/referencias.xlsx?modelo=erico"' in r.text
+    assert "<strong>5</strong> referências" in r.text and "Limpar" not in r.text and 'href="/literatura/referencias.xlsx?modelo=erico"' in r.text
 
 
 @pytest.mark.parametrize("url, esperado", [
@@ -397,4 +397,4 @@ def test_botao_baixar_curto_no_cartao_dos_filtros(banco, tmp_path):
     html = _cli(banco, tmp_path).get("/literatura/referencias?conjunto=B").text
     form = re.search(r'<form class="filtros".*?</form>', html, re.S).group(0)
     assert 'href="/literatura/referencias.xlsx?conjunto=B&amp;modelo=erico">Planilha de referências ampliada</a>' in form and ">Baixar</summary>" in form
-    assert "Baixar no modelo de referências" not in html and "<strong>3</strong> referência(s).</p>" in html
+    assert "Baixar no modelo de referências" not in html and "<strong>3</strong> referências.</p>" in html

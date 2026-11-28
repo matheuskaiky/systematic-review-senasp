@@ -16,7 +16,7 @@ MAX_RUN_ID = 120
 POR_PAGINA_PADRAO = 50
 POR_PAGINA_MAXIMO = 200
 LIMITE_NEGATIVOS = 100               # linhas da tabela de operadores (os mais uteis primeiro)
-FONTES = {"artigo": "Artigos (Google Scholar)", "web": "Resultados da busca web"}
+FONTES = {k: rotulos.FONTE_TRIAGEM[k] for k in ("artigo", "web")}
 _ALIAS_FONTE = {"artigos": "artigo", "artigo": "artigo", "web": "web"}
 FILTROS_LISTA = ("status", "categoria_motivo", "termo", "dominio_tematico", "escopo_geografico", "confianca", "valido")
 # palavras centrais do tema: um operador negativo que as contenha e sempre `perigoso`, mesmo sem dano colateral medido

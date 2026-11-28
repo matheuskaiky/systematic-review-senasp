@@ -257,7 +257,7 @@ def test_sem_filtro_primeira_pagina(adm):
     _seed_pagina(contas)
     h = _get(cli).text
     assert _linhas(h) == [f"d{i}" for i in range(59, 9, -1)]
-    assert '<p class="contagem"><strong>60</strong> registro(s)</p>' in h
+    assert '<p class="contagem"><strong>60</strong> registros</p>' in h
     nav = _nav(h)
     assert "<span>Página 1 de 2</span>" in nav and '<a href="/admin/auditoria?p=2">Próxima →</a>' in nav
     assert "Anterior" not in nav
@@ -288,7 +288,7 @@ def test_filtros_na_pagina_e_nos_links(adm):
     h = _get(cli, "?acao=criar_usuario&alvo=ana").text
     esperadas = [f"d{i}" for i in range(239, -1, -1) if i % 2 == 0 and i % 3 == 0]
     assert len(esperadas) == 40 and _linhas(h) == esperadas
-    assert '<p class="contagem"><strong>40</strong> registro(s)</p>' in h
+    assert '<p class="contagem"><strong>40</strong> registros</p>' in h
     assert "<span>Página 1 de 1</span>" in _nav(h)
     assert '<option value="criar_usuario" selected>Criação de usuário</option>' in h
     assert '<option value="ana" selected>ana</option>' in h and '<option value="bia">bia</option>' in h
@@ -354,11 +354,11 @@ def test_vazios(adm):
             in h) and "<table" not in h and 'class="paginacao"' not in h
     _seed_pagina(contas)
     h = _get(cli, "?p=5").text
-    assert ('<p class="vazio">Não há registros nesta página: são 60 em 2 página(s). '
+    assert ('<p class="vazio">Não há registros nesta página: são 60 em 2 páginas. '
             '<a href="/admin/auditoria?p=1">Ir para a primeira</a>.</p>') in h
     assert "<table" not in h and 'class="paginacao"' not in h
     h = _get(cli, "?acao=editar_usuario&p=9").text
-    assert ('são 30 em 1 página(s). <a href="/admin/auditoria?acao=editar_usuario&amp;p=1">Ir para a primeira</a>.'
+    assert ('são 30 em 1 página. <a href="/admin/auditoria?acao=editar_usuario&amp;p=1">Ir para a primeira</a>.'
             in h)
     h = _get(cli, "?acao=revogar_token").text
     assert "Nenhuma ação registrada com estes filtros." in h
@@ -396,7 +396,7 @@ def test_pagina_maxima_valida(adm):
     cli, contas, _, _ = adm
     _seed_pagina(contas)
     r = _get(cli, "?p=1000000")
-    assert r.status_code == 200 and "são 60 em 2 página(s)" in r.text
+    assert r.status_code == 200 and "são 60 em 2 páginas" in r.text
 
 
 def test_a_rota_usa_a_leitura_filtrada(adm, monkeypatch):
@@ -429,7 +429,7 @@ def test_a_tabela_vem_da_leitura_filtrada(adm, monkeypatch):
     h = _get(cli).text
     assert _linhas(h) == ["Concedidas: triar_artigos. Retiradas: nenhuma.", "A -&gt; Leitor"]
     assert "<td>Permissões salvas</td>" in h and "<td>outro</td>" in h
-    assert '<p class="contagem"><strong>51</strong> registro(s)</p>' in h and "<span>Página 1 de 2</span>" in _nav(h)
+    assert '<p class="contagem"><strong>51</strong> registros</p>' in h and "<span>Página 1 de 2</span>" in _nav(h)
 
 
 def test_contas_ocupadas(adm, monkeypatch):

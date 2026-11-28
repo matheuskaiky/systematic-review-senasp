@@ -29,7 +29,7 @@ td.quebra { overflow-wrap: anywhere; min-width: 11rem; max-width: 26rem; }
 /* indicadores de presença clicáveis (drill-down) e link para a página original */
 .indicador { display: inline-block; min-width: 2.2em; text-align: center; padding: .05em .55em; border-radius: var(--raio-pilula); border: 1px solid var(--acento-borda); background: var(--acento-fundo); color: var(--acento);
   font-weight: 700; font-variant-numeric: tabular-nums; text-decoration: none; }
-.indicador:hover { background: var(--acento); border-color: var(--acento); color: var(--texto-botao); }
+.indicador:hover { background: var(--acento-solido); border-color: var(--acento-solido); color: var(--texto-botao); }
 .indicador-zero { display: inline-block; min-width: 2.2em; text-align: center; padding: .05em .55em; color: var(--texto-mutado); font-weight: 500; font-variant-numeric: tabular-nums; }
 .presenca { list-style: none; display: flex; flex-wrap: wrap; gap: var(--esp-2); margin: 0 0 var(--esp-3); padding: 0; }
 .presenca li { display: inline-flex; align-items: center; gap: .5rem; margin: 0; padding: .25rem .35rem .25rem .8rem; background: var(--superficie-subtil); border: 1px solid var(--borda); border-radius: var(--raio-pilula); }

@@ -159,7 +159,7 @@ TROCAM_NO_ESCURO = "--fundo --superficie --texto --acento --ok --alerta --perigo
 TEXTO_45 = [("--texto", "--fundo"), ("--texto", "--superficie"), ("--texto", "--acento-fundo"), ("--texto", "--alerta-fundo"), ("--texto", "--marca"),
             ("--texto", "--marca-aprox"), ("--texto-suave", "--fundo"), ("--texto-suave", "--superficie"), ("--texto-suave", "--acento-fundo"), ("--acento", "--fundo"),
             ("--acento", "--superficie"), ("--acento", "--acento-fundo"), ("--ok", "--superficie"), ("--ok", "--ok-fundo"), ("--alerta", "--superficie"),
-            ("--alerta", "--alerta-fundo"), ("--perigo", "--superficie"), ("--perigo", "--perigo-fundo"), ("--perigo", "--fundo"), ("--texto-botao", "--acento")]
+            ("--alerta", "--alerta-fundo"), ("--perigo", "--superficie"), ("--perigo", "--perigo-fundo"), ("--perigo", "--fundo"), ("--texto-botao", "--acento-solido")]
 COMPONENTE_3 = [("--borda-controle", "--fundo"), ("--borda-controle", "--superficie"), ("--acento", "--fundo"), ("--acento", "--superficie")]
 QUATRO_FIXOS = {"--fundo": "#ffffff", "--texto-suave": "#4a5462", "--borda": "#9aa3b0", "--borda-controle": "#5b6675"}
 # tokens que os testes comparam como TEXTO (sem resolver var()): têm de ser #rrggbb literal nos blocos :root simples (claro, escuro do sistema, impressão).

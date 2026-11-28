@@ -78,7 +78,7 @@ html.icones-ok .origem-noticia > a:first-child::before, html.icones-ok .origem-n
 /* estado do item e relevância: pílulas NEUTRAS (nenhuma cor sugere decisão: cegueira metodológica) */
 .cartao-leitura .selos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); margin: 0 0 var(--esp-3); font-size: var(--fs-sm); }
 .cartao-leitura .selos .selo { background: var(--superficie-subtil); color: var(--texto-suave); border-color: var(--borda); font-weight: 550; }
-.cartao-leitura .selos .selo.solucao-nomeada { background: var(--acento); color: var(--texto-botao); border-color: var(--acento); }
+.cartao-leitura .selos .selo.solucao-nomeada { background: var(--acento-solido); color: var(--texto-botao); border-color: var(--acento-solido); }
 .cartao-leitura .explica-relevancia { margin: 0 0 var(--esp-3); color: var(--texto-mutado); }
 .pergunta-guia { position: relative; margin: 0 0 var(--esp-4); padding: .75rem 1rem .75rem 3.2rem; border-radius: var(--raio-md); background: var(--tom-fundo); box-shadow: inset 0 0 0 1px var(--tom-borda);
   font-size: var(--fs-md); font-weight: 550; line-height: var(--lh-base); color: var(--texto); }
@@ -142,7 +142,7 @@ html.icones-ok .btn-pular::before { content: %ic(skip-forward)%; }
 .btn-decisao.acao-confirmar:hover { background: var(--acento-fundo); border-color: var(--acento); color: var(--acento); }
 .btn-decisao.acao-excluir:hover { background: var(--exclusao-fundo); border-color: var(--exclusao); color: var(--exclusao); }
 .btn-decisao.acao-incluir:hover::before { background: var(--inclusao-solido); color: var(--inclusao-solido-texto); box-shadow: none; }
-.btn-decisao.acao-confirmar:hover::before { background: var(--acento); color: var(--texto-botao); box-shadow: none; }
+.btn-decisao.acao-confirmar:hover::before { background: var(--acento-solido); color: var(--texto-botao); box-shadow: none; }
 .btn-decisao.acao-excluir:hover::before { background: var(--exclusao); color: var(--superficie); box-shadow: none; }
 .btn-decisao:hover .btn-texto small { color: inherit; }
 .btn-decisao:active, .btn-pular:active { transform: translateY(1px); box-shadow: none; }

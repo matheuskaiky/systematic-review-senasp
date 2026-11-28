@@ -19,7 +19,7 @@
 <section class="cartao"><h2 data-ic="git-diff">O que mudou na configuração</h2>
   {% if ea.config_hash == eb.config_hash %}<p class="selos"><span class="selo ok">✔ Configuração idêntica</span> (<code>{{ ea.config_hash }}</code>)</p>
   {% elif not diferencas %}<p class="vazio">Os hashes são diferentes ({{ ea.config_hash }} e {{ eb.config_hash }}), mas nenhuma diferença foi encontrada nos campos exibidos.</p>
-  {% else %}<p class="sub">{{ diferencas|length }} diferença(s). Hash A <code>{{ ea.config_hash }}</code>, hash B <code>{{ eb.config_hash }}</code>.</p>
+  {% else %}<p class="sub">{{ diferencas|length }} {{ fmt.pl(diferencas|length, "diferença", "diferenças") }}. Hash A <code>{{ ea.config_hash }}</code>, hash B <code>{{ eb.config_hash }}</code>.</p>
   <div class="tabela-rolavel"><table><thead><tr><th>Caminho</th><th>Em A</th><th>Em B</th><th></th></tr></thead><tbody>
     {% for caminho, va, vb, tipo in diferencas %}<tr><td><code>{{ caminho }}</code></td>
       <td class="quebra">{% if tipo == "so_em_b" %}<em>não existe</em>{% else %}{{ va }}{% endif %}</td><td class="quebra">{% if tipo == "so_em_a" %}<em>não existe</em>{% else %}{{ vb }}{% endif %}</td>

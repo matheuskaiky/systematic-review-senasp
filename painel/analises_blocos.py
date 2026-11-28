@@ -332,7 +332,7 @@ def bloco_temporal(d):
 
 def bloco_multitermo(d):
     faixas = d.get("faixas") or []
-    itens = [{"rotulo": f"Achado por {x['faixa']} termo(s)", "total": x["n_triados"], "parte": x["n_elegiveis"],
+    itens = [{"rotulo": f"Achado por {x['faixa']} {fmt.pl(x['n_termos_min'], 'termo', 'termos')}", "total": x["n_triados"], "parte": x["n_elegiveis"],
               "faixa": x["faixa"], "href": _href("/literatura/artigos", multi=1) if x["n_termos_min"] >= 2 else None}   # o filtro `multi` = 2 ou mais
              for x in faixas if x["n_triados"]]
     if not itens:
@@ -624,7 +624,7 @@ def bloco_concordancia_achados(d):
     if p["n"] < 30:
         texto.append("Com menos de 30 achados em comum o intervalo do kappa é muito largo: trate o valor como indício, não como medida firme.")
     if d.get("n_discordancias"):
-        texto.append(f"{fmt.numero(d['n_discordancias'])} achado(s) com decisões diferentes esperam a reunião de consenso (aba Discordancias_achados da exportação).")
+        texto.append(f"{fmt.numero(d['n_discordancias'])} {fmt.pl(d['n_discordancias'], 'achado', 'achados')} com decisões diferentes {fmt.pl(d['n_discordancias'], 'espera', 'esperam')} a reunião de consenso (aba Discordancias_achados da exportação).")
     linhas = [[f"{x['revisor_a']} × {x['revisor_b']}", fmt.numero(x["n"]), f"{fmt.decimal(x['concordancia_pct'], 1)}%",
                fmt.decimal(x["kappa"], 2) if x["kappa"] is not None else "—", x["interpretacao"] or "—",
                f"{fmt.decimal(x['concordancia_status_pct'], 1)}%"] for x in pares_d]

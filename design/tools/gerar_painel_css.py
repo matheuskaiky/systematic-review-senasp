@@ -218,9 +218,9 @@ def bloco_tokens():
         escuro[f"--calor-{i}"] = f"calor-e{i}"
     # sidebar: tile de cada matiz (a barra lateral é escura nos dois temas)
     for t in T.TONS:
-        claro[f"--menu-{t}-fundo"] = f"{t}-900"
-        claro[f"--menu-{t}-tx"] = f"{t}-300"
-        claro[f"--menu-{t}-solido"] = f"{t}-500"
+        claro[f"--menu-{t}-fundo"] = claro["--menu-hover"]
+        claro[f"--menu-{t}-tx"] = claro["--menu-suave"]
+        claro[f"--menu-{t}-solido"] = claro["--acento-solido"]
     c, e = _sem(claro, True), _sem(escuro, True)     # blocos :root simples: claro, escuro do sistema e impressão
     cv, ev = _sem(claro), _sem(escuro)               # blocos do botão de tema: só var()
     prim = {**T.PRIM, **PRIMITIVOS_EXTRA}

@@ -110,7 +110,7 @@ def test_tela_mostra_o_idioma_de_cada_artigo(banco, tmp_path):
 ])
 def test_filtro_por_idioma_deixa_de_fora_a_web_e_os_outros(banco, tmp_path, idioma, urls):
     html = _cli(banco, tmp_path).get(f"/literatura/referencias?idioma={idioma}").text
-    assert sorted(_idioma_por_url(html)) == urls and "<strong>1</strong> referência(s)" in html
+    assert sorted(_idioma_por_url(html)) == urls and "<strong>1</strong> referência" in html
     assert f'<option value="{idioma}" selected>' in html
 
 
@@ -194,7 +194,7 @@ def test_chaves_do_artigo_em_ordem_alfabetica_sem_repeticao(banco):
 
 def test_filtro_de_idioma_com_a_fonte_web_fica_vazio(banco, tmp_path):
     html = _cli(banco, tmp_path).get("/literatura/referencias?fonte=Web&idioma=so_portugues").text
-    assert "<strong>0</strong> referência(s)" in html
+    assert "<strong>0</strong> referências" in html
 
 
 def test_parametro_repetido_vale_o_ultimo(banco, tmp_path):

@@ -278,7 +278,7 @@ def test_fila_anda_ate_acabar_e_mostra_o_progresso(demo, tmp_path):
     while destino.startswith("/achados/") and n < 50:
         i = int(re.search(r"/achados/(\d+)", destino).group(1))
         pag = cli.get(destino)
-        assert "fila de revisão" in pag.text and "pendente(s)" in pag.text
+        assert re.search(r"fila de revisão: \d+ pendentes?\b", pag.text)
         r = cli.post(f"/achados/{i}/verificar?fila=1", data={"status_final": "em_uso", "revisor": "Ana", "observacao": "", "csrf": _csrf(pag.text)}, follow_redirects=False)
         assert r.status_code == 303
         destino = r.headers["location"]

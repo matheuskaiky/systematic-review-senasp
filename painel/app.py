@@ -634,9 +634,9 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
         blocos = {}
         for l in linhas:
             if l["n_confirmados"]:
-                blocos[l["uf"]] = ("confirmado", f"{l['n_confirmados']} achado(s) confirmado(s)")
+                blocos[l["uf"]] = ("confirmado", f"{l['n_confirmados']} {fmt.pl(l['n_confirmados'], 'achado confirmado', 'achados confirmados')}")
             elif l["n_achados"]:
-                blocos[l["uf"]] = ("classificado", f"{l['n_achados']} achado(s), nenhum confirmado ainda")
+                blocos[l["uf"]] = ("classificado", f"{l['n_achados']} {fmt.pl(l['n_achados'], 'achado', 'achados')}, nenhum confirmado ainda")
             else:
                 blocos[l["uf"]] = ("sem-achados", "nenhum achado")
         mapa = mapa_do_brasil(blocos, "Situação por estado", "Mapa do Brasil: cada estado é pintado conforme tenha achado confirmado, só classificado ou nenhum; clique abre a página da UF")

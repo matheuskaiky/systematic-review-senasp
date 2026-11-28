@@ -39,6 +39,7 @@ html.icones-ok .tema-alternar .tema-glifo::before { font-size: 1.15rem; }
 /* estrutura: coluna da barra lateral (pintada no próprio .layout, para ir até o fim da página) e coluna do conteúdo */
 .layout { --tom-tx: var(--tom-cobalto-tx); --tom-fundo: var(--tom-cobalto-fundo); --tom-borda: var(--tom-cobalto-borda); --tom-solido: var(--tom-cobalto-solido); --tom-solido-tx: var(--tom-cobalto-solido-tx);
   display: grid; grid-template-columns: var(--larg-menu) minmax(0, 1fr); align-items: start; min-height: calc(100vh - 2.5rem);
+  /* funcao: fundo em duas colunas: menu e conteudo */
   background: linear-gradient(90deg, var(--menu-fundo) calc(var(--larg-menu) - 1px), var(--menu-borda) calc(var(--larg-menu) - 1px), var(--menu-borda) var(--larg-menu), transparent var(--larg-menu)); }
 .menu { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--menu-ativo) transparent;
   display: flex; flex-direction: column; gap: var(--esp-1); padding: var(--esp-5) var(--esp-3) var(--esp-6); color: var(--menu-texto); }
@@ -58,7 +59,7 @@ html.icones-ok[data-menu="recolhido"] .layout:not(.layout-entrada) .menu-lista a
   font-family: var(--fonte-titulo); font-size: 1.2rem; font-weight: 600; letter-spacing: -.01em; line-height: 1.15; border-radius: var(--raio-md); }
 .menu .marca small { display: block; margin-top: .2rem; font-family: var(--fonte-base); font-size: .6875rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--menu-rotulo); line-height: 1.25; }
 .menu .marca::before { content: ""; position: absolute; left: .5rem; top: .1rem; width: 2.6rem; height: 2.6rem; border-radius: .85rem;
-  background: linear-gradient(140deg, var(--cobalto-500), var(--violeta-500)); box-shadow: 0 6px 16px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .25); }
+  background: var(--acento-solido); box-shadow: 0 6px 16px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .25); }
 html.icones-ok .menu .marca::before { content: %ic(marca)%; display: grid; place-items: center; font-family: var(--fonte-icones); font-size: 1.85rem; line-height: 1; color: var(--tinta-0); }
 html.icones-ok .menu .marca::after { content: %icd(marca)%; position: absolute; left: .5rem; top: .1rem; width: 2.6rem; height: 2.6rem; display: grid; place-items: center; font-family: var(--fonte-icones); font-size: 1.85rem; line-height: 1; color: var(--ambar-300); }
 .menu .marca:hover { background: var(--menu-hover); }
@@ -85,30 +86,13 @@ html.icones-ok .menu-lista a::before { content: var(--mi, ""); font-family: var(
 .menu-lista a:hover { background: var(--menu-hover); color: var(--menu-texto); }
 /* item atual: placa mais clara com anel inteiro e ladrilho cheio (nunca uma barra de um lado só) */
 .menu a[aria-current="page"] { background: var(--menu-ativo); color: var(--menu-texto); font-weight: 650; box-shadow: inset 0 0 0 1px var(--menu-anel), 0 4px 14px rgba(0, 0, 0, .28); }
-.menu a[aria-current="page"]::before { background: var(--mt-solido, var(--acento)); color: var(--tinta-0); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28); }
+.menu a[aria-current="page"]::before { background: var(--mt-solido, var(--acento-solido)); color: var(--tinta-0); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28); }
 html.icones-ok .menu a[aria-current="page"]::before { content: var(--mi-f, var(--mi, "")); }
-/* rodapé decorativo da barra: mira de levantamento, só ornamento */
-.menu::after { content: ""; flex: none; margin-top: auto; height: 7.5rem; opacity: .55;
-  background: radial-gradient(circle at 50% 100%, transparent 0 2.6rem, var(--menu-borda) 2.6rem calc(2.6rem + 1px), transparent calc(2.6rem + 1px) 4rem, var(--menu-borda) 4rem calc(4rem + 1px), transparent calc(4rem + 1px) 5.4rem, var(--menu-borda) 5.4rem calc(5.4rem + 1px), transparent calc(5.4rem + 1px)),
-    repeating-conic-gradient(from 270deg at 50% 100%, var(--menu-borda) 0 .6deg, transparent .6deg 7.5deg);
-  -webkit-mask-image: linear-gradient(180deg, transparent, black 60%); mask-image: linear-gradient(180deg, transparent, black 60%); }
 
-/* conteúdo: ocupa a coluna inteira; o miolo fica em até --larg-conteudo, centrado. A aura do topo e a grade de levantamento usam a coluna toda. */
+/* conteúdo: ocupa a coluna inteira; o miolo fica em até --larg-conteudo, centrado. */
 main { --pad-x: max(clamp(var(--esp-4), 2.6vw, 2.25rem), calc((100% - var(--larg-conteudo)) / 2)); position: relative; isolation: isolate; width: 100%; min-width: 0;
   padding: var(--esp-7) var(--pad-x) var(--esp-8); }
 .layout-largo main { --larg-conteudo: 100%; }
-main::before { content: ""; position: absolute; z-index: -1; inset: 0 0 auto 0; height: 19rem; pointer-events: none;
-  background:
-    repeating-linear-gradient(90deg, var(--grade) 0 1px, transparent 1px 3rem),
-    repeating-linear-gradient(0deg, var(--grade) 0 1px, transparent 1px 3rem),
-    radial-gradient(52rem 16rem at 8% -3rem, var(--tom-fundo), transparent 72%);
-  -webkit-mask-image: linear-gradient(180deg, black 15%, transparent 100%); mask-image: linear-gradient(180deg, black 15%, transparent 100%); }
-/* mostrador de levantamento no canto do topo: anéis e marcas de ângulo, só ornamento */
-main::after { content: ""; position: absolute; z-index: -1; top: -3.5rem; right: max(1rem, calc(var(--pad-x) - 3rem)); width: 17rem; height: 17rem; border-radius: 50%; pointer-events: none; opacity: .75;
-  background:
-    repeating-conic-gradient(from 0deg, var(--tom-borda) 0 .7deg, transparent .7deg 10deg),
-    radial-gradient(circle, transparent 0 34%, var(--tom-borda) 34% calc(34% + 1px), transparent calc(34% + 1px) 52%, var(--tom-borda) 52% calc(52% + 1px), transparent calc(52% + 1px) 70%, var(--tom-borda) 70% calc(70% + 1px), transparent calc(70% + 1px));
-  -webkit-mask-image: radial-gradient(circle, black 28%, transparent 70%); mask-image: radial-gradient(circle, black 28%, transparent 70%); }
 
 /* título da página: ladrilho do ícone da área (pelo item atual do menu) à esquerda */
 .layout:has(.menu-lista a[aria-current="page"]) main > h1 { position: relative; min-height: 3rem; padding: .15rem 0 0 4rem; }
@@ -127,7 +111,7 @@ html.icones-ok .layout:has(.menu-lista a[aria-current="page"]) main > h1::before
   .layout { grid-template-columns: minmax(0, 1fr); background: none; }
   .banner-detalhe { display: none; }
   .banner > strong { flex: 1 1 100%; }
-  .menu { position: static; max-height: none; overflow: visible; padding: var(--esp-2) var(--esp-3) var(--esp-3); gap: 0; background: linear-gradient(180deg, var(--menu-fundo), var(--menu-fundo-2)); border-bottom: 1px solid var(--menu-borda); }
+  .menu { position: static; max-height: none; overflow: visible; padding: var(--esp-2) var(--esp-3) var(--esp-3); gap: 0; background: var(--menu-fundo); border-bottom: 1px solid var(--menu-borda); }
   .menu::after { display: none; }
   .menu .marca { margin: 0; }
   .menu-grupo { margin-top: var(--esp-1); }

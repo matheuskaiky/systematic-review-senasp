@@ -11,7 +11,7 @@
   {% endif %}
 
   <p class="trilha"><a href="/achados">Achados</a> › <a href="/estados/{{ a.uf }}">{{ a.uf }}</a> › nº {{ a.achado_id }}
-    {% if em_fila %}<span class="fila-info">fila de revisão: {{ restantes }} pendente(s){% if rev.total %} · {{ fmt.pct(rev.verificados, rev.total) }} verificado{% endif %}</span>{% endif %}</p>
+    {% if em_fila %}<span class="fila-info">fila de revisão: {{ restantes }} {{ fmt.pl(restantes, "pendente", "pendentes") }}{% if rev.total %} · {{ fmt.pct(rev.verificados, rev.total) }} verificado{% endif %}</span>{% endif %}</p>
   {% if em_fila and rev.total %}<progress class="progresso" max="{{ rev.total }}" value="{{ rev.verificados }}">{{ fmt.pct(rev.verificados, rev.total) }} verificado</progress>{% endif %}
 
   <div class="triagem">
@@ -33,7 +33,7 @@
             {% set e = ent.entidade_de(a.nome_solucao, a.uf) %}
             <p class="solucao-destaque-nome">{{ s.solucao(a.nome_solucao, e) }}
               <a href="/achados?q={{ a.nome_solucao|trim|urlencode }}">ver os achados que citam “{{ a.nome_solucao|trim }}”</a>
-              {% if e and e.unificada %}<a href="{{ link_entidade(e) }}">ver os {{ e.n }} achado(s) desta solução, com todas as grafias</a>{% endif %}</p>
+              {% if e and e.unificada %}<a href="{{ link_entidade(e) }}">ver {{ fmt.pl(e.n, "o", "os") }} {{ e.n }} {{ fmt.pl(e.n, "achado", "achados") }} desta solução, com todas as grafias</a>{% endif %}</p>
             <p class="inclui">Como o modelo escreveu: <q>{{ a.nome_solucao|trim }}</q>{% if e and e.unificada %}. O painel a reúne ao nome «{{ e.canonico }}»{% for v in e.variantes if v.bruto == a.nome_solucao and v.motivo %} ({{ v.motivo }}){% endfor %}.{% endif %}</p>
           </div>{% else %}<p class="sem-nome-dica">Achado sem nome de solução: o modelo descreveu a ideia sem citar um nome próprio.</p>{% endif %}
 

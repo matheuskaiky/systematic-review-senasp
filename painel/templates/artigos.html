@@ -36,12 +36,12 @@
   <h2 class="subtitulo-marcadores">Marcadores de tema (segurança pública)</h2>
   <p class="marcadores">{{ marcadores_tema|join(" · ") }}</p>
 </details>
-<p class="contagem"><strong>{{ fmt.numero(res.total) }}</strong> artigo(s){% if pode_seguir("/literatura/triagem?" ~ base) %} · <a href="/literatura/triagem?{{ base }}">triar os pendentes desta lista</a>{% endif %}</p>
+<p class="contagem"><strong>{{ fmt.numero(res.total) }}</strong> {{ fmt.pl(res.total, "artigo", "artigos") }}{% if pode_seguir("/literatura/triagem?" ~ base) %} · <a href="/literatura/triagem?{{ base }}">triar os pendentes desta lista</a>{% endif %}</p>
 {% if res.ocultos_llm %}{% set f_todos = filtros.copy() %}{% set _ = f_todos.update({"llm": "todos"}) %}{% set f_exc = filtros.copy() %}{% set _ = f_exc.update({"llm": "excluido"}) %}
-<p class="aviso" role="status"><strong class="em-linha">{{ fmt.numero(res.ocultos_llm) }}</strong> artigo(s) excluído(s) pelo modelo estão ocultos desta lista (quarentena temporária: nada foi apagado e a decisão é sua).
+<p class="aviso" role="status"><strong class="em-linha">{{ fmt.numero(res.ocultos_llm) }}</strong> {{ fmt.pl(res.ocultos_llm, "artigo excluído pelo modelo está oculto", "artigos excluídos pelo modelo estão ocultos") }} desta lista (quarentena temporária: nada foi apagado e a decisão é sua).
   <a href="/literatura/artigos?{{ urlencode(f_todos) }}">Mostrar</a> · <a href="/literatura/artigos?{{ urlencode(f_exc) }}">ver só os excluídos</a> · <a href="/triagem-escopo">entender a triagem do modelo</a></p>{% endif %}
 {% if not res.itens and res.total %}
-<p class="vazio">Não há artigos nesta página: são {{ fmt.numero(res.total) }} em {{ paginas }} página(s). <a href="/literatura/artigos?{{ base }}{{ '&' if base }}p=1">Ir para a primeira</a>.</p>
+<p class="vazio">Não há artigos nesta página: são {{ fmt.numero(res.total) }} em {{ paginas }} {{ fmt.pl(paginas, "página", "páginas") }}. <a href="/literatura/artigos?{{ base }}{{ '&' if base }}p=1">Ir para a primeira</a>.</p>
 {% elif not res.itens %}
 {% if filtros %}<p class="vazio">Nenhum artigo com estes filtros. <a href="/literatura/artigos">Limpar filtros</a>.</p>{% elif ver_detalhes_tecnicos %}<p class="vazio">Nenhum artigo com estes filtros. Rode <code>python main.py academico --termos T01 --paginas 1</code>.</p>{% else %}<p class="vazio">Ainda não há artigos.</p>{% endif %}
 {% else %}
@@ -52,7 +52,7 @@
       <td>{{ s.relevancia(a.relevancia) }}</td>
       <td>{% if a.relevancia.brasil %}<span class="selo ok" title="O texto cita o Brasil: {{ a.relevancia.sinais_brasil|join(', ') }}">texto</span> {% endif %}{% if a.llm_escopo == "brasil" %}<span class="selo ok" title="A IA (triagem de escopo) avaliou este artigo como sendo do Brasil">IA</span>{% endif %}{% if a.llm_escopo == "internacional" and not a.relevancia.brasil %}<span class="selo neutro" title="A IA avaliou como internacional e o texto não cita o Brasil">fora do Brasil</span>{% elif not a.relevancia.brasil and a.llm_escopo != "brasil" %}<span class="nao-avaliado" title="Nem o texto cita o Brasil nem a IA avaliou como Brasil">sem indício</span>{% endif %}</td>
       <td>{{ a.ano or "—" }}</td><td class="num">{{ fmt.numero(a.citacoes) }}</td>
-      <td class="num">{{ a.n_termos }}{% if a.n_bases_manuais %} <small>+ {{ a.n_bases_manuais }} base(s)</small>{% endif %}</td>
+      <td class="num">{{ a.n_termos }}{% if a.n_bases_manuais %} <small>+ {{ a.n_bases_manuais }} {{ fmt.pl(a.n_bases_manuais, "base", "bases") }}</small>{% endif %}</td>
       <td>{{ s.triagem(a.decisao) }}{% if a.decisao == "incluir" and a.decisao_texto_completo != "pendente" %}<br>{{ s.triagem(a.decisao_texto_completo, "texto completo") }}{% endif %}</td>
       <td>{% if a.llm_status %}{{ s.llm(a.llm_status, a.llm_categoria, a.llm_valido, false) }}{% else %}<span class="nao-avaliado">sem avaliação</span>{% endif %}</td>
       <td><a class="botao pequeno" href="/literatura/artigos/{{ a.artigo_id }}">Abrir</a></td></tr>

@@ -14,12 +14,12 @@
   <label class="larga">Buscar <input type="search" name="q" value="{{ filtros.q or '' }}" placeholder="mensagem de erro ou alvo" aria-keyshortcuts="/" data-atalho-busca></label>
   <button class="botao" type="submit">Filtrar</button>{% if filtros %}<a href="/chamadas">Limpar</a>{% endif %}
 </form>
-<p class="contagem"><strong>{{ fmt.numero(res.total) }}</strong> chamada(s)</p>
+<p class="contagem"><strong>{{ fmt.numero(res.total) }}</strong> {{ fmt.pl(res.total, "chamada", "chamadas") }}</p>
 <p class="legenda-robots">Bloqueios pelo robots.txt:
   <a class="selo robots-proibido" href="/chamadas?{{ {'etapa': 'download', 'resultado': 'robots_proibido'}|urlencode }}" title="{{ rotulos.EXPLICACAO_MOTIVOS_DOWNLOAD.bloqueado_por_robots }}"><span aria-hidden="true">✕</span> {{ rotulos.MOTIVOS_DOWNLOAD.bloqueado_por_robots }}</a>
   <a class="selo robots-preventivo" href="/chamadas?{{ {'etapa': 'download', 'resultado': 'robots_inacessivel'}|urlencode }}" title="{{ rotulos.EXPLICACAO_MOTIVOS_DOWNLOAD.robots_inacessivel }}"><span aria-hidden="true">⚠</span> {{ rotulos.MOTIVOS_DOWNLOAD.robots_inacessivel }}</a></p>
 {% if not res.itens and res.total %}
-<p class="vazio">Não há chamadas nesta página: são {{ fmt.numero(res.total) }} em {{ paginas }} página(s). <a href="/chamadas?{{ base }}{{ '&' if base }}p=1">Ir para a primeira</a>.</p>
+<p class="vazio">Não há chamadas nesta página: são {{ fmt.numero(res.total) }} em {{ paginas }} {{ fmt.pl(paginas, "página", "páginas") }}. <a href="/chamadas?{{ base }}{{ '&' if base }}p=1">Ir para a primeira</a>.</p>
 {% elif not res.itens %}
 <p class="vazio">Nenhuma chamada com estes filtros.{% if filtros %} <a href="/chamadas">Limpar filtros</a>.{% endif %}</p>
 {% else %}

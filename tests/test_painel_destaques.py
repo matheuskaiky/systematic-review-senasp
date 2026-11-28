@@ -328,12 +328,12 @@ def test_chamadas_distingue_as_duas_razoes_no_filtro_e_na_coluna(cli, modelo):
     _, _, n_proib, n_inac = _ids_chamadas(modelo[2])
     assert n_proib >= 1 and n_inac >= 2                                    # inclui a chamada semeada após redirecionamento
     p = cli.get("/chamadas?resultado=robots_proibido").text
-    assert f"<strong>{n_proib}</strong> chamada(s)" in p
+    assert f"<strong>{n_proib}</strong> {'chamada' if n_proib == 1 else 'chamadas'}" in p
     corpo = p.split("<tbody>")[1]
     assert "robots-proibido" in corpo and "robots-preventivo" not in corpo
     assert "Proibido pelo site (diretiva Disallow do robots.txt)" in corpo and "✕ falha" not in corpo
     i = cli.get("/chamadas?resultado=robots_inacessivel").text
-    assert f"<strong>{n_inac}</strong> chamada(s)" in i
+    assert f"<strong>{n_inac}</strong> {'chamada' if n_inac == 1 else 'chamadas'}" in i
     corpo = i.split("<tbody>")[1]
     assert "robots-preventivo" in corpo and "robots-proibido" not in corpo
     assert "Bloqueio preventivo (RFC 9309): robots.txt do site indisponível" in corpo
@@ -359,7 +359,7 @@ def test_chamada_individual_tem_cabecalho_proprio_para_cada_razao(cli, modelo):
     assert "robots-preventivo" not in h and "✕ falhou" not in h
     h = cli.get(f"/chamadas/{inac}").text
     assert 'class="selo robots-preventivo"' in h and "Bloqueio preventivo (RFC 9309): robots.txt do site indisponível" in h
-    assert 'class="aviso robots-preventivo"' in h and "não foi decisão do site" in h and "HTTP 503" in h and "3 leitura(s)" in h
+    assert 'class="aviso robots-preventivo"' in h and "não foi decisão do site" in h and "HTTP 503" in h and "3 leituras" in h
     h = cli.get(f"/chamadas/{modelo[1]['c_redir']}").text
     assert "após redirecionamento" in h and "https://outro.gov.br/x" in h and "robots-preventivo" in h
     for rota in (f"/chamadas/{prib}", f"/chamadas/{inac}", f"/chamadas/{modelo[1]['c_redir']}"):

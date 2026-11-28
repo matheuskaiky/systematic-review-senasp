@@ -24,8 +24,8 @@
 
 {% if entidades_resumo %}
 <section class="resumo-entidades" aria-labelledby="h-entidades">
-  <p class="sub" id="h-entidades"><strong>Soluções nomeadas:</strong> <span class="n">{{ fmt.numero(entidades_resumo.n_entidades) }}</span> entidade(s), <span class="n">{{ fmt.numero(entidades_resumo.n_achados) }}</span> achado(s) no levantamento. Grafias do mesmo sistema (“SPiA”, “SPIA”, o nome por extenso) são reunidas pelo nome canônico; o valor do modelo nunca é alterado. <a href="/achados?solucao=nomeada">Ver todos os nomeados</a>.</p>
-  {% if entidade_atual %}<p class="corrente" role="status"><strong>Entidade «{{ entidade_atual[0].canonico }}»</strong>: {{ fmt.numero(entidade_atual|map(attribute="n")|sum) }} achado(s) com as grafias
+  <p class="sub" id="h-entidades"><strong>Soluções nomeadas:</strong> <span class="n">{{ fmt.numero(entidades_resumo.n_entidades) }}</span> {{ fmt.pl(entidades_resumo.n_entidades, "entidade", "entidades") }}, <span class="n">{{ fmt.numero(entidades_resumo.n_achados) }}</span> {{ fmt.pl(entidades_resumo.n_achados, "achado", "achados") }} no levantamento. Grafias do mesmo sistema (“SPiA”, “SPIA”, o nome por extenso) são reunidas pelo nome canônico; o valor do modelo nunca é alterado. <a href="/achados?solucao=nomeada">Ver todos os nomeados</a>.</p>
+  {% if entidade_atual %}{% set n_grafias = entidade_atual|map(attribute="n")|sum %}<p class="corrente" role="status"><strong>Entidade «{{ entidade_atual[0].canonico }}»</strong>: {{ fmt.numero(n_grafias) }} {{ fmt.pl(n_grafias, "achado", "achados") }} com as grafias
     {% for e in entidade_atual %}{% for v in e.variantes %}<span>{{ s.grafia(v, false) }}</span>{% if not loop.last %}; {% endif %}{% endfor %}{% endfor %}.</p>{% endif %}
   <ul aria-label="Soluções nomeadas, da mais citada para a menos">{% for e in entidades_resumo.topo %}
     <li><a href="{{ link_entidade(e) }}"{% if filtros.solucao == e.canonico %} aria-current="true"{% endif %}{% if dica_entidade(e) %} title="{{ e.canonico }} ({{ dica_entidade(e) }})"{% endif %}>{{ e.canonico }}{% if e.ufs|length == 1 and e.ufs[0] %} ({{ e.ufs[0] }}){% endif %} · {{ e.n }}</a></li>{% endfor %}
@@ -34,9 +34,9 @@
 </section>
 {% endif %}
 
-<p class="contagem"><strong>{{ fmt.numero(res.total) }}</strong> achado(s){% if (filtros.get("verificacao") == "pendente" or not filtros) and pode_seguir("/revisao/achados?" ~ base) %} · <a href="/revisao/achados?{{ base }}">revisar esta fila</a>{% endif %}</p>
+<p class="contagem"><strong>{{ fmt.numero(res.total) }}</strong> {{ fmt.pl(res.total, "achado", "achados") }}{% if (filtros.get("verificacao") == "pendente" or not filtros) and pode_seguir("/revisao/achados?" ~ base) %} · <a href="/revisao/achados?{{ base }}">revisar esta fila</a>{% endif %}</p>
 {% if not res.itens and res.total %}
-<p class="vazio">Não há achados nesta página: são {{ fmt.numero(res.total) }} em {{ paginas }} página(s). <a href="/achados?{{ base }}{{ '&' if base }}p=1">Ir para a primeira</a>.</p>
+<p class="vazio">Não há achados nesta página: são {{ fmt.numero(res.total) }} em {{ paginas }} {{ fmt.pl(paginas, "página", "páginas") }}. <a href="/achados?{{ base }}{{ '&' if base }}p=1">Ir para a primeira</a>.</p>
 {% elif not res.itens %}
 {% if filtros %}<p class="vazio">Nenhum achado com estes filtros. <a href="/achados">Limpar filtros</a>.</p>{% elif ver_detalhes_tecnicos %}<p class="vazio">Nenhum achado com estes filtros. Rode a classificação (<code>python main.py classificar --de &lt;run_id&gt; --ufs PI --limite 5</code>).</p>{% else %}<p class="vazio">Ainda não há achados.</p>{% endif %}
 {% else %}

@@ -50,7 +50,7 @@
   {% if k.solucao.observacao %}<p class="explica">{{ k.solucao.observacao }}</p>{% endif %}
   <p class="explica">Nomes procurados: {% for v in k.variantes %}<code>{{ v }}</code>{% if not loop.last %}, {% endif %}{% endfor %} (sem acento, em minúsculas).</p>
   {% if k.entidade and k.entidade.unificada %}
-  <div class="grafias-unificadas"><p class="explica">Grafias que o modelo escreveu nos achados e que o painel reuniu a esta solução ({{ k.entidade.n }} achado(s) no total; o valor de cada achado continua como o modelo o escreveu):</p>
+  <div class="grafias-unificadas"><p class="explica">Grafias que o modelo escreveu nos achados e que o painel reuniu a esta solução ({{ k.entidade.n }} {{ fmt.pl(k.entidade.n, "achado", "achados") }} no total; o valor de cada achado continua como o modelo o escreveu):</p>
     <ul class="lista-grafias">{% for v in k.entidade.variantes %}<li>{{ s.grafia(v) }}</li>{% endfor %}</ul>
     {% if k.n_das_variantes %}<p class="explica"><strong>{{ k.n_das_variantes }}</strong> dos achados abaixo só entram na conta por causa dessas grafias (o nome exato não aparece na evidência). <a href="{{ link_entidade(k.entidade) }}">Ver os {{ k.entidade.n }} achados da entidade</a>.</p>{% endif %}</div>
   {% endif %}
@@ -60,7 +60,7 @@
 
   <h3 id="solucao-{{ loop.index }}-resultados" data-ic="magnifying-glass" data-tom="cobalto">1. Nos resultados da busca ({{ k.resultados|length }})</h3>
   {% if k.resultados %}
-    <p class="explica">{{ k.n_urls_resultados }} endereço(s) diferente(s){% if k.n_urls_nunca_baixadas %}; <strong>{{ k.n_urls_nunca_baixadas }} nunca foi baixado</strong>{% endif %}.
+    <p class="explica">{{ k.n_urls_resultados }} {{ fmt.pl(k.n_urls_resultados, "endereço diferente", "endereços diferentes") }}{% if k.n_urls_nunca_baixadas %}; <strong>{{ k.n_urls_nunca_baixadas }} nunca foi baixado</strong>{% endif %}.
       {% if k.so_fora_do_relatorio %}Todos vieram de execuções fora do relatório (testes ou pilotos).{% endif %}
       {% if k.resultados|length > max_links %}Mostrando os {{ max_links }} primeiros.{% endif %}</p>
     <ul>{% for r in k.resultados[:max_links] %}
@@ -94,7 +94,7 @@
 <section class="cartao" aria-labelledby="todas-nomeadas-h" id="todas-nomeadas"><h2 id="todas-nomeadas-h" data-ic="list-magnifying-glass" data-tom="ambar">Todas as soluções nomeadas nos achados</h2>
   {% if not entidades %}<p class="vazio">Nenhum achado vigente tem nome de solução.</p>
   {% else %}
-  <p class="explica">{{ entidades|length }} entidade(s) e {{ n_achados_nomeados }} achado(s). O modelo escreve o mesmo sistema de várias formas; o painel as reúne em uma entidade, por três regras em ordem de confiança:
+  <p class="explica">{{ entidades|length }} {{ fmt.pl(entidades|length, "entidade", "entidades") }} e {{ n_achados_nomeados }} {{ fmt.pl(n_achados_nomeados, "achado", "achados") }}. O modelo escreve o mesmo sistema de várias formas; o painel as reúne em uma entidade, por três regras em ordem de confiança:
     <span class="selo ok camada"><span aria-hidden="true">◆</span> pelo cadastro</span> (nome ou apelido de uma solução conhecida, na mesma UF),
     <span class="selo neutro camada"><span aria-hidden="true">⇄</span> sigla e nome por extenso</span> (as iniciais do nome formam a sigla, ou o formato “Nome (SIGLA)”) e
     <span class="selo alerta camada"><span aria-hidden="true">≈</span> unificado por semelhança</span> (grafia equivalente ou muito parecida, sempre com os mesmos números e na mesma UF), a mais fraca: confira-a. Nada é fundido entre UFs diferentes e nenhum valor do banco é alterado. Nomes sem par aparecem sozinhos.</p>

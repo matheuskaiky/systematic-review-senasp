@@ -934,18 +934,18 @@ def test_prisma_dos_outros_bancos_igual_ao_de_antes(nome, demo, tmp_path):  # no
     r = TestClient(_app(db, raw, tmp_path, nome=nome)[0]).get("/literatura/prisma")
     main = _main(r.text)
     assert NOTA_MODELO in main and NOTA_MODELO_ANTIGA not in main
-    assert hashlib.sha256(_como_antes(main).encode()).hexdigest()[:16] == "0f42d5c0730312a7"
+    assert hashlib.sha256(_como_antes(main).encode()).hexdigest()[:16] == "a59feba16eb4b11d"
 
 
 def test_prisma_do_estudo_real_igual_para_o_visitante_e_quem_entrou(demo, tmp_path):  # noqa: F811
     app, contas, contas_db, _ = _painel(demo, tmp_path, banco="real")
     gravar_politica(contas, "real")
     visitante = TestClient(app).get("/literatura/prisma").text
-    assert hashlib.sha256(_como_antes(_main(visitante)).encode()).hexdigest()[:16] == "b2020825835d938c"
+    assert hashlib.sha256(_como_antes(_main(visitante)).encode()).hexdigest()[:16] == "f532365b3fd854ab"
     _criar((TestClient(app), contas, None, contas_db), "leo", "Leitor")
     leitor = TestClient(app)
     assert _entrar(leitor, "leo").status_code == 303
-    assert hashlib.sha256(_como_antes(_main(leitor.get("/literatura/prisma").text)).encode()).hexdigest()[:16] == "0f42d5c0730312a7"
+    assert hashlib.sha256(_como_antes(_main(leitor.get("/literatura/prisma").text)).encode()).hexdigest()[:16] == "a59feba16eb4b11d"
 
 
 def test_introducao_do_estudo_real_sem_textos_do_vies(demo, tmp_path):  # noqa: F811

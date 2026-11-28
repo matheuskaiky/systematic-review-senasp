@@ -150,7 +150,7 @@ def test_fila_de_triagem_respeita_rel_e_ordem(ctx):
     destino = r.headers["location"]
     assert int(re.search(r"/artigos/(\d+)", destino).group(1)) in alta_pendentes and "rel=alta" in destino and "fila=1" in destino
     pagina = cli.get(destino).text
-    assert f"{len(alta_pendentes)} pendente(s)" in pagina
+    assert f"{len(alta_pendentes)} {'pendente' if len(alta_pendentes) == 1 else 'pendentes'}" in pagina
     # ordenando por relevancia, a fila comeca por um artigo pendente de relevancia alta
     r = cli.get("/literatura/triagem?ordem=relevancia", follow_redirects=False)
     assert int(re.search(r"/artigos/(\d+)", r.headers["location"]).group(1)) in alta_pendentes

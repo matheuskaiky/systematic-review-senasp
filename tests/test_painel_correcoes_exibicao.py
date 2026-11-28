@@ -1,4 +1,5 @@
 """Regressoes de exibicao achadas na revisao do guia do painel (16/10/2026)."""
+import re
 import shutil
 import sqlite3
 
@@ -61,4 +62,4 @@ def test_contagem_de_fontes_da_triagem_conta_itens_distintos(demo, tmp_path):
 def test_pagina_do_estado_informa_o_total_real_mesmo_com_teto(cliente):
     cli, _ = cliente
     html = cli.get("/estados/SP").text
-    assert "achado(s), agrupados por tecnologia" in html
+    assert re.search(r"\d+ (achado, agrupado|achados, agrupados) por tecnologia", html)

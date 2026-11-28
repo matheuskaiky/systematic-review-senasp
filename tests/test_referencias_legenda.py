@@ -53,7 +53,7 @@ def test_legenda_no_fim_com_todos_os_pares_na_ordem(banco, tmp_path, consulta):
     leg = _legenda(html)
     assert '<h2 id="t-legenda">Legenda</h2>' in leg and '<p class="sub">O que significam os códigos e as colunas desta página.</p>' in leg
     assert _pares(leg) == [(dt, H.unescape(dd)) for dt, dd in PARES]
-    assert html.index('id="legenda"') > html.index("referência(s).")             # depois da lista (e da paginacao)
+    assert html.index('id="legenda"') > html.index("</strong> referênci")             # depois da lista (e da paginacao)
     assert html.index("</section>", html.index('id="legenda"')) < html.index("</main>")
 
 

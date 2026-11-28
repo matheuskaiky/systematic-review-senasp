@@ -21,8 +21,7 @@ def barras_horizontais(itens, titulo, descricao, formatar=str, margem_esq=175, m
     altura_linha, largura = 30, 620
     h = altura_linha * len(itens) + 8
     u = _uid("barras", titulo, descricao, itens)
-    partes = [f'<svg class="grafico" viewBox="0 0 {largura} {h}" role="img" aria-labelledby="gt-{u} gd-{u}">',
-              f'<title id="gt-{u}">{escape(titulo)}</title><desc id="gd-{u}">{escape(descricao)}</desc>']
+    linhas = []
     for i, (rot, valor) in enumerate(itens):
         y = 4 + i * altura_linha
         w = max((valor or 0) / maximo * (largura - margem_esq - 70), 2 if valor else 0)
@@ -33,27 +32,30 @@ def barras_horizontais(itens, titulo, descricao, formatar=str, margem_esq=175, m
                  f'<text class="gr-valor" x="{margem_esq + w + 8:.1f}" y="{y + 19}">{escape(formatar(valor))}</text>')
         href = hrefs[i] if hrefs and i < len(hrefs) else None
         if href is not None:
-            grupo = graficos_analises._link(href, f"{rot}: {formatar(valor)}", grupo)
-        partes.append(grupo)
-    partes.append("</svg>")
-    return "".join(partes)
+            grupo = graficos_analises._link(href, f"{rot}: {formatar(valor)}", f"<g>{grupo}</g>")
+        linhas.append(grupo)
+    corpo = "".join(linhas)
+    papel = graficos_analises._papel_svg(corpo)
+    return (f'<svg class="grafico" viewBox="0 0 {largura} {h}" role="{papel}" aria-labelledby="gt-{u} gd-{u}">'
+            f'<title id="gt-{u}">{escape(titulo)}</title><desc id="gd-{u}">{escape(descricao)}</desc>{corpo}</svg>')
 
 
 def mapa_do_brasil(estados, titulo, descricao):
     """estados = {uf: (classe_css, texto_do_tooltip)}. O contorno de cada UF vem de `mapa_ufs.CAMINHOS` (cada UF e um link para
     /estados/{uf}). O credito do mapa (`mapa_ufs.CREDITO`) deve aparecer junto, na pagina que o mostra."""
     u = _uid("mapa", titulo, descricao, sorted(estados.items()))
-    partes = [f'<svg class="mapa" viewBox="{mapa_ufs.VIEWBOX}" role="img" aria-labelledby="mt-{u} md-{u}">'
-              f'<title id="mt-{u}">{escape(titulo)}</title><desc id="md-{u}">{escape(descricao)}</desc>']
+    blocos = []
     for uf, caminho in mapa_ufs.CAMINHOS.items():
         classe, dica = estados.get(uf, ("sem-dados", "sem dados"))
         x, y, fonte, ancora, guia = mapa_ufs.ROTULOS[uf]
         linha = (f'<line class="bloco-guia" x1="{guia[0]}" y1="{guia[1]}" x2="{x - 2}" y2="{y}"/>' if guia else "")
-        partes.append(f'<a href="/estados/{uf}"><g class="bloco {escape(classe)}"><path d="{caminho}"/>{linha}'
+        blocos.append(f'<a href="/estados/{uf}"><g class="bloco {escape(classe)}"><path d="{caminho}"/>{linha}'
                       f'<text x="{x}" y="{y}" text-anchor="{ancora}" dominant-baseline="central" font-size="{fonte}">{uf}</text>'
                       f'<title>{uf}: {escape(dica)}</title></g></a>')
-    partes.append("</svg>")
-    return "".join(partes)
+    corpo = "".join(blocos)
+    papel = graficos_analises._papel_svg(corpo)
+    return (f'<svg class="mapa" viewBox="{mapa_ufs.VIEWBOX}" role="{papel}" aria-labelledby="mt-{u} md-{u}">'
+            f'<title id="mt-{u}">{escape(titulo)}</title><desc id="md-{u}">{escape(descricao)}</desc>{corpo}</svg>')
 
 
 def barra_empilhada(segmentos, total, descricao):

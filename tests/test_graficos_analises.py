@@ -135,7 +135,7 @@ def test_xml_bem_formado_com_title_desc_e_role_img(nome):
     svgs = _svgs(raiz)
     assert svgs, nome
     for svg in svgs:
-        assert svg.get("role") == "img"
+        assert svg.get("role") == ("group" if any(_tag(e) == "a" for e in svg.iter()) else "img")
         filhos = [_tag(c) for c in svg]
         assert filhos[:2] == ["title", "desc"], (nome, filhos[:3])
         assert svg.get("viewBox")
@@ -322,9 +322,9 @@ def test_matriz_usa_o_status_de_maior_peso_e_nao_o_mais_frequente():
     assert ga.status_mais_avancado(None) is None and ga.status_mais_avancado([]) is None and ga.status_mais_avancado("xyz") is None
     raiz = _xml(_matriz("rotulo"))
     por_titulo = {"".join(g.find("title").itertext()): g for g in raiz.iter() if _tag(g) == "g" and g.find("title") is not None}
-    sp = next(g for t, g in por_titulo.items() if t.startswith("rotulo × rotulo"))
-    assert "Em uso operacional (10 achados)" in "".join(sp.find("title").itertext())
-    assert "an-c-em_uso" in sp.find("rect").get("class")
+    sp = next(a for a in raiz.iter() if _tag(a) == "a" and "".join(a[0].itertext()).startswith("rotulo × rotulo"))  # com link: a dica abre o <a>
+    assert "Em uso operacional (10 achados)" in "".join(sp[0].itertext())
+    assert "an-c-em_uso" in next(e for e in sp.iter() if _tag(e) == "rect").get("class")
     rj = next(g for t, g in por_titulo.items() if t.startswith("RJ ×") and "Leitura" in t)
     assert "an-c-piloto" in rj.find("rect").get("class")
     ac = next(g for t, g in por_titulo.items() if t.startswith("AC ×") and "descartado" in t.lower())

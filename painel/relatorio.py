@@ -7,7 +7,7 @@ Por padrao entram so achados confirmados por humano (regra 7.7 do plano do paine
 import re
 from html import escape
 
-from painel import formatacao as fmt, mapa_ufs, rotulos
+from painel import formatacao as fmt, graficos_analises, mapa_ufs, rotulos
 from painel.graficos import barra_empilhada, barras_horizontais, colunas, mapa_do_brasil, mapa_de_calor
 from painel.metodologia_texto import gerar_metodologia, para_texto
 
@@ -59,7 +59,9 @@ def _link_externo(url, texto):
 
 def _sem_links_do_painel(svg):
     """O mapa de blocos liga cada UF a /estados/XX, pagina que nao existe fora do painel."""
-    return re.sub(r'<a href="/estados/[A-Z]{2}">|</a>', "", svg)
+    limpo = re.sub(r'<a href="/estados/[A-Z]{2}">|</a>', "", svg)
+    papel = graficos_analises._papel_svg(limpo)
+    return re.sub(r'\brole="(?:group|img)"', f'role="{papel}"', limpo, count=1)
 
 
 def _sem_tema_escuro(css):

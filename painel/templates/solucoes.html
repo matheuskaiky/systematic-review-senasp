@@ -5,7 +5,7 @@
 {% block extra_head %}<link rel="stylesheet" href="/static/solucoes.css">{% endblock %}
 {# Indicador de presença: com contagem positiva vira link (drill-down); zero é texto apagado. `href` já sai escapado pelo autoescape. #}
 {% macro indicador(n, href, descricao, dica="") -%}
-{% if n %}<a class="indicador" href="{{ href }}" aria-label="{{ descricao }}"{% if dica %} title="{{ dica }}"{% endif %}>{{ n }}</a>{% else %}<span class="indicador-zero" title="Nenhum">0</span>{% endif %}
+{% if n %}<a class="indicador" href="{{ href }}" aria-label="{{ n }}: {{ descricao }}"{% if dica %} title="{{ dica }}"{% endif %}>{{ n }}</a>{% else %}<span class="indicador-zero" title="Nenhum">0</span>{% endif %}
 {%- endmacro %}
 {% block conteudo %}
 <h1>Soluções conhecidas</h1>

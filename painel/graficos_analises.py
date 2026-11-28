@@ -2,7 +2,7 @@
 
 Regras de todos os geradores (as mesmas de `painel/graficos.py`, mais as da política de segurança do painel):
 - nada de `style=`, de script ou de `on*=`: cores, padrões e fontes vêm de `static/analises.css` (só classes);
-- todo SVG tem `role="img"`, `<title>` e `<desc>`; os ids são derivados de um hash dos argumentos, então a saída é
+- todo SVG tem `role="img"` (ou `role="group"` quando tem link dentro), `<title>` e `<desc>`; os ids são derivados de um hash dos argumentos, então a saída é
   determinística e dois gráficos diferentes na mesma página não repetem ids;
 - cor nunca é a única pista: há padrões de preenchimento (`<pattern>` dentro do próprio SVG) e glifos/textos;
 - todo texto passa por `html.escape`; `href` só é aceito se for caminho relativo começando com "/" (senão é descartado);
@@ -12,6 +12,7 @@ Sem sqlite3, sem adaptadores, sem config: a camada de dados da página entrega o
 """
 import hashlib
 import math
+import re
 from collections.abc import Mapping
 from html import escape
 
@@ -85,12 +86,18 @@ def _href_seguro(href):
     return h
 
 
+def _papel_svg(corpo):
+    """Usa `group` quando há links dentro do SVG (evita `nested-interactive`), senão `img`."""
+    return "group" if "<a " in corpo else "img"
+
+
 def _link(href, rotulo, conteudo):
     """Envolve `conteudo` (SVG) em `<a>` quando o href é seguro; senão devolve o conteúdo sem link."""
     h = _href_seguro(href)
     if not h:
         return conteudo
-    return f'<a class="an-link" href="{_t(h)}" aria-label="{_t(rotulo)} (ver os registros)">{conteudo}</a>'
+    corpo = re.sub(r"<title\b[^>]*>.*?</title>", "", conteudo, flags=re.DOTALL)
+    return f'<a class="an-link" href="{_t(h)}"><title>{_t(rotulo)} (ver os registros)</title>{corpo}</a>'
 
 
 def _uid(*partes):
@@ -104,7 +111,7 @@ def _vazio(mensagem="Sem dados para exibir."):
 def _svg(classe, largura, altura, titulo, descricao, corpo, uid, defs=""):
     titulo = titulo or "Gráfico"
     descricao = descricao or titulo
-    return (f'<svg class="an-svg {classe}" viewBox="0 0 {_f(largura)} {_f(altura)}" role="img" '
+    return (f'<svg class="an-svg {classe}" viewBox="0 0 {_f(largura)} {_f(altura)}" role="{_papel_svg(corpo)}" '
             f'aria-labelledby="at-{uid} ad-{uid}"><title id="at-{uid}">{_t(titulo)}</title>'
             f'<desc id="ad-{uid}">{_t(descricao)}</desc>{defs}{corpo}</svg>')
 

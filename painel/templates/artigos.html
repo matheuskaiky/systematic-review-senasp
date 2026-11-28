@@ -43,7 +43,7 @@
 {% if not res.itens and res.total %}
 <p class="vazio">Não há artigos nesta página: são {{ fmt.numero(res.total) }} em {{ paginas }} página(s). <a href="/literatura/artigos?{{ base }}{{ '&' if base }}p=1">Ir para a primeira</a>.</p>
 {% elif not res.itens %}
-<p class="vazio">Nenhum artigo com estes filtros.{% if filtros %} <a href="/literatura/artigos">Limpar filtros</a>.{% else %} Rode <code>python main.py academico --termos T01 --paginas 1</code>.{% endif %}</p>
+{% if filtros %}<p class="vazio">Nenhum artigo com estes filtros. <a href="/literatura/artigos">Limpar filtros</a>.</p>{% elif ver_detalhes_tecnicos %}<p class="vazio">Nenhum artigo com estes filtros. Rode <code>python main.py academico --termos T01 --paginas 1</code>.</p>{% else %}<p class="vazio">Ainda não há artigos.</p>{% endif %}
 {% else %}
 <div class="tabela-rolavel"><table>
   <thead><tr><th>Título</th><th>Relevância</th><th>Brasil</th><th>Ano</th><th class="num">Citações</th><th class="num">Termos</th><th>Triagem</th><th>Triagem LLM</th><th></th></tr></thead>

@@ -61,7 +61,8 @@ def test_menu_tem_o_link_e_o_css_da_pagina(cliente):
 def test_grafico_tem_titulo_e_descricao_acessiveis(cliente):
     html = cliente.get("/analises?secao=adocao").text
     for svg in re.findall(r"<svg.*?</svg>", html, flags=re.S):
-        assert 'role="img"' in svg and "<title" in svg and "<desc" in svg
+        papel = 'role="group"' if "<a " in svg else 'role="img"'
+        assert papel in svg and "<title" in svg and "<desc" in svg
 
 
 def test_links_dos_graficos_sao_relativos(cliente):

@@ -254,7 +254,8 @@ SEM_HUMANOS = {"tem_dados_humanos": False, "n_achados": 10,
 def _congelado(bl):
     """Tudo menos o titulo: id, subtitulo, pares, tabela, aviso, link, texto e os dados do grafico (o titulo, nome acessivel
     do grafico, trocado por um marcador). Os valores esperados sao os do codigo anterior (F153) para as mesmas entradas, com o
-    texto das linhas travadas trocado pelo texto que nao convida a comparar os niveis."""
+    texto das linhas travadas trocado pelo texto que nao convida a comparar os niveis. Depois, o link de cada ponto passou a ter o
+    nome num <title> inicial (acessibilidade do link): retirados <title>, aria-label e role, o grafico e identico ao anterior."""
     v = json.dumps({k: bl[k] for k in ("id", "subtitulo", "pares", "tabela", "aviso", "link", "texto")}, default=str,
                    ensure_ascii=False)
     return hashlib.sha256((v + _grafico_sem_titulo(bl)).encode()).hexdigest()[:16]
@@ -262,10 +263,10 @@ def _congelado(bl):
 
 @pytest.mark.parametrize("d,esperado", [
     (SEM_HUMANOS, "2c53ac5febd51014"),
-    (_calibracao((598, 0), (300, 0), (100, 0)), "0a66e6f240cb56ef"),     # travada: so o texto muda (R1)
-    (_calibracao((19, 1), (6, 4), (3, 7)), "ed76e1813fcbcc12"),          # travada: so o texto muda (R1)
-    (_calibracao((30, 10), (10, 10), (5, 20)), "6ed731fdb13b10c3"),
-    (_calibracao((1, 0), (39, 40), (0, 1)), "10dd00c07888c1da"),
+    (_calibracao((598, 0), (300, 0), (100, 0)), "63a22ea8671b154a"),     # travada: so o texto muda (R1)
+    (_calibracao((19, 1), (6, 4), (3, 7)), "e2c802bc41576c6e"),          # travada: so o texto muda (R1)
+    (_calibracao((30, 10), (10, 10), (5, 20)), "5a95d62da9443248"),
+    (_calibracao((1, 0), (39, 40), (0, 1)), "f4a949bf20633a36"),
 ])
 def test_calibracao_mantem_os_valores(d, esperado):
     bl = b.bloco_calibracao(d)

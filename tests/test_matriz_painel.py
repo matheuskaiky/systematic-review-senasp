@@ -146,7 +146,7 @@ def test_grade_mostra_colunas_artigo_e_celulas(mat):
 def test_grade_vazia_explica_como_comecar(vazio):
     t = _t(vazio[0]["Leitor"].get("/literatura/matriz").text)
     assert "Nenhum artigo tem documento registrado ainda." in t
-    assert "Envie o PDF na ficha do artigo ou use python main.py matriz-buscar-documentos." in t
+    assert "Envie o PDF na ficha do artigo." in t and "python main.py" not in t          # Leitor: sem detalhes tecnicos
 
 
 def test_grade_sem_colunas_no_banco_mostra_as_fixas_da_configuracao(demo, tmp_path):  # noqa: F811

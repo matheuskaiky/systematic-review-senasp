@@ -292,6 +292,18 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
             and (not contexto.autenticacao or autenticacao.pode_desfazer_decisao(grupo, nome, autor))
         )
 
+    def _ve_detalhes_tecnicos(request):
+        if not contexto.autenticacao:
+            return True
+        if getattr(request.state, "contas_indisponiveis", False):
+            return False
+        grupo_acesso = getattr(request.state, "grupo_acesso", None)
+        permissoes_acesso = getattr(request.state, "permissoes_acesso", None)
+        if grupo_acesso is None or permissoes_acesso is None:
+            return False
+        usuario = getattr(request.state, "usuario", None)
+        return autenticacao.ve_detalhes_tecnicos(usuario is not None, grupo_acesso, permissoes_acesso)
+
     def pagina(request, modelo, status=200, **dados):
         usuario = getattr(request.state, "usuario", None)
         revisor = usuario["nome"] if usuario else unquote(request.cookies.get("revisor", ""))
@@ -299,17 +311,7 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
         pode_estatisticas = _pode_estatisticas(request)
         pode_rota = _pode_rota(request)
         pode_seguir = _pode_seguir(request)
-        if not contexto.autenticacao:
-            ver_detalhes_tecnicos = True
-        elif getattr(request.state, "contas_indisponiveis", False):
-            ver_detalhes_tecnicos = False
-        else:
-            grupo_acesso = getattr(request.state, "grupo_acesso", None)
-            permissoes_acesso = getattr(request.state, "permissoes_acesso", None)
-            if grupo_acesso is None or permissoes_acesso is None:
-                ver_detalhes_tecnicos = False
-            else:
-                ver_detalhes_tecnicos = autenticacao.ve_detalhes_tecnicos(usuario is not None, grupo_acesso, permissoes_acesso)
+        ver_detalhes_tecnicos = _ve_detalhes_tecnicos(request)
         return modelos.TemplateResponse(request, modelo, {"revisor": revisor, "csrf": getattr(request.state, "csrf", ""),
                                                           "tema": tema_do_cookie(request),
                                                           "menu": menu_do_cookie(request),
@@ -1080,23 +1082,27 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
                       cidades=leitura.cidades(), ent=ent, entidades_resumo=resumo, nomes_canonicos=nomes,
                       entidade_atual=ent.entidades_do_nome(filtros.get("solucao", "")) if filtros.get("solucao") not in (None, "", "nomeada") else [])
 
-    def _texto_enviado(a):
+    def _texto_enviado(a, detalhes_tecnicos):
         """Texto que foi enviado ao classificador: a pagina extraida (cortada no que foi enviado) ou titulo + snippet."""
         aviso = None
         if a["origem_texto"] == "pagina" and a["texto_path"]:
             try:
                 texto = bruto.ler(a["texto_path"]).decode("utf-8", "replace")
             except (OSError, ValueError):
-                texto, aviso = "", ("O arquivo do texto extraído não foi encontrado em data/raw." if contexto.brutos_aqui else
-                                    "O texto extraído fica no computador onde a coleta rodou: ele não é enviado para a nuvem.")
+                if contexto.brutos_aqui:
+                    aviso = ("O arquivo do texto extraído não foi encontrado em data/raw." if detalhes_tecnicos
+                             else "O texto extraído desta página não está disponível aqui.")
+                else:
+                    aviso = "O texto extraído fica no computador onde a coleta rodou: ele não é enviado para a nuvem."
+                texto = ""
         else:
             texto = f"{a['titulo'] or ''}\n{a['snippet'] or ''}"
         if a["n_chars_enviados"]:
             texto = texto[:a["n_chars_enviados"]]
         return texto[:LIMITE_TEXTO], aviso
 
-    def _contexto_evidencia(a, completo):
-        texto, aviso = _texto_enviado(a)
+    def _contexto_evidencia(a, completo, detalhes_tecnicos):
+        texto, aviso = _texto_enviado(a, detalhes_tecnicos)
         par = localizar_evidencia(a["evidencia"], texto)
         aprox = None
         if par is None:
@@ -1177,7 +1183,7 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
         else:
             a_exibir = a
             hist_exibir = historico
-        return pagina(request, "achado.html", a=a_exibir, ev=_contexto_evidencia(a, bool(completo)), completo=bool(completo), ent=ent,
+        return pagina(request, "achado.html", a=a_exibir, ev=_contexto_evidencia(a, bool(completo), _ve_detalhes_tecnicos(request)), completo=bool(completo), ent=ent,
                       historico=hist_exibir, em_fila=em_fila, rev=rev, proximo=proximo,
                       query=_query_fila(request), ok=ok, restantes=len(ids),
                       pode_desfazer=pode_desfazer, pode_desfazer_ok=pode_desfazer_ok, fila_itens=fila_itens,

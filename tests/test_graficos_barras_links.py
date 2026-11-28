@@ -14,9 +14,9 @@ def test_link_por_barra_e_rotulo_acessivel():
     svg = graficos.barras_horizontais(ITENS, "t", "d", str, hrefs=["/observatorio/obras?combinacao=A", None,
                                                                      "/observatorio/obras?combinacao=A%2BC&x=1"])
     assert svg.count('<a class="an-link"') == 2
-    assert '<a class="an-link" href="/observatorio/obras?combinacao=A" aria-label="Só A: 3 (ver os registros)">' in svg
+    assert '<a class="an-link" href="/observatorio/obras?combinacao=A"><title>Só A: 3 (ver os registros)</title>' in svg
     assert 'href="/observatorio/obras?combinacao=A%2BC&amp;x=1"' in svg
-    sem_link = svg.split('aria-label="Só A: 3 (ver os registros)">', 1)[1].split("</a>", 1)[1]
+    sem_link = svg.split('<title>Só A: 3 (ver os registros)</title>', 1)[1].split("</a>", 1)[1]
     assert sem_link.split("Só B", 1)[0].count("<a ") == 0
 
 

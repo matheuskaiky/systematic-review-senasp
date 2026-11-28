@@ -1,5 +1,6 @@
 """Auditoria dos SVG do painel: todo grafico gerado no servidor (graficos.py, graficos_analises.py, o mapa e o relatorio estatico)
-precisa ser responsivo (viewBox, sem largura/altura fixas na raiz) e acessivel (role="img", <title> como primeiro filho, <desc> com os
+precisa ser responsivo (viewBox, sem largura/altura fixas na raiz) e acessivel (role="img", ou role="group" quando tem link dentro;
+<title> como primeiro filho, <desc> com os
 dados, ids unicos na pagina). Tambem confere no CSS que cada classe de SVG nao estoura o container."""
 import re
 import sqlite3
@@ -76,8 +77,9 @@ def auditar(html):
         for medida in ("width", "height"):
             if a.get(medida) is not None:
                 problemas.append(f"{nome}: {medida}={a[medida]!r} fixo na raiz (so viewBox e CSS)")
-        if a.get("role") != "img":
-            problemas.append(f"{nome}: sem role=\"img\"")
+        papel = "group" if "a" in s["filhos"] else "img"          # um papel img nao admite filhos interativos
+        if a.get("role") != papel:
+            problemas.append(f"{nome}: sem role=\"{papel}\"")
         if s["filhos"][:1] != ["title"] or not s["titulo"].strip():
             problemas.append(f"{nome}: o primeiro filho nao e um <title> preenchido")
         if "desc" not in s["filhos"] or not s["desc"].strip():
@@ -133,7 +135,7 @@ def test_mapa_do_brasil_desenha_as_27_ufs_com_viewbox_titulo_e_links():
     svg = graficos.mapa_do_brasil({"PI": ("confirmado", "x")}, "Situação por estado", "Mapa do Brasil por UF")
     problemas, n = auditar(svg)
     assert n == 1 and not problemas, problemas
-    caixa = re.search(r'<svg class="mapa" viewBox="(-?\d+ -?\d+ \d+ \d+)" role="img"', svg)
+    caixa = re.search(r'<svg class="mapa" viewBox="(-?\d+ -?\d+ \d+ \d+)" role="group"', svg)
     assert caixa and len(caixa.group(1).split()) == 4
     assert "<title id=" in svg and "Situação por estado" in svg
     ufs = re.findall(r'<a href="/estados/([A-Z]{2})">', svg)

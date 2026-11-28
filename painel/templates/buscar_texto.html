@@ -32,7 +32,7 @@
 {% else %}
 <p class="contagem" role="status">Foram pesquisadas <strong>{{ n_paginas }}</strong> página(s){% if uf %} da UF {{ uf }}{% endif %}.
   <strong>{{ n_achadas }}</strong> citam “{{ q }}”{% if truncado %}; mostrando as {{ max_resultados }} com mais ocorrências (refine a busca ou escolha uma UF para ver as demais){% endif %}.
-  {% if sem_arquivo %}{{ sem_arquivo }} página(s) ficaram de fora porque o arquivo de texto não foi encontrado em data/raw.{% endif %}
+  {% if sem_arquivo %}{% if ver_detalhes_tecnicos %}{{ sem_arquivo }} página(s) ficaram de fora porque o arquivo de texto não foi encontrado em data/raw.{% else %}{% if sem_arquivo == 1 %}1 página ficou de fora porque o texto dela não está disponível aqui.{% else %}{{ sem_arquivo }} páginas ficaram de fora porque o texto delas não está disponível aqui.{% endif %}{% endif %}{% endif %}
   {% if pode_seguir("/achados") %}<a href="{{ link_achados }}">Buscar o mesmo texto nas evidências dos achados</a>{% if link_achados_uf %} · <a href="{{ link_achados_uf }}">só na UF {{ uf }}</a>{% endif %}.{% endif %}</p>
 {% if not resultados %}
 <p class="vazio">Nenhuma página baixada cita “{{ q }}”. Isto <strong>não prova</strong> que a solução não existe: ela pode estar em uma página que a busca não trouxe ou que não foi baixada.</p>

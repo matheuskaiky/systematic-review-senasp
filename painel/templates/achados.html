@@ -38,7 +38,7 @@
 {% if not res.itens and res.total %}
 <p class="vazio">Não há achados nesta página: são {{ fmt.numero(res.total) }} em {{ paginas }} página(s). <a href="/achados?{{ base }}{{ '&' if base }}p=1">Ir para a primeira</a>.</p>
 {% elif not res.itens %}
-<p class="vazio">Nenhum achado com estes filtros.{% if filtros %} <a href="/achados">Limpar filtros</a>.{% else %} Rode a classificação (<code>python main.py classificar --de &lt;run_id&gt; --ufs PI --limite 5</code>).{% endif %}</p>
+{% if filtros %}<p class="vazio">Nenhum achado com estes filtros. <a href="/achados">Limpar filtros</a>.</p>{% elif ver_detalhes_tecnicos %}<p class="vazio">Nenhum achado com estes filtros. Rode a classificação (<code>python main.py classificar --de &lt;run_id&gt; --ufs PI --limite 5</code>).</p>{% else %}<p class="vazio">Ainda não há achados.</p>{% endif %}
 {% else %}
 <p class="legenda-origem"><span class="selo texto-completo"><span aria-hidden="true">●</span> Texto completo</span> o modelo leu a página extraída.
   <span class="selo alerta"><span aria-hidden="true">◔</span> Somente snippet</span> {{ rotulos.EXPLICACAO_SNIPPET }}

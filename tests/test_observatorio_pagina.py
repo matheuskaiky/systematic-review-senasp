@@ -403,11 +403,13 @@ def test_cada_barra_leva_a_lista_com_o_mesmo_total(sintetico, base, id_):
         extra = [(k, v) for k, v in pares if (k, v) not in parse_qsl(base)]
         assert [k for k, _ in extra] == [chave], href                 # os filtros ativos ficam; so a chave da barra entra
         assert sorted(set(pares) - set(extra)) == sorted(parse_qsl(base)), href
-    # cada barra leva ao valor dela: o rotulo da barra (no aria-label do link) da o valor esperado na URL
+    # cada barra leva ao valor dela: o rotulo da barra (no <title> que abre o link) da o valor esperado na URL
     rotulo_para_valor = ({r: k for k, r in OV.combinacoes(NOMES)} if chave == "combinacao" else
                          {"Sem eixo": OV.SEM_EIXO, "E1": "E1", "E2": "E2", "E3": "E3"})
     bloco = _bloco(cli.get(f"/observatorio?{base}").text, id_)
-    for href, rotulo in re.findall(r'<a class="an-link" href="([^"]+)" aria-label="([^"]+): [\d.]+ \(ver os registros\)">', bloco):
+    pares_link = re.findall(r'<a class="an-link" href="([^"]+)"><title>([^<]+): [\d.]+ \(ver os registros\)</title>', bloco)
+    assert pares_link
+    for href, rotulo in pares_link:
         valor = dict(parse_qsl(urlsplit(href.replace("&amp;", "&")).query))[chave]
         assert valor == rotulo_para_valor[rotulo], (rotulo, href)
 

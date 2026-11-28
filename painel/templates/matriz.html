@@ -57,7 +57,7 @@
 {% elif n_matriz == 0 and n_fora == 0 %}
 <div class="vazio">
   <p>Nenhum artigo tem documento registrado ainda.</p>
-  <p>Envie o PDF na ficha do artigo ou use python main.py matriz-buscar-documentos.</p>
+  {% if ver_detalhes_tecnicos %}<p>Envie o PDF na ficha do artigo ou use python main.py matriz-buscar-documentos.</p>{% else %}<p>Envie o PDF na ficha do artigo.</p>{% endif %}
 </div>
 {% endif %}
 {% if n_matriz > 0 and not linhas %}

@@ -282,6 +282,35 @@ def test_botoes_das_planilhas_so_para_quem_baixa(cenario, caminho, pagina):
         assert (f'href="{caminho}' in _corpo(r.text)) is pode, (grupo, pagina)
 
 
+def _ifs_abertos(antes):
+    """Blocos `{% if %}` ainda abertos no ponto do link: (condicao, ainda no primeiro ramo). Um `{% if %}` aninhado e fechado
+    antes do link nao conta; um link no `{% else %}`/`{% elif %}` do bloco nao esta protegido pela condicao dele."""
+    pilha = []
+    for m in re.finditer(r"\{%-?\s*(if|elif|else|endif)\b(.*?)-?%\}", antes, re.S):
+        tag = m.group(1)
+        if tag == "if":
+            pilha.append([m.group(2), True])
+        elif tag == "endif":
+            pilha.pop()
+        elif pilha:
+            pilha[-1][1] = False
+    return pilha
+
+
+@pytest.mark.parametrize("trecho, protegido", [
+    ('{% if pode_seguir("/x") %}<a href="/x">', True),
+    ('{% if pode_seguir("/x") %}{% if outra %}a{% else %}b{% endif %}<a href="/x">', True),       # aninhado e fechado antes
+    ('{% if pode_seguir("/x") %}{% if outra %}<a href="/x">', True),                               # aninhado e aberto
+    ('{% if pode_seguir("/x") %}a{% else %}<a href="/x">', False),                                 # no else da regra
+    ('{% if pode_seguir("/x") %}a{% endif %}<a href="/x">', False),                                # depois do bloco
+    ('{% if outra %}<a href="/x">', False),
+    ('<a href="/x">', False),
+])
+def test_ifs_abertos_do_verificador(trecho, protegido):
+    antes = trecho[:trecho.index('<a href="/x"')]
+    assert any('pode_seguir("/x")' in c and primeiro for c, primeiro in _ifs_abertos(antes)) is protegido
+
+
 def test_botao_de_cada_planilha_passa_pela_regra():
     from pathlib import Path
     achados = 0
@@ -289,10 +318,8 @@ def test_botao_de_cada_planilha_passa_pela_regra():
         s = arq.read_text(encoding="utf-8")
         for caminho in EXPORTACOES:
             for m in re.finditer(re.escape(f'href="{caminho}'), s):
-                antes = s[:m.start()]
-                se = antes.rfind("{% if")
-                condicao = antes[se:antes.index("%}", se)]
-                assert f'pode_seguir("{caminho}")' in condicao and "{% endif %}" not in antes[se:], (arq.name, caminho)
+                abertos = _ifs_abertos(s[:m.start()])
+                assert any(f'pode_seguir("{caminho}")' in c and primeiro for c, primeiro in abertos), (arq.name, caminho)
                 achados += 1
     assert achados == 5          # resultado.xlsx, casos.xlsx, os dois modelos do catalogo e a matriz
 

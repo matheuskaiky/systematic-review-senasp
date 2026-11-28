@@ -226,7 +226,7 @@ def test_solucoes_cartao_tem_ancora_estavel_e_indicadores_clicaveis(cli):
     c1 = _cartao(h, 1)
     assert c1.count('class="indicador"') == 0 and c1.count("indicador-zero") == 3
     # o nome de acessibilidade diz o que o número abre
-    assert 'aria-label="Ver os achados que citam Delta Bot"' in c
+    assert re.search(r'aria-label="\d+: Ver os achados que citam Delta Bot"', c)     # o número visível abre o nome
 
 
 def test_nome_com_acento_e_codificado_nos_links(cli):

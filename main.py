@@ -658,6 +658,7 @@ def matriz_buscar_documentos(a, fab):
             min_caracteres_html=CM.MIN_CARACTERES_HTML,
             fracao_minima_texto=CM.FRACAO_MINIMA_TEXTO,
             max_custo_usd=a.max_custo if a.max_custo is not None else CM.MAX_CUSTO_PADRAO_USD,
+            texto_aberto=fab.texto_aberto if a.core else None,
         )
         _imprimir_resumo_matriz(resultados)
     except KeyboardInterrupt:
@@ -1336,6 +1337,7 @@ def main():
     s.add_argument("--leitura-api", action="store_true", help="usa o leitor pago por API quando o PDF local não tiver texto")
     s.add_argument("--max-custo", type=_max_custo_positivo, help=f"teto de custo em US$ (padrão {CM.MAX_CUSTO_PADRAO_USD})")
     s.add_argument("--repetir-falhas", action="store_true", help="inclui artigos cuja busca de documento já foi tentada")
+    s.add_argument("--core", action="store_true", help="tenta a CORE pelo título quando o artigo fica sem documento (gratuito, usa CORE_API_KEY)")
     s.add_argument("--pausa", type=_pausa_nao_negativa, default=1.0, help="pausa em segundos após cada artigo com chamada (padrão 1.0)")
     s.add_argument("--simulado", action="store_true")
 

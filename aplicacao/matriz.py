@@ -2,6 +2,7 @@
 import hashlib
 import json
 import time
+from urllib.parse import urlsplit
 
 from aplicacao.comum import item_gravado
 from dominio.documentos import extrair_doi
@@ -12,6 +13,7 @@ from dominio.erros import CotaDiariaEsgotada
 from dominio.matriz import montar_texto_paginas, validar_resposta_matriz
 from dominio.modelos import Instrucoes
 from dominio.servicos import hash_chave
+from dominio.titulos import titulo_normalizado
 
 ETAPA_DOCUMENTO = "matriz_documento"
 ETAPA_LEITURA_API = "matriz_leitura_api"
@@ -242,12 +244,70 @@ def _rastrear_pdf_pagina(repo, bruto, fetcher, extrator_pdf, artigo_id, candidat
     return "sem_pdf_na_pagina", None
 
 
+def _url_http_valida(url):
+    if not isinstance(url, str):
+        return False
+    try:
+        return urlsplit(url).scheme.lower() in ("http", "https")
+    except ValueError:
+        return False
+
+
+def _buscar_pdf_core(repo, bruto, fetcher, extrator_pdf, texto_aberto, artigo_id, titulo,
+                     situacao_atual, meta_doi, doi_link, run_id, max_bytes, leitor_api,
+                     fracao_minima_texto, segredos):
+    """Tenta obter o PDF na CORE pelo título quando o artigo ficou sem documento."""
+    chave_core = hash_chave(ETAPA_DOCUMENTO, texto_aberto.nome, artigo_id, f"titulo:{titulo}")
+    if repo.ja_feito(run_id, chave_core):
+        return situacao_atual, None, True, False
+    obras, reg_core = texto_aberto.buscar(titulo)
+    if reg_core is None:
+        return situacao_atual, None, True, False
+    with item_gravado(repo, bruto, run_id, ETAPA_DOCUMENTO, "artigo", str(artigo_id),
+                      chave_core, reg_core, segredos):
+        pass
+    if reg_core.extras.get("cota_esgotada"):
+        return situacao_atual, None, False, True
+
+    alvo_norm = titulo_normalizado(titulo)
+    escolhida = None
+    if alvo_norm:
+        for obra in obras:
+            if (
+                isinstance(obra, dict)
+                and titulo_normalizado(obra.get("titulo")) == alvo_norm
+                and _url_http_valida(obra.get("download_url"))
+            ):
+                escolhida = obra
+                break
+    if escolhida is None:
+        return situacao_atual, None, True, True
+
+    def _tratar_core(arq, cid):
+        if arq.conteudo.startswith(b"%PDF-"):
+            return _tratar_pdf(
+                repo, bruto, extrator_pdf, artigo_id, arq.conteudo, arq.url_final,
+                cid, escolhida.get("doi") or meta_doi or doi_link, run_id, max_bytes,
+                leitor_api, fracao_minima_texto)
+        return None, None
+
+    _, situacao_pdf, pdf_para_api = _baixar_registrado(
+        repo, bruto, fetcher, run_id, artigo_id, escolhida["download_url"], segredos, ao_sucesso=_tratar_core)
+    if situacao_pdf in ("pdf", "reaproveitado_conteudo"):
+        return f"core_{situacao_pdf}", None, True, True
+    if pdf_para_api is not None:
+        return situacao_atual, pdf_para_api, True, True
+    return situacao_atual, None, True, True
+
+
 def obter_documentos(repo, bruto, fetcher, extrator_pdf, extrator_html, run_id, artigos,
                      leitor_api=None, segredos=(), pausa=0.0, dormir=time.sleep, max_bytes=20_000_000,
-                     min_caracteres_html=8000, fracao_minima_texto=0.5, max_custo_usd=None):
-    """Obtém o texto completo de cada artigo (reaproveitando DOI/hash, HTML completo, PDF local ou leitura por API)."""
+                     min_caracteres_html=8000, fracao_minima_texto=0.5, max_custo_usd=None,
+                     texto_aberto=None):
+    """Obtém o texto completo de cada artigo (reaproveitando DOI/hash, HTML completo, PDF local, CORE ou leitura por API)."""
     resultados = []
     parou_por_custo = False
+    core_ativa = texto_aberto is not None
     for item in artigos:
         artigo_id = item["artigo_id"]
         if parou_por_custo or (max_custo_usd is not None and repo.custo_execucao(run_id) >= max_custo_usd):
@@ -255,85 +315,98 @@ def obter_documentos(repo, bruto, fetcher, extrator_pdf, extrator_html, run_id, 
             resultados.append({"artigo_id": artigo_id, "situacao": "parou_por_custo"})
             continue
 
-        link = item.get("link")
-        if not isinstance(link, str) or not link.strip():
-            resultados.append({"artigo_id": artigo_id, "situacao": "sem_link"})
-            continue
-
-        link_limpo = link.strip()
-        doi_link = extrair_doi(link_limpo)
-        if doi_link:
-            doc_doi = repo.documento_por_doi(doi_link)
-            if doc_doi is not None:
-                try:
-                    _copiar_documento(repo, artigo_id, doc_doi, "download", url=link_limpo, doi=doi_link)
-                    resultados.append({"artigo_id": artigo_id, "situacao": "reaproveitado_doi"})
-                except ValueError as exc:
-                    resultados.append({"artigo_id": artigo_id, "situacao": f"recusado: {exc}"})
-                continue
-
-        chave = hash_chave(ETAPA_DOCUMENTO, fetcher.nome, artigo_id, link_limpo)
-        if repo.ja_feito(run_id, chave):
-            resultados.append({"artigo_id": artigo_id, "situacao": "ja_tentado"})
-            continue
-
-        arquivo = fetcher.baixar(link_limpo)
         situacao = None
         pdf_url_seguir = None
         meta_doi = None
         pdf_para_api = None
+        doi_link = None
+        fez_chamada = False
 
-        with item_gravado(repo, bruto, run_id, ETAPA_DOCUMENTO, "artigo", str(artigo_id),
-                          chave, arquivo.chamada, segredos) as cid:
-            if arquivo.chamada.erro:
-                situacao = f"falha: {arquivo.chamada.erro}"
-            elif arquivo.truncado:
-                situacao = "truncado"
-            elif arquivo.conteudo.startswith(b"%PDF-"):
-                situacao, pdf_para_api = _tratar_pdf(
-                    repo, bruto, extrator_pdf, artigo_id, arquivo.conteudo, arquivo.url_final,
-                    cid, doi_link, run_id, max_bytes, leitor_api, fracao_minima_texto)
-            elif "html" in (arquivo.content_type or "").lower() or arquivo.conteudo.lstrip().startswith(b"<"):
-                situacao, pdf_url_seguir, meta_doi = _processar_html(
-                    repo, bruto, extrator_html, artigo_id, arquivo, cid, run_id, max_bytes, min_caracteres_html)
-            else:
-                situacao = "formato_nao_suportado"
+        link = item.get("link")
+        if not isinstance(link, str) or not link.strip():
+            situacao = "sem_link"
+        else:
+            link_limpo = link.strip()
+            doi_link = extrair_doi(link_limpo)
+            if doi_link:
+                doc_doi = repo.documento_por_doi(doi_link)
+                if doc_doi is not None:
+                    try:
+                        _copiar_documento(repo, artigo_id, doc_doi, "download", url=link_limpo, doi=doi_link)
+                        resultados.append({"artigo_id": artigo_id, "situacao": "reaproveitado_doi"})
+                    except ValueError as exc:
+                        resultados.append({"artigo_id": artigo_id, "situacao": f"recusado: {exc}"})
+                    continue
 
-        if pdf_url_seguir:
-            chave_pdf = hash_chave(ETAPA_DOCUMENTO, fetcher.nome, artigo_id, pdf_url_seguir)
-            arq_pdf = fetcher.baixar(pdf_url_seguir)
+            chave = hash_chave(ETAPA_DOCUMENTO, fetcher.nome, artigo_id, link_limpo)
+            if repo.ja_feito(run_id, chave):
+                resultados.append({"artigo_id": artigo_id, "situacao": "ja_tentado"})
+                continue
+
+            fez_chamada = True
+            arquivo = fetcher.baixar(link_limpo)
+
             with item_gravado(repo, bruto, run_id, ETAPA_DOCUMENTO, "artigo", str(artigo_id),
-                              chave_pdf, arq_pdf.chamada, segredos) as cid_pdf:
-                if arq_pdf.chamada.erro:
-                    situacao = f"falha: {arq_pdf.chamada.erro}"
-                elif arq_pdf.truncado:
+                              chave, arquivo.chamada, segredos) as cid:
+                if arquivo.chamada.erro:
+                    situacao = f"falha: {arquivo.chamada.erro}"
+                elif arquivo.truncado:
                     situacao = "truncado"
-                elif arq_pdf.conteudo.startswith(b"%PDF-"):
+                elif arquivo.conteudo.startswith(b"%PDF-"):
                     situacao, pdf_para_api = _tratar_pdf(
-                        repo, bruto, extrator_pdf, artigo_id, arq_pdf.conteudo, arq_pdf.url_final,
-                        cid_pdf, meta_doi or doi_link, run_id, max_bytes, leitor_api, fracao_minima_texto)
+                        repo, bruto, extrator_pdf, artigo_id, arquivo.conteudo, arquivo.url_final,
+                        cid, doi_link, run_id, max_bytes, leitor_api, fracao_minima_texto)
+                elif "html" in (arquivo.content_type or "").lower() or arquivo.conteudo.lstrip().startswith(b"<"):
+                    situacao, pdf_url_seguir, meta_doi = _processar_html(
+                        repo, bruto, extrator_html, artigo_id, arquivo, cid, run_id, max_bytes, min_caracteres_html)
                 else:
-                    situacao = "nao_e_pdf"
+                    situacao = "formato_nao_suportado"
 
-        if situacao == "sem_texto_completo":
-            html_pagina = arquivo.conteudo.decode("utf-8", errors="replace")
-            if e_pagina_de_desafio(html_pagina):
-                situacao = "bloqueado_desafio"
-            elif e_pagina_de_login(html_pagina):
-                situacao = "bloqueado_login"
-            else:
-                rota = rota_dspace(arquivo.url_final)
-                if rota is not None:
-                    situacao, pdf_para_api = _buscar_pdf_dspace(
-                        repo, bruto, fetcher, extrator_pdf, artigo_id, rota, meta_doi or doi_link,
-                        run_id, max_bytes, leitor_api, fracao_minima_texto, segredos)
+            if pdf_url_seguir:
+                chave_pdf = hash_chave(ETAPA_DOCUMENTO, fetcher.nome, artigo_id, pdf_url_seguir)
+                arq_pdf = fetcher.baixar(pdf_url_seguir)
+                with item_gravado(repo, bruto, run_id, ETAPA_DOCUMENTO, "artigo", str(artigo_id),
+                                  chave_pdf, arq_pdf.chamada, segredos) as cid_pdf:
+                    if arq_pdf.chamada.erro:
+                        situacao = f"falha: {arq_pdf.chamada.erro}"
+                    elif arq_pdf.truncado:
+                        situacao = "truncado"
+                    elif arq_pdf.conteudo.startswith(b"%PDF-"):
+                        situacao, pdf_para_api = _tratar_pdf(
+                            repo, bruto, extrator_pdf, artigo_id, arq_pdf.conteudo, arq_pdf.url_final,
+                            cid_pdf, meta_doi or doi_link, run_id, max_bytes, leitor_api, fracao_minima_texto)
+                    else:
+                        situacao = "nao_e_pdf"
+
+            if situacao == "sem_texto_completo":
+                html_pagina = arquivo.conteudo.decode("utf-8", errors="replace")
+                if e_pagina_de_desafio(html_pagina):
+                    situacao = "bloqueado_desafio"
+                elif e_pagina_de_login(html_pagina):
+                    situacao = "bloqueado_login"
                 else:
-                    candidatos = links_de_pdf(html_pagina, arquivo.url_final)
-                    if candidatos:
-                        situacao, pdf_para_api = _rastrear_pdf_pagina(
-                            repo, bruto, fetcher, extrator_pdf, artigo_id, candidatos,
-                            origem(arquivo.url_final), meta_doi or doi_link,
+                    rota = rota_dspace(arquivo.url_final)
+                    if rota is not None:
+                        situacao, pdf_para_api = _buscar_pdf_dspace(
+                            repo, bruto, fetcher, extrator_pdf, artigo_id, rota, meta_doi or doi_link,
                             run_id, max_bytes, leitor_api, fracao_minima_texto, segredos)
+                    else:
+                        candidatos = links_de_pdf(html_pagina, arquivo.url_final)
+                        if candidatos:
+                            situacao, pdf_para_api = _rastrear_pdf_pagina(
+                                repo, bruto, fetcher, extrator_pdf, artigo_id, candidatos,
+                                origem(arquivo.url_final), meta_doi or doi_link,
+                                run_id, max_bytes, leitor_api, fracao_minima_texto, segredos)
+
+        if (
+            core_ativa
+            and pdf_para_api is None
+            and situacao not in ("pdf", "html", "pdf_api", "reaproveitado_doi", "reaproveitado_conteudo", "ja_tentado", "parou_por_custo")
+        ):
+            situacao, pdf_para_api, core_ativa, fez_core = _buscar_pdf_core(
+                repo, bruto, fetcher, extrator_pdf, texto_aberto, artigo_id, item.get("titulo"),
+                situacao, meta_doi, doi_link, run_id, max_bytes, leitor_api, fracao_minima_texto, segredos)
+            fez_chamada = fez_chamada or fez_core
 
         if pdf_para_api is not None:
             conteudo_pdf, url_pdf, doi_pdf = pdf_para_api
@@ -368,7 +441,8 @@ def obter_documentos(repo, bruto, fetcher, extrator_pdf, extrator_html, run_id, 
                 )
 
         resultados.append({"artigo_id": artigo_id, "situacao": situacao})
-        dormir(pausa)
+        if fez_chamada:
+            dormir(pausa)
 
     return resultados
 

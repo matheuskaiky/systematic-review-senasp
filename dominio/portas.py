@@ -45,6 +45,11 @@ class LeitorPdf(Protocol):
     def ler(self, conteudo: bytes) -> tuple[Optional[list], RegistroChamada]: ...
 
 
+class FonteTextoAberto(Protocol):
+    nome: str
+    def buscar(self, titulo: str) -> tuple[list[dict], Optional[RegistroChamada]]: ...
+
+
 class ExtratorDocumento(Protocol):
     nome: str
     formato: str

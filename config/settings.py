@@ -18,6 +18,7 @@ PROVEDORES = {
     "armazenamento": "sqlite",
     "bruto": "local",
     "exportador": "excel",
+    "texto_aberto": "core",                 # texto completo aberto por titulo (rota CORE, RB45)
 }
 
 # Perplexity Search API: US$ 5,00 por 1.000 requisicoes, cobradas por requisicao bem-sucedida e sem custo por token
@@ -89,6 +90,7 @@ OPCOES = {
     "sqlite": {"caminho": DATA_DIR / "busca.db"},
     "local": {"raiz": DATA_DIR / "raw"},
     "excel": {"pasta": OUT_DIR},
+    "core": {"base_url": "https://api.core.ac.uk/v3", "limite": 5, "timeout": 30},
 }
 
 # adapter name -> environment variable holding the key
@@ -99,6 +101,7 @@ SEGREDOS = {
     "gemini": "GEMINI_API_KEY",
     "openai_compat": "LLM_API_KEY",
     "anthropic": "ANTHROPIC_API_KEY",
+    "core": "CORE_API_KEY",
 }
 
 # modelos autorizados pelo pesquisador por provedor (26/11/2026: so o Haiku 5.5); provedor ausente aqui nao e conferido

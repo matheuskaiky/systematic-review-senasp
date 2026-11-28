@@ -298,7 +298,7 @@ def test_registro_de_adaptadores_e_o_da_especificacao():
     assert {porta: set(nomes) for porta, nomes in REGISTROS.items()} == {
         "busca_web": {"perplexity_search", "serpapi_google"}, "academico": {"serpapi_scholar"}, "fetcher": {"requests"},
         "extrator": {"padrao"}, "classificador": {"gemini", "openai_compat", "anthropic"}, "triador": {"gemini", "anthropic"}, "preenchedor_matriz": {"gemini", "anthropic"}, "leitor_pdf": {"gemini"},
-        "armazenamento": {"sqlite"},
+        "armazenamento": {"sqlite"}, "texto_aberto": {"core"},
         "bruto": {"local"}, "exportador": {"excel"}}
 
 

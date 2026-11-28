@@ -180,7 +180,20 @@ class LeitorPdfSimulado:
         return paginas, reg
 
 
+class FonteTextoAbertoSimulada:
+    nome = "simulado"
+
+    def buscar(self, titulo):
+        reg = RegistroChamada(
+            provedor=self.nome,
+            operacao="buscar_titulo",
+            parametros={"titulo": titulo},
+            requisitado_em=agora(),
+        )
+        return [], reg
+
+
 POR_PORTA = {"busca_web": BuscaSimulada, "academico": AcademicoSimulado, "fetcher": FetcherSimulado,
              "extrator": ExtratorSimulado, "classificador": ClassificadorSimulado,
              "triador": TriadorSimulado, "preenchedor_matriz": PreenchedorMatrizSimulado,
-             "leitor_pdf": LeitorPdfSimulado}
+             "leitor_pdf": LeitorPdfSimulado, "texto_aberto": FonteTextoAbertoSimulada}

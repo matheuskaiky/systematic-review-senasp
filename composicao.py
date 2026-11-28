@@ -268,6 +268,7 @@ class Fabrica:
         lambda self: self._criar_adaptador_matriz(
             "leitor_pdf", CM.MAX_TOKENS_SAIDA_LEITURA_PDF,
             versao=CM.PROMPT_LEITURA_PDF_VERSAO, instrucao=CM.INSTRUCAO_LEITURA_PDF, esquema=CM.ESQUEMA_LEITURA_PDF))
+    texto_aberto = cached_property(lambda self: self._criar("texto_aberto"))
     extrator_pdf = cached_property(lambda self: ExtratorPaginas())
     extrator_html = cached_property(lambda self: ExtratorHtmlSecoes())
     exportador = cached_property(lambda self: self._criar("exportador"))

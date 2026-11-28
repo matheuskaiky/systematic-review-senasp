@@ -93,7 +93,7 @@
         <td class="num">{{ fmt.numero(n_.n_sugerido_por) }}</td><td class="num">{{ fmt.numero(n_.n_excluidos_atingidos) }}</td><td class="num">{{ fmt.numero(n_.n_no_corpus) }}</td>
         <td class="num">{{ fmt.numero(n_.n_colateral) }}{% if n_.n_no_corpus %} <small>({{ fmt.decimal(n_.pct_colateral, 1) }}%)</small>{% endif %}</td>
         <td>{% if n_.colaterais %}<ul class="lista-colateral">{% for x in n_.colaterais %}<li>
-          {% if fonte == "artigo" %}<a href="/literatura/artigos/{{ x.id }}">{{ (x.titulo or "sem título")|truncate(70, true) }}</a>
+          {% if fonte == "artigo" %}<a href="/literatura/artigos/{{ x.id }}"{% if x.titulo %} title="{{ x.titulo }}"{% endif %}>{{ fmt.titulo_artigo(x.titulo or "sem título")|truncate(70, true) }}</a>
           {% else %}{% set lig = ligacoes.get((x.id, x.uf)) %}{% if lig and lig.link and (lig.link|url_segura) != "#" %}<a href="{{ lig.link|url_segura }}" rel="noopener noreferrer" target="_blank">{{ (x.titulo or lig.link)|truncate(70, true) }}</a>{% else %}{{ (x.titulo or "sem título")|truncate(70, true) }}{% endif %}{% if x.uf %} <small>({{ x.uf }})</small>{% endif %}{% endif %}
           <small>· {% if x.status %}{{ r.rotulo(r.STATUS, x.status)|lower }}{% endif %}{% if x.incluido_humano %}{% if x.status %}, {% endif %}incluído por você{% endif %}</small></li>{% endfor %}</ul>
           {% if n_.n_colateral > n_.colaterais|length %}<small class="fornecedor">e mais {{ n_.n_colateral - n_.colaterais|length }}</small>{% endif %}{% else %}<span class="nao-avaliado">nenhum</span>{% endif %}</td></tr>
@@ -125,7 +125,7 @@
     <thead><tr><th scope="col">Item</th><th scope="col">Veredito</th><th scope="col">Justificativa do modelo</th><th scope="col">Termo gerador</th><th scope="col">Sinal negativo</th><th scope="col">Área</th><th scope="col">Escopo</th></tr></thead>
     <tbody>{% for it in res.itens %}
       <tr><td class="quebra">
-          {% if fonte == "artigo" %}<a href="/literatura/artigos/{{ it.item_id }}">{{ it.titulo or "sem título" }}</a>
+          {% if fonte == "artigo" %}<a href="/literatura/artigos/{{ it.item_id }}">{{ fmt.titulo_artigo_html(it.titulo or "sem título") }}</a>
             <br><small class="fornecedor">{{ it.ano or "s/ano" }}{% if it.autores_publicacao %} · {{ it.autores_publicacao|truncate(70, true) }}{% endif %}</small>
             {% if it.decisao and it.decisao != "pendente" %}<br>{{ s.triagem(it.decisao) }}{% endif %}
           {% else %}{{ it.titulo or "sem título" }}{% if it.uf %} <small>({{ it.uf }})</small>{% endif %}

@@ -974,7 +974,7 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
         if em_fila:
             janela = _janela(ids, artigo_id)
             t = leitura.titulos_artigos(janela)
-            fila_itens = [{"id": i, "titulo": (t.get(i) or "").strip() or f"Artigo nº {i}", "estado": "pendente"} for i in janela]
+            fila_itens = [{"id": i, "titulo": fmt.titulo_artigo((t.get(i) or "").strip()) or f"Artigo nº {i}", "estado": "pendente"} for i in janela]
         sug_ctx = _sugestoes_ctx(request, "artigo", artigo_id, a["decisao"] in ("incluir", "excluir") and a["decisao_texto_completo"] == "pendente",
                                  a["decisao"], a["revisor"], leitura.estado_decisao("artigo", artigo_id))
         # Motivos de triagem só chegam ao modelo para quem tem a permissão ou pode decidir o item

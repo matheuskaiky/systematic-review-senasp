@@ -232,7 +232,7 @@ def _literatura(d):
                        [[_e(m["base"]), fmt.numero(m["n_buscas"]), fmt.numero(m["total_resultados"]), fmt.numero(m["total_apos_filtro"]),
                          fmt.numero(m["total_selecionados"])] for m in lit["manuais"]], ["", "num", "num", "num", "num"])
                if lit["manuais"] else '<p class="vazio">Nenhuma busca manual importada.</p>')
-    citados = "".join(f'<li>{_link_externo(a.get("link"), a["titulo"])} '
+    citados = "".join(f'<li>{_link_externo(a.get("link"), fmt.titulo_artigo(a["titulo"]))} '
                       f'<small>({_e(a["ano"] or "s/ano")}) · {fmt.numero(a["citacoes"])} citações</small></li>' for a in lit["mais_citados"])
     nota_citados = (f'<p><small>Artigos visíveis: {fmt.numero(lit["n_artigos"])}; '
                     f'com contagem de citações: {fmt.numero(lit["com_citacoes"])}; '

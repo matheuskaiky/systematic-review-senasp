@@ -12,7 +12,7 @@
 <p class="aviso ok" role="status">O usuário não tinha chave de envio ativa.</p>
 {% endif %}
 
-<section class="cartao"><h2 data-ic="identification-badge" data-tom="cobalto">Dados do usuário</h2>
+<section class="cartao"><h2>Dados do usuário</h2>
 <form method="post" action="/admin/usuarios/{{ alvo.usuario_id }}" class="form-admin">
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <input type="hidden" name="acao" value="dados">
@@ -41,7 +41,7 @@
 
 <p><small>Alterar o nome não muda as decisões já registradas, que guardam o nome usado na época. Essas decisões só podem ser desfeitas por um administrador ou depois que o nome antigo for restaurado.</small></p>
 
-<section class="cartao"><h2 data-ic="lock" data-tom="cobalto">Redefinir senha</h2>
+<section class="cartao"><h2>Redefinir senha</h2>
 <form method="post" action="/admin/usuarios/{{ alvo.usuario_id }}" class="form-admin">
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <input type="hidden" name="acao" value="senha">
@@ -55,7 +55,7 @@
 </form>
 </section>
 
-<section class="cartao"><h2 data-ic="lock" data-tom="cobalto">Chave de envio</h2>
+<section class="cartao"><h2>Chave de envio</h2>
 {% if alvo.token %}
 <dl class="ficha">
   <dt>Situação</dt><dd>Ativa, começa com <code>{{ alvo.token.inicio }}</code></dd>
@@ -79,7 +79,7 @@
 </section>
 
 {% if alvo.usuario_id != usuario.usuario_id %}
-<section class="cartao"><h2 data-ic="shield-warning" data-tom="cobalto">Situação da conta</h2>
+<section class="cartao"><h2>Situação da conta</h2>
 {% if alvo.ativo %}
 <form method="post" action="/admin/usuarios/{{ alvo.usuario_id }}">
   <input type="hidden" name="csrf" value="{{ csrf }}">

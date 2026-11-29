@@ -61,7 +61,7 @@ def trocar_icones(txt):
 
 # glifos de ícone são decoração: o texto alternativo vazio (content: X / "") tira o glifo da árvore de acessibilidade, como o aria-hidden faz nos
 # glifos escritos na marcação. Só entram o glifo literal da fonte de ícones e as variáveis que o carregam; o resto (aspas, setas de ordenação, "Mostrar") fica como está.
-_VARS_ICONE = ("--ic", "--ic-f", "--mi", "--mi-f", "--av-ic", "--pg-ic", "--pg-ic-f", "--bl-ic", "--ab-ic", "--ab-icf")
+_VARS_ICONE = ("--ic", "--ic-f", "--mi", "--mi-f", "--av-ic", "--bl-ic", "--ab-ic", "--ab-icf")
 _RE_CONTENT = re.compile(r"(content:\s*)([^;}]+?)(\s*)(?=[;}])")
 
 
@@ -137,14 +137,6 @@ def tons_de_pagina():
     return "\n".join(out)
 
 
-def icones_de_pagina():
-    out = ["/* Ícone do título da página (ladrilho antes do h1) = ícone do item atual do menu. */"]
-    for href, ic, tom in MENU:
-        e = ICONES[ic]
-        out.append(f'.layout:has(.menu-lista a[href=\'{href}\'][aria-current="page"]) {{ --pg-ic: "\\{e["r"]}"; --pg-ic-f: "\\{e["f"]}"; --pg-ic-d: "\\{ICONES[ic].get("d", e["r"])}"; }}')
-    return "\n".join(out)
-
-
 def _empacotar(itens, indent="  ", largura=150):
     """['--a: 1;', ...] -> linhas de até `largura` colunas."""
     out, cur = [], indent
@@ -182,7 +174,7 @@ def an_tokens():
     return "\n".join([claro, escuro, forcado, imp])
 
 
-GERADOS = {"an-tokens": an_tokens, "mapa-icones": mapa_icones, "menu": menu_css, "tons-de-pagina": tons_de_pagina, "icones-de-pagina": icones_de_pagina}
+GERADOS = {"an-tokens": an_tokens, "mapa-icones": mapa_icones, "menu": menu_css, "tons-de-pagina": tons_de_pagina}
 
 
 def expandir(txt):

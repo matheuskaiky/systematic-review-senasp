@@ -474,17 +474,12 @@ html.icones-ok .an-abas a[aria-current="page"]::before { content: var(--ab-icf, 
   border-radius: var(--raio); background-color: var(--superficie); background-image: radial-gradient(8rem 5.5rem at 100% 0, var(--ic-fundo), transparent 75%); box-shadow: var(--sombra); }
 .an-cartoes .cartao > span { order: -1; max-width: calc(100% - 2.6rem); color: var(--texto-suave); font-size: var(--fs-sm); font-weight: 500; line-height: 1.3; }
 .an-cartoes .cartao > strong { margin-top: auto; padding-top: .35rem; font-size: var(--fs-2xl); font-weight: 700; letter-spacing: -.028em; line-height: 1.05; color: var(--texto); }
-html.icones-ok .an-cartoes .cartao::before { content: var(--ic-f, none); content: var(--ic-f, none) / ""; position: absolute; top: .85rem; right: .9rem; width: 2.1rem; height: 2.1rem; border-radius: var(--raio); display: grid; place-items: center;
-  font-family: var(--fonte-icones); font-size: 1.2rem; line-height: 1; background: var(--ic-fundo); color: var(--ic-tx); box-shadow: inset 0 0 0 1px var(--ic-borda); }
 
-/* blocos: cada análise é um cartão com o título-conclusão ao lado de um ladrilho de ícone. O ícone e o matiz vêm do id do bloco; id desconhecido cai no padrão. */
-.an-bloco { --bl-tx: var(--tom-tx); --bl-fundo: var(--tom-fundo); --bl-borda: var(--tom-borda); --bl-ic: "\e03c";
+/* blocos: cada análise é um cartão com o título-conclusão. */
+.an-bloco { --bl-tx: var(--tom-tx); --bl-fundo: var(--tom-fundo); --bl-borda: var(--tom-borda);
   position: relative; margin: 0 0 var(--esp-5); padding: 1.25rem var(--esp-6) var(--esp-5); background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); box-shadow: var(--sombra); scroll-margin-top: 1rem; }
-.an-bloco > h2 { display: flex; align-items: flex-start; gap: .75rem; margin: 0 0 .25rem; font-size: var(--fs-lg); line-height: 1.3; letter-spacing: -.012em; }
-html.icones-ok .an-bloco > h2::before { content: var(--bl-ic); content: var(--bl-ic) / ""; flex: none; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; margin-top: -.1rem; border-radius: var(--raio); font-family: var(--fonte-icones);
-  font-size: 1.2rem; font-weight: 400; line-height: 1; background: var(--bl-fundo); color: var(--bl-tx); box-shadow: inset 0 0 0 1px var(--bl-borda); }
+.an-bloco > h2 { margin: 0 0 .25rem; font-size: var(--fs-lg); line-height: 1.3; letter-spacing: -.012em; }
 .an-subtitulo { margin: 0 0 var(--esp-3); font-size: var(--fs-sm); color: var(--texto-suave); }
-html.icones-ok .an-bloco > .an-subtitulo { padding-left: 2.85rem; }
 .an-bloco .prontidao .cartao { box-shadow: none; }
 .an-grafico { overflow-x: auto; margin: var(--esp-3) 0; }
 .an-bloco#prontidao, .an-bloco#lgpd, .an-bloco#calibracao, .an-bloco#auditoria_negativos, .an-bloco#saturacao { --bl-tx: var(--tom-violeta-tx); --bl-fundo: var(--tom-violeta-fundo); --bl-borda: var(--tom-violeta-borda); }
@@ -505,8 +500,6 @@ html.icones-ok .an-bloco > .an-subtitulo { padding-left: 2.85rem; }
 .an-memoria > summary::-webkit-details-marker { display: none; }
 .an-memoria > summary::before { content: "\25B8"; flex: none; width: 1.25em; text-align: center; color: var(--acento); }
 .an-memoria[open] > summary::before { content: "\25BE"; }
-html.icones-ok .an-memoria > summary::before, html.icones-ok .an-memoria[open] > summary::before { content: "\e102"; content: "\e102" / ""; display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: var(--raio-sm);
-  font-family: var(--fonte-icones); font-size: 1rem; font-weight: 400; background: var(--bl-fundo, var(--tom-fundo)); color: var(--bl-tx, var(--tom-tx)); box-shadow: inset 0 0 0 1px var(--bl-borda, var(--tom-borda)); }
 .an-memoria > summary::after { content: "Mostrar"; margin-left: auto; font-size: var(--fs-sm); font-weight: 500; color: var(--texto-suave); }
 .an-memoria[open] > summary::after { content: "Ocultar"; }
 .an-memoria > summary:hover { background: var(--superficie); }
@@ -532,7 +525,6 @@ html.icones-ok .an-memoria > summary::before, html.icones-ok .an-memoria[open] >
   .an-cartoes .cartao { min-height: 5.6rem; padding: .8rem .85rem .85rem; }
   .an-cartoes .cartao > strong { font-size: var(--fs-xl); }
   .an-bloco { padding: var(--esp-4); }
-  html.icones-ok .an-bloco > .an-subtitulo { padding-left: 0; }
   .an-pares { grid-template-columns: minmax(0, 1fr); }
   .an-pares dt { border-bottom: 0; padding-bottom: 0; }
 }

@@ -100,13 +100,12 @@ def test_todo_css_de_icone_fica_atras_de_icones_ok():
     assert total >= 20
 
 
-# Pseudo-elementos que são LADRILHOS coloridos (fundo + borda + tamanho) e por isso existem ANTES da fonte, para a tela não saltar quando ela chega.
-# Sem a fonte (JavaScript desligado, arquivo bloqueado) eles seriam quadrados coloridos vazios; a regra `html:not(.icones-ok) <seletor>` os esconde
+# Pseudo-elementos de ícone que reservam o seu tamanho ANTES da fonte, para a tela não saltar quando ela chega.
+# Sem a fonte (JavaScript desligado, arquivo bloqueado) eles seriam caixas vazias; a regra `html:not(.icones-ok) <seletor>` os esconde
 # com visibility (o espaço continua reservado, então também não há salto de layout).
 LADRILHOS = (
     ".menu .marca::before",
     ".menu-lista a::before",
-    '.layout:has(.menu-lista a[aria-current="page"]) main > h1::before',
     ".aviso::before",
     ".vazio::before",
     ".solucao-destaque::before",

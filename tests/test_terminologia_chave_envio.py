@@ -13,7 +13,7 @@ from painel.rotas_extras import api, conta
 RAIZ = Path(__file__).resolve().parents[1]
 MODELOS = ["painel/templates/conta.html", "painel/templates/admin_usuario.html", "painel/templates/admin_usuarios.html"]
 NOVOS = [
-    ("painel/templates/conta.html", '<h2 data-ic="lock" data-tom="cobalto">Chave de envio (token)</h2>'),
+    ("painel/templates/conta.html", '<h2>Chave de envio (token)</h2>'),
     ("painel/templates/conta.html", "A chave de envio permite que a coleta executada no seu computador envie os resultados para esta "
                                     "plataforma. Ela vale como a sua senha para esse envio: guarde-a só no seu computador e não a "
                                     "mande a ninguém."),
@@ -28,7 +28,7 @@ NOVOS = [
     ("painel/templates/conta.html", "Seu grupo não tem mais a permissão de enviar coletas: a chave não envia nada. Você pode revogá-la."),
     ("painel/templates/conta.html", '<button class="botao perigo" type="submit">Revogar a chave</button>'),
     ("painel/templates/admin_usuario.html", "O usuário não tinha chave de envio ativa."),
-    ("painel/templates/admin_usuario.html", '<h2 data-ic="lock" data-tom="cobalto">Chave de envio</h2>'),
+    ("painel/templates/admin_usuario.html", '<h2>Chave de envio</h2>'),
     ("painel/templates/admin_usuario.html", "<dt>Situação</dt><dd>Ativa, começa com <code>{{ alvo.token.inicio }}</code></dd>"),
     ("painel/templates/admin_usuario.html", "<dt>Criada em</dt><dd>{{ fmt.data_hora(alvo.token.criado_em) }}</dd>"),
     ("painel/templates/admin_usuario.html", 'if alvo.token.ultimo_uso else "nunca usada" }}'),

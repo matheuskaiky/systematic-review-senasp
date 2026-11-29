@@ -124,13 +124,13 @@ def test_banner_quebra_linha_e_foco_visivel_na_conta():
 
 # ====================== icones do cockpit ======================
 @pytest.mark.parametrize("arquivo,esperado", [
-    ("_triagem_artigo.html", ['<h2 data-ic="compass">Onde foi encontrado</h2>', '<h2 data-ic="clock" data-tom="ambar">Histórico de decisões</h2>',
-                              '<h3 data-ic="keyboard">Atalhos</h3>', '<h2 data-ic="funnel">Triagem por título e resumo</h2>',
-                              '<h2 data-ic="robot" data-tom="violeta">Triagem de escopo pelo modelo</h2>', '<h2>Texto completo</h2>']),
-    ("_triagem_achado.html", ['<h2 data-ic="quotes">Evidência no texto</h2>', '<h2 data-ic="clock" data-tom="ambar">Histórico de decisões</h2>',
-                              '<h2 data-ic="scales">Decisão</h2>', '<h3 data-ic="keyboard">Atalhos</h3>']),
+    ("_triagem_artigo.html", ['<h2>Onde foi encontrado</h2>', '<h2>Histórico de decisões</h2>',
+                              '<h3>Atalhos</h3>', '<h2>Triagem por título e resumo</h2>',
+                              '<h2>Triagem de escopo pelo modelo</h2>', '<h2>Texto completo</h2>']),
+    ("_triagem_achado.html", ['<h2>Evidência no texto</h2>', '<h2>Histórico de decisões</h2>',
+                              '<h2>Decisão</h2>', '<h3>Atalhos</h3>']),
 ])
-def test_cockpit_tem_os_icones_dos_titulos(arquivo, esperado):
+def test_cockpit_tem_os_titulos_sem_icone(arquivo, esperado):
     texto = (TEMPLATES / arquivo).read_text(encoding="utf-8")
     for trecho in esperado:
         assert texto.count(trecho) == 1, trecho

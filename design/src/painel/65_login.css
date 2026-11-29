@@ -31,8 +31,7 @@ body:has(.layout-entrada) { display: flex; flex-direction: column; min-height: 1
 .entrada-itens li { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); gap: var(--esp-3) var(--esp-4); align-items: start; }
 .entrada-itens strong { display: block; font-size: var(--fs-base); font-weight: 600; line-height: 1.3; color: var(--menu-texto); }
 .entrada-itens li > div > span { display: block; margin-top: .15rem; font-size: var(--fs-md); line-height: 1.5; color: var(--menu-suave); }
-.entrada-icone { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: var(--raio); font-size: var(--fs-xl); line-height: 1; color: var(--tinta-0); background: var(--mt-solido);
-  box-shadow: none; }
+.entrada-icone { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; font-size: var(--fs-xl); line-height: 1; color: var(--mt-solido); }
 html.icones-ok .entrada-icone::before { content: var(--ic-f); font-family: var(--fonte-icones); font-weight: 400; }
 html:not(.icones-ok) .entrada-icone { visibility: hidden; }
 .entrada-itens [data-matiz="rosa"] { --mt-solido: var(--menu-rosa-solido); }
@@ -46,12 +45,8 @@ html:not(.icones-ok) .entrada-icone { visibility: hidden; }
 .banner-detalhe:empty { display: none; }   /* a faixa do banco na entrada não mostra o caminho do arquivo do banco */
 
 .entrada-cartao { width: min(100%, 28rem); margin: 0; padding: 2.25rem 2.25rem 2rem; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio-lg); box-shadow: var(--sombra-alta); }
-/* título com o ladrilho do escudo, o mesmo desenho do ladrilho do título das outras páginas */
-.entrada-cartao h1 { position: relative; min-height: 3rem; margin: 0 0 var(--esp-3); padding: .2rem 0 0 4rem; font-size: var(--fs-2xl); line-height: 1.1; }
-.entrada-cartao h1::before { content: ""; position: absolute; left: 0; top: -.1rem; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: var(--raio-lg); font-size: 1.6rem; line-height: 1;
-  color: var(--tom-solido-tx); background: var(--tom-solido); box-shadow: none; }
-html.icones-ok .entrada-cartao h1::before { content: %icf(shield-check)%; font-family: var(--fonte-icones); font-weight: 400; }
-html:not(.icones-ok) .entrada-cartao h1::before { visibility: hidden; }
+/* título da entrada */
+.entrada-cartao h1 { margin: 0 0 var(--esp-3); font-size: var(--fs-2xl); line-height: 1.1; }
 .entrada-cartao .sub { max-width: none; margin: 0 0 var(--esp-5); font-size: var(--fs-base); line-height: 1.55; }
 .entrada-cartao .aviso, .entrada-cartao .retorno { margin: 0 0 var(--esp-5); }
 

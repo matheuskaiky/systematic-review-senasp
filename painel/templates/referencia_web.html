@@ -7,21 +7,21 @@
 <p class="trilha"><a href="/literatura">Literatura</a> › <a href="/literatura/referencias">referências</a> › W-{{ r.referencia_id }}</p>
 <h1>{{ recente.titulo if recente and recente.titulo else r.dominio }}</h1>
 <p class="sub">Referência da busca web de viés algorítmico. O trecho, a triagem do modelo e as consultas que a acharam estão abaixo; a tela Referências mostra só as colunas do modelo de referências.</p>
-<section class="cartao"><h2 data-ic="link">Endereço</h2>
+<section class="cartao"><h2>Endereço</h2>
   <dl class="ficha">
     <dt>URL</dt><dd>{% if r.url_original|url_segura != "#" %}<a href="{{ r.url_original|url_segura }}" rel="noopener noreferrer" target="_blank">{{ r.url_original }}</a>{% else %}{{ r.url_original }} <small>(endereço não é http/https)</small>{% endif %}</dd>
     <dt>Domínio</dt><dd>{{ r.dominio }}</dd>
     <dt>Primeira vez</dt><dd>{{ r.primeira_vez_em }} · execução <code>{{ r.primeira_vez_run }}</code></dd>
   </dl>
 </section>
-{% if recente and recente.snippet %}<section class="cartao"><h2 data-ic="quotes">Trecho mais recente</h2>
+{% if recente and recente.snippet %}<section class="cartao"><h2>Trecho mais recente</h2>
   <p>{{ recente.snippet }}</p>
   <p><small>da busca de {{ (recente.requisitado_em or "")[:10] }}{% if recente.data_pub %} · data do resultado: {{ recente.data_pub }}{% endif %}</small></p>
 </section>{% endif %}
-<article class="cartao cartao-llm" id="triagem-llm"><h2 data-ic="robot" data-tom="violeta">Triagem do modelo</h2>
+<article class="cartao cartao-llm" id="triagem-llm"><h2>Triagem do modelo</h2>
   {% if llm %}{{ tv.ficha(llm) }}{% else %}<p class="nao-avaliado">Esta referência ainda não foi avaliada pelo modelo.</p>{% endif %}
 </article>
-<section class="cartao"><h2 data-ic="magnifying-glass">Consultas que acharam esta referência</h2>
+<section class="cartao"><h2>Consultas que acharam esta referência</h2>
   {% if r.ocorrencias %}<div class="tabela-rolavel"><table>
     <thead><tr><th>Conjunto</th><th>Consulta</th><th class="num">Posição</th><th>Data do resultado</th><th>Execução</th></tr></thead>
     <tbody>{% for o in r.ocorrencias %}<tr>

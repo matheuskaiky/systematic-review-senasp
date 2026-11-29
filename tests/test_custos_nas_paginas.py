@@ -97,7 +97,7 @@ def test_pagina_da_execucao_sem_custos(clis):
     run = _run(clis["Administrador"])
     com, sem = (_corpo(clis[g].get(f"/execucoes/{run}").text) for g in ("TecnicoComCustos", "TecnicoSemCustos"))
     assert "Custo e latência por etapa</h2>" in com and "<dt>Custo registrado</dt>" in com
-    assert '<h2 data-ic="timer" data-tom="ambar">Latência por etapa</h2>' in sem
+    assert '<h2>Latência por etapa</h2>' in sem
     assert "Custo e latência" not in sem and "<dt>Custo registrado</dt>" not in sem and "Créditos antes e depois" not in sem
     assert '<th class="num">Custo</th>' not in sem and "custo_usd" not in sem
     assert '<th class="num">Latência</th>' in sem

@@ -645,12 +645,10 @@ def _hrefs_do_menu():
     return itens + [h for h, _, _, _ in navegacao._ADMIN[2]]
 
 
-def test_todo_item_do_menu_tem_icone_no_menu_e_no_titulo():
-    """Cada endereco do menu (inclusive a Divulgacao publica) tem o seu icone no CSS do painel: no item do menu e no titulo da
-    pagina atual. Sem isso o item e o titulo aparecem como quadrados vazios."""
+def test_todo_item_do_menu_tem_icone_no_menu_e_o_titulo_fica_sem():
+    """Cada endereco do menu (inclusive a Divulgacao publica) tem o seu icone no CSS do painel, no item do menu (sem isso o item
+    aparece como quadrado vazio); o titulo da pagina atual fica sem icone."""
     from pathlib import Path
     css = (Path(__file__).resolve().parents[1] / "painel" / "static" / "painel.css").read_text(encoding="utf-8")
     sem_menu = [h for h in _hrefs_do_menu() if f".menu-lista a[href='{h}'] {{ --mi:" not in css]
-    sem_titulo = [h for h in _hrefs_do_menu() if h != "/" and
-                  f".layout:has(.menu-lista a[href='{h}'][aria-current=\"page\"]) {{ --pg-ic:" not in css]
-    assert sem_menu == [] and sem_titulo == [], (sem_menu, sem_titulo)
+    assert sem_menu == [] and "--pg-ic" not in css, sem_menu

@@ -16,7 +16,6 @@
   main { max-width: none; width: auto; padding: var(--esp-3) 0 0; }
   main::before, main::after { display: none; }
   .layout:has(.menu-lista a[aria-current="page"]) main > h1 { min-height: 0; padding: 0; }
-  .layout:has(.menu-lista a[aria-current="page"]) main > h1::before { display: none; }
   .layout:has(.menu-lista a[aria-current="page"]) main > h1 + .sub { padding-left: 0; margin-top: 0; }
   h1 { font-size: 1.6rem; }
   .duas-colunas, .duas-colunas.funil-progresso, .duas-colunas.mapa-tabela, .duas-colunas.assimetricas, .distribuicoes, .an-cartoes, .triagem, .prontidao, .guia-interpretacao-grid { display: block; }

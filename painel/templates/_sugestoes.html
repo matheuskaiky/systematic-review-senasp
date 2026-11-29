@@ -1,6 +1,6 @@
 {#- Cartao "Sugestoes" (D78): sugestoes abertas sobre a decisao atual e o formulario para sugerir outra. So com login. -#}
 {% if ctx.autenticacao and (sugestoes or pode_sugerir) %}
-<div class="cartao sugestoes" id="sugestoes"><h2 data-ic="chat-text">Sugestões</h2>
+<div class="cartao sugestoes" id="sugestoes"><h2>Sugestões</h2>
   {% for sg in sugestoes %}
   <div class="sugestao">
     <p><strong>{{ sg.rotulo }}</strong> — sugerido por {{ (sg.autor if ver_nomes else "Revisor") }} em {{ fmt.data_hora(sg.criado_em) }}{% if sg.vencida %} <span class="selo neutro">feita sobre uma decisão anterior</span>{% endif %}</p>

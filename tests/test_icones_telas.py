@@ -1,5 +1,5 @@
-"""RB20 (D81): icones (data-ic/data-tom) nos indicadores e titulos de cartao das telas principais. Cada linha: arquivo, trecho de hoje,
-trecho com o icone."""
+"""Titulos de cartao e indicadores das telas principais, que ate a revisao de interface tinham icone (data-ic/data-tom): hoje
+ficam sem icone. Cada linha: arquivo, trecho de antes do icone, trecho com o icone; a tela tem o segundo sem os dois atributos."""
 import re
 from pathlib import Path
 
@@ -54,14 +54,10 @@ EDICOES = [
 
 
 @pytest.mark.parametrize("arquivo,antes,depois", EDICOES)
-def test_icone_no_lugar(arquivo, antes, depois):
+def test_titulo_sem_icone(arquivo, antes, depois):
     texto = (TEMPLATES / arquivo).read_text(encoding="utf-8")
-    assert texto.count(depois) == 1 and antes not in texto
-
-
-def test_todo_icone_tem_regra_no_css():
-    usados = {n for _, _, d in EDICOES for n in re.findall(r'data-ic="([\w-]+)"', d)}
-    assert usados and all(f'[data-ic="{n}"]' in CSS for n in usados), sorted(n for n in usados if f'[data-ic="{n}"]' not in CSS)
+    sem_icone = re.sub(r' data-(?:ic|tom)="[^"]*"', "", depois)
+    assert texto.count(sem_icone) == 1 and depois not in texto
 
 
 def test_telas_fora_do_recorte_sem_icone():

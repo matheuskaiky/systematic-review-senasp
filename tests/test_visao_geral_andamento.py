@@ -336,7 +336,7 @@ def test_pagina_do_administrador_com_andamento(adm):
     h = cli.get("/").text
     assert ("andamento", "Andamento da equipe") in _secoes(h)
     b = _bloco_html(h, "andamento")
-    assert re.search(r'<h3 id="t-vg-bloco-andamento" data-ic="users" data-tom="cobalto">Atividade da equipe</h3>', b)
+    assert re.search(r'<h3 id="t-vg-bloco-andamento">Atividade da equipe</h3>', b)
     # _historico: hoje 2 achados e 1 artigo; ha 40 dias 1 achado e 2 artigos; um achado desfeito e um sem nome nao contam
     assert _kpis(b) == [("decisoes", "6", ""), ("decisoes_achados", "3", "6"), ("decisoes_artigos", "3", "6"),
                         ("decisoes_recentes", "3", "6")]
@@ -384,7 +384,7 @@ def test_secoes_e_filas_por_leitor(clientes, grupo, secoes, blocos_revisao):  # 
 
 def test_pagina_fila_de_artigos_no_banco_real(clientes):  # noqa: F811
     b = _bloco_html(clientes["Revisor"].get("/").text, "fila_artigos")
-    assert re.search(r'<h3 id="t-vg-bloco-fila_artigos" data-ic="list-checks" data-tom="cobalto">Artigos para triar</h3>', b)
+    assert re.search(r'<h3 id="t-vg-bloco-fila_artigos">Artigos para triar</h3>', b)
     assert re.search(r'<a class="botao" href="/literatura/triagem">Continuar a triagem \(\d+\)</a>', b) or "Nada pendente." in b
 
 

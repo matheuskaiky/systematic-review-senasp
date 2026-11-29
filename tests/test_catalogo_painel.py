@@ -137,7 +137,7 @@ def test_modelo_desconhecido_e_recusado(cli, consulta):
 def test_cartao_com_os_dois_botoes_na_visao_da_literatura(cli):
     c, _ = cli
     h = c.get("/literatura").text
-    assert '<h2 id="catalogo-titulo" data-ic="download-simple" data-tom="rosa">Catálogo de referências</h2>' in h
+    assert '<h2 id="catalogo-titulo">Catálogo de referências</h2>' in h
     assert '<a class="botao" href="/literatura/catalogo.xlsx?modelo=professor">Baixar no modelo do professor</a>' in h
     assert '<a class="botao secundario" href="/literatura/catalogo.xlsx?modelo=padrao">Baixar no modelo do projeto</a>' in h
 

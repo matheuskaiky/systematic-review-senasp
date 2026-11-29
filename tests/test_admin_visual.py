@@ -73,10 +73,10 @@ def test_templates_sem_abas_antigas_e_com_botoes_do_painel():
                        ("shield-warning", "Situação da conta")]),
     ("admin_grupos", [("users", "Novo grupo"), ("tag", 'Renomear <span class="perm-nome">{{ g.nome }}</span>')]),
 ])
-def test_formularios_em_cartao_com_icone(arquivo, titulos):
+def test_formularios_em_cartao_com_titulo_sem_icone(arquivo, titulos):
     t = (RAIZ / "painel" / "templates" / f"{arquivo}.html").read_text(encoding="utf-8")
     for ic, titulo in titulos:
-        assert f'<section class="cartao"><h2 data-ic="{ic}" data-tom="cobalto">{titulo}</h2>' in t, titulo
+        assert f'<section class="cartao"><h2>{titulo}</h2>' in t and f'data-ic="{ic}"' not in t, titulo
     assert t.count('<section class="cartao">') == t.count("</section>") == len(titulos)
 
 
@@ -85,5 +85,6 @@ def test_css_do_admin():
     assert ".form-admin { display: grid; gap: .35rem; max-width: 32rem; margin: 0; }" in css
     assert ".botao.perigo { background-color: var(--superficie); background-image: none; color: var(--perigo); border-color: var(--perigo); box-shadow: none; }" in css
     for href in ("/admin/usuarios", "/admin/grupos", "/admin/divulgacao", "/admin/auditoria", "/estatisticas-usuarios"):
-        assert f".layout:has(.menu-lista a[href='{href}'][aria-current=\"page\"]) {{ --pg-ic:" in css, href   # ladrilho do titulo
+        assert f".menu-lista a[href='{href}'] {{ --mi:" in css, href                  # icone do item no menu; o titulo da pagina fica sem
+    assert "--pg-ic" not in css
     assert '.menu-grupo[data-grupo="administracao"] > summary {' in css

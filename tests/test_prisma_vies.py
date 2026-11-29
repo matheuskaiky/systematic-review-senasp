@@ -855,7 +855,7 @@ def test_pagina_do_vies_com_referencia_ambigua(tmp_path):
             "· obras correspondentes: 0</small>") in html
 
 
-MOTIVOS_CARTAO = '<section class="cartao"><h2 data-ic="list-bullets" data-tom="rosa">Motivos de exclusão</h2>'
+MOTIVOS_CARTAO = '<section class="cartao"><h2>Motivos de exclusão</h2>'
 
 
 def test_pagina_do_vies_sem_motivos_sem_cartao(banco_vies, tmp_path):
@@ -920,11 +920,12 @@ NOTA_MODELO = " · triagem de escopo do modelo, só com confiança alta; decisã
 
 
 def _como_antes(main):
-    """Desfaz as três mudanças de texto: o que sobra tem de ser a página de antes, byte a byte (nenhuma contagem, permissão
-    ou regra de divulgação muda)."""
+    """Desfaz as três mudanças de texto e a retirada do ícone do título dos motivos: o que sobra tem de ser a página de antes,
+    byte a byte (nenhuma contagem, permissão ou regra de divulgação muda)."""
     assert main.count(INTRO_REAL + "\n") == 1 and main.count(RODAPE) == 1
     assert "<h1>Fluxo PRISMA</h1>\n" + INTRO_REAL + "\n" in main
-    return main.replace(INTRO_REAL + "\n", "", 1).replace(RODAPE, RODAPE_ANTIGO).replace(NOTA_MODELO, NOTA_MODELO_ANTIGA)
+    return (main.replace(INTRO_REAL + "\n", "", 1).replace(RODAPE, RODAPE_ANTIGO).replace(NOTA_MODELO, NOTA_MODELO_ANTIGA)
+            .replace("<h2>Motivos de exclusão</h2>", '<h2 data-ic="list-bullets" data-tom="rosa">Motivos de exclusão</h2>'))
 
 
 @pytest.mark.parametrize("nome", ["real", "demo", "simulado"])

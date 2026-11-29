@@ -18,7 +18,6 @@
   .kpi-rotulo { max-width: calc(100% - 2.2rem); font-size: var(--fs-xs); }
   .kpi-valor { font-size: var(--fs-xl); }
   .kpi-grande .kpi-valor { font-size: var(--fs-2xl); }
-  html.icones-ok .kpi[data-ic]::before { top: .65rem; right: .65rem; width: 1.8rem; height: 1.8rem; font-size: 1.05rem; border-radius: var(--raio-sm); }
   .caixa-prisma { grid-template-columns: 5.5rem minmax(0, 1fr); gap: var(--esp-3); padding: var(--esp-3) var(--esp-4); }
   .num-prisma { font-size: var(--fs-xl); }
   .prontidao { grid-template-columns: minmax(0, 1fr); }
@@ -49,7 +48,6 @@
    salto de layout quando os ícones chegam. O espaço reservado à esquerda do texto é o único vestígio. */
 html:not(.icones-ok) .menu .marca::before,
 html:not(.icones-ok) .menu-lista a::before,
-html:not(.icones-ok) .layout:has(.menu-lista a[aria-current="page"]) main > h1::before,
 html:not(.icones-ok) .aviso::before,
 html:not(.icones-ok) .vazio::before,
 html:not(.icones-ok) .solucao-destaque::before,

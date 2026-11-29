@@ -9,8 +9,6 @@ details.regra-relevancia > summary { display: flex; align-items: center; gap: .6
 details.regra-relevancia > summary::-webkit-details-marker { display: none; }
 details.regra-relevancia > summary::before { content: "\25B8"; flex: none; width: 1.25em; text-align: center; color: var(--acento); }
 details.regra-relevancia[open] > summary::before { content: "\25BE"; }
-html.icones-ok details.regra-relevancia > summary::before, html.icones-ok details.regra-relevancia[open] > summary::before { content: "\e0c0"; content: "\e0c0" / ""; display: grid; place-items: center; width: 1.9rem; height: 1.9rem;
-  border-radius: var(--raio-sm); font-family: var(--fonte-icones); font-size: 1.05rem; font-weight: 400; background: var(--tom-fundo); color: var(--tom-tx); box-shadow: inset 0 0 0 1px var(--tom-borda); }
 details.regra-relevancia > summary::after { content: "Mostrar"; margin-left: auto; font-size: var(--fs-sm); font-weight: 500; color: var(--texto-suave); }
 details.regra-relevancia[open] > summary::after { content: "Ocultar"; }
 details.regra-relevancia > summary:hover { background: var(--superficie-subtil); }

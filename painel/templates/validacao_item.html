@@ -5,7 +5,7 @@
 <h1>{{ item.titulo or "(sem título)" }}</h1>
 
 <section class="cartao">
-  <h2 data-ic="file-text" data-tom="violeta">O item</h2>
+  <h2>O item</h2>
   <dl class="ficha">
     <dt>Fonte</dt><dd>{{ "Referência da web" if item.fonte == "referencia" else "Artigo do Google Scholar" }}</dd>
     {% if item.origem %}<dt>{{ "Site" if item.fonte == "referencia" else "Autores e publicação" }}</dt><dd>{{ item.origem }}</dd>{% endif %}
@@ -15,7 +15,7 @@
 </section>
 
 <section class="cartao" aria-labelledby="t-resposta">
-  <h2 id="t-resposta" data-ic="user-check" data-tom="violeta">Sua resposta</h2>
+  <h2 id="t-resposta">Sua resposta</h2>
   <p class="sub">Responda pelo que leu no item. Até terminar a amostra, não abra a triagem do modelo: a página do artigo ou da referência, a Triagem de escopo e as Análises mostram a resposta dele.</p>
   {% if erros %}<div class="aviso aviso-lista" role="alert"><strong>Resposta não gravada</strong><ul>{% for e in erros %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
   {% if ctx.somente_leitura %}<p class="vazio">Painel em modo somente leitura.</p>

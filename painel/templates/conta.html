@@ -4,7 +4,7 @@
 <h1>Minha conta</h1>
 {% if aviso %}<p class="aviso ok" role="status">{{ aviso }}</p>{% endif %}
 
-<section class="cartao"><h2 data-ic="identification-badge" data-tom="cobalto">Seus dados</h2>
+<section class="cartao"><h2>Seus dados</h2>
 <dl class="ficha">
   <dt>Nome</dt><dd>{{ conta.nome }}</dd>
   <dt>Usuário</dt><dd>{{ conta.login }}</dd>
@@ -14,7 +14,7 @@
 </section>
 
 {% if pode_enviar or token %}
-<section class="cartao"><h2 data-ic="lock" data-tom="cobalto">Chave de envio (token)</h2>
+<section class="cartao"><h2>Chave de envio (token)</h2>
 <p>A chave de envio permite que a coleta executada no seu computador envie os resultados para esta plataforma. Ela vale como a sua senha para esse envio: guarde-a só no seu computador e não a mande a ninguém.</p>
 {% if token_novo %}
 <div class="aviso ok">

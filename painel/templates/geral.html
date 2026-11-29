@@ -27,21 +27,6 @@
 {% endif -%}
 </section>
 {% endfor %}
-{% set icones = {
-  "identificacao": ("binoculars", "petroleo"),
-  "cobertura": ("magnifying-glass", "cobalto"),
-  "fila": ("list-checks", "cobalto"),
-  "fila_artigos": ("list-checks", "cobalto"),
-  "andamento": ("users", "cobalto"),
-  "administracao": ("user-check", "cobalto"),
-  "decisoes_humanas": ("check-circle", "cobalto"),
-  "segundo_o_modelo": ("robot", "violeta"),
-  "conferencia": ("seal-check", "violeta"),
-  "prontidao": ("gauge", "violeta"),
-  "ocultos": ("prohibit", "rosa"),
-  "execucoes": ("play-circle", "ambar"),
-  "links": ("link", "petroleo")
-} %}
 
 {% if secoes|length >= 3 %}
 <nav class="nesta-pagina" aria-label="Nesta página">
@@ -56,9 +41,8 @@
 <section class="vg-secao" id="vg-{{ s.id }}" aria-labelledby="t-vg-{{ s.id }}">
 <h2 id="t-vg-{{ s.id }}">{{ s.titulo }}</h2>
   {% for b in s.blocos %}
-  {% set ic = icones[b.id] %}
   <section class="cartao vg-bloco" id="vg-bloco-{{ b.id }}" aria-labelledby="t-vg-bloco-{{ b.id }}">
-    <h3 id="t-vg-bloco-{{ b.id }}" data-ic="{{ ic[0] }}" data-tom="{{ ic[1] }}">{{ b.titulo }}</h3>
+    <h3 id="t-vg-bloco-{{ b.id }}">{{ b.titulo }}</h3>
     {% for t in b.texto %}
     <p class="sub">{{ t }}</p>
     {% endfor %}

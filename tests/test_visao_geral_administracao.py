@@ -255,7 +255,7 @@ def test_pagina_do_administrador(adm):  # noqa: F811
     h = cli.get("/").text
     assert ("administracao", "Administração") in _secoes(h)
     b = _bloco_html(h, "administracao")
-    assert re.search(r'<h3 id="t-vg-bloco-administracao" data-ic="user-check" data-tom="cobalto">Contas e permissões</h3>', b)
+    assert re.search(r'<h3 id="t-vg-bloco-administracao">Contas e permissões</h3>', b)
     assert re.findall(r'<div class="kpi" id="vg-ind-([a-z_]+)"><span class="kpi-valor">(\d+) <small>de (\d+)</small>', b) == [
         ("contas_ativas", "2", "2"), ("contas_inativas", "0", "2")]
     assert AVISO_DIVULGACAO in b and f'<p class="vazio">{SEM_ALTERACOES}</p>' in b

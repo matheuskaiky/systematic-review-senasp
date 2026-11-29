@@ -34,7 +34,7 @@
 </div>
 <p><small>Visitante é quem não entrou no painel. O Administrador tem tudo e não pode ser alterado; os visitantes nunca recebem permissões de escrita.</small></p>
 
-<section class="cartao"><h2 data-ic="users" data-tom="cobalto">Novo grupo</h2>
+<section class="cartao"><h2>Novo grupo</h2>
 <form method="post" action="/admin/grupos/novo" class="form-admin">
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <label for="nome-grupo">Nome do grupo</label>
@@ -45,7 +45,7 @@
 
 {% for g in grupos %}
 {% if g.nome not in grupos_padrao and not g.fixo %}
-<section class="cartao"><h2 data-ic="tag" data-tom="cobalto">Renomear <span class="perm-nome">{{ g.nome }}</span></h2>
+<section class="cartao"><h2>Renomear <span class="perm-nome">{{ g.nome }}</span></h2>
 <form method="post" action="/admin/grupos/{{ g.grupo_id }}/renomear" class="form-admin">
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <label for="renomear-{{ g.grupo_id }}">Novo nome para <span class="perm-nome">{{ g.nome }}</span></label>

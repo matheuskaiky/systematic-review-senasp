@@ -21,12 +21,6 @@ from test_validacao_vies import banco  # noqa: F401
 PRELIMINAR = ("Resultado preliminar: produzido por processamento automatizado e ainda não validado por pesquisadores. "
               "Interprete como exploratório.")
 NAO_DIVULGADO = "Resultados automatizados ainda não divulgados."
-ICONES = {"identificacao": ("binoculars", "petroleo"), "cobertura": ("magnifying-glass", "cobalto"), "fila": ("list-checks", "cobalto"),
-          "fila_artigos": ("list-checks", "cobalto"), "andamento": ("users", "cobalto"),
-          "administracao": ("user-check", "cobalto"),
-          "decisoes_humanas": ("check-circle", "cobalto"), "segundo_o_modelo": ("robot", "violeta"),
-          "conferencia": ("seal-check", "violeta"), "prontidao": ("gauge", "violeta"), "ocultos": ("prohibit", "rosa"),
-          "execucoes": ("play-circle", "ambar"), "links": ("link", "petroleo")}
 MODELOS = Path(__file__).resolve().parents[1] / "painel" / "templates"
 CSS = (MODELOS.parent / "static" / "painel.css").read_text(encoding="utf-8")
 IDS_REAL = ["consultas_web", "urls_unicas", "paginas_com_texto", "pendentes", "artigos_pendentes", "verificados", "confirmados",
@@ -94,13 +88,12 @@ def test_secoes_por_leitor(clientes, grupo, secoes):  # noqa: F811
     assert h.count("<h1>") == 1 and "<h1>Visão geral</h1>" in h
 
 
-def test_cada_bloco_com_titulo_e_icone(clientes):  # noqa: F811
+def test_cada_bloco_com_titulo_sem_icone(clientes):  # noqa: F811
     h = clientes["Administrador"].get("/").text
     assert _blocos(h) == ["identificacao", "cobertura", "fila", "fila_artigos", "decisoes_humanas", "segundo_o_modelo", "conferencia",
                           "prontidao", "andamento", "execucoes", "administracao", "links"]
     for bid in _blocos(h):
-        ic, tom = ICONES[bid]
-        assert re.search(rf'<h3 id="t-vg-bloco-{bid}" data-ic="{ic}" data-tom="{tom}">[^<]+</h3>', h), bid
+        assert re.search(rf'<h3 id="t-vg-bloco-{bid}">[^<]+</h3>', h), bid
 
 
 # ======================== quem nao entrou (D135, D141) ========================
@@ -195,7 +188,7 @@ def test_identificacao_real_com_ultima_coleta(cliente_demo):  # noqa: F811
         "SELECT MAX(finalizado_em) FROM execucoes WHERE status = 'concluida' AND no_relatorio = 1").fetchone()[0]
     from painel import formatacao as fmt
     b = _bloco(cli.get("/").text, "identificacao")
-    assert '<h3 id="t-vg-bloco-identificacao" data-ic="binoculars" data-tom="petroleo">Secretarias Estaduais de Segurança Pública</h3>' in b
+    assert '<h3 id="t-vg-bloco-identificacao">Secretarias Estaduais de Segurança Pública</h3>' in b
     esperado = (f"Última coleta concluída em {fmt.data_hora(fim)}." if fim else "Ainda não há coleta concluída no relatório.")
     assert f'<p class="sub">{esperado}</p>' in b
 
@@ -313,12 +306,10 @@ def test_indicador_do_vies_com_denominador_e_definicao(vies_grupos):  # noqa: F8
             "das consultas configuradas.</dd>") in h
 
 
-def test_icones_dos_blocos_existem_no_css_nos_dois_bancos(clientes, vies_grupos):  # noqa: F811
+def test_titulos_dos_blocos_sem_icone_nos_dois_bancos(clientes, vies_grupos):  # noqa: F811
     for h in (clientes["Administrador"].get("/").text, vies_grupos["Administrador"].get("/").text):
         for bid in _blocos(h):
-            ic, tom = ICONES[bid]
-            assert re.search(rf'<h3 id="t-vg-bloco-{bid}" data-ic="{ic}" data-tom="{tom}">', h), bid
-            assert f'[data-ic="{ic}"]' in CSS and f'data-tom="{tom}"' in CSS, bid
+            assert re.search(rf'<h3 id="t-vg-bloco-{bid}">', h), bid
     assert "ocultos" in _blocos(vies_grupos["Administrador"].get("/").text)
 
 

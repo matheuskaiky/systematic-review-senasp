@@ -24,8 +24,8 @@
 .retorno { --av-solido: var(--inclusao-solido); --av-fundo: var(--ok-fundo); --av-borda: var(--inclusao-borda); --av-ic: %icf(check-circle)%;
   position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2) var(--esp-4); min-height: 3.5rem; padding: var(--esp-3) var(--esp-4) var(--esp-3) 3.7rem; margin: 0 0 var(--esp-4);
   border: 1px solid var(--av-borda); border-radius: var(--raio-md); background: var(--av-fundo); color: var(--texto); }
-.retorno::before { content: ""; position: absolute; left: .85rem; top: 50%; margin-top: -1rem; width: 2rem; height: 2rem; border-radius: .65rem; background: var(--av-solido); color: var(--inclusao-solido-texto);
-  display: grid; place-items: center; font-size: 1.15rem; line-height: 1; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22); }
+.retorno::before { content: ""; position: absolute; left: .85rem; top: 50%; margin-top: -1rem; width: 2rem; height: 2rem; border-radius: var(--raio); background: var(--av-solido); color: var(--inclusao-solido-texto);
+  display: grid; place-items: center; font-size: 1.15rem; line-height: 1; box-shadow: none; }
 html.icones-ok .retorno::before { content: var(--av-ic); font-family: var(--fonte-icones); }
 .retorno .retorno-texto { flex: 1 1 14rem; margin: 0; font-size: var(--fs-md); }
 .retorno .retorno-texto small { display: block; font-size: var(--fs-sm); color: var(--texto-suave); }
@@ -131,7 +131,7 @@ html.icones-ok .citado-grande::before { content: %icf(quotes)%; font-family: var
 .btn-decisao .btn-texto small { font-size: var(--fs-xs); font-weight: 400; line-height: 1.35; color: var(--texto-suave); }
 .btn-decisao kbd, .btn-pular kbd { flex: none; margin-left: auto; }
 /* ícone neutro, igual nos três: contorno cinza; vira o ícone da cor da ação só ao apontar */
-.btn-decisao::before, .btn-pular::before { flex: none; width: 1.9rem; height: 1.9rem; border-radius: .6rem; display: none; place-items: center; font-size: 1.15rem; line-height: 1; background: var(--superficie-subtil); color: var(--texto-suave); box-shadow: inset 0 0 0 1px var(--borda); }
+.btn-decisao::before, .btn-pular::before { flex: none; width: 1.9rem; height: 1.9rem; border-radius: var(--raio-sm); display: none; place-items: center; font-size: 1.15rem; line-height: 1; background: var(--superficie-subtil); color: var(--texto-suave); box-shadow: inset 0 0 0 1px var(--borda); }
 html.icones-ok .btn-decisao::before, html.icones-ok .btn-pular::before { display: grid; font-family: var(--fonte-icones); font-weight: 400; }
 html.icones-ok .btn-decisao.acao-incluir::before { content: %ic(check)%; }
 html.icones-ok .btn-decisao.acao-excluir::before { content: %ic(x)%; }
@@ -246,7 +246,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
 .guia-interpretacao { position: relative; margin: var(--esp-7) 0 0; padding: var(--esp-5) var(--esp-6); background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio);
   box-shadow: var(--sombra); color: var(--texto); font-size: var(--fs-md); line-height: var(--lh-solto); }
 .guia-cabecalho { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-1) var(--esp-3); margin: 0 0 var(--esp-4); }
-.guia-cabecalho .guia-icone { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: .7rem; background: var(--tom-fundo); color: var(--tom-tx); font-weight: 700; box-shadow: inset 0 0 0 1px var(--tom-borda); }
+.guia-cabecalho .guia-icone { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: var(--raio); background: var(--tom-fundo); color: var(--tom-tx); font-weight: 700; box-shadow: inset 0 0 0 1px var(--tom-borda); }
 html.icones-ok .guia-cabecalho .guia-icone { font-size: 0; }
 html.icones-ok .guia-cabecalho .guia-icone::before { content: %icf(lifebuoy)%; font-family: var(--fonte-icones); font-size: 1.25rem; font-weight: 400; line-height: 1; }
 .guia-cabecalho h2 { margin: 0; font-size: var(--fs-lg); }
@@ -268,7 +268,7 @@ html.icones-ok .guia-cabecalho .guia-icone::before { content: %icf(lifebuoy)%; f
 .acordeao-metodologico > summary::-webkit-details-marker, details.guia-metodologico > summary::-webkit-details-marker { display: none; }
 .acordeao-metodologico > summary::before, details.guia-metodologico > summary::before { content: "\25B8"; flex: none; width: 1.25em; text-align: center; color: var(--acento); }
 .acordeao-metodologico[open] > summary::before, details.guia-metodologico[open] > summary::before { content: "\25BE"; }
-html.icones-ok .acordeao-metodologico > summary::before, html.icones-ok details.guia-metodologico > summary::before { content: %icf(lifebuoy)%; width: 1.9rem; height: 1.9rem; display: grid; place-items: center; border-radius: .6rem;
+html.icones-ok .acordeao-metodologico > summary::before, html.icones-ok details.guia-metodologico > summary::before { content: %icf(lifebuoy)%; width: 1.9rem; height: 1.9rem; display: grid; place-items: center; border-radius: var(--raio-sm);
   font-family: var(--fonte-icones); font-size: 1.05rem; font-weight: 400; background: var(--tom-fundo); color: var(--tom-tx); box-shadow: inset 0 0 0 1px var(--tom-borda); }
 html.icones-ok .acordeao-metodologico[open] > summary::before, html.icones-ok details.guia-metodologico[open] > summary::before { content: %icf(lifebuoy)%; }
 .acordeao-metodologico > summary::after, details.guia-metodologico > summary::after { content: "Mostrar"; margin-left: auto; font-size: var(--fs-sm); font-weight: 500; color: var(--texto-suave); }

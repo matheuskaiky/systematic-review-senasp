@@ -9,8 +9,8 @@
   --lh-tight: 1.2; --lh-base: 1.5; --lh-solto: 1.65; --lh-leitura: 1.72; --medida-leitura: 66ch; --tracking-titulo: -.016em;
   --esp-1: .25rem; --esp-2: .5rem; --esp-3: .75rem; --esp-4: 1rem; --esp-5: 1.25rem; --esp-6: 1.5rem; --esp-7: 2rem; --esp-8: 3rem;
   --tap: 3.25rem; --tap-grande: 4rem;
-  /* raios: 4px peças utilitárias (teclas, marcas), 8px campos, 10px botões, 16px cartões e painéis; pílula para selos, chips e barras */
-  --raio-xs: 4px; --raio-sm: 8px; --raio-md: 10px; --raio: 16px; --raio-lg: 20px; --raio-xl: 24px; --raio-pilula: 999px;
+  /* raios: 6px peças utilitárias (teclas, marcas), 8px campos e botões, 12px cartões, 16px painéis e folhas; pílula para selos, chips e barras */
+  --raio-xs: 6px; --raio-sm: 8px; --raio-md: 8px; --raio: 12px; --raio-lg: 16px; --raio-xl: 16px; --raio-pilula: 999px;
   --dur-curta: .12s; --dur-media: .2s; --ease: cubic-bezier(.32, .72, 0, 1);
   --larg-menu: 16rem; --larg-fila: clamp(280px, 15vw, 300px); --larg-decisao: clamp(340px, 19vw, 360px); --larg-conteudo: 1320px;
   --foco-largura: 3px; --foco-recuo: 2px;   /* --foco (a cor) é semântico: vem de tokens.py */

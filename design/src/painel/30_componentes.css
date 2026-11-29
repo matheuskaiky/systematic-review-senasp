@@ -18,7 +18,7 @@
 .kpi-valor { font-size: var(--fs-2xl); font-weight: 700; letter-spacing: -.028em; line-height: 1.05; margin-top: auto; padding-top: .35rem; }
 .kpi-valor small { font-size: var(--fs-sm); font-weight: 500; letter-spacing: 0; color: var(--texto-suave); }
 .kpi .selo { align-self: flex-start; margin-top: .25rem; white-space: normal; }
-html.icones-ok .kpi[data-ic]::before { content: var(--ic-f); position: absolute; top: .85rem; right: .9rem; width: 2.1rem; height: 2.1rem; border-radius: .7rem; display: grid; place-items: center;
+html.icones-ok .kpi[data-ic]::before { content: var(--ic-f); position: absolute; top: .85rem; right: .9rem; width: 2.1rem; height: 2.1rem; border-radius: var(--raio); display: grid; place-items: center;
   font-family: var(--fonte-icones); font-size: 1.2rem; line-height: 1; background: var(--ic-fundo, var(--tom-fundo)); color: var(--ic-tx, var(--tom-tx)); box-shadow: inset 0 0 0 1px var(--ic-borda, var(--tom-borda)); }
 .kpi:hover { box-shadow: var(--sombra-alta); }
 .kpi-grande .kpi-valor { font-size: var(--fs-3xl); }
@@ -26,8 +26,8 @@ html.icones-ok .kpi[data-ic]::before { content: var(--ic-f); position: absolute;
 /* ---- avisos: fundo suave, contorno inteiro e ladrilho de ícone (nada de barra num lado só) ---- */
 .aviso { --av-solido: var(--acento); --av-fundo: var(--acento-fundo); --av-borda: var(--acento-borda); --av-ic: %icf(info)%;
   position: relative; padding: .85rem 1.1rem .85rem 3.7rem; border-radius: var(--raio-md); margin-bottom: var(--esp-4); background: var(--av-fundo); border: 1px solid var(--av-borda); color: var(--texto); }
-.aviso::before { content: ""; position: absolute; left: .85rem; top: .8rem; width: 2rem; height: 2rem; border-radius: .65rem; background: var(--av-solido); color: var(--texto-botao);
-  display: grid; place-items: center; font-size: 1.15rem; line-height: 1; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25); }
+.aviso::before { content: ""; position: absolute; left: .85rem; top: .8rem; width: 2rem; height: 2rem; border-radius: var(--raio); background: var(--av-solido); color: var(--texto-botao);
+  display: grid; place-items: center; font-size: 1.15rem; line-height: 1; box-shadow: none; }
 html.icones-ok .aviso::before { content: var(--av-ic); font-family: var(--fonte-icones); }
 .aviso p { margin: .25rem 0 0; }
 .aviso-lista ul, .aviso ul { margin: .35rem 0 0; padding-left: 1.15rem; }
@@ -45,7 +45,7 @@ html.icones-ok .aviso::before { content: var(--av-ic); font-family: var(--fonte-
 
 /* ---- vazio: moldura tracejada com ladrilho de ícone ---- */
 .vazio { position: relative; color: var(--texto-suave); background: var(--superficie); border: 1px dashed var(--borda-forte); border-radius: var(--raio); padding: var(--esp-5) var(--esp-5) var(--esp-5) 4.4rem; min-height: 4.6rem; }
-.vazio::before { content: ""; position: absolute; left: 1.1rem; top: 50%; margin-top: -1.05rem; width: 2.1rem; height: 2.1rem; border-radius: .7rem; display: grid; place-items: center;
+.vazio::before { content: ""; position: absolute; left: 1.1rem; top: 50%; margin-top: -1.05rem; width: 2.1rem; height: 2.1rem; border-radius: var(--raio); display: grid; place-items: center;
   background: var(--superficie-subtil); color: var(--texto-mutado); font-size: 1.25rem; line-height: 1; box-shadow: inset 0 0 0 1px var(--borda); }
 html.icones-ok .vazio::before { content: var(--ic, %ic(tray)%); font-family: var(--fonte-icones); }
 .vazio p { margin: 0; }
@@ -82,8 +82,8 @@ a.selo:hover { filter: brightness(.96); box-shadow: var(--sombra); }
 .sem-nome-dica { margin: 0 0 var(--esp-2); font-style: italic; }
 /* destaque da solução nomeada no topo do achado: placa inteira com contorno e ladrilho, sem barra lateral */
 .solucao-destaque { position: relative; background: var(--acento-fundo); border: 1px solid var(--acento-borda); border-radius: var(--raio-md); padding: var(--esp-3) var(--esp-4) var(--esp-3) 3.6rem; margin: 0 0 var(--esp-4); }
-.solucao-destaque::before { content: ""; position: absolute; left: .85rem; top: .8rem; width: 2rem; height: 2rem; border-radius: .65rem; background: var(--acento-solido); color: var(--texto-botao);
-  display: grid; place-items: center; font-size: 1.15rem; line-height: 1; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25); }
+.solucao-destaque::before { content: ""; position: absolute; left: .85rem; top: .8rem; width: 2rem; height: 2rem; border-radius: var(--raio); background: var(--acento-solido); color: var(--texto-botao);
+  display: grid; place-items: center; font-size: 1.15rem; line-height: 1; box-shadow: none; }
 html.icones-ok .solucao-destaque::before { content: %icf(lightbulb)%; font-family: var(--fonte-icones); }
 .solucao-destaque .rotulo-mini { margin: 0; }
 .solucao-destaque-nome { margin: var(--esp-1) 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2) var(--esp-4); }
@@ -114,7 +114,7 @@ td .selo { white-space: normal; font-size: var(--fs-xs); }
 html.icones-ok .botao[data-ic]::before, html.icones-ok a[data-ic]::before, html.icones-ok button[data-ic]::before { content: var(--ic); font-family: var(--fonte-icones); font-weight: 400; font-size: 1.2em; line-height: 1; }
 html.icones-ok .selo[data-ic]::before { content: var(--ic-f); font-family: var(--fonte-icones); font-weight: 400; line-height: 1; }
 html.icones-ok h2[data-ic]::before, html.icones-ok h3[data-ic]::before, html.icones-ok summary[data-ic]::before { content: var(--ic-f); font-family: var(--fonte-icones); font-weight: 400; line-height: 1;
-  flex: none; display: grid; place-items: center; width: 1.9em; height: 1.9em; margin-right: .6rem; border-radius: .6rem; font-size: .95em; background: var(--ic-fundo, var(--tom-fundo)); color: var(--ic-tx, var(--tom-tx)); box-shadow: inset 0 0 0 1px var(--ic-borda, var(--tom-borda)); }
+  flex: none; display: grid; place-items: center; width: 1.9em; height: 1.9em; margin-right: .6rem; border-radius: var(--raio-sm); font-size: .95em; background: var(--ic-fundo, var(--tom-fundo)); color: var(--ic-tx, var(--tom-tx)); box-shadow: inset 0 0 0 1px var(--ic-borda, var(--tom-borda)); }
 h2[data-ic], h3[data-ic], summary[data-ic] { display: flex; align-items: center; }
 button.link { background: none; border: 0; color: var(--acento); text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
 form.em-linha { display: inline; margin-left: var(--esp-2); }

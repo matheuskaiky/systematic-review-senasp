@@ -93,10 +93,10 @@ SEM_CLARO = {
     # ornamentos (grade de levantamento e aura do topo da página)
     "--grade": "tinta-100", "--grade-forte": "tinta-150",
     # sombras e relevo
-    "--sombra": "0 1px 2px rgba(18, 26, 44, .06), 0 2px 8px rgba(18, 26, 44, .04)",
+    "--sombra": "0 0 transparent",
     "--sombra-alta": "0 10px 28px rgba(18, 26, 44, .12), 0 2px 6px rgba(18, 26, 44, .06)",
-    "--sombra-botao": "0 1px 1px rgba(18, 26, 44, .14), 0 1px 3px rgba(18, 26, 44, .08)",
-    "--realce": "inset 0 1px 0 rgba(255, 255, 255, .7)", "--realce-solido": "inset 0 1px 0 rgba(255, 255, 255, .22)",
+    "--sombra-botao": "0 0 transparent",
+    "--realce": "0 0 transparent", "--realce-solido": "0 0 transparent",
     # mapa de calor
     "--calor-1": "#cdeeea", "--calor-2": "#86d3ca", "--calor-3": "#2fa59a", "--calor-4": "#0b6560",
 }
@@ -123,10 +123,10 @@ SEM_ESCURO = {
     )},
     "--menu-fundo": "noite-950", "--menu-fundo-2": "noite-950", "--menu-borda": "noite-800", "--menu-hover": "noite-800", "--menu-ativo": "noite-700",
     "--grade": "noite-800", "--grade-forte": "noite-700",
-    "--sombra": "0 1px 2px rgba(0, 0, 0, .5), 0 2px 8px rgba(0, 0, 0, .25)",
+    "--sombra": "0 0 transparent",
     "--sombra-alta": "0 14px 36px rgba(0, 0, 0, .6), 0 2px 8px rgba(0, 0, 0, .4)",
-    "--sombra-botao": "0 1px 0 rgba(0, 0, 0, .6)",
-    "--realce": "inset 0 1px 0 rgba(255, 255, 255, .06)", "--realce-solido": "inset 0 1px 0 rgba(255, 255, 255, .16)",
+    "--sombra-botao": "0 0 transparent",
+    "--realce": "0 0 transparent", "--realce-solido": "0 0 transparent",
     "--calor-1": "#143a3a", "--calor-2": "#1f6b66", "--calor-3": "#34a89c", "--calor-4": "#8de6da",
 }
 

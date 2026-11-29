@@ -7,7 +7,7 @@
 .form-busca { display: grid; grid-template-columns: minmax(14rem, 2fr) minmax(8rem, 1fr) auto auto; gap: var(--esp-3) var(--esp-4); align-items: end; margin: 0 0 var(--esp-5);
   padding: var(--esp-4) var(--esp-5); background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); box-shadow: var(--sombra); }
 .form-busca label { display: flex; flex-direction: column; gap: .3rem; font-size: var(--fs-xs); font-weight: 500; color: var(--texto-mutado); }
-.form-busca label.marcar { flex-direction: row; align-items: center; gap: .45rem; color: var(--texto); font-size: var(--fs-md); font-weight: 500; text-transform: none; letter-spacing: 0; }
+.form-busca label.marcar { flex-direction: row; align-items: center; gap: .45rem; min-height: 1.5rem; color: var(--texto); font-size: var(--fs-md); font-weight: 500; text-transform: none; letter-spacing: 0; }
 
 /* uma solução = um cartão: título com ladrilho de ícone, linha de presença na coleta, situação e os três passos do funil de revocação */
 .cartao-solucao { margin-bottom: var(--esp-5); }

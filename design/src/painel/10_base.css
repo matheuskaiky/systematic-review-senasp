@@ -33,7 +33,7 @@ h3 { font-size: var(--fs-md); font-weight: 600; letter-spacing: -.005em; margin:
 .sub { color: var(--texto-suave); font-size: var(--fs-base); line-height: 1.55; margin: 0 0 var(--esp-6); max-width: 64ch; }
 .sub a { font-weight: 500; }
 .trilha { color: var(--texto-suave); font-size: var(--fs-md); margin: 0 0 var(--esp-3); }
-.trilha a { text-decoration: none; font-weight: 500; }
+.trilha a { display: inline-flex; align-items: center; justify-content: center; min-width: 1.5rem; min-height: 1.5rem; text-decoration: none; font-weight: 500; }
 .trilha a:hover { text-decoration: underline; }
 .fila-info { color: var(--acento); font-weight: 600; }
 hr { border: 0; border-top: 1px solid var(--borda); margin: var(--esp-6) 0; }

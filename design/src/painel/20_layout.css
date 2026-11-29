@@ -11,7 +11,7 @@ html.icones-ok .banner-demo strong::before { content: %icf(flask)%; }
 html.icones-ok .banner-simulado strong::before { content: %icf(warning)%; }
 
 /* botão de tema, dentro da faixa do banco (fora do nav) */
-.menu-alternar { display: inline-grid; place-items: center; flex: none; width: 2rem; height: 2rem; padding: 0; cursor: pointer; border-radius: var(--raio-pilula);
+.menu-alternar { display: inline-grid; place-items: center; flex: none; width: var(--altura-controle); height: var(--altura-controle); padding: 0; cursor: pointer; border-radius: var(--raio-pilula);
   border: 1px solid rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .1); color: var(--texto-banner); font: inherit; line-height: 1; }
 .menu-alternar:hover { background: rgba(255, 255, 255, .22); }
 .menu-alternar:focus-visible { outline-color: var(--texto-banner); }
@@ -20,7 +20,7 @@ html.icones-ok .banner-simulado strong::before { content: %icf(warning)%; }
 .menu-alternar-icone::after { content: ""; position: absolute; top: 50%; right: .18rem; width: .28rem; height: .28rem;
   border-left: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-50%) rotate(45deg); }
 html[data-menu="recolhido"] .menu-alternar-icone { transform: rotate(180deg); }
-.tema-alternar { display: inline-grid; place-items: center; flex: none; margin-left: auto; width: 2rem; height: 2rem; padding: 0; cursor: pointer; border-radius: var(--raio-pilula);
+.tema-alternar { display: inline-grid; place-items: center; flex: none; margin-left: auto; width: var(--altura-controle); height: var(--altura-controle); padding: 0; cursor: pointer; border-radius: var(--raio-pilula);
   border: 1px solid rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .1); color: var(--texto-banner); font: inherit; line-height: 1; }
 .tema-alternar:hover { background: rgba(255, 255, 255, .22); }
 .tema-alternar:focus-visible { outline-color: var(--texto-banner); }
@@ -142,12 +142,17 @@ html.icones-ok .layout:has(.menu-lista a[aria-current="page"]) main > h1::before
 .banner { flex-wrap: wrap; row-gap: var(--esp-1); }
 .banner .conta { margin-left: auto; display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--esp-3); min-width: 0; }
 .banner .conta + .tema-alternar { margin-left: var(--esp-2); }
-.banner .conta-nome { opacity: .88; }
+.banner .conta-nome { opacity: .88; display: inline-block; min-height: 1.5rem; line-height: 1.5rem; }
+.banner .conta-entrar, .banner .conta-admin, .banner .conta-estatisticas { display: inline-flex; align-items: center; min-height: 1.5rem; }
 .banner .conta-entrar, .banner .conta-admin, .banner .conta-estatisticas, .banner .conta-nome { color: var(--texto-banner); }
 .banner .conta a:focus-visible, .banner .form-sair button:focus-visible { outline-color: var(--texto-banner); }
 .form-sair { display: inline; margin: 0; }
 .token-novo { display: inline-block; padding: var(--esp-1) var(--esp-2); font-size: var(--fs-md); overflow-wrap: anywhere; user-select: all; }
-.banner .form-sair button { min-height: 1.75rem; padding: 0 var(--esp-2); border: 1px solid currentColor; border-radius: var(--raio-pilula); background: none; color: var(--texto-banner); font: inherit; cursor: pointer; }
+.banner .form-sair button { min-height: var(--altura-controle); padding: 0 var(--esp-2); border: 1px solid currentColor; border-radius: var(--raio-pilula); background: none; color: var(--texto-banner); font: inherit; cursor: pointer; }
+@media (pointer: coarse) {
+  .menu-alternar, .tema-alternar { width: var(--tap); height: var(--tap); }
+  .banner .form-sair button { min-height: var(--tap); }
+}
 @media (min-width: 901px) {
   .banner { flex-wrap: nowrap; }
   .banner > strong { flex: 0 2 auto; }

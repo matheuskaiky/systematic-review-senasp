@@ -310,38 +310,39 @@ html.icones-ok[data-menu="recolhido"] .layout:not(.layout-entrada) .menu-grupo >
 html.icones-ok[data-menu="recolhido"] .layout:not(.layout-entrada) .menu-lista a { justify-content: center; width: 2.75rem; min-height: 2.5rem; margin-inline: auto; padding: 0; overflow: hidden; white-space: nowrap; color: transparent; font-size: 0; }
 html.icones-ok[data-menu="recolhido"] .layout:not(.layout-entrada) .menu-lista a::before { position: static; margin-top: 0; }
 
+.layout:not(.layout-entrada) { --menu-fundo: var(--fundo); --menu-fundo-2: var(--fundo); --menu-texto: var(--texto); --menu-suave: var(--texto-suave); --menu-rotulo: var(--texto-mutado); --menu-borda: var(--borda); --menu-hover: var(--fill); --menu-ativo: var(--fill-2); }
+
 /* marca: emblema (mira de levantamento) e nome */
 .menu .marca { position: relative; display: block; min-height: 2.75rem; padding: .15rem var(--esp-2) .15rem 3.6rem; margin: 0 0 var(--esp-2); color: var(--menu-texto); text-decoration: none;
   font-family: var(--fonte-titulo); font-size: var(--fs-lg); font-weight: 600; letter-spacing: -.01em; line-height: 1.15; border-radius: var(--raio-md); }
 .menu .marca small { display: block; margin-top: .2rem; font-family: var(--fonte-base); font-size: var(--fs-xs); font-weight: 600; color: var(--menu-rotulo); line-height: 1.25; }
 .menu .marca::before { content: ""; position: absolute; left: .5rem; top: .1rem; width: 2.6rem; height: 2.6rem; }
-html.icones-ok .menu .marca::before { content: "\e000"; content: "\e000" / ""; display: grid; place-items: center; font-family: var(--fonte-icones); font-size: 1.85rem; line-height: 1; color: var(--tinta-0); }
-html.icones-ok .menu .marca::after { content: "\e001"; content: "\e001" / ""; position: absolute; left: .5rem; top: .1rem; width: 2.6rem; height: 2.6rem; display: grid; place-items: center; font-family: var(--fonte-icones); font-size: 1.85rem; line-height: 1; color: var(--ambar-300); }
+html.icones-ok .menu .marca::before { content: "\e000"; content: "\e000" / ""; display: grid; place-items: center; font-family: var(--fonte-icones); font-size: 1.85rem; line-height: 1; color: var(--acento-solido); }
 .menu .marca:hover { background: var(--menu-hover); }
 
 /* grupos do menu: elemento details nativo (abrem e fecham sem JavaScript); o grupo da página atual já vem aberto do servidor */
 .menu-grupo { margin: var(--esp-3) 0 0; }
 .menu-grupo > summary { position: relative; display: flex; align-items: center; gap: .55rem; padding: .5rem .7rem; border-radius: var(--raio-sm); cursor: pointer; list-style: none;
-  font-size: var(--fs-xs); font-weight: 700; color: var(--menu-rotulo); }
+  font-size: var(--fs-xs); font-weight: 600; color: var(--menu-rotulo); }
 .menu-grupo > summary::-webkit-details-marker { display: none; }
 .menu-grupo > summary::before { content: "\25B8"; display: inline-block; width: 1em; text-align: center; }
 .menu-grupo[open] > summary::before { content: "\25BE"; }
-html.icones-ok .menu-grupo > summary::before { content: var(--mi); content: var(--mi) / ""; width: auto; font-family: var(--fonte-icones); font-size: 1.05rem; font-weight: 400; line-height: 1; color: var(--mt-tx); }
+html.icones-ok .menu-grupo > summary::before { content: var(--mi); content: var(--mi) / ""; width: auto; font-family: var(--fonte-icones); font-size: 1.05rem; font-weight: 400; line-height: 1; color: var(--texto-mutado); }
 html.icones-ok .menu-grupo[open] > summary::before { content: var(--mi); content: var(--mi) / ""; }
 html.icones-ok .menu-grupo > summary::after { content: "\e041"; content: "\e041" / ""; margin-left: auto; font-family: var(--fonte-icones); font-size: .8rem; font-weight: 400; line-height: 1; transform: rotate(-90deg); transition: none; }
 html.icones-ok .menu-grupo[open] > summary::after { transform: none; }
 .menu-grupo > summary:hover { background: var(--menu-hover); color: var(--menu-texto); }
 .menu-grupo:has(a[aria-current="page"]) > summary { color: var(--menu-texto); }
 .menu-lista { list-style: none; margin: .2rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.menu-lista a { position: relative; display: flex; align-items: center; min-height: 2.5rem; padding: .45rem .7rem .45rem 3.05rem; border-radius: var(--raio-md); text-decoration: none;
+.menu-lista a { position: relative; display: flex; align-items: center; min-height: 2.25rem; padding: .3rem .7rem .3rem 3.05rem; border-radius: var(--raio-md); text-decoration: none;
   color: var(--menu-suave); font-size: var(--fs-md); font-weight: 500; line-height: 1.25; }
 .menu-lista a::before { content: ""; position: absolute; left: .55rem; top: 50%; width: 1.85rem; height: 1.85rem; margin-top: -.925rem;
-  color: var(--mt-tx, var(--menu-texto)); display: grid; place-items: center; font-size: 1.05rem; line-height: 1; }
+  color: var(--texto-suave); display: grid; place-items: center; font-size: 1.25rem; line-height: 1; }
 html.icones-ok .menu-lista a::before { content: var(--mi, ""); content: var(--mi, "") / ""; font-family: var(--fonte-icones); font-weight: 400; }
 .menu-lista a:hover { background: var(--menu-hover); color: var(--menu-texto); }
-/* item atual: placa mais clara com anel inteiro */
-.menu a[aria-current="page"] { background: var(--menu-ativo); color: var(--menu-texto); font-weight: 600; box-shadow: inset 0 0 0 1px var(--menu-anel); }
-.menu a[aria-current="page"]::before { color: var(--menu-texto); }
+/* item atual: fundo de preenchimento, texto em peso 600 e ícone no acento */
+.menu a[aria-current="page"] { background: var(--menu-ativo); color: var(--menu-texto); font-weight: 600; }
+.menu a[aria-current="page"]::before { color: var(--acento); }
 html.icones-ok .menu a[aria-current="page"]::before { content: var(--mi-f, var(--mi, "")); content: var(--mi-f, var(--mi, "")) / ""; }
 
 /* conteúdo: ocupa a coluna inteira; o miolo fica em até --larg-conteudo, centrado. */
@@ -423,7 +424,6 @@ main { --pad-x: max(clamp(var(--esp-4), 2.6vw, 2.25rem), calc((100% - var(--larg
   .menu-lista { flex-direction: row; flex-wrap: wrap; gap: var(--esp-1); margin-bottom: var(--esp-2); }
   .menu-lista a { min-height: 2rem; padding: .25rem .75rem; font-size: var(--fs-sm); border: 1px solid var(--menu-borda); border-radius: var(--raio-pilula); }
   .menu-lista a::before { display: none; }
-  .menu-lista a[aria-current="page"] { box-shadow: inset 0 0 0 1px var(--menu-anel); }
   main { padding-top: var(--esp-5); }
   main::after { display: none; }
   .menu-alternar { display: none; }

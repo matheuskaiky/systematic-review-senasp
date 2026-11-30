@@ -14,7 +14,7 @@ from test_autenticacao import _criar, _entrar
 from test_divulgacao_acesso import _menu, _painel
 from test_painel import demo  # noqa: F401
 
-AVISO = '<div class="aviso" role="status">Resultados automatizados ainda não divulgados.</div>'
+AVISO = '<div class="aviso aviso-forte" role="status">Resultados automatizados ainda não divulgados.</div>'
 # (url, status de hoje): formulario vazio, resultados, filtro por UF, palavra inteira, nenhum resultado e os tres avisos 400
 ESTADOS = [("/buscar-texto", 200), ("/buscar-texto?q=seguran%C3%A7a", 200), ("/buscar-texto?q=seguran%C3%A7a&uf=SP", 200),
            ("/buscar-texto?q=seguran%C3%A7a&inteira=1", 200), ("/buscar-texto?q=zzzzqqqq", 200), ("/buscar-texto?q=ab", 400),

@@ -8,7 +8,7 @@
 <p><strong>O que ele cobre aqui.</strong> Este fluxo é uma adaptação da estrutura do PRISMA a duas origens, contadas separadamente: artigos do Google Scholar e referências encontradas pela busca na web. Uma referência da web que repete um artigo do Scholar conta uma só vez como obra (uma referência que coincide com mais de um artigo não é juntada a nenhum). A pesquisa ainda não é uma revisão sistemática concluída: as referências da web não passam por triagem humana no procedimento atualmente documentado, e as etapas sem decisões registradas aparecem como tal.</p>
 <p><strong>Como ler os números.</strong> Cada caixa diz o que conta (ocorrência devolvida pela busca, chamada, artigo único, referência, obra) e de qual origem; números de unidades diferentes não se somam. As etapas marcadas “triagem de escopo do modelo” foram feitas por um modelo de linguagem e não são decisões de pesquisadores. Avaliados, excluídos e incluídos contam só decisões registradas por pessoas; “artigos únicos para triagem” e “pendentes” já descontam os artigos removidos pelo modelo. O que não se aplica a esta pesquisa aparece escrito assim, nunca como zero.</p>
 </section>
-{% if ocultos %}<div class="aviso" role="status">Resultados automatizados ainda não divulgados.</div>{% endif %}
+{% if ocultos %}<div class="aviso aviso-forte" role="status">Resultados automatizados ainda não divulgados.</div>{% endif %}
 <div class="prisma">
 {% for fase in p.fases %}
   <section class="cartao prisma-fase" aria-label="{{ fase.titulo }}"><h2>{{ fase.titulo }}</h2>

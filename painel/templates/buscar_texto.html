@@ -15,7 +15,7 @@
   <label class="marcar" for="inteira"><input type="checkbox" id="inteira" name="inteira" value="1"{% if inteira %} checked{% endif %}> Só palavra inteira</label>
   <button class="botao" type="submit">Buscar</button>
 </form>
-{% if not mostrar_achados %}<div class="aviso" role="status">Resultados automatizados ainda não divulgados.</div>{% endif %}
+{% if not mostrar_achados %}<div class="aviso aviso-forte" role="status">Resultados automatizados ainda não divulgados.</div>{% endif %}
 
 {% if aviso %}<div class="aviso aviso-forte" role="alert">{{ aviso }}</div>{% endif %}
 

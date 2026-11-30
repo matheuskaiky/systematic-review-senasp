@@ -130,7 +130,7 @@ def test_ver_os_dados_sem_entrar_so_quando_o_visitante_abre_a_visao_geral(painel
 def test_aviso_de_administrador_ausente_fica_no_cartao(painel):
     cli, _, _, _ = painel
     h = cli.get("/entrar").text
-    assert ('<div class="aviso" role="status"><strong>Nenhum administrador cadastrado.</strong> Crie um com: '
+    assert ('<div class="aviso aviso-forte" role="status"><strong>Nenhum administrador cadastrado.</strong> Crie um com: '
             "<code>python main.py usuario-admin --login &lt;login&gt; --nome &lt;nome&gt;</code></div>") in h
     _criar(painel, "chefe", "Administrador")
     assert "Nenhum administrador cadastrado." not in cli.get("/entrar").text

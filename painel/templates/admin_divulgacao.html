@@ -12,7 +12,7 @@
 <section class="cartao">
   <h2>Pesquisa: {{ rotulo_pesquisa }}</h2>
   {% if situacao == "ausente" %}
-  <p class="aviso">Ainda não configurada: a pesquisa é tratada como não divulgada.</p>
+  <p class="aviso aviso-forte">Ainda não configurada: a pesquisa é tratada como não divulgada.</p>
   {% elif situacao == "invalida" %}
   <p class="aviso erro">Configuração de divulgação inválida; tratada como não divulgada.</p>
   {% endif %}

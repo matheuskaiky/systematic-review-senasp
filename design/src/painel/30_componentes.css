@@ -21,8 +21,8 @@
 .kpi:hover { box-shadow: var(--sombra-alta); }
 .kpi-grande .kpi-valor { font-size: var(--fs-3xl); }
 
-/* ---- avisos: fundo suave, contorno inteiro e ladrilho de ícone (nada de barra num lado só) ---- */
-.aviso { --av-solido: var(--acento); --av-fundo: var(--acento-fundo); --av-borda: var(--acento-borda); --av-ic: %icf(info)%;
+/* ---- avisos em três níveis: atenção ou erro (tingido, ícone de estado), informação (cinza, sem cor de estado) e nota (texto, sem caixa) ---- */
+.aviso { --av-solido: var(--texto-mutado); --av-fundo: var(--superficie-subtil); --av-borda: var(--borda); --av-ic: %icf(info)%;
   position: relative; padding: .85rem 1.1rem .85rem 3.7rem; border-radius: var(--raio-md); margin-bottom: var(--esp-4); background: var(--av-fundo); border: 1px solid var(--av-borda); color: var(--texto); }
 .aviso::before { content: ""; position: absolute; left: .85rem; top: .8rem; width: 2rem; height: 2rem; color: var(--av-solido);
   display: grid; place-items: center; font-size: 1.35rem; line-height: 1; }
@@ -30,7 +30,7 @@ html.icones-ok .aviso::before { content: var(--av-ic); font-family: var(--fonte-
 .aviso p { margin: .25rem 0 0; }
 .aviso-lista ul, .aviso ul { margin: .35rem 0 0; padding-left: 1.15rem; }
 .aviso li::marker { color: var(--av-solido); }
-.aviso-lista, .aviso.aviso-forte, .aviso.aviso { --av-solido: var(--duvida); --av-fundo: var(--alerta-fundo); --av-borda: var(--duvida-borda); --av-ic: %icf(warning)%; }
+.aviso-lista, .aviso.aviso-forte { --av-solido: var(--duvida); --av-fundo: var(--alerta-fundo); --av-borda: var(--duvida-borda); --av-ic: %icf(warning)%; }
 .aviso.ok { --av-solido: var(--inclusao-solido); --av-fundo: var(--ok-fundo); --av-borda: var(--inclusao-borda); --av-ic: %icf(check-circle)%; }
 .aviso.robots-proibido { --av-solido: var(--perigo); --av-fundo: var(--perigo-fundo); --av-borda: var(--perigo); --av-ic: %icf(prohibit)%; }
 .aviso.robots-preventivo { --av-solido: var(--duvida); --av-fundo: var(--alerta-fundo); --av-borda: var(--duvida); --av-ic: %icf(hand-palm)%; border-style: dashed; }

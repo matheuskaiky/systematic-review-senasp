@@ -73,7 +73,7 @@ def test_visitante_ve_o_prisma_sem_os_numeros_do_modelo(demo, tmp_path, banco): 
         assert caixas[rotulos.rotulo(rotulos.PRISMA, m)] == '<span class="nd">não divulgado</span>', m
     conteudo = _conteudo(r.text)
     assert conteudo.count(AVISO) == 1
-    assert re.search(r'<div class="aviso" role="status">' + re.escape(AVISO) + "</div>", conteudo)
+    assert re.search(r'<div class="aviso aviso-forte" role="status">' + re.escape(AVISO) + "</div>", conteudo)
 
 
 @pytest.mark.parametrize("banco,n_caixas", [("real", 20), ("vies", 26)])     # no vies: as 20 de v_prisma e as 6 da web

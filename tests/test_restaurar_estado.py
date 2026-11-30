@@ -216,7 +216,7 @@ def test_registro_sem_estado_anterior(adm):
     cli, contas, contas_db, _ = adm
     _grava(contas, "Leitor", "antes: ver_painel; depois: ver_custos, ver_painel", quem="linha-de-comando")
     r = _get(cli, contas_db, qs=f"?registro={_ultimo_id(contas_db)}")
-    assert r.status_code == 200 and f'<p class="aviso" role="status">{SEM_ANTES}</p>' in r.text
+    assert r.status_code == 200 and f'<p class="aviso aviso-forte" role="status">{SEM_ANTES}</p>' in r.text
     assert "<p>Estado anterior à alteração de 05/10/2026 12:00 por linha-de-comando.</p>" in r.text
     assert r.text.index("<p>Estado anterior") < r.text.index(SEM_ANTES)
     assert "<h2>" not in r.text[r.text.index("<main"):] and SO_MOSTRA not in r.text
@@ -276,7 +276,7 @@ def test_administrador(adm):
     _grava(contas, "Administrador", _det(["ver_custos"], [], antes=["ver_painel"]))
     i = _ultimo_id(contas_db)
     r = _get(cli, contas_db, "Administrador", f"?registro={i}")
-    assert r.status_code == 200 and f'<p class="aviso" role="status">{ADMIN}</p>' in r.text
+    assert r.status_code == 200 and f'<p class="aviso aviso-forte" role="status">{ADMIN}</p>' in r.text
     assert "<h2>" not in r.text[r.text.index("<main"):] and SO_MOSTRA not in r.text
     h = cli.get(f"/admin/grupos/{_gid(contas_db, 'Administrador')}").text
     assert "Concedidas:" in h and "/restaurar?registro=" not in h

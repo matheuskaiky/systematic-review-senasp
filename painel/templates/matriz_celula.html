@@ -22,7 +22,7 @@
   {% if evidencia_localizada %}
   <pre class="matriz-pagina">{{ antes }}<mark>{{ marcado }}</mark>{{ depois }}</pre>
   {% else %}
-  <p class="aviso" role="status">A evidência citada pelo modelo não foi localizada no texto da página indicada.</p>
+  <p class="aviso aviso-forte" role="status">A evidência citada pelo modelo não foi localizada no texto da página indicada.</p>
   <pre class="matriz-pagina">{{ cel.texto_pagina or "" }}</pre>
   {% endif %}
 </section>

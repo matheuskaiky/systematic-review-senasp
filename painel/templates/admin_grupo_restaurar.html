@@ -5,7 +5,7 @@
 <p>Estado anterior à alteração de {{ fmt.data_hora(entrada.quando) }} por {{ entrada.admin_login }}{% if entrada.nome != nome %} · com o nome «{{ entrada.nome }}»{% endif %}.</p>
 
 {% if comp.erros %}
-<p class="aviso" role="status">{{ comp.erros[0] }}</p>
+<p class="aviso aviso-forte" role="status">{{ comp.erros[0] }}</p>
 {% elif not comp.conceder and not comp.retirar %}
 <p class="vazio">Este grupo já está igual ao estado anterior a esta alteração.</p>
 {% else %}

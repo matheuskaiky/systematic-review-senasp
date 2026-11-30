@@ -497,3 +497,16 @@
     document.fonts.ready.then(medir);
   }
 })();
+
+/* Telas estreitas: o menu vira uma fileira que rola; ao carregar, a fileira mostra a pílula da página atual. */
+(function () {
+  "use strict";
+  var menu = document.querySelector("nav.menu");
+  var atual = menu && menu.querySelector('a[aria-current="page"]');
+  if (!atual || !window.matchMedia || !window.matchMedia("(max-width: 900px)").matches) { return; }
+  function mostrar() {
+    menu.scrollLeft += atual.getBoundingClientRect().left - menu.getBoundingClientRect().left - 12;
+  }
+  mostrar();
+  if (document.fonts && document.fonts.ready) { document.fonts.ready.then(mostrar); }
+})();

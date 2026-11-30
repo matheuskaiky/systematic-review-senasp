@@ -30,10 +30,9 @@ def _estreito():
 # ---------- C1: barra e menu compactos em telas estreitas ----------
 @pytest.mark.parametrize("seletor, propriedade, valor", [
     (".banner-detalhe", "display", "none"),
-    (".banner > strong", "flex", "1 1 100%"),
-    (".menu-grupo > summary", "padding-block", ".3rem"),
-    (".menu-lista a", "min-height", "2rem"),
-    (".menu-lista a", "padding", ".25rem .75rem"),
+    (".menu-grupo > summary", "min-height", "2.25rem"),
+    (".menu-lista a", "min-height", "2.25rem"),
+    (".menu-lista a", "padding", "0 .8rem"),
     (".menu-lista a", "font-size", "var(--fs-sm)"),
     (".menu-lista a::before", "display", "none"),
 ])
@@ -47,10 +46,10 @@ def test_no_desktop_o_detalhe_tecnico_e_os_icones_do_menu_continuam():
     assert regras.get(".menu-lista a::before", {}).get("display") != "none"
 
 
-def test_o_menu_estreito_continua_quebrando_linha_e_sem_esconder_links():
+def test_o_menu_estreito_vira_fileira_que_rola_sem_esconder_links():
+    """No estreito o menu e uma fileira de pilulas que rola (a casca cabe em ate 160 px a 390 px); nenhum link nem a conta somem."""
     estreito = _estreito()
-    assert estreito[".menu-lista"]["flex-wrap"] == "wrap"
-    assert all("nowrap" not in v for d in estreito.values() for v in d.values())
+    assert estreito[".menu-lista"]["flex-wrap"] == "nowrap" and estreito[".menu"]["overflow-x"] == "auto"
     for seletor in (".banner .conta", ".conta", ".conta-estatisticas", ".conta-admin", ".conta-nome", ".form-sair",
                     ".menu-lista", ".menu-lista a", ".menu-grupo", ".tema-alternar"):
         assert estreito.get(seletor, {}).get("display") != "none", seletor

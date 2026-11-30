@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% import "_selos.html" as s %}
+{% import "_fichas.html" as f with context %}
 {% block titulo %}Artigos{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="/static/relevancia.css"><link rel="stylesheet" href="/static/triagem_escopo.css">{% endblock %}
 {% block conteudo %}
@@ -7,24 +8,27 @@
 <h1>Artigos</h1>
 <p class="sub">{% if filtros.ordem == "relevancia" %}Ordenados por relevância (Brasil + tema), do mais ao menos relevante; os empates seguem a ordem da triagem.{% else %}Ordenados como na triagem: os achados por mais de um termo ou base primeiro, depois os mais citados.{% endif %}</p>
 <form class="filtros" method="get" action="/literatura/artigos">
+  <label class="larga">Buscar <input type="search" name="q" value="{{ filtros.q or '' }}" placeholder="título, resumo ou autores" aria-keyshortcuts="/" data-atalho-busca></label>
   <label>Decisão <select name="decisao"><option value="">todas</option>{% for k, v in {"pendente": "pendente", "incluir": "incluído", "excluir": "excluído"}.items() %}<option value="{{ k }}"{% if filtros.decisao == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
   <label>Termo <select name="termo"><option value="">todos</option>{% for tid, q in ctx.termos.items() %}<option value="{{ tid }}"{% if filtros.termo == tid %} selected{% endif %}>{{ tid }} · {{ q|replace('"', '') }}</option>{% endfor %}</select></label>
+  <label>Relevância <select name="rel"><option value="">todas</option>{% for k, v in {"alta": "alta", "media": "média", "baixa": "baixa"}.items() %}<option value="{{ k }}"{% if filtros.rel == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+  <label class="larga">Ordenar por <select name="ordem"><option value="">padrão da triagem</option><option value="relevancia"{% if filtros.ordem == "relevancia" %} selected{% endif %}>mais relevantes primeiro</option></select></label>
+  <button class="botao" type="submit">Filtrar</button>
+  <details class="mais-filtros"{% if filtros.base or filtros.ano_de or filtros.ano_ate or filtros.multi or filtros.brasil or filtros.llm %} open{% endif %}><summary>Mais filtros</summary><div class="mais-filtros-campos">
   <label>Base manual <select name="base"><option value="">todas</option>{% for b in ctx.bases %}<option value="{{ b }}"{% if filtros.base == b %} selected{% endif %}>{{ b }}</option>{% endfor %}</select></label>
   <label>Ano de <input type="number" name="ano_de" value="{{ filtros.ano_de or '' }}" min="1900" max="2100"></label>
   <label>Ano até <input type="number" name="ano_ate" value="{{ filtros.ano_ate or '' }}" min="1900" max="2100"></label>
   <label>Mais de um termo <select name="multi"><option value="">não importa</option><option value="1"{% if filtros.multi == "1" %} selected{% endif %}>só os que sim</option></select></label>
-  <label>Relevância <select name="rel"><option value="">todas</option>{% for k, v in {"alta": "alta", "media": "média", "baixa": "baixa"}.items() %}<option value="{{ k }}"{% if filtros.rel == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
   <label>Brasil <select name="brasil">{% for k, v in {"": "não importa", "sim": "Qualquer indício", "certo": "Brasil com certeza", "talvez": "Talvez Brasil", "fora": "Fora do Brasil", "sem": "Sem indício"}.items() %}<option value="{{ k }}"{% if (filtros.brasil or "") == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
   <label>Triagem LLM <select name="llm">{% for k, v in {"": "padrão (sem os excluídos pelo modelo)", "todos": "todos (inclui excluídos)", "sem_avaliacao": "sem avaliação", "elegivel": "elegível", "quarentena": "quarentena", "excluido": "apenas excluídos pelo modelo"}.items() %}<option value="{{ k }}"{% if (filtros.llm or "") == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
-  <label class="larga">Ordenar por <select name="ordem"><option value="">padrão da triagem</option><option value="relevancia"{% if filtros.ordem == "relevancia" %} selected{% endif %}>mais relevantes primeiro</option></select></label>
-  <label class="larga">Buscar <input type="search" name="q" value="{{ filtros.q or '' }}" placeholder="título, resumo ou autores" aria-keyshortcuts="/" data-atalho-busca></label>
   <details class="ajuda-filtro"><summary>Como o filtro Brasil decide</summary>
     <p>Há dois indícios, independentes. <strong>Texto</strong>: o título, o resumo, os autores ou o link citam o Brasil (nome do país, estado, cidade conhecida, polícia ou instituição brasileira, endereço .br). <strong>IA</strong>: na triagem de escopo, o modelo avaliou que o artigo trata do Brasil.</p>
     <ul><li><strong>Brasil, com certeza</strong>: os dois indícios.</li><li><strong>Talvez Brasil</strong>: só um dos dois.</li><li><strong>Fora do Brasil</strong>: a IA disse "internacional" e o texto não cita o Brasil.</li><li><strong>Sem nenhum indício</strong>: nem o texto cita o Brasil nem a IA disse Brasil ou internacional (inclui artigos ainda sem avaliação da IA).</li><li><strong>Qualquer indício</strong>: "com certeza" mais "talvez".</li></ul>
     <p>É só um filtro: nada é excluído, e os indícios podem errar (um artigo brasileiro sem marcador no texto cai em "talvez" ou "sem indício").</p>
   </details>
-  <button class="botao" type="submit">Filtrar</button>{% if filtros %}<a href="/literatura/artigos">Limpar</a>{% endif %}
+  </div></details>
 </form>
+{{ f.fichas("/literatura/artigos", filtros, [("q", "Busca", none), ("decisao", "Decisão", {"pendente": "pendente", "incluir": "incluído", "excluir": "excluído"}), ("termo", "Termo", none), ("rel", "Relevância", {"alta": "alta", "media": "média", "baixa": "baixa"}), ("base", "Base manual", none), ("ano_de", "Ano de", none), ("ano_ate", "Ano até", none), ("multi", "Mais de um termo", {"1": "só os que sim"}), ("brasil", "Brasil", {"sim": "Qualquer indício", "certo": "Brasil com certeza", "talvez": "Talvez Brasil", "fora": "Fora do Brasil", "sem": "Sem indício"}), ("llm", "Triagem LLM", {"todos": "todos (inclui excluídos)", "sem_avaliacao": "sem avaliação", "elegivel": "elegível", "quarentena": "quarentena", "excluido": "apenas excluídos pelo modelo"})]) }}
 <details class="regra-relevancia" id="como-a-relevancia-e-calculada">
   <summary>Como a relevância é calculada</summary>
   <p>É uma <strong>ajuda para priorizar</strong>, não um critério de inclusão: nada é excluído nem escondido por ela, e quem decide é a pessoa que faz a triagem.

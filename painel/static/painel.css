@@ -475,7 +475,7 @@ main { --pad-x: max(clamp(var(--esp-4), 2.6vw, 2.25rem), calc((100% - var(--larg
 /* ---- cartões e grades ---- */
 .cartao { position: relative; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); padding: 1.25rem var(--esp-6); box-shadow: var(--sombra); margin-bottom: var(--esp-5); }
 .cartao > h2:first-child { font-size: var(--fs-base); }
-.cartao .cartao { background: var(--superficie-subtil); box-shadow: none; border-radius: var(--raio-md); }
+.cartao .cartao { background: none; border: 0; border-top: 1px solid var(--borda); border-radius: 0; box-shadow: none; padding: var(--esp-4) 0 0; margin: var(--esp-4) 0 0; }   /* sem cartão dentro de cartão: o interno vira seção com filete */
 .duas-colunas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--esp-5); align-items: start; }
 .duas-colunas.funil-progresso { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 .duas-colunas.mapa-tabela { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
@@ -485,12 +485,11 @@ main { --pad-x: max(clamp(var(--esp-4), 2.6vw, 2.25rem), calc((100% - var(--larg
 
 /* ---- indicadores ---- */
 .kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: var(--esp-3); margin-bottom: var(--esp-5); }
-.kpi { position: relative; display: flex; flex-direction: column; gap: .2rem; min-height: 6.4rem; padding: 1rem 1.15rem 1.05rem; overflow: hidden; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); box-shadow: var(--sombra); }
+.kpi { position: relative; display: flex; flex-direction: column; gap: .2rem; min-height: 6.4rem; padding: 1rem 1.15rem 1.05rem; overflow: hidden; background: var(--superficie-subtil); border: 0; border-radius: var(--raio); }
 .kpi-rotulo { order: -1; color: var(--texto-suave); font-size: var(--fs-sm); font-weight: 500; line-height: 1.3; max-width: calc(100% - 2.6rem); }
 .kpi-valor { font-size: var(--fs-2xl); font-weight: 700; letter-spacing: -.028em; line-height: 1.05; margin-top: auto; padding-top: .35rem; }
 .kpi-valor small { font-size: var(--fs-sm); font-weight: 500; letter-spacing: 0; color: var(--texto-suave); }
 .kpi .selo { align-self: flex-start; margin-top: .25rem; }
-.kpi:hover { box-shadow: var(--sombra-alta); }
 .kpi-grande .kpi-valor { font-size: var(--fs-3xl); }
 
 /* ---- avisos em três níveis: atenção ou erro (tingido, ícone de estado), informação (cinza, sem cor de estado) e nota (texto, sem caixa) ---- */

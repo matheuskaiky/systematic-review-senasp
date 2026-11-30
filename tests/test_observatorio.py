@@ -119,7 +119,7 @@ def test_sem_autenticacao_banner_sem_conta(demo, tmp_path):
 def test_banner_quebra_linha_e_foco_visivel_na_conta():
     css = _css("painel.css")
     assert re.search(r"\.banner \{ flex-wrap: wrap; row-gap: var\(--esp-1\); \}", css)
-    assert ".banner .conta a:focus-visible, .banner .form-sair button:focus-visible { outline-color: var(--texto-banner); }" in css
+    assert ".banner .conta a:focus-visible, .banner .form-sair button:focus-visible { outline-color: var(--bn-texto); }" in css
 
 
 # ====================== icones do cockpit ======================

@@ -58,9 +58,10 @@ def test_parametro_da_planilha_ampliada_nao_muda():
 
 
 def test_dica_de_comando_do_banco_vies_continua():
-    """A dica de comando da faixa do banco e decisao aprovada (D111); esta etapa so mexe em texto."""
-    texto = (MODELOS / "base.html").read_text(encoding="utf-8")
-    assert '{% if ctx.banco == "vies" %} · comandos: acrescente --banco vies{% endif %}' in texto
+    """A dica de comando do banco de vies (D111) continua no painel, fora da faixa do topo: na pagina de execucoes."""
+    assert "comandos: acrescente" not in (MODELOS / "base.html").read_text(encoding="utf-8")
+    assert ('{% if ctx.banco == "vies" and ver_detalhes_tecnicos %}<p class="explica">Neste banco, os comandos do terminal levam '
+            '<code>--banco vies</code>.</p>{% endif %}') in (MODELOS / "execucoes.html").read_text(encoding="utf-8")
 
 
 def test_explicacao_do_excluido_na_triagem_de_escopo():

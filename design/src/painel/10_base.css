@@ -1,6 +1,6 @@
 /* ===== Base: reset, acessibilidade, tipografia ===== */
 * { box-sizing: border-box; }
-html { font-size: 16px; -webkit-text-size-adjust: 100%; scroll-padding-top: 1rem; }
+html { font-size: 16px; -webkit-text-size-adjust: 100%; scroll-padding-top: 3.75rem; }
 body { margin: 0; background: var(--fundo); color: var(--texto); line-height: var(--lh-base); font-family: var(--fonte-base);
   -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 /* algarismos de largura fixa so onde numeros se alinham em coluna: no texto corrido, o hifen de largura de digito separava

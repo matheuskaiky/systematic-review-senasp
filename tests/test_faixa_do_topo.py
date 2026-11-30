@@ -23,7 +23,6 @@ from test_visao_geral_montador import ADMIN, LEITOR, VG, _bloco, _real, _vies
 
 NOMES = {"real": "Secretarias Estaduais de Segurança Pública",
          "vies": "Viés Algorítmico e Inteligência Artificial na Segurança Pública"}
-DICA_VIES = " · comandos: acrescente --banco vies"
 
 
 # ---------------- painel de teste ----------------
@@ -84,7 +83,7 @@ def _detalhe(html):
 
 
 def _detalhe_completo(banco, somente_leitura):
-    return "demo.db" + (" · somente leitura" if somente_leitura else "") + (DICA_VIES if banco == "vies" else "")
+    return "demo.db" + (" · somente leitura" if somente_leitura else "")
 
 
 def _sem_detalhe(html):
@@ -306,4 +305,4 @@ def test_nome_da_pesquisa_em_todas_as_paginas_do_menu_vies(banco, tmp_path):  # 
     for href in links:
         r = cli.get(href)
         assert r.status_code == 200, href
-        assert _forte(r.text) == NOMES["vies"] and _detalhe(r.text) == "busca.db" + DICA_VIES, href
+        assert _forte(r.text) == NOMES["vies"] and _detalhe(r.text) == "busca.db", href

@@ -1,4 +1,5 @@
-"""Faixa do banco no painel: no banco de viés algorítmico, as dicas de comando das telas valem com --banco vies (D111)."""
+"""Faixa do banco no painel: so o nome do arquivo e o modo somente leitura; a dica de comando do banco de vies (D111) mora na pagina de
+execucoes."""
 import pytest
 from fastapi.testclient import TestClient
 
@@ -15,8 +16,8 @@ def _cli(tmp_path, banco, somente_leitura=False):
 
 
 @pytest.mark.parametrize("banco, somente_leitura, detalhe", [
-    ("vies", False, "busca.db · comandos: acrescente --banco vies"),
-    ("vies", True, "busca.db · somente leitura · comandos: acrescente --banco vies"),
+    ("vies", False, "busca.db"),
+    ("vies", True, "busca.db · somente leitura"),
     ("real", False, "busca.db"), ("real", True, "busca.db · somente leitura"),
 ])
 def test_faixa_do_banco(banco, somente_leitura, detalhe, tmp_path):

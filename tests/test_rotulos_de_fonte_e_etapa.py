@@ -74,4 +74,4 @@ def test_selo_com_acento_na_lista_e_no_detalhe(cli):
     detalhe = c.get(f"/literatura/artigos/{aid}").text
     for h in (lista, detalhe):
         assert "titulo e resumo" not in h
-    assert "(título e resumo)" in lista
+    assert '<span class="apoio">título e resumo</span>' in lista and "(título e resumo)" not in lista

@@ -17,7 +17,7 @@
 .kpi-rotulo { order: -1; color: var(--texto-suave); font-size: var(--fs-sm); font-weight: 500; line-height: 1.3; max-width: calc(100% - 2.6rem); }
 .kpi-valor { font-size: var(--fs-2xl); font-weight: 700; letter-spacing: -.028em; line-height: 1.05; margin-top: auto; padding-top: .35rem; }
 .kpi-valor small { font-size: var(--fs-sm); font-weight: 500; letter-spacing: 0; color: var(--texto-suave); }
-.kpi .selo { align-self: flex-start; margin-top: .25rem; white-space: normal; }
+.kpi .selo { align-self: flex-start; margin-top: .25rem; }
 .kpi:hover { box-shadow: var(--sombra-alta); }
 .kpi-grande .kpi-valor { font-size: var(--fs-3xl); }
 
@@ -48,7 +48,7 @@ html.icones-ok .vazio::before { content: var(--ic, %ic(tray)%); font-family: var
 p.vazio { margin: 0 0 var(--esp-3); }
 
 /* ---- selos (pílulas de estado). O texto do glifo (✔ ✕ ○ ◐) vem do template; cor nunca é a única pista. ---- */
-.selo { display: inline-flex; align-items: center; gap: .3em; padding: .14em .65em; border-radius: var(--raio-pilula); font-size: var(--fs-sm); font-weight: 600; line-height: 1.35;
+.selo { display: inline-flex; align-items: center; gap: .3em; padding: 0 .5rem; border-radius: var(--raio-pilula); font-size: var(--fs-xs); font-weight: 600; line-height: 1.125rem;
   border: 1px solid var(--borda); background: var(--superficie); white-space: nowrap; }
 .selo.ok { color: var(--ok); background: var(--ok-fundo); border-color: var(--inclusao-borda); }
 .selo.alerta { color: var(--alerta); background: var(--alerta-fundo); border-color: var(--duvida-borda); }
@@ -62,16 +62,13 @@ p.vazio { margin: 0 0 var(--esp-3); }
 .st-descartado { color: var(--perigo); background: var(--perigo-fundo); border-color: var(--perigo); }
 .cf-alta { color: var(--ok); } .cf-media { color: var(--alerta); } .cf-baixa { color: var(--perigo); }
 /* destaques: solução nomeada, origem do texto e as duas razões de bloqueio pelo robots.txt. Só tokens; cor nunca é a única pista (glifo + texto + traço do contorno). */
-.selo.solucao-nomeada { color: var(--texto-botao); background: var(--acento-solido); border-color: var(--acento-solido); font-weight: 700; }
-.selo.solucao-nomeada .solucao-nome { overflow-wrap: anywhere; }
+.selo.solucao-nomeada { max-width: 100%; color: var(--texto-botao); background: var(--acento-solido); border-color: var(--acento-solido); font-weight: 700; }
+.selo.solucao-nomeada .solucao-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .selo.texto-completo { color: var(--acento); background: var(--acento-fundo); border-color: var(--acento-borda); }
 .selo.alerta.origem-snippet { border: 1px dashed var(--alerta); }
 .selo.robots-proibido { color: var(--perigo); background: var(--perigo-fundo); border: 2px solid var(--perigo); font-weight: 700; }
 .selo.robots-preventivo { color: var(--alerta); background: var(--alerta-fundo); border: 2px dashed var(--alerta); }
-/* nomes e motivos são longos: o selo quebra linha (telas estreitas) em vez de alargar a página */
-.selo.solucao-nomeada, .selo.robots-proibido, .selo.robots-preventivo, .selo.origem-snippet, .selo.selo-longo { white-space: normal; text-align: left; }
-.selo.selo-longo { max-width: 100%; overflow-wrap: anywhere; }   /* texto livre (motivo de exclusão da execução): sem isto a página inteira ganha rolagem horizontal */
-a.selo { text-decoration: none; }
+a.selo { text-decoration: none; min-height: 1.5rem; }
 a.selo:hover { filter: brightness(.96); box-shadow: var(--sombra); }
 .sem-nome, .sem-nome-dica, .explica-origem { color: var(--texto-suave); font-size: var(--fs-sm); }
 .sem-nome-dica { margin: 0 0 var(--esp-2); font-style: italic; }
@@ -82,14 +79,12 @@ a.selo:hover { filter: brightness(.96); box-shadow: var(--sombra); }
 html.icones-ok .solucao-destaque::before { content: %icf(lightbulb)%; font-family: var(--fonte-icones); }
 .solucao-destaque .rotulo-mini { margin: 0; }
 .solucao-destaque-nome { margin: var(--esp-1) 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2) var(--esp-4); }
-.solucao-destaque .selo.solucao-nomeada { font-size: var(--fs-lg); padding: .2em .8em; }
 .solucao-linha { margin: 0 0 var(--esp-1); }
 .legenda-origem, .legenda-robots { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2) var(--esp-3); color: var(--texto-suave); font-size: var(--fs-sm); margin: 0 0 var(--esp-3); }
-.legenda-origem .selo { white-space: normal; }
 td a.link-solucao { text-decoration: none; font-weight: 500; }
 td.col-solucao { min-width: 9rem; max-width: 15rem; }
 .selo.solucao-nomeada { border-radius: var(--raio-md); }
-td .selo { white-space: normal; font-size: var(--fs-xs); }
+td .selo { border-radius: var(--raio-xs); }
 .selos { display: flex; flex-wrap: wrap; gap: .4rem; margin: var(--esp-2) 0; }
 .apoio { color: var(--texto-mutado); font-size: var(--fs-sm); font-weight: 400; white-space: nowrap; }
 .apoio.ok { color: var(--ok); }
@@ -97,6 +92,7 @@ td .selo { white-space: normal; font-size: var(--fs-xs); }
 .apoio.perigo { color: var(--perigo); }
 .apoio.solucao-nomeada { color: var(--texto); font-weight: 600; white-space: normal; }
 .grupo-padrao { color: var(--texto-mutado); font-size: var(--fs-sm); margin: 0 0 var(--esp-2); }
+.apoio.livre { white-space: normal; }
 
 /* ---- botões e ligações com cara de botão ---- */
 .botao { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: var(--altura-controle); padding: .35rem 1.05rem; border-radius: var(--raio-md); border: 1px solid var(--acento-solido); background-color: var(--acento-solido);

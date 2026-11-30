@@ -158,9 +158,9 @@ def test_indicador_com_denominador_origem_e_definicao(cliente_demo):  # noqa: F8
     achados = c.execute("SELECT COUNT(*) FROM r_achados").fetchone()[0]
     h = cli.get("/").text
     assert (f'<div class="kpi" id="vg-ind-verificados"><span class="kpi-valor">{verif} <small>de {total}</small></span>'
-            '<span class="kpi-rotulo">Achados verificados</span><span class="selo neutro">Decisão humana</span></div>') in h
+            '<span class="kpi-rotulo">Achados verificados</span><span class="apoio livre">Decisão humana</span></div>') in h
     assert (f'<div class="kpi" id="vg-ind-achados"><span class="kpi-valor">{achados}</span>'
-            '<span class="kpi-rotulo">Achados apontados pelo modelo</span><span class="selo neutro">Segundo o modelo</span></div>') in h
+            '<span class="kpi-rotulo">Achados apontados pelo modelo</span><span class="apoio livre">Segundo o modelo</span></div>') in h
     assert ("<dt>Achados verificados</dt><dd>Achados que uma pessoa leu e classificou. Decisão humana: Decisão registrada por uma "
             "pessoa. Universo: Execuções marcadas para o relatório.</dd>") in h
 
@@ -299,7 +299,7 @@ def test_todos_os_indicadores_em_ordem_nos_dois_bancos(clientes, vies_grupos):  
 def test_indicador_do_vies_com_denominador_e_definicao(vies_grupos):  # noqa: F811
     h = vies_grupos["Leitor"].get("/").text
     m = re.search(r'<div class="kpi" id="vg-ind-n_fora"><span class="kpi-valor">1 <small>de (\d+)</small></span>'
-                  r'<span class="kpi-rotulo">Fora do escopo segundo o modelo</span><span class="selo neutro">Segundo o modelo</span></div>', h)
+                  r'<span class="kpi-rotulo">Fora do escopo segundo o modelo</span><span class="apoio livre">Segundo o modelo</span></div>', h)
     assert m and int(m.group(1)) >= 1
     assert ("<dt>Fora do escopo segundo o modelo</dt><dd>Itens que o modelo julgou fora do escopo da pesquisa. Segundo o modelo: Saída "
             "de um modelo de linguagem; ainda não validada por pesquisadores. Universo: Referências da web e artigos do Google Scholar "
@@ -421,8 +421,10 @@ def test_tabela_das_execucoes_dentro_do_conteiner_rolavel(clis):  # noqa: F811
     assert '<div class="tabela-rolavel"><table>' in b and "tabela-container" not in b
 
 
-def test_selo_de_origem_quebra_linha_dentro_do_indicador():
-    """O selo de origem fica dentro de um indicador estreito: no celular ele quebra linha em vez de passar da borda."""
-    assert ".kpi .selo { align-self: flex-start; margin-top: .25rem; white-space: normal; }" in CSS
+def test_origem_quebra_linha_dentro_do_indicador():
+    """A origem fica dentro de um indicador estreito: no celular ela quebra linha em vez de passar da borda. Por isso e texto de apoio
+    que quebra (`apoio livre`), nao selo (o selo nunca quebra)."""
     fonte = (MODELOS.parents[1] / "design" / "src" / "painel" / "30_componentes.css").read_text(encoding="utf-8")
-    assert ".kpi .selo { align-self: flex-start; margin-top: .25rem; white-space: normal; }" in fonte
+    for texto in (CSS, fonte):
+        assert ".kpi .selo { align-self: flex-start; margin-top: .25rem; }" in texto
+        assert ".apoio.livre { white-space: normal; }" in texto

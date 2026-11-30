@@ -16,8 +16,8 @@
 </form>
 <p class="contagem"><strong>{{ fmt.numero(res.total) }}</strong> {{ fmt.pl(res.total, "chamada", "chamadas") }}</p>
 <p class="legenda-robots">Bloqueios pelo robots.txt:
-  <a class="selo robots-proibido" href="/chamadas?{{ {'etapa': 'download', 'resultado': 'robots_proibido'}|urlencode }}" title="{{ rotulos.EXPLICACAO_MOTIVOS_DOWNLOAD.bloqueado_por_robots }}">{{ rotulos.MOTIVOS_DOWNLOAD.bloqueado_por_robots }}</a>
-  <a class="selo robots-preventivo" href="/chamadas?{{ {'etapa': 'download', 'resultado': 'robots_inacessivel'}|urlencode }}" title="{{ rotulos.EXPLICACAO_MOTIVOS_DOWNLOAD.robots_inacessivel }}">{{ rotulos.MOTIVOS_DOWNLOAD.robots_inacessivel }}</a></p>
+  {% set p_curto, p_det = rotulos.dividir_rotulo(rotulos.MOTIVOS_DOWNLOAD.bloqueado_por_robots) %}{% set i_curto, i_det = rotulos.dividir_rotulo(rotulos.MOTIVOS_DOWNLOAD.robots_inacessivel) %}<a class="selo robots-proibido" href="/chamadas?{{ {'etapa': 'download', 'resultado': 'robots_proibido'}|urlencode }}" title="{{ rotulos.EXPLICACAO_MOTIVOS_DOWNLOAD.bloqueado_por_robots }}">{{ p_curto }}</a>{% if p_det %} <span class="apoio livre">{{ p_det }}</span>{% endif %}
+  <a class="selo robots-preventivo" href="/chamadas?{{ {'etapa': 'download', 'resultado': 'robots_inacessivel'}|urlencode }}" title="{{ rotulos.EXPLICACAO_MOTIVOS_DOWNLOAD.robots_inacessivel }}">{{ i_curto }}</a>{% if i_det %} <span class="apoio livre">{{ i_det }}</span>{% endif %}</p>
 {% if not res.itens and res.total %}
 <p class="vazio">Não há chamadas nesta página: são {{ fmt.numero(res.total) }} em {{ paginas }} {{ fmt.pl(paginas, "página", "páginas") }}. <a href="/chamadas?{{ base }}{{ '&' if base }}p=1">Ir para a primeira</a>.</p>
 {% elif not res.itens %}

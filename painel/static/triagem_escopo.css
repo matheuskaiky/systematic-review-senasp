@@ -40,4 +40,4 @@ table.negativos td.num { min-width: 4.5rem; }
 table.negativos td:last-child { min-width: 16rem; }
 table.itens-escopo .selo { border-radius: var(--raio-md); }
 /* o selo do veredito pode trazer o motivo e quebra linha em telas estreitas, em vez de alargar a página */
-.selo.llm { white-space: normal; border-radius: var(--raio); max-width: 100%; }
+.selo.llm { border-radius: var(--raio); max-width: 100%; }

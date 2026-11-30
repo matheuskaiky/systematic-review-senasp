@@ -36,7 +36,7 @@ body.relatorio { background: var(--superficie); color: var(--texto); color-schem
 .relatorio table.achados th:nth-child(5) { min-width: 7rem; } .relatorio table.achados th:nth-child(6) { min-width: 7.5rem; }
 .relatorio table.achados tbody tr:hover { background: none; }
 .relatorio table.achados tr.grupo-uf th { background: var(--acento-fundo); color: var(--texto); font-size: var(--fs-md); text-transform: none; letter-spacing: 0; padding: .4rem .6rem; }
-.relatorio table.achados td .selo { white-space: normal; border-radius: var(--raio-md); }
+.relatorio table.achados td .selo { border-radius: var(--raio-md); }
 .relatorio table.achados blockquote { margin: 0; padding: .3rem .6rem; }
 .relatorio table.achados td.fonte-celula { overflow-wrap: anywhere; }
 .ver-ok { color: var(--ok); font-weight: 700; }

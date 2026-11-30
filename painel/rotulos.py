@@ -155,3 +155,9 @@ def motivo_falha(valor):
         return "—"
     base, _, detalhe = str(valor).partition(":")
     return MOTIVOS_FALHA.get(base, base) + (f" ({detalhe[:60]})" if detalhe else "")
+
+
+def dividir_rotulo(rotulo):
+    """Separa um rotulo em (parte_curta, detalhe) no primeiro ' ('; se nao houver, devolve (rotulo, '')."""
+    antes, sep, depois = str(rotulo or "").partition(" (")
+    return (antes, "(" + depois) if sep else (antes, "")

@@ -307,8 +307,7 @@ def checar_painel(raw):
     for c, s, d in regras:
         if "svg" in s and re.search(r"(?<![\w-])width:\s*\d+(\.\d+)?px", d):
             falha("SV", f"regra com 'svg' fixa width em px: {s}")
-    exige(re.search(r"\.selo\.selo-longo\s*\{[^}]*white-space:\s*normal", css) and
-          re.search(r"\.selo\.selo-longo\s*\{[^}]*max-width:\s*100%[^}]*overflow-wrap:\s*anywhere", css), "SV", ".selo.selo-longo: white-space: normal e depois max-width: 100% + overflow-wrap: anywhere")
+    exige(re.search(r"\.apoio\.livre\s*\{[^}]*white-space:\s*normal", css), "SV", ".apoio.livre: white-space: normal (o texto livre ao lado do selo quebra linha)")
 
     # --- selos, banners, contraste
     LC = (L,)

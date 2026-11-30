@@ -478,14 +478,14 @@ def bloco_prontidao(d):
         condicoes = [{**c, "texto": f"{fmt.numero(c['n'])} / {fmt.numero(c['minimo'])}",
                       "barra": Markup(g.barra_progresso(c["n"], c["minimo"], c["rotulo"]))} for c in trava.get("condicoes") or []]
         if situacao:
-            status, classe = situacao
+            status, classe, detalhe = situacao
         elif trava.get("destravado"):
-            status, classe = "destravado", "ok"
+            status, classe, detalhe = "destravado", "ok", ""
         else:
-            status, classe = f"faltam {fmt.numero(trava.get('faltam'))}", "neutro"
+            status, classe, detalhe = f"faltam {fmt.numero(trava.get('faltam'))}", "neutro", ""
         return {"id": id_, "titulo": titulo, "condicao": condicao, "condicoes": condicoes, "status": status, "classe": classe,
-                "destravado": bool(trava.get("destravado")), "faltam": trava.get("faltam", 0), "href": href, "rotulo_link": rotulo_link,
-                "comando": comando, "nota": nota}
+                "detalhe": detalhe, "destravado": bool(trava.get("destravado")), "faltam": trava.get("faltam", 0), "href": href,
+                "rotulo_link": rotulo_link, "comando": comando, "nota": nota}
 
     c2, c5, ca = h2.get("condicoes") or [{}, {}], h5.get("condicoes") or [{}, {}], au.get("condicoes") or [{}]
     rara = min(h2.get("n_confirmados", 0), h2.get("n_descartados", 0))
@@ -505,7 +505,7 @@ def bloco_prontidao(d):
                f"do universo de {fmt.numero(au.get('n_universo'))}.",
                None, None, comando="python main.py auditoria-negativos-modelo --amostra %d" % (ca[0].get("minimo") or 0),
                nota=("O mínimo vale se nenhuma aplicação perdida for encontrada; achando alguma, a meta de 5% exige mais páginas."),
-               situacao=(("mínimo atingido, mas há aplicação perdida: meta não provada", "alerta selo-longo")
+               situacao=(("meta não provada", "alerta", "mínimo atingido, mas há aplicação perdida")
                          if ca[0].get("destravado") and au.get("n_perdidas") else None)),
     ]
     abertas = [c for c in cartoes if not c["destravado"]]

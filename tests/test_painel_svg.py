@@ -225,11 +225,10 @@ def test_css_limita_cada_classe_de_svg_a_largura_do_container():
 
 
 # ============================== a pagina de uma execucao nao ganha rolagem horizontal ==============================
-def test_selo_do_motivo_de_exclusao_da_execucao_quebra_linha():
-    """Regressao (achada ao medir a copia do banco real a 1280, 1366 e 420 px): o motivo de exclusao e texto livre e longo; no selo sem quebra
-    de linha ele alargava a pagina inteira (scrollWidth 1382 contra 1280)."""
+def test_motivo_de_exclusao_da_execucao_quebra_linha():
+    """Regressao (achada ao medir a copia do banco real a 1280, 1366 e 420 px): o motivo de exclusao e texto livre e longo; dentro de um
+    selo sem quebra de linha ele alargava a pagina inteira (scrollWidth 1382 contra 1280). Ele fica fora do selo, em texto que quebra."""
     modelo = (PAINEL / "templates" / "execucao.html").read_text(encoding="utf-8")
-    assert 'class="selo alerta selo-longo">fora do relatório' in modelo
+    assert '<span class="selo alerta">fora do relatório</span>{% if e.motivo_exclusao %} <span class="apoio livre">' in modelo
     css = _css("painel.css")
-    assert re.search(r"\.selo\.selo-longo\s*\{[^}]*white-space:\s*normal", css) or re.search(r"\.selo\.selo-longo[^{]*\{[^}]*white-space:\s*normal", css)
-    assert re.search(r"\.selo\.selo-longo\s*\{[^}]*max-width:\s*100%[^}]*overflow-wrap:\s*anywhere", css)
+    assert re.search(r"\.apoio\.livre\s*\{[^}]*white-space:\s*normal", css)

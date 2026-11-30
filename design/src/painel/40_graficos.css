@@ -91,7 +91,6 @@ summary.titulo-recolhivel small { font-weight: 400; color: var(--texto-suave); }
 .resumo-entidades li a:hover { background: var(--acento-solido); border-color: var(--acento-solido); color: var(--texto-botao); }
 .resumo-entidades li a[aria-current="true"] { border-width: 2px; font-weight: 700; }
 .resumo-entidades .n { font-weight: 700; }
-.selo.camada { white-space: normal; text-align: left; }
 .lista-grafias { list-style: none; margin: var(--esp-2) 0 0; padding: 0; }
 .lista-grafias li { margin: 0 0 var(--esp-2); overflow-wrap: anywhere; }
 td.col-grafias { min-width: 14rem; }

@@ -19,7 +19,7 @@
 {# Com `entidade` (RC23), mostra o NOME CANÔNICO; se outras grafias foram reunidas, a dica ("inclui: ...") vai no title e, para leitor de tela, depois do nome.
    O valor bruto nunca é trocado no banco: a tela da ocorrência o mostra em "Como o modelo escreveu". #}
 {% macro solucao(nome, entidade=none, apoio=false) -%}
-{% if nome and nome|trim %}{% set rotulo = entidade.canonico if entidade else nome|trim %}{% set dica = dica_entidade(entidade) if entidade else "" %}<span class="{{ 'apoio' if apoio else 'selo' }} solucao-nomeada"{% if dica %} title="{{ rotulo }} ({{ dica }})"{% endif %}><span class="so-leitor">Solução nomeada: </span><span class="solucao-nome">{{ rotulo }}</span>{% if dica %}<span class="so-leitor"> ({{ dica }})</span>{% endif %}</span>{% endif %}
+{% if nome and nome|trim %}{% set rotulo = entidade.canonico if entidade else nome|trim %}{% set dica = dica_entidade(entidade) if entidade else "" %}{% set titulo = rotulo ~ " (" ~ dica ~ ")" if dica else rotulo %}<span class="{{ 'apoio' if apoio else 'selo' }} solucao-nomeada" title="{{ titulo }}"><span class="so-leitor">Solução nomeada: </span><span class="solucao-nome">{{ rotulo }}</span>{% if dica %}<span class="so-leitor"> ({{ dica }})</span>{% endif %}</span>{% endif %}
 {%- endmacro %}
 {# Uma grafia bruta reunida a uma entidade: o texto como o modelo escreveu, quantos achados e QUAL camada a reuniu (nunca só por cor: glifo e texto). #}
 {% macro grafia(v, motivo=true) -%}
@@ -36,8 +36,7 @@
 {# Motivo de bloqueio pelo robots.txt a partir do texto de erro da chamada de download; nada se o erro não é de robots.txt. #}
 {% macro robots(erro) -%}
 {% set m = rotulos.motivo_robots(erro) %}
-{% if m %}{% if m.chave == "bloqueado_por_robots" %}<span class="selo robots-proibido" title="{{ m.explicacao }}">{{ m.rotulo }}</span>
-{% else %}<span class="selo robots-preventivo" title="{{ m.explicacao }}">{{ m.rotulo }}</span>{% endif %}{% endif %}
+{% if m %}{% set curto, detalhe = rotulos.dividir_rotulo(m.rotulo) %}{% if m.chave == "bloqueado_por_robots" %}<span class="selo robots-proibido" title="{{ m.explicacao }}">{{ curto }}</span>{% else %}<span class="selo robots-preventivo" title="{{ m.explicacao }}">{{ curto }}</span>{% endif %}{% if detalhe %} <span class="apoio livre">{{ detalhe }}</span>{% endif %}{% endif %}
 {%- endmacro %}
 {% macro verificacao(a, apoio=false) -%}
 {% if a.verificado and a.status_final == "descartado" %}<span class="{{ 'apoio perigo' if apoio else 'selo st-descartado' }}">Descartado</span>
@@ -61,7 +60,10 @@
 <span class="{{ classe_apoio }} llm">{% if prefixo %}Triagem LLM: {% endif %}{{ r.rotulo(r.STATUS, status)|lower if prefixo else r.rotulo(r.STATUS, status) }}{% if categoria and status != "elegivel" %} · {{ r.rotulo(r.CATEGORIAS, categoria) }}{% endif %}{% if valido is not none and not valido %} · conferência falhou{% endif %}</span>
 {% else %}
 {% set classe = {"elegivel": "ok", "quarentena": "alerta", "excluido": "st-descartado"}.get(status, "neutro") %}
-<span class="selo llm {{ classe }}">{% if prefixo %}Triagem LLM: {% endif %}{{ r.rotulo(r.STATUS, status)|lower if prefixo else r.rotulo(r.STATUS, status) }}{% if categoria and status != "elegivel" %} · {{ r.rotulo(r.CATEGORIAS, categoria) }}{% endif %}{% if valido is not none and not valido %} · conferência falhou{% endif %}</span>
+{% set extras = [] %}
+{% if categoria and status != "elegivel" %}{% set _ = extras.append(r.rotulo(r.CATEGORIAS, categoria)) %}{% endif %}
+{% if valido is not none and not valido %}{% set _ = extras.append("conferência falhou") %}{% endif %}
+<span class="selo llm {{ classe }}">{% if prefixo %}Triagem LLM: {% endif %}{{ r.rotulo(r.STATUS, status)|lower if prefixo else r.rotulo(r.STATUS, status) }}</span>{% if extras %} <span class="apoio livre">{{ extras|join(" · ") }}</span>{% endif %}
 {% endif %}
 {%- endmacro %}
 {% macro veredito_negativo(v) -%}

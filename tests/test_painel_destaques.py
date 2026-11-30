@@ -331,12 +331,12 @@ def test_chamadas_distingue_as_duas_razoes_no_filtro_e_na_coluna(cli, modelo):
     assert f"<strong>{n_proib}</strong> {'chamada' if n_proib == 1 else 'chamadas'}" in p
     corpo = p.split("<tbody>")[1]
     assert "robots-proibido" in corpo and "robots-preventivo" not in corpo
-    assert "Proibido pelo site (diretiva Disallow do robots.txt)" in corpo and '<span class="selo st-descartado">falha</span>' not in corpo
+    assert "Proibido pelo site</span> <span class=\"apoio livre\">(diretiva Disallow do robots.txt)</span>" in corpo and '<span class="selo st-descartado">falha</span>' not in corpo
     i = cli.get("/chamadas?resultado=robots_inacessivel").text
     assert f"<strong>{n_inac}</strong> {'chamada' if n_inac == 1 else 'chamadas'}" in i
     corpo = i.split("<tbody>")[1]
     assert "robots-preventivo" in corpo and "robots-proibido" not in corpo
-    assert "Bloqueio preventivo (RFC 9309): robots.txt do site indisponível" in corpo
+    assert "Bloqueio preventivo</span> <span class=\"apoio livre\">(RFC 9309): robots.txt do site indisponível</span>" in corpo
     assert "após redirecionamento" in corpo and "https://outro.gov.br/x" in corpo
     # o seletor oferece os dois valores, marcados; a legenda tem os dois selos com link
     assert '<option value="robots_proibido" selected>' in p and '<option value="robots_inacessivel" selected>' in i
@@ -354,11 +354,11 @@ def test_chamada_individual_tem_cabecalho_proprio_para_cada_razao(cli, modelo):
     banco = modelo[2]
     prib, inac, _, _ = _ids_chamadas(banco)
     h = cli.get(f"/chamadas/{prib}").text
-    assert 'class="selo robots-proibido"' in h and "Proibido pelo site (diretiva Disallow do robots.txt)" in h
+    assert 'class="selo robots-proibido"' in h and "Proibido pelo site</span> <span class=\"apoio livre\">(diretiva Disallow do robots.txt)</span>" in h
     assert 'class="aviso robots-proibido"' in h and "foi decisão do site" in h and "HTTP 200" in h
     assert "robots-preventivo" not in h and '<span class="selo st-descartado">falhou</span>' not in h
     h = cli.get(f"/chamadas/{inac}").text
-    assert 'class="selo robots-preventivo"' in h and "Bloqueio preventivo (RFC 9309): robots.txt do site indisponível" in h
+    assert 'class="selo robots-preventivo"' in h and "Bloqueio preventivo</span> <span class=\"apoio livre\">(RFC 9309): robots.txt do site indisponível</span>" in h
     assert 'class="aviso robots-preventivo"' in h and "não foi decisão do site" in h and "HTTP 503" in h and "3 leituras" in h
     h = cli.get(f"/chamadas/{modelo[1]['c_redir']}").text
     assert "após redirecionamento" in h and "https://outro.gov.br/x" in h and "robots-preventivo" in h

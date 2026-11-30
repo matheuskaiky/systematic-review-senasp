@@ -11,5 +11,5 @@
     {% set _ = aplicados.append((rotulo, valor, href)) %}
   {% endif %}
 {% endfor %}
-{% if aplicados %}<div class="fichas-filtros"><ul class="fichas" aria-label="Filtros aplicados">{% for rotulo, valor, href in aplicados %}<li class="ficha">{{ rotulo }}: {{ valor }} <a class="ficha-remover" href="{{ href }}" aria-label="Remover filtro {{ rotulo }}"><span aria-hidden="true">×</span></a></li>{% endfor %}</ul> <a class="limpar-filtros" href="{{ acao }}">Limpar filtros</a></div>{% endif %}
+{% if aplicados %}<div class="fichas-filtros"><ul class="filtro-fichas" aria-label="Filtros aplicados">{% for rotulo, valor, href in aplicados %}<li class="filtro-ficha">{{ rotulo }}: {{ valor }} <a class="ficha-remover" href="{{ href }}" aria-label="Remover filtro {{ rotulo }}"><span aria-hidden="true">×</span></a></li>{% endfor %}</ul> <a class="limpar-filtros" href="{{ acao }}">Limpar filtros</a></div>{% endif %}
 {%- endmacro %}

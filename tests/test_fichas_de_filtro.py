@@ -27,8 +27,8 @@ def _form(h):
 
 
 def _fichas(h):
-    m = re.search(r'<ul class="fichas" aria-label="Filtros aplicados">(.*?)</ul>', h, re.S)
-    return re.findall(r'<li class="ficha">(.*?) <a class="ficha-remover" href="([^"]*)" aria-label="([^"]*)"><span aria-hidden="true">×</span></a></li>',
+    m = re.search(r'<ul class="filtro-fichas" aria-label="Filtros aplicados">(.*?)</ul>', h, re.S)
+    return re.findall(r'<li class="filtro-ficha">(.*?) <a class="ficha-remover" href="([^"]*)" aria-label="([^"]*)"><span aria-hidden="true">×</span></a></li>',
                       m.group(1)) if m else []
 
 
@@ -88,3 +88,18 @@ def test_o_link_remover_tem_alvo_de_24_px(navegador):  # noqa: F811
     caixa = pg.locator("a.ficha-remover").first.bounding_box()
     ctx.close()
     assert caixa["width"] >= 24 and caixa["height"] >= 24
+
+
+def test_classes_das_fichas_nao_colidem_com_a_ficha_de_detalhe(navegador):  # noqa: F811
+    """A ficha de detalhe (`dl.ficha`, em oito paginas) continua em grade de rotulo e valor: as fichas de filtro tem classes proprias."""
+    css = (RAIZ / "painel" / "static" / "painel.css").read_text(encoding="utf-8")
+    assert ".filtro-ficha {" in css and ".filtro-fichas {" in css
+    assert ".ficha { display: inline-flex" not in css and ".fichas { display: flex" not in css
+    chromium, base, cookies = navegador
+    ctx = chromium.new_context(viewport={"width": 390, "height": 844})
+    ctx.add_cookies(cookies)
+    pg = ctx.new_page()
+    assert pg.goto(base + "/chamadas/1", wait_until="networkidle").status == 200
+    m = pg.evaluate("() => [getComputedStyle(document.querySelector('dl.ficha')).display, document.documentElement.scrollWidth > innerWidth]")
+    ctx.close()
+    assert m == ["grid", False]

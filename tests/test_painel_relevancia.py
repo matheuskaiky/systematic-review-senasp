@@ -72,7 +72,7 @@ def test_lista_mostra_o_selo_com_texto_e_icone(ctx):
     assert "<th>Relevância</th>" in h
     assert "Alta · Brasil + tema" in h and "Média · só Brasil" in h and "Média · só tema" in h
     assert "Baixa" in cli.get("/literatura/artigos?rel=baixa").text
-    assert '<span class="selo rel-alta">Alta · Brasil + tema</span>' in h
+    assert '<span class="apoio ok">Alta · Brasil + tema</span>' in h
     assert '<link rel="stylesheet" href="/static/relevancia.css">' in h
     assert cli.get("/static/relevancia.css").status_code == 200
 

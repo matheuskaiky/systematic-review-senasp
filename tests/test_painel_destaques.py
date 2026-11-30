@@ -89,17 +89,17 @@ def sem_tags(html):
 # ---------- 1. solução nomeada ----------
 def test_selo_de_solucao_nomeada_nas_tres_paginas(cli, modelo):
     ids = modelo[1]
-    # lista: o selo tem o nome acessível "Solução nomeada: ..."
+    # lista: o texto de apoio tem o nome acessível "Solução nomeada: ..."
     h = cli.get("/achados?q=Gama+App").text
-    assert 'class="selo solucao-nomeada"' in h and "Solução nomeada: </span><span class=\"solucao-nome\">Gama App</span>" in h
+    assert 'class="apoio solucao-nomeada"' in h and "Solução nomeada: </span><span class=\"solucao-nome\">Gama App</span>" in h
     # detalhe: destaque no topo da coluna principal
     d = cli.get(f"/achados/{ids['a_gama']}").text
     assert '<div class="solucao-destaque">' in d and "Solução nomeada: </span><span class=\"solucao-nome\">Gama App</span>" in d
     assert d.index("solucao-destaque") < d.index("<h1>")
     assert "sem-nome-dica" not in d
-    # estado: o selo vem antes do achado
+    # estado: o nome vem antes do achado
     e = cli.get("/estados/PI").text
-    assert 'class="selo solucao-nomeada"' in e and "Gama App" in e and "Delta Bot" in e
+    assert 'class="apoio solucao-nomeada"' in e and "Gama App" in e and "Delta Bot" in e
 
 
 def test_achado_sem_nome_nao_tem_selo_e_diz_que_e_anonimo(cli, modelo):
@@ -109,7 +109,7 @@ def test_achado_sem_nome_nao_tem_selo_e_diz_que_e_anonimo(cli, modelo):
     assert "Achado sem nome de solução" in d and 'class="sem-nome"' in d
     # na lista, as linhas sem nome mostram a dica discreta; o nome só com espaços também conta como sem nome
     lista = cli.get("/achados?q=outro+texto").text
-    assert 'class="sem-nome"' in lista and 'class="selo solucao-nomeada"' not in lista.split("<tbody>")[1]
+    assert 'class="sem-nome"' in lista and 'solucao-nomeada' not in lista.split("<tbody>")[1]
 
 
 def test_nome_com_html_e_escapado_nas_tres_paginas_e_nos_cartoes(cli, modelo):

@@ -49,12 +49,12 @@
   <thead><tr><th>Título</th><th>Relevância</th><th>Brasil</th><th>Ano</th><th class="num">Citações</th><th class="num">Termos</th><th>Triagem</th><th>Triagem LLM</th><th></th></tr></thead>
   <tbody>{% for a in res.itens %}
     <tr><td><a href="/literatura/artigos/{{ a.artigo_id }}">{{ fmt.titulo_artigo_html(a.titulo) }}</a><br><small class="fornecedor">{{ a.autores_publicacao or "" }}</small></td>
-      <td>{{ s.relevancia(a.relevancia) }}</td>
-      <td>{% if a.relevancia.brasil %}<span class="selo ok" title="O texto cita o Brasil: {{ a.relevancia.sinais_brasil|join(', ') }}">texto</span> {% endif %}{% if a.llm_escopo == "brasil" %}<span class="selo ok" title="A IA (triagem de escopo) avaliou este artigo como sendo do Brasil">IA</span>{% endif %}{% if a.llm_escopo == "internacional" and not a.relevancia.brasil %}<span class="selo neutro" title="A IA avaliou como internacional e o texto não cita o Brasil">fora do Brasil</span>{% elif not a.relevancia.brasil and a.llm_escopo != "brasil" %}<span class="nao-avaliado" title="Nem o texto cita o Brasil nem a IA avaliou como Brasil">sem indício</span>{% endif %}</td>
+      <td>{{ s.relevancia(a.relevancia, apoio=true) }}</td>
+      <td>{% if a.relevancia.brasil %}<span class="apoio ok" title="O texto cita o Brasil: {{ a.relevancia.sinais_brasil|join(', ') }}">texto</span> {% endif %}{% if a.llm_escopo == "brasil" %}<span class="apoio ok" title="A IA (triagem de escopo) avaliou este artigo como sendo do Brasil">IA</span>{% endif %}{% if a.llm_escopo == "internacional" and not a.relevancia.brasil %}<span class="apoio" title="A IA avaliou como internacional e o texto não cita o Brasil">fora do Brasil</span>{% elif not a.relevancia.brasil and a.llm_escopo != "brasil" %}<span class="nao-avaliado" title="Nem o texto cita o Brasil nem a IA avaliou como Brasil">sem indício</span>{% endif %}</td>
       <td>{{ a.ano or "—" }}</td><td class="num">{{ fmt.numero(a.citacoes) }}</td>
       <td class="num">{{ a.n_termos }}{% if a.n_bases_manuais %} <small>+ {{ a.n_bases_manuais }} {{ fmt.pl(a.n_bases_manuais, "base", "bases") }}</small>{% endif %}</td>
-      <td>{{ s.triagem(a.decisao) }}{% if a.decisao == "incluir" and a.decisao_texto_completo != "pendente" %}<br>{{ s.triagem(a.decisao_texto_completo, "texto completo") }}{% endif %}</td>
-      <td>{% if a.llm_status %}{{ s.llm(a.llm_status, a.llm_categoria, a.llm_valido, false) }}{% else %}<span class="nao-avaliado">sem avaliação</span>{% endif %}</td>
+      <td>{{ s.triagem(a.decisao) }}{% if a.decisao == "incluir" and a.decisao_texto_completo != "pendente" %}<br>{{ s.triagem(a.decisao_texto_completo, "texto completo", apoio=true) }}{% endif %}</td>
+      <td>{% if a.llm_status %}{{ s.llm(a.llm_status, a.llm_categoria, a.llm_valido, false, apoio=true) }}{% else %}<span class="nao-avaliado">sem avaliação</span>{% endif %}</td>
       <td><a class="botao pequeno" href="/literatura/artigos/{{ a.artigo_id }}">Abrir</a></td></tr>
   {% endfor %}</tbody></table></div>
 <nav class="paginacao" aria-label="Páginas">

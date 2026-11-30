@@ -1,25 +1,25 @@
 {% macro status(chave) -%}
 <span class="selo st-{{ chave }}">{{ rotulos.rotulo(rotulos.STATUS, chave) }}</span>
 {%- endmacro %}
-{% macro confianca(chave) -%}
-<span class="selo cf-{{ chave }}">Confiança {{ rotulos.rotulo(rotulos.CONFIANCA, chave)|lower }}</span>
+{% macro confianca(chave, apoio=false) -%}
+<span class="{{ 'apoio' if apoio else 'selo cf-' ~ chave }}">Confiança {{ rotulos.rotulo(rotulos.CONFIANCA, chave)|lower }}</span>
 {%- endmacro %}
-{% macro evidencia(confere) -%}
-{% if confere %}<span class="selo ok">Evidência confere</span>{% else %}<span class="selo alerta">Evidência não localizada</span>{% endif %}
+{% macro evidencia(confere, apoio=false) -%}
+{% if confere %}<span class="{{ 'apoio ok' if apoio else 'selo ok' }}">Evidência confere</span>{% else %}<span class="{{ 'apoio atencao' if apoio else 'selo alerta' }}">Evidência não localizada</span>{% endif %}
 {%- endmacro %}
-{% macro fonte(oficial, curto=false) -%}
-{% if oficial %}<span class="selo ok">{{ "Oficial" if curto else "Fonte oficial (.gov.br)" }}</span>{% else %}<span class="selo neutro">{{ "Não oficial" if curto else "Fonte não oficial" }}</span>{% endif %}
+{% macro fonte(oficial, curto=false, apoio=false) -%}
+{% if oficial %}<span class="{{ 'apoio ok' if apoio else 'selo ok' }}">{{ "Oficial" if curto else "Fonte oficial (.gov.br)" }}</span>{% else %}<span class="{{ 'apoio' if apoio else 'selo neutro' }}">{{ "Não oficial" if curto else "Fonte não oficial" }}</span>{% endif %}
 {%- endmacro %}
 {# Origem do texto: "Texto completo" (o modelo leu a página) ou "Somente snippet" (modo degradado, em âmbar). `explicar` põe a explicação por extenso ao lado. #}
-{% macro origem(chave, sempre=true, explicar=false) -%}
-{% if chave == "snippet" %}<span class="selo alerta origem-snippet" title="{{ rotulos.EXPLICACAO_SNIPPET }}">Somente snippet</span>{% if explicar %} <small class="explica-origem">{{ rotulos.EXPLICACAO_SNIPPET }}</small>{% endif %}
-{% elif sempre and chave == "pagina" %}<span class="selo texto-completo origem-pagina" title="O modelo leu o texto extraído da página inteira.">Texto completo</span>{% endif %}
+{% macro origem(chave, sempre=true, explicar=false, apoio=false) -%}
+{% if chave == "snippet" %}<span class="{{ 'apoio atencao' if apoio else 'selo alerta' }} origem-snippet" title="{{ rotulos.EXPLICACAO_SNIPPET }}">Somente snippet</span>{% if explicar %} <small class="explica-origem">{{ rotulos.EXPLICACAO_SNIPPET }}</small>{% endif %}
+{% elif sempre and chave == "pagina" %}<span class="{{ 'apoio' if apoio else 'selo texto-completo' }} origem-pagina" title="O modelo leu o texto extraído da página inteira.">Texto completo</span>{% endif %}
 {%- endmacro %}
 {# Solução nomeada (nome_solucao preenchido): selo PRIMÁRIO, sólido. O nome acessível é "Solução nomeada: <nome>". Sem nome, não desenha nada. #}
 {# Com `entidade` (RC23), mostra o NOME CANÔNICO; se outras grafias foram reunidas, a dica ("inclui: ...") vai no title e, para leitor de tela, depois do nome.
    O valor bruto nunca é trocado no banco: a tela da ocorrência o mostra em "Como o modelo escreveu". #}
-{% macro solucao(nome, entidade=none) -%}
-{% if nome and nome|trim %}{% set rotulo = entidade.canonico if entidade else nome|trim %}{% set dica = dica_entidade(entidade) if entidade else "" %}<span class="selo solucao-nomeada"{% if dica %} title="{{ rotulo }} ({{ dica }})"{% endif %}><span class="so-leitor">Solução nomeada: </span><span class="solucao-nome">{{ rotulo }}</span>{% if dica %}<span class="so-leitor"> ({{ dica }})</span>{% endif %}</span>{% endif %}
+{% macro solucao(nome, entidade=none, apoio=false) -%}
+{% if nome and nome|trim %}{% set rotulo = entidade.canonico if entidade else nome|trim %}{% set dica = dica_entidade(entidade) if entidade else "" %}<span class="{{ 'apoio' if apoio else 'selo' }} solucao-nomeada"{% if dica %} title="{{ rotulo }} ({{ dica }})"{% endif %}><span class="so-leitor">Solução nomeada: </span><span class="solucao-nome">{{ rotulo }}</span>{% if dica %}<span class="so-leitor"> ({{ dica }})</span>{% endif %}</span>{% endif %}
 {%- endmacro %}
 {# Uma grafia bruta reunida a uma entidade: o texto como o modelo escreveu, quantos achados e QUAL camada a reuniu (nunca só por cor: glifo e texto). #}
 {% macro grafia(v, motivo=true) -%}
@@ -39,25 +39,30 @@
 {% if m %}{% if m.chave == "bloqueado_por_robots" %}<span class="selo robots-proibido" title="{{ m.explicacao }}">{{ m.rotulo }}</span>
 {% else %}<span class="selo robots-preventivo" title="{{ m.explicacao }}">{{ m.rotulo }}</span>{% endif %}{% endif %}
 {%- endmacro %}
-{% macro verificacao(a) -%}
-{% if a.verificado and a.status_final == "descartado" %}<span class="selo st-descartado">Descartado</span>
-{% elif a.verificado %}<span class="selo ok">Verificado: {{ rotulos.rotulo(rotulos.STATUS, a.status_final) }}</span>
-{% else %}<span class="selo neutro">Não verificado</span>{% endif %}
+{% macro verificacao(a, apoio=false) -%}
+{% if a.verificado and a.status_final == "descartado" %}<span class="{{ 'apoio perigo' if apoio else 'selo st-descartado' }}">Descartado</span>
+{% elif a.verificado %}<span class="{{ 'apoio ok' if apoio else 'selo ok' }}">Verificado: {{ rotulos.rotulo(rotulos.STATUS, a.status_final) }}</span>
+{% else %}<span class="{{ 'apoio' if apoio else 'selo neutro' }}">Não verificado</span>{% endif %}
 {%- endmacro %}
-{% macro relevancia(r) -%}
-{% if r.nivel == "alta" %}<span class="selo rel-alta">Alta · Brasil + tema</span>
-{% elif r.nivel == "media" %}<span class="selo rel-media">Média · {{ "só Brasil" if r.brasil else "só tema" }}</span>
-{% else %}<span class="selo rel-baixa">Baixa</span>{% endif %}
+{% macro relevancia(r, apoio=false) -%}
+{% if r.nivel == "alta" %}<span class="{{ 'apoio ok' if apoio else 'selo rel-alta' }}">Alta · Brasil + tema</span>
+{% elif r.nivel == "media" %}<span class="{{ 'apoio atencao' if apoio else 'selo rel-media' }}">Média · {{ "só Brasil" if r.brasil else "só tema" }}</span>
+{% else %}<span class="{{ 'apoio' if apoio else 'selo rel-baixa' }}">Baixa</span>{% endif %}
 {%- endmacro %}
-{% macro triagem(decisao, etapa="título e resumo") -%}
-{% if decisao == "incluir" %}<span class="selo ok">Incluído ({{ etapa }})</span>
-{% elif decisao == "excluir" %}<span class="selo st-descartado">Excluído ({{ etapa }})</span>
-{% else %}<span class="selo neutro">Pendente ({{ etapa }})</span>{% endif %}
+{% macro triagem(decisao, etapa="título e resumo", apoio=false) -%}
+{% if decisao == "incluir" %}<span class="{{ 'apoio ok' if apoio else 'selo ok' }}">Incluído</span> <span class="apoio">{{ etapa }}</span>
+{% elif decisao == "excluir" %}<span class="{{ 'apoio perigo' if apoio else 'selo st-descartado' }}">Excluído</span> <span class="apoio">{{ etapa }}</span>
+{% else %}<span class="{{ 'apoio' if apoio else 'selo neutro' }}">Pendente</span> <span class="apoio">{{ etapa }}</span>{% endif %}
 {%- endmacro %}
-{% macro llm(status, categoria=none, valido=1, prefixo=true) -%}
+{% macro llm(status, categoria=none, valido=1, prefixo=true, apoio=false) -%}
 {% set r = rotulos_escopo %}
+{% if apoio %}
+{% set classe_apoio = {"elegivel": "apoio ok", "quarentena": "apoio atencao", "excluido": "apoio perigo"}.get(status, "apoio") %}
+<span class="{{ classe_apoio }} llm">{% if prefixo %}Triagem LLM: {% endif %}{{ r.rotulo(r.STATUS, status)|lower if prefixo else r.rotulo(r.STATUS, status) }}{% if categoria and status != "elegivel" %} · {{ r.rotulo(r.CATEGORIAS, categoria) }}{% endif %}{% if valido is not none and not valido %} · conferência falhou{% endif %}</span>
+{% else %}
 {% set classe = {"elegivel": "ok", "quarentena": "alerta", "excluido": "st-descartado"}.get(status, "neutro") %}
 <span class="selo llm {{ classe }}">{% if prefixo %}Triagem LLM: {% endif %}{{ r.rotulo(r.STATUS, status)|lower if prefixo else r.rotulo(r.STATUS, status) }}{% if categoria and status != "elegivel" %} · {{ r.rotulo(r.CATEGORIAS, categoria) }}{% endif %}{% if valido is not none and not valido %} · conferência falhou{% endif %}</span>
+{% endif %}
 {%- endmacro %}
 {% macro veredito_negativo(v) -%}
 {% set r = rotulos_escopo %}

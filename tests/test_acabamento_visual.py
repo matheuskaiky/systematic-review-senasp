@@ -57,7 +57,7 @@ def test_o_menu_estreito_vira_fileira_que_rola_sem_esconder_links():
 
 
 # ---------- C2: pista de rolagem ----------
-@pytest.mark.parametrize("arquivo, seletor", [("painel.css", ".tabela-rolavel"), ("analises.css", ".an-abas")])
+@pytest.mark.parametrize("arquivo, seletor", [("painel.css", ".tabela-rolavel")])
 def test_pista_de_rolagem_so_com_css(arquivo, seletor):
     decl = _regras(_css(arquivo))[seletor]
     anexo = decl.get("background-attachment", "")
@@ -129,14 +129,14 @@ def test_o_foco_dos_resumos_continua_visivel():
 # ---------- estilo do índice "Nesta página" ----------
 @pytest.mark.parametrize("seletor, propriedade, valor", [
     (".nesta-pagina ul", "display", "flex"),
-    (".nesta-pagina ul", "flex-wrap", "wrap"),
+    (".nesta-pagina ul", "flex-wrap", "nowrap"),
     (".nesta-pagina ul", "list-style", "none"),
 ])
 def test_estilo_do_indice_nesta_pagina(seletor, propriedade, valor):
     assert _regras(_css("painel.css"))[seletor][propriedade] == valor
 
 
-@pytest.mark.parametrize("arquivo, seletor", [("painel.css", ".tabela-rolavel"), ("analises.css", ".an-abas")])
+@pytest.mark.parametrize("arquivo, seletor", [("painel.css", ".tabela-rolavel")])
 def test_pista_de_rolagem_usa_so_cores_de_token(arquivo, seletor):
     decl = _regras(_css(arquivo))[seletor]
     fundo = decl.get("background", "") + decl.get("background-image", "")

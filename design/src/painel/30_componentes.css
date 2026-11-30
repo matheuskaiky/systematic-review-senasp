@@ -264,18 +264,20 @@ details.vg-definicoes > summary:hover { background: var(--superficie); }
 details.vg-definicoes[open] > summary { border-bottom: 1px solid var(--borda); border-radius: var(--raio-md) var(--raio-md) 0 0; }
 details.vg-definicoes > dl { padding: var(--esp-3) var(--esp-4); margin: 0; }
 
-/* índice "Nesta página" */
+/* controle segmentado: um desenho para o "Mostrar" da matriz, as abas das análises e do observatório, as abas de fonte da triagem de
+   escopo e o índice "Nesta página" (este só ganha o trilho com quatro seções ou mais) */
+.matriz-mostrar, .an-abas, .abas, .nesta-pagina ul:has(> li:nth-child(4)) { display: inline-flex; flex-wrap: nowrap; max-width: 100%; overflow-x: auto;
+  scrollbar-width: none; gap: 2px; padding: 3px; background: var(--fill); border: 0; border-radius: var(--raio-pilula); }
+.matriz-mostrar a, .an-abas a, .abas a, .nesta-pagina a { display: inline-flex; align-items: center; flex: none; gap: .45rem; min-height: 1.875rem; padding: 0 .85rem;
+  border: 0; border-radius: var(--raio-pilula); background: transparent; color: var(--texto-suave); font-size: var(--fs-sm); font-weight: 500; text-decoration: none; white-space: nowrap; }
+.matriz-mostrar a:hover, .an-abas a:hover, .abas a:hover, .nesta-pagina a:hover { color: var(--texto); }
+.matriz-mostrar a[aria-current="page"], .an-abas a[aria-current="page"], .abas a[aria-current="page"], .abas a[aria-current="true"], .nesta-pagina a[aria-current="page"] {
+  background: var(--superficie); color: var(--texto); font-weight: 600; }
 .nesta-pagina { margin: var(--esp-3) 0 var(--esp-4); }
-.nesta-pagina ul { display: flex; flex-wrap: wrap; list-style: none; gap: var(--esp-1); padding: 0; margin: 0; }
-.nesta-pagina a { display: inline-flex; align-items: center; min-height: 2rem; padding: .25rem .75rem; border: 1px solid var(--borda); border-radius: var(--raio-pilula); font-size: var(--fs-sm); color: var(--texto-suave); text-decoration: none; background: var(--superficie); }
-.nesta-pagina a:hover { border-color: var(--acento); color: var(--acento); }
+.nesta-pagina ul { display: flex; flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; list-style: none; gap: 2px; padding: 0; margin: 0; }
 
 /* matriz de revisão de literatura */
 .matriz-barra { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--esp-3); margin: var(--esp-4) 0; }
-.matriz-mostrar { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; background: var(--superficie-subtil); border: 1px solid var(--borda); border-radius: var(--raio-pilula); }
-.matriz-mostrar a { display: inline-flex; align-items: center; min-height: 2rem; padding: .2rem .8rem; border-radius: var(--raio-pilula); font-size: var(--fs-sm); font-weight: 500; color: var(--texto-suave); text-decoration: none; }
-.matriz-mostrar a:hover { color: var(--texto); }
-.matriz-mostrar a[aria-current="page"] { background: var(--acento-solido); color: var(--tinta-0); font-weight: 600; }
 .matriz-filtros { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); font-size: var(--fs-sm); }
 .matriz-filtros label { display: inline-flex; align-items: center; gap: var(--esp-1); color: var(--texto-suave); }
 .matriz-filtros select { width: auto; max-width: 100%; min-height: var(--altura-controle); padding: .25rem var(--esp-2); border: 1px solid var(--borda); border-radius: var(--raio-md); background: var(--superficie); color: var(--texto); font: inherit; }

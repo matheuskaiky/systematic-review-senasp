@@ -65,23 +65,23 @@
         <div class="escopo-corpo">
           {% if ctx.banco == "vies" %}{# o escopo da busca de vies algoritmico (D116), so neste banco #}
           <ul class="escopo-lista escopo-incluir" aria-label="Entra se todos forem atendidos">
-            <li><span class="escopo-marca" aria-hidden="true">✔</span><span><strong>Entra</strong> se trata de IA ou de sistemas automatizados de decisão</span></li>
-            <li><span class="escopo-marca" aria-hidden="true">✔</span><span>na segurança pública, no policiamento, na investigação criminal, na perícia ou na justiça criminal (ou nos direitos afetados por eles),</span></li>
-            <li><span class="escopo-marca" aria-hidden="true">✔</span><span>de preferência com viés algorítmico, discriminação, ética, direitos ou governança.</span></li>
-            <li><span class="escopo-marca" aria-hidden="true">✔</span><span>Vale literatura científica e cinzenta (relatórios, documentos técnicos, soluções e produtos, estudos empíricos, normas), de qualquer país e ano.</span></li>
+            <li><span><strong>Entra</strong> se trata de IA ou de sistemas automatizados de decisão</span></li>
+            <li><span>na segurança pública, no policiamento, na investigação criminal, na perícia ou na justiça criminal (ou nos direitos afetados por eles),</span></li>
+            <li><span>de preferência com viés algorítmico, discriminação, ética, direitos ou governança.</span></li>
+            <li><span>Vale literatura científica e cinzenta (relatórios, documentos técnicos, soluções e produtos, estudos empíricos, normas), de qualquer país e ano.</span></li>
           </ul>
           <ul class="escopo-lista escopo-excluir" aria-label="Sai se">
-            <li><span class="escopo-marca" aria-hidden="true">✕</span><span><strong>Sai</strong> se não trata de IA ou não trata de segurança pública e dos direitos afetados por ela.</span></li>
+            <li><span><strong>Sai</strong> se não trata de IA ou não trata de segurança pública e dos direitos afetados por ela.</span></li>
           </ul>
           {% else %}
           <ul class="escopo-lista escopo-incluir" aria-label="Entra se todos forem atendidos">
-            <li><span class="escopo-marca" aria-hidden="true">✔</span><span><strong>Entra</strong> se trata de segurança pública (policiamento, perícia, justiça criminal, defesa social),</span></li>
-            <li><span class="escopo-marca" aria-hidden="true">✔</span><span>de IA ou análise automatizada de dados,</span></li>
-            <li><span class="escopo-marca" aria-hidden="true">✔</span><span>com caráter científico ou técnico</span></li>
-            <li><span class="escopo-marca" aria-hidden="true">✔</span><span>e publicação a partir de 2022.</span></li>
+            <li><span><strong>Entra</strong> se trata de segurança pública (policiamento, perícia, justiça criminal, defesa social),</span></li>
+            <li><span>de IA ou análise automatizada de dados,</span></li>
+            <li><span>com caráter científico ou técnico</span></li>
+            <li><span>e publicação a partir de 2022.</span></li>
           </ul>
           <ul class="escopo-lista escopo-excluir" aria-label="Sai se">
-            <li><span class="escopo-marca" aria-hidden="true">✕</span><span><strong>Sai</strong> se falta qualquer um (o motivo vai ao PRISMA).</span></li>
+            <li><span><strong>Sai</strong> se falta qualquer um (o motivo vai ao PRISMA).</span></li>
           </ul>{% endif %}
         </div>
       </details>

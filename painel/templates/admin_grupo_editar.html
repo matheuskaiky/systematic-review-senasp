@@ -21,7 +21,7 @@
         <span class="perm-descricao">{{ item.descricao }}</span><span class="perm-estado">{{ item.estado_texto }}</span>
         {%- endif -%}
         {%- if item.sensivel -%}
-        <span class="perm-sensivel">◆ {{ item.sensivel }}</span>
+        <span class="perm-sensivel">sensível: {{ item.sensivel }}</span>
         {%- endif -%}
         {%- for dep in item.dependencias -%}
         <span class="perm-depende">precisa de: {{ dep }}</span>

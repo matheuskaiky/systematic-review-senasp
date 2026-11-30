@@ -173,9 +173,9 @@ def test_pagina_lista_as_diferencas(adm):
     def caixa(p, extra=""):
         return f'<input type="checkbox" id="e-{p}" name="escolhida" value="{p}"> <label for="e-{p}">{A.PERMISSOES[p]}</label>{extra}'
     assert _listas(h) == {
-        "O estado anterior tem e o grupo não (1)": [caixa("ver_custos", f' <span class="perm-sensivel">◆ {sens}</span>')],
+        "O estado anterior tem e o grupo não (1)": [caixa("ver_custos", f' <span class="perm-sensivel">sensível: {sens}</span>')],
         "O grupo tem e o estado anterior não (2)": [
-            caixa("ver_chamadas", f' <span class="perm-sensivel">◆ {sens_ch}</span>'), caixa("triar_artigos")],
+            caixa("ver_chamadas", f' <span class="perm-sensivel">sensível: {sens_ch}</span>'), caixa("triar_artigos")],
     }
     assert h.index("O estado anterior tem e o grupo não") < h.index("O grupo tem e o estado anterior não")
     assert SO_MOSTRA not in h and " checked" not in h

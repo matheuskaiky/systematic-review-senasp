@@ -331,7 +331,7 @@ def test_chamadas_distingue_as_duas_razoes_no_filtro_e_na_coluna(cli, modelo):
     assert f"<strong>{n_proib}</strong> {'chamada' if n_proib == 1 else 'chamadas'}" in p
     corpo = p.split("<tbody>")[1]
     assert "robots-proibido" in corpo and "robots-preventivo" not in corpo
-    assert "Proibido pelo site (diretiva Disallow do robots.txt)" in corpo and "✕ falha" not in corpo
+    assert "Proibido pelo site (diretiva Disallow do robots.txt)" in corpo and '<span class="selo st-descartado">falha</span>' not in corpo
     i = cli.get("/chamadas?resultado=robots_inacessivel").text
     assert f"<strong>{n_inac}</strong> {'chamada' if n_inac == 1 else 'chamadas'}" in i
     corpo = i.split("<tbody>")[1]
@@ -345,7 +345,7 @@ def test_chamadas_distingue_as_duas_razoes_no_filtro_e_na_coluna(cli, modelo):
         assert 'class="selo robots-preventivo" href="/chamadas?etapa=download&amp;resultado=robots_inacessivel"' in h
         assert verificar(h) == []
     # falha comum continua com o selo de falha
-    assert "✕ falha" in cli.get("/chamadas?resultado=falha&etapa=download").text
+    assert '<span class="selo st-descartado">falha</span>' in cli.get("/chamadas?resultado=falha&etapa=download").text
     # os dois valores novos guardam os outros filtros na paginação
     assert "resultado=robots_inacessivel" in cli.get("/chamadas?resultado=robots_inacessivel&etapa=download").text
 
@@ -356,7 +356,7 @@ def test_chamada_individual_tem_cabecalho_proprio_para_cada_razao(cli, modelo):
     h = cli.get(f"/chamadas/{prib}").text
     assert 'class="selo robots-proibido"' in h and "Proibido pelo site (diretiva Disallow do robots.txt)" in h
     assert 'class="aviso robots-proibido"' in h and "foi decisão do site" in h and "HTTP 200" in h
-    assert "robots-preventivo" not in h and "✕ falhou" not in h
+    assert "robots-preventivo" not in h and '<span class="selo st-descartado">falhou</span>' not in h
     h = cli.get(f"/chamadas/{inac}").text
     assert 'class="selo robots-preventivo"' in h and "Bloqueio preventivo (RFC 9309): robots.txt do site indisponível" in h
     assert 'class="aviso robots-preventivo"' in h and "não foi decisão do site" in h and "HTTP 503" in h and "3 leituras" in h
@@ -366,14 +366,14 @@ def test_chamada_individual_tem_cabecalho_proprio_para_cada_razao(cli, modelo):
         assert verificar(cli.get(rota).text) == [], rota
 
 
-def test_analises_operacao_distingue_as_duas_razoes_por_cor_glifo_e_texto(cli):
+def test_analises_operacao_distingue_as_duas_razoes_por_cor_e_texto(cli):
     h = cli.get("/analises?secao=operacao").text
     assert 'class="selo robots-proibido"' in h and 'class="selo robots-preventivo"' in h
     assert "Proibido pelo site (diretiva Disallow do robots.txt)" in h
     assert "Bloqueio preventivo (RFC 9309): robots.txt do site indisponível" in h
     # a tabela do ranking: colunas e legenda com as duas razões
     assert 'class="an-motivos"' in h
-    assert "robots.txt do site indisponível" in h and "✕" in h and "⚠" in h
+    assert "robots.txt do site indisponível" in h and "an-glifo" not in h
     # os motivos têm link para as chamadas filtradas
     assert "/chamadas?etapa=download&amp;resultado=robots_inacessivel" in h and "/chamadas?etapa=download&amp;resultado=robots_proibido" in h
     assert verificar(h) == []

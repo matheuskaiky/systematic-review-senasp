@@ -16,7 +16,7 @@
     <ul class="lista-simples">{% for c in fase.caixas %}
       <li class="caixa-prisma"><span class="num-prisma">{% if c.especial %}<span class="nd">{{ c.valor }}</span>{% else %}{{ c.valor }}{% endif %}</span>
         <span>{{ c.rotulo }}<br><small>{{ c.nota }}{% if c.link_triagem and pode_seguir("/triagem-escopo") %} (<a href="/triagem-escopo">ver a triagem do modelo</a>){% endif %}</small></span></li>{% endfor %}</ul></section>
-  {% if not loop.last and fase.id != "identificacao" %}<div class="seta-prisma" aria-hidden="true">▼</div>{% if fase.id == "web" %}<p class="sub">Seguem para a triagem só os artigos do Google Scholar; as referências da web ficam na identificação e na organização.</p>{% endif %}{% endif %}
+  {% if not loop.last and fase.id != "identificacao" %}<div class="seta-prisma" aria-hidden="true"></div>{% if fase.id == "web" %}<p class="sub">Seguem para a triagem só os artigos do Google Scholar; as referências da web ficam na identificação e na organização.</p>{% endif %}{% endif %}
 {% endfor %}
 </div>
 {% if p.repetidos_por_causa %}<details class="acordeao-metodologico guia-metodologico"><summary>Por que a mesma consulta devolve o mesmo artigo de novo</summary><div class="acordeao-corpo"><p>Registros que a mesma consulta devolveu de novo, por causa (as causas não se sobrepõem):</p><ul class="lista-simples">{% for item in p.repetidos_por_causa %}<li>{{ item }}</li>{% endfor %}</ul></div></details>{% endif %}

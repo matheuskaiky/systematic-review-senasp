@@ -292,7 +292,7 @@ def test_lista_dos_dois_lados_com_sensibilidade(adm):
     assert [c for c, _ in _caixas(h)] == ["verificar_achados", "triar_artigos", "triar_texto_completo",
                                           "ver_nomes_revisores", "ver_custos"]
     assert (f'<li><input type="checkbox" id="e-ver_custos" name="escolhida" value="ver_custos"> <label for="e-ver_custos">'
-            f'{_d("ver_custos")}</label> <span class="perm-sensivel">◆ financeira</span></li>') in h
+            f'{_d("ver_custos")}</label> <span class="perm-sensivel">sensível: financeira</span></li>') in h
     assert (f'<li><input type="checkbox" id="e-triar_artigos" name="escolhida" value="triar_artigos"> '
             f'<label for="e-triar_artigos">{_d("triar_artigos")}</label></li>') in h
     pares = _form(h, f"/admin/grupos/{gid}/revisar")

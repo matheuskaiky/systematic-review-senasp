@@ -140,7 +140,7 @@ def test_cada_permissao_com_rotulo_marca_e_dependencia(adm):
         assert f'<input type="checkbox" id="p-{p}" name="marcada" value="{p}"' in corpo, p
         assert f'<label for="p-{p}">{_d(p)}</label>' in corpo, p
         rotulo = A.ROTULOS_SENSIBILIDADE.get(meta["sensibilidade"])
-        assert (f'<span class="perm-sensivel">◆ {rotulo}</span>' in corpo) == bool(rotulo), p
+        assert (f'<span class="perm-sensivel">sensível: {rotulo}</span>' in corpo) == bool(rotulo), p
         assert re.findall(r'<span class="perm-depende">precisa de: ([^<]+)</span>', corpo) == [_d(d) for d in meta["depende_de"]], p
 
 
@@ -281,7 +281,7 @@ def test_revisao_repassa_o_formulario_como_veio(adm):
 def test_revisao_de_concessao_sensivel_pede_caixa_e_justificativa(adm):
     cli, _, contas_db, _ = adm
     h = _revisar(cli, _gid(contas_db, "Leitor"), sorted(LEITOR | {"ver_chamadas"})).text
-    assert f'<li>{_d("ver_chamadas")} <span class="perm-sensivel">◆ técnica restrita</span></li>' in h
+    assert f'<li>{_d("ver_chamadas")} <span class="perm-sensivel">sensível: técnica restrita</span></li>' in h
     assert '<input type="checkbox" id="confirmo" name="confirmo" value="1">' in h
     assert '<label for="confirmo">Confirmo a concessão de 1 permissão sensível a este grupo.</label>' in h
     assert '<label for="justificativa">Justificativa (obrigatória)</label>' in h

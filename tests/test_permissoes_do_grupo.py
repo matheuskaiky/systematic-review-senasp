@@ -150,7 +150,7 @@ def test_resumo_e_itens_de_cada_grupo(adm, grupo):
             estado = "Habilitada" if chave in r["habilitadas"] else "Não habilitada"
             assert f'<span class="perm-estado">{estado}</span>' in item
         sens = SENSIVEIS_TEXTO.get(meta["sensibilidade"])
-        assert (f'<span class="perm-sensivel">◆ {sens}</span>' in item) if sens else ("perm-sensivel" not in item)
+        assert (f'<span class="perm-sensivel">sensível: {sens}</span>' in item) if sens else ("perm-sensivel" not in item)
         deps = [f'<span class="perm-depende">precisa de: {A.PERMISSOES[d]}</span>' for d in meta["depende_de"]]
         assert re.findall(r'<span class="perm-depende">[^<]*</span>', item) == deps
         assert f'<details><summary>Detalhes técnicos</summary><code>{chave}</code></details>' in item

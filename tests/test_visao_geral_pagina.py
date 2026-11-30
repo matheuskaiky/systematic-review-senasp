@@ -158,9 +158,9 @@ def test_indicador_com_denominador_origem_e_definicao(cliente_demo):  # noqa: F8
     achados = c.execute("SELECT COUNT(*) FROM r_achados").fetchone()[0]
     h = cli.get("/").text
     assert (f'<div class="kpi" id="vg-ind-verificados"><span class="kpi-valor">{verif} <small>de {total}</small></span>'
-            '<span class="kpi-rotulo">Achados verificados</span><span class="selo neutro">◆ Decisão humana</span></div>') in h
+            '<span class="kpi-rotulo">Achados verificados</span><span class="selo neutro">Decisão humana</span></div>') in h
     assert (f'<div class="kpi" id="vg-ind-achados"><span class="kpi-valor">{achados}</span>'
-            '<span class="kpi-rotulo">Achados apontados pelo modelo</span><span class="selo neutro">◆ Segundo o modelo</span></div>') in h
+            '<span class="kpi-rotulo">Achados apontados pelo modelo</span><span class="selo neutro">Segundo o modelo</span></div>') in h
     assert ("<dt>Achados verificados</dt><dd>Achados que uma pessoa leu e classificou. Decisão humana: Decisão registrada por uma "
             "pessoa. Universo: Execuções marcadas para o relatório.</dd>") in h
 
@@ -176,7 +176,7 @@ def test_todo_indicador_da_pagina_tem_definicao(cliente_demo):  # noqa: F811
 
 def test_prontidao_com_origem_calculada(cliente_demo):  # noqa: F811
     b = _bloco(cliente_demo[0].get("/").text, "prontidao")
-    assert ('<p class="vg-origem"><span class="selo neutro">◆ Calculado</span> Calculado por regra a partir de decisões humanas. '
+    assert ('<p class="vg-origem"><span class="selo neutro">Calculado</span> Calculado por regra a partir de decisões humanas. '
             'Universo: Execuções marcadas para o relatório. Cada cartão compara as decisões humanas já registradas com o mínimo que '
             'a análise estatística exige.</p>') in b
 
@@ -299,7 +299,7 @@ def test_todos_os_indicadores_em_ordem_nos_dois_bancos(clientes, vies_grupos):  
 def test_indicador_do_vies_com_denominador_e_definicao(vies_grupos):  # noqa: F811
     h = vies_grupos["Leitor"].get("/").text
     m = re.search(r'<div class="kpi" id="vg-ind-n_fora"><span class="kpi-valor">1 <small>de (\d+)</small></span>'
-                  r'<span class="kpi-rotulo">Fora do escopo segundo o modelo</span><span class="selo neutro">◆ Segundo o modelo</span></div>', h)
+                  r'<span class="kpi-rotulo">Fora do escopo segundo o modelo</span><span class="selo neutro">Segundo o modelo</span></div>', h)
     assert m and int(m.group(1)) >= 1
     assert ("<dt>Fora do escopo segundo o modelo</dt><dd>Itens que o modelo julgou fora do escopo da pesquisa. Segundo o modelo: Saída "
             "de um modelo de linguagem; ainda não validada por pesquisadores. Universo: Referências da web e artigos do Google Scholar "

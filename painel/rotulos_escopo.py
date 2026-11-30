@@ -1,7 +1,6 @@
 """Rotulos e explicacoes, em portugues claro, dos campos da triagem de escopo feita por LLM. Dados puros (sem I/O).
 O que a tela mostra para uma chave desconhecida e a propria chave, nunca um erro."""
 STATUS = {"elegivel": "Elegível", "quarentena": "Quarentena", "excluido": "Excluído pelo modelo"}
-STATUS_ICONE = {"elegivel": "✔", "quarentena": "◐", "excluido": "✕"}
 STATUS_EXPLICA = {
     "elegivel": "O modelo julga o item possivelmente útil para o escopo da pesquisa. Aparece normalmente nas listas.",
     "quarentena": "O modelo tem dúvida (informação ausente, cortada ou ambígua) e, na dúvida, não exclui. Aparece normalmente nas listas, "
@@ -45,7 +44,6 @@ TIPOS = {
 FILTRO_STATUS = {"": "elegível e quarentena (padrão)", "todos": "todos, inclusive excluídos", "elegivel": "só elegíveis",
                  "quarentena": "só em quarentena", "excluido": "só excluídos pelo modelo"}
 VEREDITOS = {"seguro": "Seguro", "arriscado": "Arriscado", "perigoso": "Perigoso"}
-VEREDITO_ICONE = {"seguro": "✔", "arriscado": "⚠", "perigoso": "✕"}
 VEREDITO_EXPLICA = {
     "seguro": "Nenhum item bom (elegível, em quarentena ou incluído por você) contém o texto.",
     "arriscado": "Alguns itens bons contêm o texto, mas são poucos (até 5% dos itens que o contêm).",

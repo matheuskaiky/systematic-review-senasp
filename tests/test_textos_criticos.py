@@ -20,7 +20,7 @@ NOVOS = {
                             'de exclusão.</strong> Mesmo assim o item não é apagado: fica oculto por padrão das listas de artigos'],
     "_triagem_artigo.html": ['<strong>Excluído pelo modelo.</strong> O modelo classificou este artigo como fora do escopo, com '
                              'confiança alta; por isso ele fica oculto das listas e da fila de triagem por padrão'],
-    "estados.html": ['<li><span class="selo neutro">○ Nenhum achado encontrado</span> nas páginas coletadas (não indica ausência de '
+    "estados.html": ['<li><span class="selo neutro">Nenhum achado encontrado</span> nas páginas coletadas (não indica ausência de '
                      'uso)</li>'],
     "estado.html": ['<p class="vazio">Nenhum achado encontrado nas páginas coletadas para este estado, nas execuções do relatório. Isso não '
                     'indica que o estado não use IA: indica apenas que a coleta não encontrou menções.</p>'],
@@ -100,14 +100,14 @@ def test_maturidade_sem_achados_continua():
 
 def test_legenda_do_relatorio_estatico():
     texto = (RAIZ / "painel" / "relatorio.py").read_text(encoding="utf-8")
-    assert ('<li><span class="selo neutro">○ Nenhum achado encontrado</span> nas páginas coletadas (nenhum achado classificado; não '
+    assert ('<li><span class="selo neutro">Nenhum achado encontrado</span> nas páginas coletadas (nenhum achado classificado; não '
             'indica ausência de uso)</li></ul></section>') in texto
     assert "○ Sem achados" not in texto
 
 
 def test_paginas_renderizadas(cliente_demo):  # noqa: F811
     cli, _, _ = cliente_demo
-    assert '<span class="selo neutro">○ Nenhum achado encontrado</span> nas páginas coletadas' in cli.get("/estados").text
+    assert '<span class="selo neutro">Nenhum achado encontrado</span> nas páginas coletadas' in cli.get("/estados").text
     h = cli.get("/").text
     assert "identificou menção a uma ferramenta de IA na segurança pública: em uso, em piloto, em licitação ou contrato" in h
     assert "possível ferramenta de IA em uso" not in h
@@ -123,10 +123,10 @@ def test_metodologia_cita_o_rotulo_novo_da_legenda():
 @pytest.mark.parametrize("arquivo", ["painel/templates/estados.html", "painel/relatorio.py"])
 def test_selos_da_legenda_cabem_no_celular(arquivo):
     """Os selos nao quebram linha (`white-space: nowrap`): o texto de cada selo da legenda do mapa fica curto (no maximo 26
-    caracteres, o tamanho de "○ Nenhum achado encontrado"); a explicacao vai fora do selo."""
+    caracteres); a explicacao vai fora do selo."""
     import re
     texto = (RAIZ / arquivo).read_text(encoding="utf-8")
-    legenda = texto[texto.index('<ul class="legenda"><li><span class="selo ok">✔ Confirmado</span>')
+    legenda = texto[texto.index('<ul class="legenda"><li><span class="selo ok">Confirmado</span>')
                     if arquivo.endswith(".py") else texto.index('<ul class="legenda">'):]
     legenda = legenda[:legenda.index("</ul>")]
     selos = re.findall(r'<span class="selo [^"]+">([^<]*)</span>', legenda)

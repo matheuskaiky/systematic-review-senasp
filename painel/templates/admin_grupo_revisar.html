@@ -20,7 +20,7 @@
 <h2>Serão concedidas ({{ revisao.concedidas|length }})</h2>
 <ul>
 {% for p in revisao.concedidas -%}
-<li>{{ permissoes[p] }}{% if rotulos_sensibilidade.get(catalogo[p].sensibilidade) %} <span class="perm-sensivel">◆ {{ rotulos_sensibilidade[catalogo[p].sensibilidade] }}</span>{% endif %}</li>
+<li>{{ permissoes[p] }}{% if rotulos_sensibilidade.get(catalogo[p].sensibilidade) %} <span class="perm-sensivel">sensível: {{ rotulos_sensibilidade[catalogo[p].sensibilidade] }}</span>{% endif %}</li>
 {% endfor -%}
 </ul>
 {% endif %}

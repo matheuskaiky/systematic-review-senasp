@@ -1271,12 +1271,12 @@ _NIVEL_PADRAO = {"aberto": "solido", "parcial": "diag", "fechado": "xadrez"}
 
 
 def _selo_motivo(tipo, n):
-    """Selo de um motivo de bloqueio do download: 'proibido' (robots.txt lido e proíbe: alerta forte, ✕) ou 'preventivo' (robots.txt
-    indisponível, bloqueio pela RFC 9309: âmbar, ⚠). Mostra a contagem `n`; zero fica apagado e sem selo."""
-    classe, glifo = ("robots-proibido", "✕") if tipo == "proibido" else ("robots-preventivo", "⚠")
+    """Selo de um motivo de bloqueio do download: 'proibido' (robots.txt lido e proíbe: alerta forte) ou 'preventivo' (robots.txt
+    indisponível, bloqueio pela RFC 9309: âmbar). Mostra a contagem `n`; zero fica apagado e sem selo."""
+    classe = "robots-proibido" if tipo == "proibido" else "robots-preventivo"
     if not n:
         return '<span class="an-zero">0</span>'
-    return f'<span class="selo {classe}"><span aria-hidden="true">{glifo}</span> {_t(fmt.numero(n))}</span>'
+    return f'<span class="selo {classe}">{_t(fmt.numero(n))}</span>'
 
 
 def ranking_semaforo(linhas, titulo, limiares=(0.2, 0.5)):
@@ -1320,9 +1320,9 @@ def ranking_semaforo(linhas, titulo, limiares=(0.2, 0.5)):
                            f'<td class="num">{_t(_pct_inteiro(bloq, total))}</td><td><span class="an-situacao an-situacao-{nivel}">'
                            f'{_t(_NIVEL_ROTULO[nivel])}</span></td></tr>')
     cab = ("<tr><th scope=\"col\">Domínio</th><th scope=\"col\" class=\"num\">Páginas</th>"
-           "<th scope=\"col\" class=\"num\">Proibidas pelo site <span class=\"an-glifo-proibido\" aria-hidden=\"true\">✕</span>"
+           "<th scope=\"col\" class=\"num\">Proibidas pelo site"
            "<small class=\"an-nota-coluna\">Disallow do robots.txt ou HTTP 401/403/429</small></th>"
-           + ("<th scope=\"col\" class=\"num\">Bloqueio preventivo (RFC 9309) <span class=\"an-glifo-preventivo\" aria-hidden=\"true\">⚠</span>"
+           + ("<th scope=\"col\" class=\"num\">Bloqueio preventivo (RFC 9309)"
               "<small class=\"an-nota-coluna\">robots.txt do site indisponível</small></th>" if com_inacessiveis else "")
            + "<th scope=\"col\">Fatia bloqueada</th><th scope=\"col\" class=\"num\">%</th><th scope=\"col\">Situação</th></tr>")
     return (f'<div class="tabela-rolavel"><table class="an-ranking"><caption class="so-leitor">{_t(titulo)}</caption>'

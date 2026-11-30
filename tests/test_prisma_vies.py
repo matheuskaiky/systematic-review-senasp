@@ -687,11 +687,11 @@ def test_pagina_do_vies_usa_o_mesmo_resumo_da_visao_geral(banco_vies, tmp_path, 
 def test_pagina_do_vies_setas_so_entre_etapas(banco_vies, tmp_path):
     main = _main(_cli(banco_vies, tmp_path).get("/literatura/prisma").text)
     trecho = main.split('<div class="prisma">', 1)[1].split("<p><small>Removidos", 1)[0]
-    setas = ['<div class="seta-prisma" aria-hidden="true">▼</div>' in b for b in re.split(r'<section class="cartao prisma-fase"', trecho)[1:]]
+    setas = ['<div class="seta-prisma" aria-hidden="true"></div>' in b for b in re.split(r'<section class="cartao prisma-fase"', trecho)[1:]]
     assert setas == [False, True, True, True, False]   # nenhuma entre os dois braços da identificação nem depois da inclusão
     blocos = re.split(r'<section class="cartao prisma-fase"', trecho)[1:]
     assert trecho.count(LEGENDA_SETA_WEB) == 1 and LEGENDA_SETA_WEB in blocos[1]
-    assert blocos[1].index('<div class="seta-prisma" aria-hidden="true">▼</div>') < blocos[1].index(LEGENDA_SETA_WEB)
+    assert blocos[1].index('<div class="seta-prisma" aria-hidden="true"></div>') < blocos[1].index(LEGENDA_SETA_WEB)
 
 
 LEGENDA_SETA_WEB = ('<p class="sub">Seguem para a triagem só os artigos do Google Scholar; as referências da web ficam na '
@@ -920,12 +920,13 @@ NOTA_MODELO = " · triagem de escopo do modelo, só com confiança alta; decisã
 
 
 def _como_antes(main):
-    """Desfaz as três mudanças de texto e a retirada do ícone do título dos motivos: o que sobra tem de ser a página de antes,
+    """Desfaz as três mudanças de texto, a retirada do ícone do título dos motivos e a seta desenhada pelo CSS: o que sobra tem de ser a página de antes,
     byte a byte (nenhuma contagem, permissão ou regra de divulgação muda)."""
     assert main.count(INTRO_REAL + "\n") == 1 and main.count(RODAPE) == 1
     assert "<h1>Fluxo PRISMA</h1>\n" + INTRO_REAL + "\n" in main
     return (main.replace(INTRO_REAL + "\n", "", 1).replace(RODAPE, RODAPE_ANTIGO).replace(NOTA_MODELO, NOTA_MODELO_ANTIGA)
-            .replace("<h2>Motivos de exclusão</h2>", '<h2 data-ic="list-bullets" data-tom="rosa">Motivos de exclusão</h2>'))
+            .replace("<h2>Motivos de exclusão</h2>", '<h2 data-ic="list-bullets" data-tom="rosa">Motivos de exclusão</h2>')
+            .replace('<div class="seta-prisma" aria-hidden="true"></div>', '<div class="seta-prisma" aria-hidden="true">▼</div>'))
 
 
 @pytest.mark.parametrize("nome", ["real", "demo", "simulado"])

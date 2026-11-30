@@ -22,7 +22,7 @@
     <tbody>{% for l in linhas %}
       <tr><td class="num">{{ l.ordem }}</td><td>{{ "Web" if l.fonte == "referencia" else "Scholar" }}</td>
           <td><a href="/validacao/{{ l.ordem }}">{{ l.titulo or "(sem título)" }}</a></td>
-          <td>{% if l.relevancia %}<span class="selo ok">✔ respondido</span>{% else %}<span class="selo neutro">○ a conferir</span>{% endif %}</td></tr>
+          <td>{% if l.relevancia %}<span class="selo ok">respondido</span>{% else %}<span class="selo neutro">a conferir</span>{% endif %}</td></tr>
     {% endfor %}</tbody></table></div>
 </section>
 

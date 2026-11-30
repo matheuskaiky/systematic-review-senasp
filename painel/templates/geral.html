@@ -54,7 +54,7 @@
       {% endif %}
     {% endif %}
     {% if b.origem %}
-    <p class="vg-origem"><span class="selo neutro">◆ {{ b.origem_rotulo }}</span> {{ b.validacao }} Universo: {{ b.universo }} {{ b.definicao }}</p>
+    <p class="vg-origem"><span class="selo neutro">{{ b.origem_rotulo }}</span> {{ b.validacao }} Universo: {{ b.universo }} {{ b.definicao }}</p>
     {% endif %}
     {% if b.aviso %}
     <p class="aviso" role="note">{{ b.aviso }}</p>
@@ -69,7 +69,7 @@
           {{ fmt.numero(i.valor) }}
         {%- endif -%}
         {%- if i.denominador is not none %} <small>de {{ fmt.numero(i.denominador) }}</small>{% endif -%}
-      </span><span class="kpi-rotulo">{{ i.rotulo }}</span><span class="selo neutro">◆ {{ i.origem_rotulo }}</span></div>
+      </span><span class="kpi-rotulo">{{ i.rotulo }}</span><span class="selo neutro">{{ i.origem_rotulo }}</span></div>
       {% endfor %}
     </div>
     <details class="vg-definicoes"><summary>Definições e origem dos números</summary><dl>

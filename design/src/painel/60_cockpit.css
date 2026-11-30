@@ -223,9 +223,6 @@ html.icones-ok .escopo-guia[open] > summary::before { content: %icf(crosshair)%;
 .escopo-lista:last-child { margin-bottom: 0; }
 .escopo-lista li { display: flex; align-items: baseline; gap: var(--esp-2); }
 .escopo-lista strong { color: var(--texto); font-weight: 600; }
-.escopo-marca { flex: none; width: .9em; font-size: var(--fs-xs); font-weight: 700; text-align: center; }
-.escopo-incluir .escopo-marca { color: var(--inclusao); }
-.escopo-excluir .escopo-marca { color: var(--exclusao); }
 
 /* ---- motivos de exclusão em um toque: o HTML nasce com hidden e painel.js o mostra ---- */
 .motivos-rapidos { margin: 0 0 var(--esp-2); display: flex; flex-wrap: wrap; gap: 6px; }

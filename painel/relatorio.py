@@ -13,7 +13,6 @@ from painel.metodologia_texto import gerar_metodologia, para_texto
 
 AVISO_NAO_VERIFICADO = "Não verificado por humano"
 POR_PAGINA = 200
-ICONES_STATUS = {"em_uso": "●", "piloto": "◐", "licitacao": "▣", "anunciado": "◇", "em_estudo": "?", "apenas_citado": "…", "descartado": "✕"}
 NOMES_FASES = {"identificacao": "Identificação", "triagem": "Triagem (título e resumo)",
                "elegibilidade": "Elegibilidade (texto completo)", "inclusao": "Inclusão"}
 
@@ -88,8 +87,7 @@ def _kpi(valor, rotulo):
 
 
 def _selo_status(chave):
-    return (f'<span class="selo st-{_e(chave)}"><span aria-hidden="true">{ICONES_STATUS.get(chave, "•")}</span> '
-            f'{_e(rotulos.rotulo(rotulos.STATUS, chave))}</span>')
+    return f'<span class="selo st-{_e(chave)}">{_e(rotulos.rotulo(rotulos.STATUS, chave))}</span>'
 
 
 def _tabela(cabecalhos, linhas, classes=()):
@@ -133,9 +131,9 @@ def _visao_geral(d):
                             f'{rev["confirmados"]} confirmados, {rev["descartados"]} descartados, {pend} pendentes')
     return (f'<section class="cartao" id="visao-geral"><h2>Visão geral</h2><div class="kpis">{kpis}</div>'
             f'<div class="duas-colunas funil-progresso"><div><h3>Funil</h3>{funil}</div><div><h3>Progresso da revisão</h3>{barra}'
-            f'<ul class="legenda"><li><span class="selo ok">✔ Confirmados</span> {fmt.numero(rev["confirmados"])}</li>'
-            f'<li><span class="selo st-descartado">✕ Descartados</span> {fmt.numero(rev["descartados"])}</li>'
-            f'<li><span class="selo neutro">○ Pendentes</span> {fmt.numero(pend)}</li></ul></div></div>{_aviso_nao_verificaveis(d)}</section>')
+            f'<ul class="legenda"><li><span class="selo ok">Confirmados</span> {fmt.numero(rev["confirmados"])}</li>'
+            f'<li><span class="selo st-descartado">Descartados</span> {fmt.numero(rev["descartados"])}</li>'
+            f'<li><span class="selo neutro">Pendentes</span> {fmt.numero(pend)}</li></ul></div></div>{_aviso_nao_verificaveis(d)}</section>')
 
 
 def _aviso_nao_verificaveis(d):
@@ -164,9 +162,9 @@ def _mapa(d):
             blocos[uf] = ("sem-achados", "nenhum achado")
     mapa = _sem_links_do_painel(mapa_do_brasil(blocos, "Situação por estado", "Mapa do Brasil: cada estado é pintado conforme tenha achado confirmado, só classificado ou nenhum"))
     return (f'<section class="cartao" id="mapa"><h2>Situação por estado</h2><div class="mapa-caixa">{mapa}</div><p class="mapa-credito">{mapa_ufs.CREDITO}</p>'
-            '<ul class="legenda"><li><span class="selo ok">✔ Confirmado</span> pelo menos um achado verificado por humano</li>'
-            '<li><span class="selo alerta">◐ Classificado</span> achados só do modelo, sem confirmação humana (não é resultado)</li>'
-            '<li><span class="selo neutro">○ Nenhum achado encontrado</span> nas páginas coletadas (nenhum achado classificado; não indica ausência de uso)</li></ul></section>')
+            '<ul class="legenda"><li><span class="selo ok">Confirmado</span> pelo menos um achado verificado por humano</li>'
+            '<li><span class="selo alerta">Classificado</span> achados só do modelo, sem confirmação humana (não é resultado)</li>'
+            '<li><span class="selo neutro">Nenhum achado encontrado</span> nas páginas coletadas (nenhum achado classificado; não indica ausência de uso)</li></ul></section>')
 
 
 def _linha_achado(a, verificado):
@@ -178,15 +176,15 @@ def _linha_achado(a, verificado):
     status = a["status_final"] if verificado else a["status_reportado"]
     oficial = a.get("fonte_oficial_final") if a.get("fonte_oficial_final") is not None else a.get("fonte_oficial")
     fonte = _link_externo(a.get("url"), a.get("dominio_final") or a.get("dominio") or a.get("url") or "fonte")
-    fonte += ' <span class="selo ok"><span aria-hidden="true">◆</span> Oficial</span>' if oficial else ' <span class="selo neutro">Não oficial</span>'
+    fonte += ' <span class="selo ok">Oficial</span>' if oficial else ' <span class="selo neutro">Não oficial</span>'
     if verificado:
         quando = f' em {_e(fmt.data_hora(a["verificado_em"]))}' if a.get("verificado_em") else ""
-        sit = (f'<span class="ver-ok"><span aria-hidden="true">✔</span> Verificado</span><br>'
+        sit = (f'<span class="ver-ok">Verificado</span><br>'
                f'<small>por {_e(a.get("verificado_por") or "não informado")}{quando}</small>')
         if a.get("observacao"):
             sit += f'<br><small>Observação: {_e(a["observacao"])}</small>'
     else:
-        sit = (f'<span class="aviso-nv"><span aria-hidden="true">⚠</span> {AVISO_NAO_VERIFICADO}</span>'
+        sit = (f'<span class="aviso-nv">{AVISO_NAO_VERIFICADO}</span>'
                f'<br><small>Hipótese do modelo, não é resultado. Confiança {_e(rotulos.rotulo(rotulos.CONFIANCA, a["confianca"])).lower()}; '
                + ("evidência localizada no texto." if a.get("evidencia_confere") else "evidência não localizada no texto.") + "</small>")
     evid = f'<blockquote class="trecho citado">{_e(a["evidencia"])}</blockquote>' if a.get("evidencia") else "—"

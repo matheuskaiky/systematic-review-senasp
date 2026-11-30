@@ -212,7 +212,6 @@ tr.an-nivel-aberto th[scope="row"]::before { background: var(--an-ok); box-shado
 /* ---------- razões de bloqueio pelo robots.txt (os selos .robots-* vêm de painel.css; aqui só o entorno) ---------- */
 .an-zero { color: var(--an-suave); }
 .an-nota-coluna { display: block; font-size: var(--fs-xs); font-weight: 400; text-transform: none; letter-spacing: 0; white-space: normal; }
-.an-glifo-proibido { color: var(--an-perigo); } .an-glifo-preventivo { color: var(--an-alerta); }
 .an-legenda-motivos, .an-motivos { list-style: none; margin: var(--esp-2) 0 var(--esp-3); padding: 0; display: grid; gap: var(--esp-2); font-size: var(--fs-md); }
 .an-legenda-motivos li, .an-motivos li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-1) var(--esp-3); color: var(--an-suave); }
 .an-motivos .selo { white-space: normal; }

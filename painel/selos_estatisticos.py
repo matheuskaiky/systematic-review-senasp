@@ -6,9 +6,9 @@ e combinam com `.selo` de `painel.css` (`<span class="selo ev-forte">...</span>`
 import math
 
 _NIVEIS = {
-    "forte": ("ev-forte", "✔ Evidência forte (p < 0,01)", "Diferença muito improvável de ser acaso (p < 0,01)"),
-    "moderada": ("ev-moderada", "◐ Evidência moderada (0,01 ≤ p < 0,05)", "Diferença improvável de ser acaso (p < 0,05)"),
-    "insuficiente": ("ev-insuficiente", "○ Sem evidência suficiente (p ≥ 0,05)",
+    "forte": ("ev-forte", "Evidência forte (p < 0,01)", "Diferença muito improvável de ser acaso (p < 0,01)"),
+    "moderada": ("ev-moderada", "Evidência moderada (0,01 ≤ p < 0,05)", "Diferença improvável de ser acaso (p < 0,05)"),
+    "insuficiente": ("ev-insuficiente", "Sem evidência suficiente (p ≥ 0,05)",
                      "Os dados não permitem afirmar diferença; isso não prova que os grupos sejam iguais"),
     None: ("ev-sem", "— Sem teste estatístico", "Ainda não há dados suficientes para o teste estatístico."),
 }

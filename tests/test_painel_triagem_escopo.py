@@ -181,7 +181,7 @@ def test_operadores_negativos_seguro_arriscado_perigoso_e_palavra_central(cenari
     assert por["reconhecimento facial"]["protegida"] and por["reconhecimento facial"]["veredito"] == "perigoso"
     t = cli.get("/triagem-escopo?fonte=artigo").text
     tabela = t[t.index('id="h-neg"'):t.index('id="lista"')]
-    assert linha_de(tabela, '-"agricultura"')[1:4] == ["✔ Seguro", "2", "2"] and linha_de(tabela, '-"hospital"')[1] == "✕ Perigoso"
+    assert linha_de(tabela, '-"agricultura"')[1:4] == ["Seguro", "2", "2"] and linha_de(tabela, '-"hospital"')[1] == "Perigoso"
     assert "palavra central do tema" in t and "Sugestão do modelo, validada contra os itens bons; a decisão é sua" in t
     # o dano colateral lista os artigos bons com ligacao
     assert f'href="/literatura/artigos/{ids["c"]}"' in t and "incluído por você" in t
@@ -408,7 +408,7 @@ def test_selo_do_veredito_na_lista_de_artigos(cenario):
     linha_a = linha("/literatura/artigos?llm=elegivel", ids["a"])
     linha_b = linha("/literatura/artigos?llm=excluido&decisao=pendente", ids["b"])
     linha_i = linha("/literatura/artigos?llm=sem_avaliacao&q=Hospital+central", ids["i"])
-    assert "Elegível" in linha_a and "✔" in linha_a
-    assert "Excluído pelo modelo" in linha_b and "✕" in linha_b and "fora de segurança pública" in linha_b
+    assert "Elegível" in linha_a and "✔" not in linha_a
+    assert "Excluído pelo modelo" in linha_b and "✕" not in linha_b and "fora de segurança pública" in linha_b
     assert "sem avaliação" in linha_i
     assert verificar(cli.get("/literatura/artigos?llm=todos").text) == []

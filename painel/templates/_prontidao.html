@@ -4,7 +4,7 @@
 {% for c in lista %}
   <article class="cartao" aria-labelledby="pr-{{ c.id }}{{ '-c' if compacto }}">
     <h3 id="pr-{{ c.id }}{{ '-c' if compacto }}">{{ c.titulo }}</h3>
-    <p><span class="selo {{ c.classe }}"><span aria-hidden="true">{{ "✔" if c.destravado else "○" }}</span> {{ c.status }}</span></p>
+    <p><span class="selo {{ c.classe }}">{{ c.status }}</span></p>
     {% for k in c.condicoes %}
     <div class="condicao">
       <div class="condicao-texto"><span>{{ k.rotulo }}</span><span>{{ k.texto }}</span></div>

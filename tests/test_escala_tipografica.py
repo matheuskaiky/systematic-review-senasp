@@ -95,7 +95,6 @@ PAPEIS = [
     ("painel.css", ".fila-lateral-cabecalho .rotulo-mini", ["var(--fs-xs)"]),
     ("painel.css", ".escopo-guia > summary", ["var(--fs-xs)"]),
     ("painel.css", ".escopo-lista", ["var(--fs-sm)"]),
-    ("painel.css", ".escopo-marca", ["var(--fs-xs)"]),
     ("painel.css", "kbd", ["var(--fs-xs)"]),
     ("painel.css", ".atalhos h3", ["var(--fs-xs)"]),
     ("painel.css", ".guia-interpretacao h3", ["var(--fs-xs)"]),

@@ -6,7 +6,7 @@
 <p class="trilha"><a href="/execucoes">Execuções</a> › {{ e.run_id }}</p>
 <h1>{{ e.comando }} <small><code>{{ e.run_id }}</code></small></h1>
 <p class="selos">
-  {% if e.status == "concluida" %}<span class="selo ok">✔ concluída</span>{% elif e.status == "em_andamento" %}<span class="selo alerta">● em andamento (a página se atualiza sozinha a cada 5 s)</span>{% else %}<span class="selo st-descartado">✕ {{ e.status }}</span>{% endif %}
+  {% if e.status == "concluida" %}<span class="selo ok">concluída</span>{% elif e.status == "em_andamento" %}<span class="selo alerta">em andamento (a página se atualiza sozinha a cada 5 s)</span>{% else %}<span class="selo st-descartado">{{ e.status }}</span>{% endif %}
   {% if e.no_relatorio %}<span class="selo ok">dentro do relatório</span>{% else %}<span class="selo alerta selo-longo">fora do relatório{% if e.motivo_exclusao %}: {{ e.motivo_exclusao }}{% endif %}</span>{% endif %}
 </p>
 <dl class="ficha">

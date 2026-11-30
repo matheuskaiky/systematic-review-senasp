@@ -530,3 +530,32 @@
     c.setAttribute("aria-label", nome);
   }
 })();
+
+/* Cabeçalho fixo: marca com data-cabe o contêiner cuja tabela cabe na largura (o CSS então tira a rolagem própria e prende o cabeçalho no topo da janela); remede quando a janela muda de tamanho e quando as fontes terminam de carregar. */
+(function () {
+  "use strict";
+  var caixas = document.querySelectorAll(".tabela-rolavel");
+  if (!caixas.length) { return; }
+  function medir() {
+    for (var i = 0; i < caixas.length; i++) {
+      var c = caixas[i];
+      var t = c.querySelector("table");
+      if (t && t.scrollWidth <= c.clientWidth + 1) {
+        c.setAttribute("data-cabe", "");
+      } else {
+        c.removeAttribute("data-cabe");
+      }
+    }
+  }
+  medir();
+  if (document.fonts && document.fonts.ready) { document.fonts.ready.then(medir); }
+  var pendente = false;
+  window.addEventListener("resize", function () {
+    if (pendente) { return; }
+    pendente = true;
+    (window.requestAnimationFrame || window.setTimeout)(function () {
+      pendente = false;
+      medir();
+    });
+  });
+})();

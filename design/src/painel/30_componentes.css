@@ -139,6 +139,12 @@ td.num[data-valor="0"] { color: var(--texto-mutado); }
 tbody tr:hover { background: var(--tom-fundo); }
 .tabela-rolavel + p, .tabela-rolavel + .explica { margin-top: var(--esp-3); }   /* texto logo depois da tabela: respiro em cima */
 tbody tr:hover th[scope="row"] { background: transparent; }
+/* tabela que cabe na coluna (o painel.js marca data-cabe): sem rolagem própria, o cabeçalho fica preso no topo da janela, logo abaixo da barra;
+   a que não cabe continua rolando de lado dentro do contêiner, com o cabeçalho no lugar */
+@media (min-width: 1100px) {
+  .tabela-rolavel[data-cabe] { overflow: visible; }
+  .tabela-rolavel[data-cabe] > table > thead th { position: sticky; top: 2.75rem; z-index: 1; }
+}
 .fornecedor { color: var(--texto-suave); }
 /* sigla da UF em ficha */
 .mapa-tabela tbody td:first-child > a { display: inline-flex; align-items: center; justify-content: center; min-width: 2.4rem; min-height: 1.5rem; text-align: center; padding: .08rem .45rem; border-radius: var(--raio-sm); background: var(--tom-fundo); color: var(--tom-tx);

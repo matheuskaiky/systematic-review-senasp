@@ -787,6 +787,17 @@ details.como-ler-pagina { margin: calc(-1 * var(--esp-2)) 0 var(--esp-4); }
 details.como-ler-pagina > summary { padding-block: .25rem; cursor: pointer; font-size: var(--fs-sm); font-weight: 500; color: var(--acento); }
 details.como-ler-pagina > p { margin: var(--esp-2) 0 0; color: var(--texto-suave); }
 
+/* filtros: os avançados recolhidos em "Mais filtros"; cada filtro aplicado vira uma ficha que se remove por link */
+.filtros .mais-filtros { grid-column: 1 / -1; }
+.filtros .mais-filtros > summary { padding-block: .25rem; cursor: pointer; font-size: var(--fs-sm); font-weight: 500; color: var(--acento); }
+.mais-filtros-campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: var(--esp-3) var(--esp-4); margin-top: var(--esp-3); }
+.fichas-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); margin: 0 0 var(--esp-4); }
+.fichas { display: flex; flex-wrap: wrap; gap: var(--esp-2); list-style: none; margin: 0; padding: 0; }
+.ficha { display: inline-flex; align-items: center; gap: .25rem; min-height: 1.75rem; padding: 0 .25rem 0 .7rem; border-radius: var(--raio-pilula); background: var(--fill); font-size: var(--fs-sm); color: var(--texto); }
+.ficha-remover { display: inline-grid; place-items: center; min-width: 1.5rem; min-height: 1.5rem; border-radius: var(--raio-pilula); color: var(--texto-suave); text-decoration: none; }
+.ficha-remover:hover { background: var(--superficie); color: var(--texto); }
+.limpar-filtros { font-size: var(--fs-sm); }
+
 /* Página de permissões de grupo */
 main:has(.perm-resumo) h1,
 .perm-resumo,

@@ -46,7 +46,7 @@
 {% if filtros %}<p class="vazio">Nenhum artigo com estes filtros. <a href="/literatura/artigos">Limpar filtros</a>.</p>{% elif ver_detalhes_tecnicos %}<p class="vazio">Nenhum artigo com estes filtros. Rode <code>python main.py academico --termos T01 --paginas 1</code>.</p>{% else %}<p class="vazio">Ainda não há artigos.</p>{% endif %}
 {% else %}
 <div class="tabela-rolavel"><table>
-  <thead><tr><th>Título</th><th>Relevância</th><th>Brasil</th><th>Ano</th><th class="num">Citações</th><th class="num">Termos</th><th>Triagem</th><th>Triagem LLM</th><th></th></tr></thead>
+  <thead><tr><th>Título</th><th>Relevância</th><th>Brasil</th><th>Ano</th><th class="num">Citações</th><th class="num">Termos</th><th>Triagem</th><th>Triagem LLM</th><th><span class="so-leitor">Ação</span></th></tr></thead>
   <tbody>{% for a in res.itens %}
     <tr><td><a href="/literatura/artigos/{{ a.artigo_id }}">{{ fmt.titulo_artigo_html(a.titulo) }}</a><br><small class="fornecedor">{{ a.autores_publicacao or "" }}</small></td>
       <td>{{ s.relevancia(a.relevancia, apoio=true) }}</td>

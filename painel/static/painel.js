@@ -510,3 +510,23 @@
   mostrar();
   if (document.fonts && document.fonts.ready) { document.fonts.ready.then(mostrar); }
 })();
+
+/* Tabelas que rolam de lado: cada contêiner vira uma região que o teclado alcança (tabindex), com o nome do título da seção ou da página; dois contêineres com o mesmo nome na página ganham o número de ordem a partir do segundo. */
+(function () {
+  "use strict";
+  var caixas = document.querySelectorAll(".tabela-rolavel");
+  if (!caixas.length) { return; }
+  var h1 = document.querySelector("main h1");
+  var usados = {};
+  for (var i = 0; i < caixas.length; i++) {
+    var c = caixas[i];
+    var anc = c.closest("section, article, details");
+    var tit = anc && anc.querySelector("h2, h3, summary");
+    var base = ((tit && tit.textContent) || (h1 && h1.textContent) || "Tabela").replace(/\s+/g, " ").trim() || "Tabela";
+    usados[base] = (usados[base] || 0) + 1;
+    var nome = usados[base] > 1 ? base + " (" + usados[base] + ")" : base;
+    c.setAttribute("tabindex", "0");
+    c.setAttribute("role", "region");
+    c.setAttribute("aria-label", nome);
+  }
+})();

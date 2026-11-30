@@ -11,7 +11,7 @@
 </form>
 {% if ea and eb %}
 <section class="cartao"><h2>Funil lado a lado</h2><div class="tabela-rolavel"><table>
-  <thead><tr><th></th><th class="num"><a href="/execucoes/{{ ea.run_id }}"><code>{{ ea.run_id }}</code></a></th><th class="num"><a href="/execucoes/{{ eb.run_id }}"><code>{{ eb.run_id }}</code></a></th><th class="num">Diferença</th></tr></thead>
+  <thead><tr><th><span class="so-leitor">Etapa</span></th><th class="num"><a href="/execucoes/{{ ea.run_id }}"><code>{{ ea.run_id }}</code></a></th><th class="num"><a href="/execucoes/{{ eb.run_id }}"><code>{{ eb.run_id }}</code></a></th><th class="num">Diferença</th></tr></thead>
   <tbody>{% for chave, rotulo in campos %}{% set va = ea.funil.get(chave) or 0 %}{% set vb = eb.funil.get(chave) or 0 %}
     <tr><td>{{ rotulo }}</td><td class="num">{{ fmt.numero(va) }}</td><td class="num">{{ fmt.numero(vb) }}</td><td class="num">{{ "+" if vb > va }}{{ fmt.numero(vb - va) }}</td></tr>{% endfor %}
     {% if ver_custos %}<tr><td>Custo registrado</td><td class="num">{{ fmt.moeda_usd(custo_a) }}</td><td class="num">{{ fmt.moeda_usd(custo_b) }}</td><td></td></tr>{% endif %}
@@ -20,7 +20,7 @@
   {% if ea.config_hash == eb.config_hash %}<p class="selos"><span class="selo ok">Configuração idêntica</span> (<code>{{ ea.config_hash }}</code>)</p>
   {% elif not diferencas %}<p class="vazio">Os hashes são diferentes ({{ ea.config_hash }} e {{ eb.config_hash }}), mas nenhuma diferença foi encontrada nos campos exibidos.</p>
   {% else %}<p class="sub">{{ diferencas|length }} {{ fmt.pl(diferencas|length, "diferença", "diferenças") }}. Hash A <code>{{ ea.config_hash }}</code>, hash B <code>{{ eb.config_hash }}</code>.</p>
-  <div class="tabela-rolavel"><table><thead><tr><th>Caminho</th><th>Em A</th><th>Em B</th><th></th></tr></thead><tbody>
+  <div class="tabela-rolavel"><table><thead><tr><th>Caminho</th><th>Em A</th><th>Em B</th><th><span class="so-leitor">Mudança</span></th></tr></thead><tbody>
     {% for caminho, va, vb, tipo in diferencas %}<tr><td><code>{{ caminho }}</code></td>
       <td class="quebra">{% if tipo == "so_em_b" %}<em>não existe</em>{% else %}{{ va }}{% endif %}</td><td class="quebra">{% if tipo == "so_em_a" %}<em>não existe</em>{% else %}{{ vb }}{% endif %}</td>
       <td>{{ {"alterado": "alterado", "so_em_a": "só em A", "so_em_b": "só em B"}[tipo] }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}

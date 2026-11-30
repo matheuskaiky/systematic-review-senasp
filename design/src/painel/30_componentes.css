@@ -302,3 +302,8 @@ details.vg-definicoes > dl { padding: var(--esp-3) var(--esp-4); margin: 0; }
 .matriz-selo:hover, .matriz-selo:focus-visible { text-decoration: underline; color: var(--acento); }
 .matriz-pagina { white-space: pre-wrap; padding: var(--esp-3) var(--esp-4); background: var(--superficie-subtil); border: 1px solid var(--borda); border-radius: var(--raio-md); line-height: 1.6; overflow-wrap: anywhere; }
 .matriz-pagina mark { background: var(--marca); color: inherit; box-shadow: 0 0 0 2px var(--marca-borda); border-radius: var(--raio-xs); padding: 0 .1em; }
+
+/* a linha de apoio de até 40 palavras; o resto da explicação fica recolhido logo abaixo */
+details.como-ler-pagina { margin: calc(-1 * var(--esp-2)) 0 var(--esp-4); }
+details.como-ler-pagina > summary { padding-block: .25rem; cursor: pointer; font-size: var(--fs-sm); font-weight: 500; color: var(--acento); }
+details.como-ler-pagina > p { margin: var(--esp-2) 0 0; color: var(--texto-suave); }

@@ -6,9 +6,8 @@
 {% block conteudo %}
 {% set r = rotulos_escopo %}
 <h1>Triagem de escopo pelo modelo</h1>
-<p class="sub">O modelo de linguagem leu o título e o resumo de cada item coletado e disse se ele serve ao escopo da pesquisa. Esta página usa as respostas para
-  ajustar as <strong>consultas</strong>: quais termos trazem ruído, de que áreas ele vem e quais palavras negativas poderiam ser acrescentadas sem perder item bom.
-  Nada aqui grava ou apaga dados.</p>
+<p class="sub">O modelo de linguagem leu o título e o resumo de cada item coletado e disse se ele serve ao escopo da pesquisa.</p>
+<details class="como-ler-pagina"><summary>Como ler esta página</summary><p>Esta página usa as respostas para ajustar as <strong>consultas</strong>: quais termos trazem ruído, de que áreas ele vem e quais palavras negativas poderiam ser acrescentadas sem perder item bom. Nada aqui grava ou apaga dados.</p></details>
 <div class="aviso aviso-forte" role="note">
   <strong>“Excluído pelo modelo” quer dizer: o modelo classificou o item como fora do escopo, com confiança alta, e a conferência automática aprovou a resposta. É um rótulo automático, não uma decisão de exclusão.</strong> Mesmo assim o item não é apagado: fica oculto por padrão das listas de artigos
   e da fila de triagem (quarentena temporária), e continua aparecendo nas tabelas de ruído abaixo, que dependem dele. Quem decide é você, e uma decisão sua (incluir ou excluir) sempre

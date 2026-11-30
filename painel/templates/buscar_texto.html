@@ -4,8 +4,8 @@
 {% block extra_head %}<link rel="stylesheet" href="/static/solucoes.css">{% endblock %}
 {% block conteudo %}
 <h1>Buscar no texto das páginas</h1>
-<p class="sub">Procura um nome ou uma frase em <strong>todo o texto extraído</strong> das páginas já baixadas, e não só na evidência dos achados. É assim que se descobre se o nome de uma
-  solução aparece em alguma página, mesmo quando o classificador a descreveu sem citar o nome. Sem acento e sem diferença entre maiúsculas e minúsculas. Nada aqui grava dados e nenhuma busca na internet é feita.</p>
+<p class="sub">Procura um nome ou uma frase em <strong>todo o texto extraído</strong> das páginas já baixadas, e não só na evidência dos achados.</p>
+<details class="como-ler-pagina"><summary>Como ler esta página</summary><p>É assim que se descobre se o nome de uma solução aparece em alguma página, mesmo quando o classificador a descreveu sem citar o nome. Sem acento e sem diferença entre maiúsculas e minúsculas. Nada aqui grava dados e nenhuma busca na internet é feita.</p></details>
 
 <form class="form-busca" method="get" action="/buscar-texto" role="search">
   <label for="q">Nome ou frase ({{ q_min }} a {{ q_max }} caracteres)

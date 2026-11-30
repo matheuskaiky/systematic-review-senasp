@@ -83,7 +83,7 @@ def _bloco_grupos(d):
                          if x["chave"] not in ("selecionada", "nao_selecionada")) + "."]
     return _BLOCO("prefiltro_grupos", titulo, graf,
                   f"{_num(d['n_validos'])} resultados web com veredito válido da coleta {d.get('run_id')}; intervalo de Wilson 95%",
-                  texto, aviso=AVISO_SUGESTAO, link={"href": b._href("/triagem-escopo", fonte="web", status="elegivel"),
+                  texto, aviso=AVISO_SUGESTAO, aviso_nivel="nota", link={"href": b._href("/triagem-escopo", fonte="web", status="elegivel"),
                                                      "rotulo": "Ver os elegíveis da busca web"},
                   pares=[("Coleta analisada", str(d.get("run_id"))), ("Resultados com veredito válido", _num(d["n_validos"])),
                          ("Vereditos inválidos (fora das contas)", _num(d["n_invalidos"])),
@@ -119,7 +119,7 @@ def _bloco_limite_uf(d):
              "quantos downloads a mais isso pede. A ordem aqui é reconstruída (mais ocorrências, depois melhor posição); o desempate "
              "exato da coleta não está no banco."]
     return _BLOCO("prefiltro_limite_uf", titulo, graf + graf2, f"{lim['n_ufs_com_perda']} UFs com perda; sugestão, nada aplicado", texto,
-                  aviso=AVISO_SUGESTAO,
+                  aviso=AVISO_SUGESTAO, aviso_nivel="nota",
                   pares=[("Limite atual por UF", str(lim["limite"])), ("Elegíveis perdidos pelo limite", _num(perdidos)),
                          ("Elegíveis + quarentena perdidos", _num(lim["n_uteis_perdidos"])),
                          ("Limite que pegaria todos os elegíveis", str(teto or "—"))],
@@ -147,7 +147,7 @@ def _bloco_palavras_candidatas(d):
              "já cobertas pelo pré-filtro e palavras muito comuns ficam de fora. Palavras de nome próprio (siglas, órgãos) podem "
              "indicar um assunto, não uma regra geral."]
     return _BLOCO("prefiltro_palavras", titulo, graf, f"{_num(d['n_frente'])} elegíveis descartados contra {_num(d['n_fundo'])} baixados; "
-                  "frequência = número de resultados que contêm a palavra", texto, aviso=AVISO_SUGESTAO,
+                  "frequência = número de resultados que contêm a palavra", texto, aviso=AVISO_SUGESTAO, aviso_nivel="nota",
                   tabela={"cabecalho": ["Palavra", "Em quantos elegíveis descartados", "Em quantos baixados", "Quantas vezes mais frequente (lift)",
                                         "Descartados que a contêm", "% elegíveis entre eles (IC 95%)"],
                           "linhas": [[c["palavra"], f"{c['n_frente']} ({fmt.decimal(c['pct_frente'], 1)}%)",
@@ -172,7 +172,7 @@ def _bloco_desempenho_prefiltro(d):
              "medida de precisão: palavra com barra curta deixa passar muito ruído. 'Pega sozinha' é quantos resultados só ela "
              "deixou passar: se for zero, tirar a palavra não muda quem é baixado."]
     return _BLOCO("prefiltro_desempenho", titulo, graf, f"{_num(sum(x['n'] for x in pal))} presenças de palavras; resultados com veredito válido",
-                  texto, aviso=AVISO_SUGESTAO,
+                  texto, aviso=AVISO_SUGESTAO, aviso_nivel="nota",
                   tabela={"cabecalho": ["Palavra do pré-filtro", "Resultados que a contêm", "Elegíveis", "% elegíveis (IC 95%)", "Pega sozinha"],
                           "linhas": [[x["palavra"], _num(x["n"]), _num(x["n_elegivel"]), _ic(x["elegivel"]), _num(x["n_unica"])]
                                      for x in pal]})
@@ -212,7 +212,7 @@ def _bloco_tabela_termos(d):
              "Ações sugeridas: " + "; ".join(f"{a}: {n}" for a, n in sorted(acoes.items(), key=lambda kv: (-kv[1], kv[0]))) + ". "
              "Termos com poucos resultados ficam como 'amostra pequena': o intervalo de confiança é largo demais para concluir."]
     return _BLOCO("ruido_tabela", titulo, graf, f"{_num(d['n_itens'])} artigos com veredito válido em {d['n_termos']} termos; "
-                  "um artigo conta em cada termo que o achou; intervalo de Wilson 95%", texto, aviso=AVISO_SUGESTAO,
+                  "um artigo conta em cada termo que o achou; intervalo de Wilson 95%", texto, aviso=AVISO_SUGESTAO, aviso_nivel="nota",
                   link={"href": b._href("/triagem-escopo", fonte="artigo", status="todos"), "rotulo": "Ver os vereditos dos artigos"},
                   pares=[("Artigos com veredito válido", _num(d["n_itens"])), ("Vereditos inválidos (fora das contas)", _num(d["n_invalidos"])),
                          ("Termos", _num(d["n_termos"])),
@@ -250,7 +250,7 @@ def _bloco_mapa_ruido(d):
              "daquele termo não são elegíveis e pertencem àquela área; quanto mais escura, mais ruído. Um termo cujo ruído se concentra "
              "numa só área é candidato a ganhar um contexto que afaste essa área."]
     return _BLOCO("ruido_mapa", titulo, graf, f"{len(fichas)} termos com ao menos {at.N_MINIMO_TERMO} resultados; só as {len(dominios)} áreas "
-                  "mais frequentes", texto, aviso=AVISO_SUGESTAO,
+                  "mais frequentes", texto, aviso=AVISO_SUGESTAO, aviso_nivel="nota",
                   tabela={"cabecalho": ["Termo de origem do ruído", "Motivo", "Área", "Itens"],
                           "linhas": [[(m["termo_gerador"] or "—"), _rotulo_motivo(m["categoria_motivo"]), _rotulo_dominio(m["dominio_tematico"]),
                                       _num(m["n"])] for m in (d.get("matriz") or [])[:20]]})
@@ -275,7 +275,7 @@ def _bloco_negativos(d):
              "e o trecho colorido é quantos desses são bons (elegíveis, em quarentena ou incluídos por você). Barra sem cor = nenhum "
              "artigo bom seria perdido. Palavras centrais do tema são sempre marcadas como perigosas."]
     return _BLOCO("ruido_negativos", titulo, graf, f"{d['n_negativos']} palavras avaliadas (as {len(mostrados)} mais seguras e úteis no gráfico)",
-                  texto, aviso=AVISO_SUGESTAO,
+                  texto, aviso=AVISO_SUGESTAO, aviso_nivel="nota",
                   tabela={"cabecalho": ["Palavra", "Veredito", "Artigos que a contêm", "Excluídos que sairiam", "Itens bons atingidos"],
                           "linhas": [[n["sinal"], rotulos_escopo.rotulo(rotulos_escopo.VEREDITOS, n["veredito"]), _num(n["n_no_corpus"]),
                                       _num(n["n_excluidos_atingidos"]), _num(n["n_colateral"])] for n in negativos[:30]]})
@@ -322,7 +322,7 @@ def _bloco_resumo_simulacao(d):
              "da conta de perda (não há o que perder); para eles o problema é o próprio termo."]
     return _BLOCO("simulacao_resumo", titulo, graf, f"{_num(d['n_pares'])} pares (termo, artigo) em {d['n_termos']} termos; "
                   f"alerta acima de {fmt.decimal(100 * limite, 0)}% de elegíveis perdidos", texto,
-                  aviso=AVISO_SUGESTAO + " " + at.LIMITES_SIMULACAO[1],
+                  aviso=AVISO_SUGESTAO + " " + at.LIMITES_SIMULACAO[1], aviso_nivel="nota",
                   pares=[("Limite de alerta (perda de elegíveis)", f"{fmt.decimal(100 * limite, 0)}%"),
                          ("Unidade somada", "par (termo, artigo): um artigo achado por dois termos conta duas vezes"),
                          ("Termos simulados", _num(d["n_termos"]))],
@@ -364,7 +364,7 @@ def _bloco_mapa_perda(d):
              "se perderia se a consulta exigisse o contexto. Célula escura = perda grande. Clique para ver os artigos do termo.",
              (f"{len(sem_el)} termos não têm nenhum resultado elegível e ficam fora do mapa: nenhum contexto os salva." if sem_el else "")]
     return _BLOCO("simulacao_mapa", titulo, graf, "candidatas, não aprovadas; perda medida só em título e resumo já salvos", texto,
-                  aviso=AVISO_SUGESTAO)
+                  aviso=AVISO_SUGESTAO, aviso_nivel="nota")
 
 
 def _bloco_termos_simulacao(d):
@@ -389,7 +389,7 @@ def _bloco_termos_simulacao(d):
              f"Candidata marcada 'perde muitos úteis' perde mais de {fmt.decimal(100 * limite, 0)}% dos elegíveis do termo. 'Automática' é "
              "palavra achada por contraste entre elegíveis e excluídos do próprio termo; 'padrão' vem da lista de candidatas, não aprovadas."]
     return _BLOCO("simulacao_termos", titulo, None, f"{len(termos)} termos com ao menos 1 elegível e 1 excluído", texto,
-                  aviso=AVISO_SUGESTAO, link=({"href": b._href("/literatura/artigos", termo=termos[0]["termo_id"]), "rotulo": "Ver os artigos do termo"}
+                  aviso=AVISO_SUGESTAO, aviso_nivel="nota", link=({"href": b._href("/literatura/artigos", termo=termos[0]["termo_id"]), "rotulo": "Ver os artigos do termo"}
                                               if um else None),
                   tabela={"cabecalho": ["Termo", "Contexto candidato", "Origem", "Resultados que passam", "Ruído removido (IC 95%)",
                                         "Elegíveis que sobram (IC 95%)", "Elegíveis perdidos", "% elegíveis entre os que passam", "Alerta"],
@@ -399,4 +399,4 @@ def _bloco_termos_simulacao(d):
 def _bloco_limites_simulacao(d):
     return _BLOCO("simulacao_limites", "O que este teste não consegue ver",
                   texto=list(d.get("limites") or at.LIMITES_SIMULACAO),
-                  aviso="Este teste ordena e descarta candidatas; quem confirma é a amostra real de 1 página (RD4), que ainda precisa de autorização.")
+                  aviso="Este teste ordena e descarta candidatas; quem confirma é a amostra real de 1 página (RD4), que ainda precisa de autorização.", aviso_nivel="nota")

@@ -60,7 +60,7 @@ def bloco_relevancia(itens):
                    "escopo; saem das análises de conteúdo desta página.",
                    "A comparação entre as fontes não é de qualidade pura: a referência da web foi julgada pelo título e pelo "
                    "trecho da busca, e o artigo do Scholar pelo título, pelo resumo e pelos autores."],
-                  aviso=AVISO_MODELO, tabela=tabela)
+                  aviso=AVISO_MODELO, aviso_nivel="atencao", tabela=tabela)
 
 
 def bloco_sobreposicao(r):
@@ -140,7 +140,7 @@ def bloco_identidade(itens, recortes):
                      + "; ".join(f"{a['web']} ({', '.join(a['artigos'])})" for a in r["ambiguas"]) + ".")
     return _bloco("vies-identidade", titulo, graf,
                   "por par: cada item da web juntado a um artigo do Scholar (D104), inclusive os fora do escopo", texto,
-                  aviso=AVISO_MODELO,
+                  aviso=AVISO_MODELO, aviso_nivel="atencao",
                   pares=[("Pares web/Scholar", fmt.numero(c["pares"])), ("… pela URL", fmt.numero(c["por_url"])),
                          ("… só pelo título", fmt.numero(c["por_titulo"])),
                          ("Pares com classificação diferente", fmt.numero(k)),
@@ -200,7 +200,7 @@ def bloco_ferramentas_relevancia(linhas, custos=True):
                  "pelo trecho da busca, e o artigo do Scholar pelo título, pelo resumo e pelos autores.")
     return _bloco("vies-ferramentas", titulo, graf,
                   "por fonte: os itens únicos de cada ferramenta; a parte de relevância alta ou média vem da triagem do modelo",
-                  texto, aviso=AVISO_MODELO, tabela=tabela)
+                  texto, aviso=AVISO_MODELO, aviso_nivel="atencao", tabela=tabela)
 
 
 # ---------------------------------------------------------------- tipos
@@ -223,7 +223,7 @@ def bloco_grupos(itens):
                                        titulo, descricao="Itens no escopo por grupo de literatura e fonte da busca")
     return _bloco("vies-grupos", titulo, graf, f"por fonte: {_itens_pl(sum(c.values()))} no escopo com tipo de fonte",
                   ["O grupo vem do sufixo do tipo de fonte (D110): \"/ literatura cinzenta\", \"/ fonte primária\" ou nenhum."],
-                  aviso=AVISO_MODELO)
+                  aviso=AVISO_MODELO, aviso_nivel="atencao")
 
 
 def bloco_relevancia_por_grupo(itens):
@@ -237,7 +237,7 @@ def bloco_relevancia_por_grupo(itens):
                                        {(gr, r): c.get((gr, r), 0) for gr in grupos for r in AV.RELEVANCIAS}, titulo,
                                        descricao="Obras por grupo de literatura e relevância")
     return _bloco("vies-relevancia-grupo", titulo, graf, "cada obra uma vez, com triagem válida (inclui as fora do escopo)",
-                  aviso=AVISO_MODELO)
+                  aviso=AVISO_MODELO, aviso_nivel="atencao")
 
 
 def bloco_tipos(itens):
@@ -249,7 +249,7 @@ def bloco_tipos(itens):
     titulo = (f"O tipo mais comum é {linhas[0][0]} ({_obras_pl(linhas[0][1])})" if len(empatados) == 1
               else f"Os tipos mais comuns, empatados, são {', '.join(empatados)} ({_obras_pl(linhas[0][1])} cada)")
     graf = _barras(linhas[:15], titulo, "Obras no escopo por tipo de fonte (15 mais frequentes)")
-    return _bloco("vies-tipos", titulo, graf, f"{BASE_OBRAS}; {fmt.numero(len(linhas))} tipos diferentes", aviso=AVISO_MODELO,
+    return _bloco("vies-tipos", titulo, graf, f"{BASE_OBRAS}; {fmt.numero(len(linhas))} tipos diferentes", aviso=AVISO_MODELO, aviso_nivel="atencao",
                   tabela={"cabecalho": ["Tipo de fonte", "Obras"], "linhas": [[t, fmt.numero(n)] for t, n in linhas]})
 
 
@@ -271,7 +271,7 @@ def bloco_eixos(itens, todos):
              "necessariamente uma lacuna da literatura: vale uma consulta dirigida antes de concluir."]
     if vazios:
         texto.insert(0, f"Sem nenhuma obra: {', '.join(vazios)}.")
-    return _bloco("vies-eixos", titulo, graf, BASE_OBRAS, texto, aviso=AVISO_MODELO)
+    return _bloco("vies-eixos", titulo, graf, BASE_OBRAS, texto, aviso=AVISO_MODELO, aviso_nivel="atencao")
 
 
 def bloco_eixo_relevancia(itens):
@@ -285,7 +285,7 @@ def bloco_eixo_relevancia(itens):
     graf = g.mapa_de_calor_assimetrico(eixos, [{"chave": r, "rotulo": _rel(r)} for r in rels],
                                        {(e, r): c.get((e, r), 0) for e in eixos for r in rels}, titulo,
                                        descricao="Obras no escopo por eixo e relevância")
-    return _bloco("vies-eixo-relevancia", titulo, graf, BASE_OBRAS, aviso=AVISO_MODELO)
+    return _bloco("vies-eixo-relevancia", titulo, graf, BASE_OBRAS, aviso=AVISO_MODELO, aviso_nivel="atencao")
 
 
 TOPICOS_NO_GRAFICO, TOPICOS_NA_TABELA = 20, 50
@@ -313,7 +313,7 @@ def bloco_topicos(itens, textos_das_consultas):
                    f"{fmt.numero(len(lista))} {'tópico distinto' if len(lista) == 1 else 'tópicos distintos'}; a tabela mostra "
                    f"{'o' if min(len(lista), TOPICOS_NA_TABELA) == 1 else 'os'} {fmt.numero(min(len(lista), TOPICOS_NA_TABELA))} "
                    f"mais {'citado' if min(len(lista), TOPICOS_NA_TABELA) == 1 else 'citados'}."],
-                  aviso=AVISO_MODELO,
+                  aviso=AVISO_MODELO, aviso_nivel="atencao",
                   link={"href": "/literatura/referencias", "rotulo": "Ver os tópicos de cada item na tela Referências"},
                   tabela={"cabecalho": ["Tópico", "Obras", "Também é termo de busca"], "linhas": linhas})
 
@@ -358,7 +358,7 @@ def bloco_paises(itens):
                    "As consultas foram escritas em português; a busca na web foi filtrada para páginas em português do "
                    "Brasil, e o Scholar rodou com e sem o filtro de português: a amostra puxa para o Brasil e para Portugal.",
                    "O país/escopo é inferido pelo modelo a partir do texto de cada item; não indica onde uma tecnologia foi "
-                   "implantada."], aviso=AVISO_MODELO)
+                   "implantada."], aviso=AVISO_MODELO, aviso_nivel="atencao")
 
 
 # ---------------------------------------------------------------- consultas e conjuntos
@@ -390,7 +390,7 @@ def bloco_consultas(itens, ids_por_conjunto, textos):
     texto = (["Uma consulta com pouca parte de relevância alta ou média, segundo o modelo, é candidata a ajuste antes de "
               "ampliar a busca."] if len(piores) < len(validas) else [])
     return _bloco("vies-consultas", titulo, graf, "por fonte; um item conta em cada consulta que o achou", texto,
-                  aviso=AVISO_MODELO, tabela=tabela)
+                  aviso=AVISO_MODELO, aviso_nivel="atencao", tabela=tabela)
 
 
 def bloco_conjuntos(itens, nomes):
@@ -452,7 +452,7 @@ def bloco_origem_angulo(itens, nomes, recortes):
               + [["Total"] + [fmt.numero(tot_col[c]) for c in r["colunas"]] + [fmt.numero(total)]]}
     return _bloco("vies-origem-angulo", titulo, graf,
                   f"por obra: denominador de {_obras_pl(total)} com relevância alta ou média segundo o modelo; não são itens "
-                  "nem ocorrências", texto, aviso=AVISO_MODELO, tabela=tabela)
+                  "nem ocorrências", texto, aviso=AVISO_MODELO, aviso_nivel="atencao", tabela=tabela)
 
 
 # ---------------------------------------------------------------- sites da web

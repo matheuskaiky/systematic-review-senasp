@@ -325,3 +325,6 @@ html.icones-ok .an-abas a[aria-current="page"]::before { content: var(--ab-icf, 
   .an-bloco > h2::before, .an-cartoes .cartao::before { display: none; }
   .an-memoria > summary::before, .an-memoria > summary::after { display: none; }
 }
+
+/* nota permanente de um bloco: ressalva de método que vale sempre, em texto (sem caixa e sem ícone) */
+.an-nota { margin: 0 0 var(--esp-3); font-size: var(--fs-sm); color: var(--texto-mutado); }

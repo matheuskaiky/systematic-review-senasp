@@ -31,13 +31,16 @@ def _tec(chave):
     return rotulos.TECNOLOGIAS.get(chave, chave or "—")
 
 
-def _bloco(id_, titulo, grafico=None, subtitulo="", texto=(), selo=None, aviso=None, pares=(), tabela=None, link=None, motivos=()):
+def _bloco(id_, titulo, grafico=None, subtitulo="", texto=(), selo=None, aviso=None, pares=(), tabela=None, link=None, motivos=(),
+           aviso_nivel="info"):
     """`grafico` ja e HTML seguro vindo de `graficos_analises` (por isso Markup). `texto` = paragrafos simples (escapados).
     `motivos` = [{"chave": "bloqueado_por_robots" | "robots_inacessivel", "n": int}]: as razoes de bloqueio pelo robots.txt, mostradas
     com selo proprio (cor, glifo e texto; ver `rotulos.MOTIVOS_DOWNLOAD`)."""
+    if aviso_nivel not in ("atencao", "info", "nota"):
+        raise ValueError(f"nível de aviso desconhecido: {aviso_nivel}")
     return {"id": id_, "titulo": titulo, "subtitulo": subtitulo, "grafico": Markup(grafico) if grafico else None,
-            "texto": [t for t in texto if t], "selo": selo, "aviso": aviso, "pares": list(pares), "tabela": tabela, "link": link,
-            "motivos": list(motivos)}
+            "texto": [t for t in texto if t], "selo": selo, "aviso": aviso, "aviso_nivel": aviso_nivel,
+            "pares": list(pares), "tabela": tabela, "link": link, "motivos": list(motivos)}
 
 
 def _pct(parte, total):
@@ -129,7 +132,7 @@ def bloco_maturidade(d):
         aviso = AVISO_VERIFICACAO_PARCIAL
     return _bloco("maturidade", titulo, g.matriz_maturidade(linhas, colunas, celulas),
                   f"{fmt.numero(d.get('n_achados'))} achados em {len(com_dados)} UFs; pesos ordinais em_uso=5 … apenas_citado=0",
-                  texto, aviso=aviso,
+                  texto, aviso=aviso, aviso_nivel="atencao",
                   pares=[("Achados considerados", fmt.numero(d.get("n_achados"))),
                          ("Achados do mapa confirmados por revisor", fmt.numero(d.get("n_verificados"))),
                          ("Achados descartados (fora da conta)", fmt.numero(d.get("n_descartados"))),
@@ -179,7 +182,7 @@ def bloco_regiao_tecnologia(d):
              "Leia como indício, não como prova."]
     return _bloco("regiao", titulo, graf, f"{metodo}; χ² = {fmt.decimal(teste['chi2'], 2)}, gl = {teste['gl']}, "
                   f"p = {'—' if p is None else fmt.decimal(p, 4)}, N = {fmt.numero(teste['n'])}", texto, selo=s,
-                  aviso=None if d.get("tem_dados_humanos") else AVISO_NAO_VERIFICADO,
+                  aviso=None if d.get("tem_dados_humanos") else AVISO_NAO_VERIFICADO, aviso_nivel="atencao",
                   pares=[("Método", metodo), ("χ²", fmt.decimal(teste["chi2"], 3)), ("Graus de liberdade", str(teste["gl"])),
                          ("p-valor", "—" if p is None else fmt.decimal(p, 4)), ("N (achados)", fmt.numero(teste["n"])),
                          ("Caselas com esperado < 5", str(teste["celulas_esperado_menor_5"])),
@@ -197,7 +200,7 @@ def bloco_lgpd(d):
     return _bloco("lgpd", titulo, graf, f"{fmt.numero(tot)} achados; mede `evidencia_cita_lgpd` (o trecho cita a LGPD), "
                   "não o que o modelo marcou",
                   ["Mede se o trecho da página que sustenta o achado fala de proteção de dados. Não prova que a política "
-                   "não exista: ela pode estar em outra página."], aviso=None if d.get("tem_dados_humanos") else AVISO_NAO_VERIFICADO,
+                   "não exista: ela pode estar em outra página."], aviso=None if d.get("tem_dados_humanos") else AVISO_NAO_VERIFICADO, aviso_nivel="atencao",
                   pares=[("Achados", fmt.numero(tot)), ("Trecho cita a LGPD", fmt.numero(parte)),
                          ("Modelo marcou menciona_lgpd", fmt.numero(d.get("n_menciona_lgpd")))])
 
@@ -217,7 +220,7 @@ def bloco_fornecedores(d):
                               rotulo_parte="Achados da empresa", rotulo_resto="Demais empresas")
     return _bloco("fornecedores", titulo, graf, f"{fmt.numero(informado)} achados com fornecedor; {fmt.numero(d.get('n_nao_informado'))} sem",
                   ["Concentração calculada só sobre os achados em que a página nomeia a empresa."],
-                  aviso=None if d.get("tem_dados_humanos") else AVISO_NAO_VERIFICADO,
+                  aviso=None if d.get("tem_dados_humanos") else AVISO_NAO_VERIFICADO, aviso_nivel="atencao",
                   tabela={"cabecalho": ["Empresa", "Achados", "UFs", "Tecnologias"],
                           "linhas": [[x["fornecedor"], fmt.numero(x["n_achados"]), fmt.numero(x["n_ufs"]),
                                       fmt.numero(x["n_tecnologias"])] for x in top]})
@@ -246,7 +249,7 @@ def bloco_funil(d, custos=True):
              for p in d["provedores"]]
     return _bloco("funil", titulo, g.funil_comparativo(funis, titulo, "Resultados, URLs únicas, páginas com texto, relevantes, achados e confirmados"),
                   "contagens por etapa; um mesmo endereço achado por dois buscadores conta para cada um", texto,
-                  aviso=None if d.get("tem_dados_humanos") else "Nenhum achado está confirmado porque ainda não há verificação humana.",
+                  aviso=None if d.get("tem_dados_humanos") else "Nenhum achado está confirmado porque ainda não há verificação humana.", aviso_nivel="atencao",
                   pares=pares)
 
 
@@ -431,7 +434,7 @@ def bloco_falsa_exclusao(d):
                    f"{_pct_taxa(sup_amostra)}, ainda bem acima da meta de {meta} definida para este projeto."]
         return _bloco("falsa_exclusao", "A triagem automática é segura? Ainda não dá para medir",
                       aviso=(f"O modelo excluiu {fmt.numero(n_exc)} artigos e nenhum foi conferido por uma pessoa; a triagem automática "
-                             "só pode ser considerada segura depois de conferir uma amostra aleatória dos excluídos."),
+                             "só pode ser considerada segura depois de conferir uma amostra aleatória dos excluídos."), aviso_nivel="atencao",
                       texto=base + memoria, pares=pares)
     taxa = k / n
     sup = est.limite_superior_binomial_exato(k, n)

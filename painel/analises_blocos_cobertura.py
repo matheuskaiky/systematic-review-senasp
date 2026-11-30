@@ -136,7 +136,7 @@ def bloco_curva_cobertura(c):
                           fmt.numero(p["ganho"]), fmt.numero(p["acumulado"]), _pc(p["pct_acumulado"], 1),
                           fmt.numero(p["creditos_acumulados"])] for p in passos]}
     return _bloco("termos_curva", titulo, graf, f"{fmt.numero(universo)} artigos {base}; método guloso (cada passo acrescenta o máximo de novos)",
-                  texto, aviso=AVISO_RELATIVO, pares=pares, tabela=tabela)
+                  texto, aviso=AVISO_RELATIVO, aviso_nivel="nota", pares=pares, tabela=tabela)
 
 
 def bloco_precisao_termos(d):
@@ -178,7 +178,7 @@ def bloco_precisao_termos(d):
                           fmt.numero(t["n_elegiveis_unicos"]), _pc(t["pct_elegiveis_de_outros"]), fmt.decimal(t["posicao_media_elegiveis"], 1)]
                          for t in ordenados]}
     return _bloco("termos_precisao", titulo, graf, f"{fmt.numero(d.get('n_triados'))} artigos triados em {len(termos)} termos; elegível = opinião do modelo",
-                  texto, aviso=AVISO_RELATIVO, pares=pares, tabela=tabela)
+                  texto, aviso=AVISO_RELATIVO, aviso_nivel="nota", pares=pares, tabela=tabela)
 
 
 def bloco_idioma(d):
@@ -204,7 +204,7 @@ def bloco_idioma(d):
                           fmt.numero(l["n_quarentena"]), fmt.numero(l["n_excluidos"]), _p(l["precisao"], 1), _ic(l),
                           _pc(l["pct_dos_elegiveis"], 1)] for l in linhas]}
     return _bloco("termos_idioma", titulo, graf, f"{fmt.numero(d.get('n_triados'))} artigos triados; a classe vem do idioma dos termos que acharam o artigo",
-                  texto, aviso=AVISO_RELATIVO, tabela=tabela)
+                  texto, aviso=AVISO_RELATIVO, aviso_nivel="nota", tabela=tabela)
 
 
 def bloco_faixa_grupo(d):
@@ -237,7 +237,7 @@ def bloco_faixa_grupo(d):
               "linhas": [[_grupo(l["grupo"]), l["rotulo"], fmt.numero(l["n_triados"]), fmt.numero(l["n_elegiveis"]), _pc(l["pct_elegiveis"], 1)]
                          for l in linhas]}
     return _bloco("termos_faixa", titulo, graf, f"{fmt.numero(sum(l['n_triados'] for l in linhas))} artigos por grupo e faixa; cada artigo conta uma vez por "
-                  "grupo, na melhor posição que o grupo lhe deu", texto, aviso=AVISO_RELATIVO, tabela=tabela)
+                  "grupo, na melhor posição que o grupo lhe deu", texto, aviso=AVISO_RELATIVO, aviso_nivel="nota", tabela=tabela)
 
 
 # ---------------------------------------------------------------- 2. redundância
@@ -281,7 +281,7 @@ def bloco_jaccard(d):
               "linhas": [[f"{p['termo_a']} e {p['termo_b']}", fmt.numero(p["n_a"]), fmt.numero(p["n_b"]), fmt.numero(p["n_em_comum"]),
                           fmt.numero(p["n_uniao"]), _p(p["jaccard"], 1)] for p in pares[:TOPO_PARES]]}
     return _bloco("termos_jaccard", titulo, graf, f"Jaccard entre os elegíveis de {fmt.numero(len(termos))} termos; mostrados os {min(len(pares), TOPO_PARES)} pares mais parecidos na tabela",
-                  texto, aviso=AVISO_RELATIVO, pares=pares_mem, tabela=tabela)
+                  texto, aviso=AVISO_RELATIVO, aviso_nivel="nota", pares=pares_mem, tabela=tabela)
 
 
 def bloco_contidos(d):
@@ -309,7 +309,7 @@ def bloco_contidos(d):
               "linhas": [[_link_termo(l["termo_id"]), fmt.numero(l["n_elegiveis"]), l["contido_em"], fmt.numero(l["n_contido"]),
                           _pc(l["pct_contido"], 1), _pc(l["pct_nos_demais"], 1)] for l in linhas]}
     return _bloco("termos_contidos", titulo, graf, f"{fmt.numero(len(linhas))} termos com pelo menos {d.get('minimo_elegiveis')} artigos elegíveis",
-                  texto, aviso=AVISO_RELATIVO, tabela=tabela)
+                  texto, aviso=AVISO_RELATIVO, aviso_nivel="nota", tabela=tabela)
 
 
 def bloco_dispensaveis(c):
@@ -336,7 +336,7 @@ def bloco_dispensaveis(c):
     pares = [("Termos dispensáveis", fmt.numero(len(disp))), ("Créditos desses termos", fmt.numero(creditos)),
              ("Créditos do total", fmt.numero(c.get("creditos_total"))), ("Critério de desempate do método guloso", c.get("criterio_desempate") or "—")]
     return _bloco("termos_dispensaveis", titulo, None, f"{fmt.numero(universo)} artigos elegíveis no universo; cobertura relativa ao já coletado",
-                  texto, aviso=AVISO_RELATIVO, pares=pares, tabela=tabela)
+                  texto, aviso=AVISO_RELATIVO, aviso_nivel="nota", pares=pares, tabela=tabela)
 
 
 def bloco_insubstituiveis(c):
@@ -357,7 +357,7 @@ def bloco_insubstituiveis(c):
               "linhas": [[_link_termo(u["termo_id"], _rot(u["termo_id"], u.get("query"))), fmt.numero(u["n_elegiveis"]), fmt.numero(u["n_unicos"]),
                           fmt.numero(u["n_elegiveis"] - u["n_unicos"])] for u in unicos]}
     return _bloco("termos_unicos", titulo, graf, f"{fmt.numero(len(unicos))} termos com elegíveis exclusivos; cobertura relativa ao já coletado",
-                  texto, aviso=AVISO_RELATIVO, tabela=tabela)
+                  texto, aviso=AVISO_RELATIVO, aviso_nivel="nota", tabela=tabela)
 
 
 # ---------------------------------------------------------------- 3. web
@@ -417,7 +417,7 @@ def bloco_precisao_web(d, custos=True):
                  ("Item", "par (URL, UF) de secretaria estadual; resultado municipal fica de fora")]
     tabela = {"cabecalho": cabecalho, "linhas": linhas_tab}
     return _bloco("web_precisao", titulo, graf, f"{fmt.numero(d.get('n_triados'))} resultados triados; elegível = opinião do modelo", texto,
-                  aviso=AVISO_RELATIVO_WEB, pares=pares, tabela=tabela)
+                  aviso=AVISO_RELATIVO_WEB, aviso_nivel="nota", pares=pares, tabela=tabela)
 
 
 def bloco_sobreposicao_modelos(d):
@@ -440,7 +440,7 @@ def bloco_sobreposicao_modelos(d):
               "linhas": [[f"{x['modelo_a']} e {x['modelo_b']}", fmt.numero(x["n_a"]), fmt.numero(x["n_b"]), fmt.numero(x["n_em_comum"]),
                           fmt.numero(x["n_uniao"]), _p(x["jaccard"], 1), _p(x["jaccard_resultados"], 1)] for x in sobre]}
     return _bloco("web_sobreposicao", titulo, graf, f"{fmt.numero(s['n_uniao'])} páginas elegíveis na união; cobertura relativa ao já coletado", texto,
-                  aviso=AVISO_RELATIVO_WEB, tabela=tabela)
+                  aviso=AVISO_RELATIVO_WEB, aviso_nivel="nota", tabela=tabela)
 
 
 def bloco_curva_web(d, custos=True):
@@ -489,4 +489,4 @@ def bloco_curva_web(d, custos=True):
                        fmt.numero(p["acumulado"]), _pc(p["pct_acumulado"], 1)] for p in passos]
     tabela = {"cabecalho": cabecalho, "linhas": linhas_tab}
     return _bloco("web_curva", titulo, graf, f"{fmt.numero(universo)} páginas elegíveis; método guloso por par tecnologia × modelo", texto,
-                  aviso=AVISO_RELATIVO_WEB, pares=pares, tabela=tabela)
+                  aviso=AVISO_RELATIVO_WEB, aviso_nivel="nota", pares=pares, tabela=tabela)

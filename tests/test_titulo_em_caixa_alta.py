@@ -113,7 +113,8 @@ def test_pagina_do_artigo_e_fila(ctx, marcado):  # noqa: F811
     cli, copia, _ = ctx
     aid = _pendente(copia)
     h = cli.get(f"/literatura/artigos/{aid}?fila=1").text
-    assert f'<h1 class="titulo-leitura titulo-artigo"><i>«{_titulo(copia, aid)}»</i></h1>' in h
+    from markupsafe import escape
+    assert f'<h1 class="titulo-leitura titulo-artigo" title="{escape(_titulo(copia, aid))}"><i>«{_titulo(copia, aid)}»</i></h1>' in h
     assert f'<span class="fila-titulo">‹{_titulo(copia, aid)}›</span>' in h
 
 
@@ -156,6 +157,6 @@ def test_render_real_com_o_original_no_title(ctx):  # noqa: F811
     c.close()
     span = '<span title="RACISMO ALGORÍTMICO E A LGPD">Racismo algorítmico e a LGPD</span>'
     h = cli.get(f"/literatura/artigos/{aid}?fila=1").text
-    assert f'<h1 class="titulo-leitura titulo-artigo">{span}</h1>' in h
+    assert f'<h1 class="titulo-leitura titulo-artigo" title="RACISMO ALGORÍTMICO E A LGPD">{span}</h1>' in h
     assert '<span class="fila-titulo">Racismo algorítmico e a LGPD</span>' in h
     assert _titulo(copia, aid) == "RACISMO ALGORÍTMICO E A LGPD"                       # o banco nao muda

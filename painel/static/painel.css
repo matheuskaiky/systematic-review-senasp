@@ -1102,7 +1102,8 @@ main:has(.triagem) progress.progresso { margin: 0 0 var(--esp-5); }
 html.icones-ok .origem-noticia > a:first-child::before, html.icones-ok .origem-noticia span:first-child::before { content: "\e0ce"; content: "\e0ce" / ""; font-family: var(--fonte-icones); margin-right: .4rem; font-size: 1.1em; vertical-align: -.12em; color: var(--tom-tx); }
 .cartao-leitura h1 { margin: 0 0 var(--esp-2); padding: 0; min-height: 0; font-family: var(--fonte-base); font-size: var(--fs-2xl); font-weight: 600; letter-spacing: var(--tracking-titulo); line-height: 1.25; text-wrap: balance; }
 /* no detalhe do artigo o título volta ao tamanho do cabeçalho de leitura */
-.cartao-leitura h1.titulo-artigo { font-weight: 600; font-size: var(--fs-2xl); letter-spacing: -.015em; line-height: 1.2; }
+.cartao-leitura h1.titulo-artigo { font-weight: 600; font-size: var(--fs-2xl); letter-spacing: -.015em; line-height: 1.2;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }   /* até 3 linhas; o título inteiro fica no atributo title */
 .cartao-leitura h1::before { display: none; }
 /* metadados: UMA linha de texto, separada por ponto-médio */
 .meta-linha { display: flex; flex-wrap: wrap; align-items: baseline; margin: 0 0 var(--esp-4); padding: 0; font-size: var(--fs-sm); line-height: 1.6; color: var(--texto-suave); }

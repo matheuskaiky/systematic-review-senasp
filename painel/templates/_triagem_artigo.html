@@ -13,7 +13,7 @@
   {% if em_fila and tri.total %}<progress class="progresso" max="{{ tri.total }}" value="{{ triados }}">{{ fmt.pct(triados, tri.total) }} triado</progress>{% endif %}
 
   <div class="triagem">
-    {{ fila_lateral(fila_itens, a.artigo_id, "Fila da rodada", "/literatura/artigos/", resumo=(fmt.numero(triados) ~ " de " ~ fmt.numero(tri.total) ~ " triados"), consulta=query) }}
+    {{ fila_lateral(fila_itens, a.artigo_id, "Fila da rodada", "/literatura/artigos/", resumo=((fmt.numero(posicao_fila[0]) ~ " de " ~ fmt.numero(posicao_fila[1])) if posicao_fila else (fmt.numero(triados) ~ " de " ~ fmt.numero(tri.total) ~ " triados")), consulta=query) }}
 
     <div class="coluna-leitura">
       <article class="cartao cartao-leitura">

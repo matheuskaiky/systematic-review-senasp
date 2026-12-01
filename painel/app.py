@@ -68,6 +68,11 @@ def _janela(ids, atual):
     return ids[inicio:inicio + JANELA_FILA]
 
 
+def _posicao_fila(ids, atual):
+    """Posição 1-based do item aberto na fila `(k, n)`, ou `None` quando ausente."""
+    return (ids.index(atual) + 1, len(ids)) if atual in ids else None
+
+
 mimetypes.add_type("font/woff2", ".woff2")  # garante o tipo certo em qualquer sistema; X-Content-Type-Options: nosniff ja esta ligado
 
 
@@ -988,6 +993,7 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
         else:
             a_exibir = a
         return pagina(request, "artigo.html", a=a_exibir, em_fila=em_fila, restantes=len(ids), proximo=proximo, tri=leitura.contagem_triagem(),
+                      posicao_fila=_posicao_fila(ids, artigo_id) if em_fila else None,
                       query=_query_triagem(request), ok=ok if 0 <= ok <= MAX_PAGINA * 1000 else 0, fila_itens=fila_itens,
                       matriz=leitura.matriz_do_artigo(artigo_id), documento=documento, **sug_ctx)
 
@@ -1187,6 +1193,7 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
                       historico=hist_exibir, em_fila=em_fila, rev=rev, proximo=proximo,
                       query=_query_fila(request), ok=ok, restantes=len(ids),
                       pode_desfazer=pode_desfazer, pode_desfazer_ok=pode_desfazer_ok, fila_itens=fila_itens,
+                      posicao_fila=_posicao_fila(ids, achado_id) if em_fila else None,
                       **sug_ctx,
                       status_opcoes=[
                           (k, rotulos.DEFINICAO_STATUS[k] if k in rotulos.DEFINICAO_STATUS

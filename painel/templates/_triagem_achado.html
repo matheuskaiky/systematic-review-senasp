@@ -15,7 +15,7 @@
   {% if em_fila and rev.total %}<progress class="progresso" max="{{ rev.total }}" value="{{ rev.verificados }}">{{ fmt.pct(rev.verificados, rev.total) }} verificado</progress>{% endif %}
 
   <div class="triagem">
-    {{ fila_lateral(fila_itens, a.achado_id, "Fila da rodada", "/achados/", resumo=(fmt.numero(rev.verificados) ~ " de " ~ fmt.numero(rev.total) ~ " verificados"), consulta=query) }}
+    {{ fila_lateral(fila_itens, a.achado_id, "Fila da rodada", "/achados/", resumo=((fmt.numero(posicao_fila[0]) ~ " de " ~ fmt.numero(posicao_fila[1])) if posicao_fila else (fmt.numero(rev.verificados) ~ " de " ~ fmt.numero(rev.total) ~ " verificados")), consulta=query) }}
 
     <div class="coluna-leitura">
       {% if a.substituido_por %}

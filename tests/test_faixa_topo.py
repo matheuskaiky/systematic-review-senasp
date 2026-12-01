@@ -141,7 +141,7 @@ def test_tela_de_entrada_igual_com_o_menu_recolhido(navegador):
         ctx.add_cookies(extra)
         pg = ctx.new_page()
         pg.goto(base + "/entrar")
-        larguras.append(pg.locator(".entrada-lateral").bounding_box()["width"])
+        larguras.append(pg.locator(".entrada-cartao").bounding_box()["width"])
         ctx.close()
     assert larguras[0] > 300 and abs(larguras[0] - larguras[1]) < 2
 

@@ -10,33 +10,9 @@
 {% block menu_alternar %}{% endblock %}
 {% block classe_layout %} layout-entrada{% endblock %}
 {% block menu %}
-  <div class="entrada-lateral">
-    <nav class="menu menu-entrada" aria-label="Principal">
+  <nav class="menu menu-entrada" aria-label="Principal">
       {% include "_marca.html" %}
     </nav>
-    <aside class="entrada-apresentacao" aria-label="Sobre a pesquisa">
-      <p class="entrada-chamada">Resultados produzidos por modelos de inteligência artificial não são considerados resultados validados da pesquisa sem confirmação humana.</p>
-      {% for p in descricao %}
-      <p class="entrada-texto">{{ p }}</p>
-      {% endfor %}
-      <ul class="entrada-itens">
-        <li data-matiz="rosa">
-          <span class="entrada-icone" data-ic="funnel" aria-hidden="true"></span>
-          <div><strong>Triagem de artigos</strong><span>Leia o título e o resumo e registre a decisão de incluir ou excluir.</span></div>
-        </li>
-        {% if ctx.banco != "vies" %}
-        <li data-matiz="petroleo">
-          <span class="entrada-icone" data-ic="seal-check" aria-hidden="true"></span>
-          <div><strong>Revisão de achados</strong><span>Confirme ou descarte cada achado a partir do trecho da página.</span></div>
-        </li>
-        {% endif %}
-        <li data-matiz="ambar">
-          <span class="entrada-icone" data-ic="identification-badge" aria-hidden="true"></span>
-          <div><strong>Decisão com autoria</strong><span>Cada decisão guarda o nome de quem decidiu, para a pesquisa poder ser auditada.</span></div>
-        </li>
-      </ul>
-    </aside>
-  </div>
 {% endblock %}
 {% block conteudo %}
     {% set campo_invalido = erro == "credenciais" %}
@@ -75,6 +51,9 @@
         <p class="so-leitor" id="estado-envio" role="status"></p>
       </form>
       <p class="entrada-ajuda">Esqueceu a senha ou ainda não tem acesso? Fale com a coordenação da pesquisa.</p>
+      <p class="entrada-nota">Resultados produzidos por modelos de inteligência artificial não são considerados resultados validados da pesquisa sem confirmação humana.</p>
+      <p class="entrada-nota">Cada decisão guarda o nome de quem decidiu, para a pesquisa poder ser auditada.</p>
+      {% if descricao %}<details class="entrada-sobre"><summary>Sobre a pesquisa</summary>{% for p in descricao %}<p class="entrada-texto">{{ p }}</p>{% endfor %}</details>{% endif %}
     </section>
     {% if acesso_publico %}
     <p class="entrada-publico"><a class="botao secundario" href="/">Ver os dados sem entrar</a></p>

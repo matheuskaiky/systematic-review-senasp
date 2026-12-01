@@ -98,8 +98,6 @@ PAPEIS = [
     ("painel.css", "kbd", ["var(--fs-xs)"]),
     ("painel.css", ".atalhos h3", ["var(--fs-xs)"]),
     ("painel.css", ".guia-interpretacao h3", ["var(--fs-xs)"]),
-    ("painel.css", ".entrada-chamada", [H1, "var(--fs-lg)"]),
-    ("painel.css", ".entrada-icone", ["var(--fs-xl)"]),
     ("painel.css", ".entrada-cartao h1", ["var(--fs-2xl)", "var(--fs-2xl)"]),
     ("painel.css", "h1", [H1]),                                              # a regra da tela estreita sai: o clamp cobre
     ("painel.css", ".leitura", ["var(--fs-base)"]),

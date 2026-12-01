@@ -29,12 +29,6 @@ TEXTOS_DA_TELA = [
     "<title>Entrar · IA na Segurança Pública</title>",
     '<div class="layout layout-entrada">',
     '<nav class="menu menu-entrada" aria-label="Principal">',
-    '<aside class="entrada-apresentacao" aria-label="Sobre a pesquisa">',
-    '<p class="entrada-chamada">Resultados produzidos por modelos de inteligência artificial não são considerados resultados '
-    'validados da pesquisa sem confirmação humana.</p>',
-    '<div><strong>Triagem de artigos</strong><span>Leia o título e o resumo e registre a decisão de incluir ou excluir.</span></div>',
-    '<div><strong>Revisão de achados</strong><span>Confirme ou descarte cada achado a partir do trecho da página.</span></div>',
-    '<div><strong>Decisão com autoria</strong><span>Cada decisão guarda o nome de quem decidiu, para a pesquisa poder ser auditada.</span></div>',
     '<section class="entrada-cartao" aria-labelledby="t-entrar">',
     '<h1 id="t-entrar">Entrar</h1>',
     '<p class="sub">Use o usuário e a senha enviados pela coordenação da pesquisa.</p>',
@@ -49,6 +43,9 @@ TEXTOS_DA_TELA = [
     '<button type="submit" class="botao grande cheio">Entrar</button>',
     '<p class="so-leitor" id="estado-envio" role="status"></p>',
     '<p class="entrada-ajuda">Esqueceu a senha ou ainda não tem acesso? Fale com a coordenação da pesquisa.</p>',
+    '<p class="entrada-nota">Resultados produzidos por modelos de inteligência artificial não são considerados resultados '
+    'validados da pesquisa sem confirmação humana.</p>',
+    '<p class="entrada-nota">Cada decisão guarda o nome de quem decidiu, para a pesquisa poder ser auditada.</p>',
     '<p class="entrada-credito">Pesquisa desenvolvida na UFPI para a SENASP.</p>',
     '<span class="banner-detalhe"></span>',
 ]
@@ -263,12 +260,11 @@ def test_sem_cookie_de_sessao_o_redirecionamento_nao_tem_recado(painel):
 
 # ====================== CSS e JavaScript ======================
 @pytest.mark.parametrize("trecho", [
-    ".layout-entrada { grid-template-columns: minmax(24rem, 5fr) minmax(0, 7fr);",
     ".entrada-cartao { width: min(100%, 28rem);",
     ".banner-detalhe:empty { display: none; }",
     ".aviso.ok::before { color: var(--inclusao-solido-texto); }",
     ".menu a:focus-visible, .menu summary:focus-visible { outline-color: var(--menu-texto); }",
-    ".entrada-lateral, .campo-mostrar { display: none !important; }",
+    ".campo-mostrar { display: none !important; }",
     ".retorno, .vazio, .entrada-cartao { box-shadow: none; }",
 ])
 def test_css_publicado_tem_a_tela_de_entrada_e_as_duas_correcoes(trecho):
@@ -372,12 +368,10 @@ def test_navegador_tela_estreita_sem_rolagem_horizontal(navegador_entrada, largu
     pg.goto(base + "/entrar")
     pg.wait_for_function("document.documentElement.classList.contains('icones-ok')")
     assert pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-    assert pg.locator(".entrada-apresentacao").count() == 1
-    # no celular a frase-guia fica visivel acima do formulario; os itens da equipe saem
-    assert pg.evaluate("getComputedStyle(document.querySelector('.entrada-apresentacao')).display") == "flex"
-    assert pg.evaluate("getComputedStyle(document.querySelector('.entrada-chamada')).display") != "none"
-    assert pg.evaluate("getComputedStyle(document.querySelector('.entrada-itens')).display") == "none"
-    caixa = pg.evaluate("(() => { const r = document.querySelector('.entrada-chamada').getBoundingClientRect(); return [r.left, r.right]; })()")
-    assert caixa[0] >= 0 and caixa[1] <= largura                   # a frase cabe na largura, sem corte
+    assert pg.locator(".entrada-apresentacao, .entrada-itens, .entrada-lateral").count() == 0
+    # no celular as duas notas de metodo continuam visiveis, abaixo do botao, dentro da largura
+    caixas = pg.evaluate("[...document.querySelectorAll('p.entrada-nota')].map(p => { const r = p.getBoundingClientRect(); "
+                         "return [getComputedStyle(p).display, r.left, r.right]; })")
+    assert len(caixas) == 2 and all(d != "none" and esq >= 0 and dir_ <= largura for d, esq, dir_ in caixas)
     assert pg.evaluate("document.activeElement.id") != "login"     # sem foco automatico em tela de toque
     ctx.close()

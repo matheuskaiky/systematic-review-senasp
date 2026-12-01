@@ -97,9 +97,9 @@ def test_celula_sem_valor_nao_tem_ver_mais(demo, tmp_path):  # noqa: F811
     assert f'aria-controls="mv-{cid}"' not in h and f'href="/literatura/matriz/celulas/{cid}"' in h
 
 
-def test_valor_recolhido_em_sete_linhas_e_aberto_sem_limite():
+def test_valor_recolhido_em_quatro_linhas_e_aberto_sem_limite():
     regras = _regras(CSS)
-    assert regras[".matriz-valor"].get("-webkit-line-clamp") == "7"
+    assert regras[".matriz-valor"].get("-webkit-line-clamp") == "4"
     aberto = [d for s, d in regras.items() if "matriz-valor-aberto" in s]
     assert aberto and any(d.get("-webkit-line-clamp") in ("none", "unset") or d.get("display") == "block" for d in aberto)
 

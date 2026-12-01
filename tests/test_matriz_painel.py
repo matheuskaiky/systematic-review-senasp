@@ -132,7 +132,7 @@ def test_item_do_menu_na_literatura(mat):
 # ---------------------------------------------------------------- grade
 def test_grade_mostra_colunas_artigo_e_celulas(mat):
     h = mat["cli"]["Leitor"].get("/literatura/matriz").text
-    assert "<h1>Matriz de revisão</h1>" in h and 'class="tabela-rolavel"' in h
+    assert "<h1>Matriz de revisão</h1>" in h and 'class="tabela-rolavel matriz-rolavel"' in h
     assert re.findall(r'<th scope="col"[^>]*>([^<]+)</th>', h) == ["Artigo", "Resumo (abstract)", "Objetivo", "Método"]
     for col in ("objetivo", "metodo"):
         assert f'href="/literatura/matriz/celulas/{mat["cels"][col]}"' in h

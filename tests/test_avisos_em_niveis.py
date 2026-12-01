@@ -19,7 +19,6 @@ ATENCAO = [  # (template, a abertura exata do aviso)
     ("literatura.html", '<p class="aviso aviso-forte" role="status">'),
     ("triagem_escopo.html", '<p class="aviso aviso-forte" role="status"><strong class="em-linha">{{ fmt.numero(res.ocultos) }}</strong>'),
     ("matriz_celula.html", '<p class="aviso aviso-forte" role="status">A evidência citada pelo modelo não foi localizada'),
-    ("matriz.html", '<p class="aviso aviso-forte" role="status">Preenchido pelo modelo a partir do texto do artigo'),
     ("buscar_texto.html", '<div class="aviso aviso-forte" role="status">Resultados automatizados ainda não divulgados.</div>'),
     ("prisma.html", '<div class="aviso aviso-forte" role="status">'),
     ("prisma_vies.html", '<div class="aviso aviso-forte" role="status">'),

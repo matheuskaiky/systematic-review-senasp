@@ -5,7 +5,7 @@
 <p class="trilha"><a href="/literatura/artigos">Literatura</a> › Matriz de revisão</p>
 <h1>Matriz de revisão</h1>
 <p class="sub">Resumo dos artigos por coluna, com a evidência de cada célula no texto do artigo.</p>
-<p class="aviso aviso-forte" role="status">Preenchido pelo modelo a partir do texto do artigo; confira a evidência antes de usar.</p>
+<p class="nota-matriz">Preenchido pelo modelo a partir do texto do artigo; confira a evidência antes de usar.</p>
 {% if ok == "coluna" %}<p class="aviso" role="status">Coluna criada. Ela será preenchida no próximo preenchimento pelo modelo.</p>{% endif %}
 {% if erros %}<div class="erro" role="alert"><ul>{% for e in erros %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
 
@@ -69,7 +69,7 @@
 {% endif %}
 
 <section class="cartao">
-  <div class="tabela-rolavel">
+  <div class="tabela-rolavel matriz-rolavel">
     <table class="matriz-tabela">
       <thead>
         <tr>

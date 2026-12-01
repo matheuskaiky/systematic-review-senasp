@@ -86,6 +86,7 @@ html.icones-ok .origem-noticia > a:first-child::before, html.icones-ok .origem-n
 html.icones-ok .pergunta-guia::before { content: %icf(seal-question)%; position: absolute; left: .85rem; top: .7rem; font-family: var(--fonte-icones); font-size: 1.5rem; line-height: 1; color: var(--tom-tx); }
 .evidencia-cabecalho { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-2) var(--esp-4); margin: var(--esp-4) 0 var(--esp-2); padding-top: var(--esp-4); border-top: 1px solid var(--borda); }
 .evidencia-cabecalho h2 { margin: 0; font-size: var(--fs-xs); font-weight: 700; color: var(--texto-mutado); }
+.fonte-evidencia { overflow-wrap: anywhere; }
 /* trecho citado (achados): citação editorial com aspas grandes e fundo de marca-texto; contorno inteiro, sem filete lateral */
 .citado-grande { position: relative; margin: 0 0 var(--esp-4); padding: var(--esp-4) var(--esp-5) var(--esp-4) 3.6rem; background: var(--marca); color: var(--texto); border: 1px solid var(--marca-borda); border-radius: var(--raio-md);
   font-family: var(--fonte-leitura); font-size: var(--fs-base); line-height: var(--lh-leitura); font-weight: 500; }
@@ -110,13 +111,14 @@ html.icones-ok .citado-grande::before { content: %icf(quotes)%; font-family: var
 
 /* ---- painel de decisão (coluna 3): folha elevada que acompanha a rolagem ---- */
 .decisao { position: sticky; top: var(--esp-4); max-height: calc(100vh - 2 * var(--esp-4)); overflow-y: auto; overscroll-behavior: contain; padding: 0; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); box-shadow: var(--sombra-alta); }
-.decisao .cartao { padding: var(--esp-4); background: transparent; border: 0; border-radius: 0; box-shadow: none; margin: 0; }
+.decisao .cartao { padding: var(--esp-2) var(--esp-4); background: transparent; border: 0; border-radius: 0; box-shadow: none; margin: 0; }
 .decisao .cartao + .cartao { border-top: 1px solid var(--borda); }
-.decisao h2 { font-size: var(--fs-base); font-weight: 600; letter-spacing: var(--tracking-titulo); margin: 0 0 var(--esp-3); }
-.grupo-decisao { margin: 0 0 var(--esp-3); padding: 0; border: 0; min-width: 0; }
-.grupo-decisao > legend { padding: 0; margin: 0 0 var(--esp-2); font-size: var(--fs-xs); font-weight: 700; color: var(--texto-mutado); }
+.decisao h2 { font-size: var(--fs-base); font-weight: 600; letter-spacing: var(--tracking-titulo); margin: 0 0 var(--esp-2); }
+.decisao .campo-espaco { margin-bottom: var(--esp-2); }
+.grupo-decisao { margin: 0 0 var(--esp-2); padding: 0; border: 0; min-width: 0; }
+.grupo-decisao > legend { padding: 0; margin: 0 0 var(--esp-1); font-size: var(--fs-xs); font-weight: 700; color: var(--texto-mutado); }
 .acoes-decisao { display: grid; gap: var(--esp-2); }
-.fases { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12.5rem, 100%), 1fr)); gap: var(--esp-2); }
+.fases { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12.5rem, 100%), 1fr)); gap: var(--esp-1); }
 .decisao textarea { min-height: 3.25rem; font-size: var(--fs-md); field-sizing: content; max-height: 9rem; background: var(--superficie); }
 .decisao label { font-size: var(--fs-sm); color: var(--texto-suave); font-weight: 500; }
 .decisao .campo input { min-height: var(--altura-controle); padding: var(--esp-1) var(--esp-3); font-size: var(--fs-md); border-width: 1px; }
@@ -159,17 +161,19 @@ html.icones-ok .btn-pular::before { content: %ic(skip-forward)%; }
 .btn-pular:hover { background: var(--duvida-fundo); border-color: var(--duvida); color: var(--duvida); }
 .btn-pular:hover::before { color: var(--duvida); }
 .btn-pular:hover .btn-texto small { color: inherit; }
-.navegacao { display: grid; gap: var(--esp-2); margin: var(--esp-3) 0 0; font-size: var(--fs-sm); }
+.navegacao { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2) var(--esp-3); margin: var(--esp-2) 0 0; font-size: var(--fs-sm); }
 .navegacao > a:not(.btn-pular):not(.botao) { min-height: 2.25rem; display: inline-flex; align-items: center; color: var(--texto-suave); font-weight: 500; }
 .form-secundario { margin: var(--esp-2) 0 0; }
-.opcional { margin: var(--esp-2) 0 0; }
-.opcional > summary { cursor: pointer; min-height: 2.25rem; display: flex; align-items: center; color: var(--texto-suave); font-size: var(--fs-md); font-weight: 500; list-style: none; }
-.opcional > summary::-webkit-details-marker { display: none; }
-.opcional > summary:hover { color: var(--texto); }
-.opcional > summary::before { content: "\25B8"; flex: none; width: 1.1em; margin-right: .35rem; text-align: center; color: var(--texto-mutado); }
-.opcional[open] > summary::before { content: "\25BE"; }
-html.icones-ok .opcional > summary::before { content: %ic(caret-right)%; font-family: var(--fonte-icones); font-size: .85rem; transition: none; }
-html.icones-ok .opcional[open] > summary::before { content: %ic(caret-down)%; }
+.opcional { margin: var(--esp-1) 0 0; }
+.decisao details.revogar { margin-top: var(--esp-2); padding-top: var(--esp-2); }
+.decisao details.atalhos { padding-top: var(--esp-1); padding-bottom: var(--esp-1); }
+.opcional > summary, .atalhos > summary { cursor: pointer; min-height: 2.25rem; display: flex; align-items: center; color: var(--texto-suave); font-size: var(--fs-md); font-weight: 500; list-style: none; }
+.opcional > summary::-webkit-details-marker, .atalhos > summary::-webkit-details-marker { display: none; }
+.opcional > summary:hover, .atalhos > summary:hover { color: var(--texto); }
+.opcional > summary::before, .atalhos > summary::before { content: "\25B8"; flex: none; width: 1.1em; margin-right: .35rem; text-align: center; color: var(--texto-mutado); }
+.opcional[open] > summary::before, .atalhos[open] > summary::before { content: "\25BE"; }
+html.icones-ok .opcional > summary::before, html.icones-ok .atalhos > summary::before { content: %ic(caret-right)%; font-family: var(--fonte-icones); font-size: .85rem; transition: none; }
+html.icones-ok .opcional[open] > summary::before, html.icones-ok .atalhos[open] > summary::before { content: %ic(caret-down)%; }
 .decisao .botao.ghost { display: flex; align-items: center; width: 100%; min-height: var(--altura-controle); margin-top: var(--esp-2); justify-content: flex-start; background: transparent; border-color: transparent; box-shadow: none; text-decoration: none; color: var(--texto-suave); font-weight: 500; }
 .decisao .botao.ghost kbd { margin-left: auto; }
 .decisao .botao.ghost:hover { background: var(--superficie-subtil); color: var(--texto); }

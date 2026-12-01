@@ -92,10 +92,10 @@ def test_selo_de_solucao_nomeada_nas_tres_paginas(cli, modelo):
     # lista: o texto de apoio tem o nome acessível "Solução nomeada: ..."
     h = cli.get("/achados?q=Gama+App").text
     assert 'class="apoio solucao-nomeada"' in h and "Solução nomeada: </span><span class=\"solucao-nome\">Gama App</span>" in h
-    # detalhe: destaque no topo da coluna principal
+    # detalhe: destaque depois do cabecalho e da evidencia
     d = cli.get(f"/achados/{ids['a_gama']}").text
     assert '<div class="solucao-destaque">' in d and "Solução nomeada: </span><span class=\"solucao-nome\">Gama App</span>" in d
-    assert d.index("solucao-destaque") < d.index("<h1>")
+    assert d.index("<h1>") < d.index("solucao-destaque")
     assert "sem-nome-dica" not in d
     # estado: o nome vem antes do achado
     e = cli.get("/estados/PI").text

@@ -128,7 +128,7 @@ def test_banner_quebra_linha_e_foco_visivel_na_conta():
                               '<h3>Atalhos</h3>', '<h2>Triagem por título e resumo</h2>',
                               '<h2>Triagem de escopo pelo modelo</h2>', '<h2>Texto completo</h2>']),
     ("_triagem_achado.html", ['<h2>Evidência no texto</h2>', '<h2>Histórico de decisões</h2>',
-                              '<h2>Decisão</h2>', '<h3>Atalhos</h3>']),
+                              '<h2>Decisão</h2>', '<summary>Atalhos de teclado</summary>']),
 ])
 def test_cockpit_tem_os_titulos_sem_icone(arquivo, esperado):
     texto = (TEMPLATES / arquivo).read_text(encoding="utf-8")

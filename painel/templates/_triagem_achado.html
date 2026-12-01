@@ -28,6 +28,19 @@
 
       <article class="cartao cartao-leitura">
         <div class="leitura-corpo">
+          <h1>{{ rotulos.rotulo(rotulos.TECNOLOGIAS, a.tecnologia) }} <small>em {% if a.cidade %}{{ a.cidade }}, {% endif %}{{ ctx.ufs.get(a.uf, a.uf) }} ({{ a.uf }})</small></h1>
+
+          <p class="selos">{{ s.verificacao(a) }} {{ s.confianca(a.confianca) }} {{ s.origem(a.origem_texto) }} {{ s.fonte(fonte_oficial) }}</p>
+          {% if a.origem_texto == "snippet" %}<div class="aviso aviso-forte" role="note"><strong>Modo degradado: somente snippet.</strong> {{ rotulos.EXPLICACAO_SNIPPET }}</div>{% endif %}
+
+          <h2>Evidência no texto</h2>
+          <blockquote class="trecho citado"><span class="rotulo-mini">Trecho citado pelo modelo</span>{{ a.evidencia }}</blockquote>
+          <p class="fonte-evidencia">Fonte: <a href="{{ a.url|url_segura }}" target="_blank" rel="noopener noreferrer">{{ a.url }}</a>{% if a.url_final and a.url_final != a.url %}<br><small>após redirecionamento: {{ a.url_final }}</small>{% endif %}</p>
+          {% if ev.encontrada %}<p class="selos">{{ s.evidencia(true) }} <small>destacado abaixo, no texto que foi enviado ao modelo ({{ fmt.numero(ev.n_texto) }} caracteres{% if a.texto_truncado %}, <strong>cortado</strong> no limite de envio{% endif %})</small></p>
+          {% else %}<div class="aviso aviso-forte"><strong>Evidência não localizada no texto enviado.</strong>{% if ev.aviso %} {{ ev.aviso }}{% endif %} {% if ev.similaridade is not none %}O destaque abaixo é o trecho mais parecido, uma <em>aproximação</em> ({{ fmt.pct(ev.similaridade, 1) }} de semelhança), não uma prova.{% else %}Nenhum trecho parecido foi encontrado.{% endif %}</div>{% endif %}
+          {% if ev.tem_texto %}<div class="texto-pagina" role="region" tabindex="0" aria-label="Texto enviado ao classificador">{% if ev.prefixo %}<span class="corte">…</span>{% endif %}{{ ev.antes }}{% if ev.trecho %}<mark id="evidencia"{% if not ev.encontrada %} class="aprox"{% endif %}>{{ ev.trecho }}</mark>{% endif %}{{ ev.depois }}{% if ev.sufixo %}<span class="corte">…</span>{% endif %}</div>{% endif %}
+          {% if ev.recortado %}<p><a href="?{{ (query ~ '&') if query }}completo=1#evidencia">Mostrar o texto completo</a></p>{% elif completo %}<p><a href="?{{ query }}#evidencia">Mostrar só o contexto</a></p>{% endif %}
+
           {% if a.nome_solucao and a.nome_solucao|trim %}<div class="solucao-destaque">
             <span class="rotulo-mini" aria-hidden="true">Solução nomeada</span>
             {% set e = ent.entidade_de(a.nome_solucao, a.uf) %}
@@ -37,23 +50,8 @@
             <p class="inclui">Como o modelo escreveu: <q>{{ a.nome_solucao|trim }}</q>{% if e and e.unificada %}. O painel a reúne ao nome «{{ e.canonico }}»{% for v in e.variantes if v.bruto == a.nome_solucao and v.motivo %} ({{ v.motivo }}){% endfor %}.{% endif %}</p>
           </div>{% else %}<p class="sem-nome-dica">Achado sem nome de solução: o modelo descreveu a ideia sem citar um nome próprio.</p>{% endif %}
 
-          <h1>{{ rotulos.rotulo(rotulos.TECNOLOGIAS, a.tecnologia) }} <small>em {% if a.cidade %}{{ a.cidade }}, {% endif %}{{ ctx.ufs.get(a.uf, a.uf) }} ({{ a.uf }})</small></h1>
-
-          <p class="selos">{{ s.verificacao(a) }} {{ s.confianca(a.confianca) }} {{ s.origem(a.origem_texto) }} {{ s.fonte(fonte_oficial) }}</p>
-          {% if a.origem_texto == "snippet" %}<div class="aviso aviso-forte" role="note"><strong>Modo degradado: somente snippet.</strong> {{ rotulos.EXPLICACAO_SNIPPET }}</div>{% endif %}
-
           {% if a.outros_achados_da_pagina %}<p class="outros">Outros achados nesta página:
             {% for o in a.outros_achados_da_pagina %}<a href="/achados/{{ o.achado_id }}{% if query %}?{{ query }}{% endif %}">nº {{ o.achado_id }} · {{ rotulos.rotulo(rotulos.TECNOLOGIAS, o.tecnologia) }}</a>{{ ", " if not loop.last }}{% endfor %}</p>{% endif %}
-
-          <h2>Evidência no texto</h2>
-          <blockquote class="trecho citado"><span class="rotulo-mini">Trecho citado pelo modelo</span>{{ a.evidencia }}</blockquote>
-          {% if ev.aviso %}<div class="aviso aviso-forte">{{ ev.aviso }}</div>{% endif %}
-          {% if ev.encontrada %}<p class="selos">{{ s.evidencia(true) }} <small>destacado abaixo, no texto que foi enviado ao modelo ({{ fmt.numero(ev.n_texto) }} caracteres{% if a.texto_truncado %}, <strong>cortado</strong> no limite de envio{% endif %})</small></p>
-          {% else %}<p class="selos">{{ s.evidencia(false) }}</p>
-            <div class="aviso aviso-forte"><strong>Evidência não localizada no texto enviado.</strong>
-              {% if ev.similaridade is not none %}O destaque abaixo é o trecho mais parecido, uma <em>aproximação</em> ({{ fmt.pct(ev.similaridade, 1) }} de semelhança), não uma prova.{% else %}Nenhum trecho parecido foi encontrado.{% endif %}</div>{% endif %}
-          {% if ev.tem_texto %}<div class="texto-pagina" role="region" tabindex="0" aria-label="Texto enviado ao classificador">{% if ev.prefixo %}<span class="corte">…</span>{% endif %}{{ ev.antes }}{% if ev.trecho %}<mark id="evidencia"{% if not ev.encontrada %} class="aprox"{% endif %}>{{ ev.trecho }}</mark>{% endif %}{{ ev.depois }}{% if ev.sufixo %}<span class="corte">…</span>{% endif %}</div>{% endif %}
-          {% if ev.recortado %}<p><a href="?{{ (query ~ '&') if query }}completo=1#evidencia">Mostrar o texto completo</a></p>{% elif completo %}<p><a href="?{{ query }}#evidencia">Mostrar só o contexto</a></p>{% endif %}
 
           <details class="detalhes-tecnicos">
             <summary>Detalhes técnicos desta classificação</summary>
@@ -64,8 +62,6 @@
               <dt>Fornecedor</dt><dd>{{ a.fornecedor or "não informado" }}</dd>
               <dt>Menciona LGPD</dt><dd>{{ "sim" if a.menciona_lgpd else "não" }}{% if a.menciona_lgpd %} <small>({{ "o trecho cita LGPD" if a.evidencia_cita_lgpd else "mas o trecho citado não fala de LGPD" }})</small>{% endif %}</dd>
               <dt>Trecho cita a tecnologia</dt><dd>{{ "sim" if a.evidencia_cita_tecnologia else "não" }}</dd>
-              <dt>Fonte</dt><dd><a href="{{ a.url|url_segura }}" target="_blank" rel="noopener noreferrer">{{ a.url }}</a>
-                {% if a.url_final and a.url_final != a.url %}<br><small>após redirecionamento: {{ a.url_final }}</small>{% endif %}</dd>
               <dt>Classificador</dt><dd>{{ a.classificador }} · prompt {{ a.prompt_versao }}</dd>
               <dt>Execução</dt><dd><code>{{ a.run_id }}</code> · configuração <code>{{ a.config_hash }}</code></dd>
               {% if a.confianca_original and a.confianca_original != a.confianca %}<dt>Confiança do modelo</dt><dd>{{ rotulos.rotulo(rotulos.CONFIANCA, a.confianca_original) }} (rebaixada porque o texto é só snippet)</dd>{% endif %}
@@ -160,10 +156,10 @@
 
       {% include "_sugestoes.html" %}
 
-      <div class="cartao atalhos"><h3>Atalhos</h3>
+      <details class="cartao atalhos"><summary>Atalhos de teclado</summary>
         <p><kbd>1</kbd>–<kbd>{{ status_opcoes|length }}</kbd> status · <kbd>d</kbd> descartar · <kbd>n</kbd> pular · <kbd>u</kbd> desfazer · <kbd>e</kbd> ir à evidência</p>
         <p><small>Os atalhos não funcionam enquanto você digita em um campo. Confirmar grava na hora, com cópia de segurança do banco no início da sessão.</small></p>
-      </div>
+      </details>
     </aside>
   </div>
 </div>

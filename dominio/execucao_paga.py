@@ -24,6 +24,7 @@ M_EM_ANDAMENTO = "Já há uma execução paga em andamento neste banco; espere e
 ALFABETO_CODIGO = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
 TAMANHO_CODIGO = 8
 MAX_TENTATIVAS_CODIGO = 5
+MINUTOS_VALIDADE_CODIGO = 10
 MAX_VALOR_USD = 10 ** 9
 
 MENSAGENS_CODIGO = {
@@ -233,5 +234,10 @@ def comando_sha256(argumentos) -> str:
     """Calcula o resumo SHA-256 da lista exata de argumentos de um comando."""
     if not isinstance(argumentos, list) or not argumentos or not all(isinstance(a, str) for a in argumentos):
         raise ValueError("argumentos precisa ser uma lista não vazia de textos")
-    bruto = json.dumps(argumentos, ensure_ascii=False, separators=(",", ":"))
-    return hashlib.sha256(bruto.encode("utf-8")).hexdigest()
+    if any("\x00" in a for a in argumentos):
+        raise ValueError("argumentos precisa ser uma lista não vazia de textos")
+    try:
+        bruto = json.dumps(argumentos, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    except UnicodeEncodeError:
+        raise ValueError("argumentos precisa ser uma lista não vazia de textos") from None
+    return hashlib.sha256(bruto).hexdigest()

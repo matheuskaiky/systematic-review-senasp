@@ -1381,3 +1381,35 @@ CREATE TABLE IF NOT EXISTS matriz_revisoes (
     posterior_json TEXT NOT NULL,
     criado_em      TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS pedidos_execucao_paga (
+    pedido_id      INTEGER PRIMARY KEY,
+    usuario_id     INTEGER NOT NULL,
+    login          TEXT NOT NULL,
+    banco          TEXT NOT NULL,
+    argumentos_json TEXT NOT NULL,
+    comando_sha256 TEXT NOT NULL,
+    estimativa_usd REAL NOT NULL,
+    estado         TEXT NOT NULL,
+    codigo_sal     TEXT NOT NULL,
+    codigo_sha256  TEXT NOT NULL,
+    expira_em      TEXT NOT NULL,
+    tentativas     INTEGER NOT NULL DEFAULT 0,
+    criado_em      TEXT NOT NULL,
+    confirmado_em  TEXT,
+    run_id         TEXT,
+    custo_real_usd REAL,
+    terminado_em   TEXT
+);
+
+CREATE TABLE IF NOT EXISTS historico_pedidos_execucao_paga (
+    id          INTEGER PRIMARY KEY,
+    pedido_id   INTEGER NOT NULL REFERENCES pedidos_execucao_paga(pedido_id),
+    quando      TEXT NOT NULL,
+    de_estado   TEXT,
+    para_estado TEXT NOT NULL,
+    detalhe     TEXT
+);
+
+CREATE INDEX IF NOT EXISTS historico_pedidos_por_pedido
+    ON historico_pedidos_execucao_paga (pedido_id);

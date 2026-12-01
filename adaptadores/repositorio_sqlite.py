@@ -1,10 +1,11 @@
 import hashlib
 import json
 import logging
+import re
 import sqlite3
 import uuid
 from urllib.parse import urlsplit
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -13,7 +14,7 @@ from dominio.servicos import (normalizar_url, dominio_de, eh_oficial, chave_dedu
                               evidencia_cita_termo, evidencia_cita_lgpd, normalizar_status_final)
 from dominio.casos_estaduais import ano_da_data
 from dominio.entrada import separar_runs, juntar_runs
-from dominio import documentos as DD, matriz as DM
+from dominio import autenticacao, documentos as DD, execucao_paga, matriz as DM
 from infra.sqlite_wal import ligar_wal
 from infra.util import agora
 from adaptadores import pacote_coleta
@@ -22,6 +23,21 @@ from dominio.sugestoes import CAMPOS_ACHADO, CAMPOS_ARTIGO, chave_autor, ficha_d
 
 
 _ULTIMA_TRIAGEM = {}
+_ID_BANCO_MAX = 9223372036854775807
+
+
+def _id_inteiro_valido(valor) -> bool:
+    return not isinstance(valor, bool) and isinstance(valor, int) and 1 <= valor <= _ID_BANCO_MAX
+
+
+def _texto_sql_valido(valor) -> bool:
+    if not isinstance(valor, str) or valor.strip() == "" or "\x00" in valor:
+        return False
+    try:
+        valor.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
 
 
 def triagem_da_matriz_em(conn, ids):
@@ -2019,3 +2035,125 @@ class RepositorioSQLite:
                     "erro": r["erro"],
                 }
         return saida
+
+    def criar_pedido_execucao_paga(
+        self,
+        *,
+        usuario_id,
+        login,
+        banco,
+        argumentos,
+        estimativa_usd,
+        codigo,
+        codigo_sal,
+        agora,
+    ) -> int:
+        """Cria um pedido de execução paga em estado `aguardando_codigo` e grava seu histórico inicial."""
+        if banco != "vies":
+            raise ValueError(execucao_paga.M_BANCO)
+        dt_agora = autenticacao.ler_instante(agora)
+        if dt_agora is None:
+            raise ValueError("agora precisa ter fuso horário")
+        if not _id_inteiro_valido(usuario_id):
+            raise ValueError("usuario_id inválido")
+        if not _texto_sql_valido(login):
+            raise ValueError("login inválido")
+        cmd_sha = execucao_paga.comando_sha256(argumentos)
+        if not execucao_paga.valor_usd_valido(estimativa_usd):
+            raise ValueError("estimativa_usd inválida")
+        if not isinstance(codigo, str) or execucao_paga.normalizar_codigo(codigo) != codigo:
+            raise ValueError("codigo inválido")
+        if not isinstance(codigo_sal, str) or re.fullmatch(r"[0-9a-f]{32}", codigo_sal) is None:
+            raise ValueError("codigo_sal inválido")
+
+        argumentos_json = json.dumps(argumentos, ensure_ascii=False, separators=(",", ":"))
+        codigo_sha = execucao_paga.sha256_codigo(codigo, codigo_sal)
+        expira_em = (dt_agora + timedelta(minutes=execucao_paga.MINUTOS_VALIDADE_CODIGO)).isoformat()
+
+        try:
+            if not self.conn.in_transaction:
+                self.conn.execute("BEGIN IMMEDIATE")
+            cursor = self.conn.execute(
+                "INSERT INTO pedidos_execucao_paga "
+                "(usuario_id, login, banco, argumentos_json, comando_sha256, estimativa_usd, "
+                "estado, codigo_sal, codigo_sha256, expira_em, tentativas, criado_em) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    usuario_id,
+                    login,
+                    banco,
+                    argumentos_json,
+                    cmd_sha,
+                    estimativa_usd,
+                    "aguardando_codigo",
+                    codigo_sal,
+                    codigo_sha,
+                    expira_em,
+                    0,
+                    agora,
+                ),
+            )
+            pedido_id = cursor.lastrowid
+            self.conn.execute(
+                "INSERT INTO historico_pedidos_execucao_paga "
+                "(pedido_id, quando, de_estado, para_estado, detalhe) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (pedido_id, agora, None, "aguardando_codigo", None),
+            )
+            self.conn.commit()
+            return pedido_id
+        except BaseException:
+            self.conn.rollback()
+            raise
+
+    def pedido_execucao_paga(self, pedido_id) -> dict | None:
+        """Retorna o pedido de execução paga pelo identificador, ou None."""
+        if not _id_inteiro_valido(pedido_id):
+            return None
+        row = self.conn.execute(
+            "SELECT pedido_id, usuario_id, login, banco, argumentos_json, comando_sha256, estimativa_usd, "
+            "estado, codigo_sal, codigo_sha256, expira_em, tentativas, criado_em, confirmado_em, "
+            "run_id, custo_real_usd, terminado_em "
+            "FROM pedidos_execucao_paga WHERE pedido_id = ?",
+            (pedido_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        return {
+            "pedido_id": row[0],
+            "usuario_id": row[1],
+            "login": row[2],
+            "banco": row[3],
+            "argumentos_json": row[4],
+            "comando_sha256": row[5],
+            "estimativa_usd": row[6],
+            "estado": row[7],
+            "codigo_sal": row[8],
+            "codigo_sha256": row[9],
+            "expira_em": row[10],
+            "tentativas": row[11],
+            "criado_em": row[12],
+            "confirmado_em": row[13],
+            "run_id": row[14],
+            "custo_real_usd": row[15],
+            "terminado_em": row[16],
+        }
+
+    def historico_pedido_execucao_paga(self, pedido_id) -> list[dict]:
+        """Retorna o histórico de transições de um pedido em ordem de gravação."""
+        if not _id_inteiro_valido(pedido_id):
+            return []
+        rows = self.conn.execute(
+            "SELECT quando, de_estado, para_estado, detalhe "
+            "FROM historico_pedidos_execucao_paga WHERE pedido_id = ? ORDER BY id",
+            (pedido_id,),
+        ).fetchall()
+        return [
+            {
+                "quando": r[0],
+                "de_estado": r[1],
+                "para_estado": r[2],
+                "detalhe": r[3],
+            }
+            for r in rows
+        ]

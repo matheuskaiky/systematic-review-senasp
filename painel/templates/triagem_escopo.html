@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% import "_selos.html" as s %}
+{% import "_fichas.html" as fch with context %}
 {% block titulo %}Triagem de escopo pelo modelo{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="/static/triagem_escopo.css">{% endblock %}
 {% macro texto_ou_traco(v) -%}{% if v %}{{ v }}{% else %}—{% endif %}{%- endmacro %}
@@ -106,12 +107,16 @@
     <label>Status <select name="status">{% for k, v in r.FILTRO_STATUS.items() %}<option value="{{ k }}"{% if (filtros.status or "") == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
     <label>Motivo <select name="categoria_motivo"><option value="">todos</option>{% for k in opcoes.categorias %}<option value="{{ k }}"{% if filtros.categoria_motivo == k %} selected{% endif %}>{{ r.rotulo(r.CATEGORIAS, k) }}</option>{% endfor %}</select></label>
     <label class="larga">Termo <select name="termo"><option value="">todos</option>{% for t in opcoes.termos %}<option value="{{ t }}"{% if filtros.termo == t %} selected{% endif %}>{{ t|truncate(80, true) }}</option>{% endfor %}</select></label>
+    <button class="botao" type="submit">Filtrar</button>
+    <details class="mais-filtros"{% if filtros.dominio_tematico or filtros.escopo_geografico or filtros.confianca or filtros.valido %} open{% endif %}><summary>Mais filtros</summary><div class="mais-filtros-campos">
     <label>Área temática <select name="dominio_tematico"><option value="">todas</option>{% for k in opcoes.dominios %}<option value="{{ k }}"{% if filtros.dominio_tematico == k %} selected{% endif %}>{{ r.rotulo(r.DOMINIOS, k) }}</option>{% endfor %}</select></label>
     <label>Escopo geográfico <select name="escopo_geografico"><option value="">todos</option>{% for k in opcoes.escopos %}<option value="{{ k }}"{% if filtros.escopo_geografico == k %} selected{% endif %}>{{ r.rotulo(r.ESCOPOS, k) }}</option>{% endfor %}</select></label>
     <label>Confiança <select name="confianca"><option value="">todas</option>{% for k in opcoes.confiancas %}<option value="{{ k }}"{% if filtros.confianca == k %} selected{% endif %}>{{ rotulos.rotulo(rotulos.CONFIANCA, k) }}</option>{% endfor %}</select></label>
     <label>Conferência automática <select name="valido"><option value="">qualquer</option><option value="1"{% if filtros.valido == "1" %} selected{% endif %}>aprovada</option><option value="0"{% if filtros.valido == "0" %} selected{% endif %}>falhou</option></select></label>
-    <button class="botao" type="submit">Filtrar</button>{% if filtros %}<a href="{{ url(status=none, categoria_motivo=none, termo=none, dominio_tematico=none, escopo_geografico=none, confianca=none, valido=none) }}#lista">Limpar</a>{% endif %}
+    </div></details>
   </form>
+  {% macro sem_filtro(par) %}{{ url(**{par: none}) }}#lista{% endmacro %}
+  {{ fch.fichas("/triagem-escopo", filtros, [("status", "Status", r.FILTRO_STATUS), ("categoria_motivo", "Motivo", r.CATEGORIAS), ("termo", "Termo", none), ("dominio_tematico", "Área temática", r.DOMINIOS), ("escopo_geografico", "Escopo geográfico", r.ESCOPOS), ("confianca", "Confiança", rotulos.CONFIANCA), ("valido", "Conferência automática", {"1": "aprovada", "0": "falhou"})], sem=sem_filtro, limpar=url(status=none, categoria_motivo=none, termo=none, dominio_tematico=none, escopo_geografico=none, confianca=none, valido=none) ~ "#lista") }}
   <p class="contagem"><strong>{{ fmt.numero(res.total) }}</strong> {{ fmt.pl(res.total, "item", "itens") }}{% if not filtros.status %} (elegíveis e em quarentena){% endif %}</p>
   {% if res.ocultos %}
   <p class="aviso aviso-forte" role="status"><strong class="em-linha">{{ fmt.numero(res.ocultos) }}</strong> {{ fmt.pl(res.ocultos, "item excluído pelo modelo está oculto", "itens excluídos pelo modelo estão ocultos") }} desta lista (quarentena temporária: nada foi apagado e a decisão é sua).

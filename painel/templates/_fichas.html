@@ -1,15 +1,19 @@
-{# Fichas dos filtros aplicados: uma por filtro, com o rótulo e o valor e um link que recarrega a lista sem ele (GET, sem JavaScript). #}
-{% macro fichas(acao, filtros, campos) -%}
+{# Fichas dos filtros aplicados: uma por filtro, com o rótulo e o valor e um link que recarrega a lista sem ele (GET, sem JavaScript). Uma página com parâmetros próprios que a lista guarda (fonte, execução, âncora) passa `sem`, um macro que recebe o parâmetro e devolve o endereço sem ele, e `limpar`. #}
+{% macro fichas(acao, filtros, campos, sem=none, limpar=none) -%}
 {% set aplicados = [] %}
 {% for param, rotulo, mapa in campos %}
   {% set bruto = filtros.get(param) %}
   {% if bruto %}
     {% set valor = mapa.get(bruto, bruto) if mapa is not none else bruto %}
-    {% set restante = {} %}
-    {% for k, v in filtros.items() %}{% if k != param and k != "p" and v %}{% set _ = restante.update({k: v}) %}{% endif %}{% endfor %}
-    {% set href = acao ~ "?" ~ urlencode(restante) if restante else acao %}
+    {% if sem is not none %}
+      {% set href = sem(param)|trim %}
+    {% else %}
+      {% set restante = {} %}
+      {% for k, v in filtros.items() %}{% if k != param and k != "p" and v %}{% set _ = restante.update({k: v}) %}{% endif %}{% endfor %}
+      {% set href = acao ~ "?" ~ urlencode(restante) if restante else acao %}
+    {% endif %}
     {% set _ = aplicados.append((rotulo, valor, href)) %}
   {% endif %}
 {% endfor %}
-{% if aplicados %}<div class="fichas-filtros"><ul class="filtro-fichas" aria-label="Filtros aplicados">{% for rotulo, valor, href in aplicados %}<li class="filtro-ficha">{{ rotulo }}: {{ valor }} <a class="ficha-remover" href="{{ href }}" aria-label="Remover filtro {{ rotulo }}"><span aria-hidden="true">×</span></a></li>{% endfor %}</ul> <a class="limpar-filtros" href="{{ acao }}">Limpar filtros</a></div>{% endif %}
+{% if aplicados %}<div class="fichas-filtros"><ul class="filtro-fichas" aria-label="Filtros aplicados">{% for rotulo, valor, href in aplicados %}<li class="filtro-ficha">{{ rotulo }}: {{ valor }} <a class="ficha-remover" href="{{ href }}" aria-label="Remover filtro {{ rotulo }}"><span aria-hidden="true">×</span></a></li>{% endfor %}</ul> <a class="limpar-filtros" href="{{ limpar if limpar is not none else acao }}">Limpar filtros</a></div>{% endif %}
 {%- endmacro %}

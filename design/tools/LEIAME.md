@@ -1,25 +1,19 @@
 # tools/: manutenção do CSS do painel (v5 "Observatório")
 
-> **Neste repositório** a raiz é `design/`. Ciclo de uma mudança: `.venv/bin/python design/tools/gerar_painel_css.py design`; copiar os sete `design/build/css/*.css` para `painel/static/`; `.venv/bin/python design/tools/lint_css.py painel/static` (0 falha(s), sem `--original`); `.venv/bin/python design/python/verifica_tema.py painel/static/painel.css` (OK); e a suíte do projeto (`tests/test_observatorio.py` confere que o CSS publicado é a saída do gerador). As referências abaixo a `referencia/`, `harness/`, `canvas/`, aos documentos `02_` a `05_` e a `python/test_*.py` são do pacote original e não foram trazidas.
+> **Neste repositório** a raiz é `design/`. Ciclo de uma mudança: `.venv/bin/python design/tools/gerar_painel_css.py design`; copiar os sete `design/build/css/*.css` para `painel/static/`; `.venv/bin/python design/tools/lint_css.py painel/static`; `.venv/bin/python design/python/verifica_tema.py painel/static/painel.css`; `.venv/bin/python design/tools/tokens.py`; e a suíte do projeto (`tests/test_observatorio.py` confere que o CSS publicado é a saída do gerador).
 
-Para **aplicar** o redesenho você só precisa de `build/css/` (os sete CSS prontos) e dos passos de `02_INTEGRACAO_PASSO_A_PASSO.md`. Esta pasta é para **evoluir** o desenho depois: os CSS prontos são *saída* de um gerador que lê as fontes em `src/`, os tokens de cor em `tools/tokens.py` e o mapa de ícones em `build/icones.json`. Quem edita `build/css/` à mão perde a edição na próxima geração e quebra a garantia de que os quatro lugares de troca de tema (claro, escuro do sistema, botão de tema, impressão) dizem a mesma coisa.
-
-**Onde guardar no repositório.** Copie `src/`, `tools/`, `icons/` e `build/icones.json` para uma pasta própria (por exemplo `design/`), mantendo a estrutura. A "raiz" dos comandos abaixo é essa pasta (neste pacote, a raiz do pacote); o gerador escreve em `<raiz>/build/css/`, de onde você copia os sete arquivos para `painel/static/`.
+Para **aplicar** uma mudança, siga o ciclo da seção 1. Esta pasta serve para **evoluir** o desenho: os CSS prontos são *saída* de um gerador que lê as fontes em `src/`, os tokens de cor em `tools/tokens.py` e o mapa de ícones em `build/icones.json`. Quem edita `build/css/` à mão perde a edição na próxima geração e quebra a garantia de que os quatro lugares de troca de tema (claro, escuro do sistema, botão de tema, impressão) dizem a mesma coisa.
 
 ## 1. O ciclo de uma mudança (quatro comandos)
 
 ```
-python3 tools/gerar_painel_css.py .                                                                   # gera build/css/*.css
-python3 tools/lint_css.py build/css --original referencia/css_original                                # 0 falha(s), 1 nota ("sugerido")
-python3 python/verifica_tema.py build/css/painel.css --original referencia/css_original/painel.css    # imprime OK
-python3 tools/tokens.py                                                                               # contraste: tudo certo
+.venv/bin/python design/tools/gerar_painel_css.py design                 # gera design/build/css/*.css
+.venv/bin/python design/tools/lint_css.py painel/static                 # 0 falha(s)
+.venv/bin/python design/python/verifica_tema.py painel/static/painel.css # imprime OK
+.venv/bin/python design/tools/tokens.py                                 # contraste: tudo certo
 ```
 
-Depois copie `build/css/*.css` para `painel/static/` e rode a suíte do projeto (`python3 -m pytest`), incluindo `python/test_tema_deriva.py`, `python/test_fontes_locais.py` e `python/test_icones.py` colados em `tests/`.
-
-`referencia/css_original` é a cópia dos sete CSS originais do handoff; se você não a levar para o repositório, omita `--original` nos dois comandos (o linter só deixa de checar a cobertura `COB`, e o `verifica_tema.py` a comparação com os nomes de token do original).
-
-A única nota esperada do linter é `[COB] … sem regra na v5: sugerido`: a classe `.btn-status.sugerido` do CSS original fica **sem regra de propósito** (cegueira metodológica: nenhum botão destaca o que o modelo sugere).
+Depois de gerar, copie os sete `design/build/css/*.css` para `painel/static/` antes do linter, e rode a suíte do projeto (`tests/test_observatorio.py` confere que o CSS publicado é a saída do gerador).
 
 ## 2. O que cada arquivo é
 
@@ -65,24 +59,4 @@ Nenhuma barra de destaque num lado só: `border-left`/`-right`/`-top`/`-bottom` 
 
 ## 6. Ícones
 
-Para acrescentar um ícone (e **trocar o nome do arquivo** da fonte, porque o servidor a guarda em cache por um ano) siga a seção 5 de `03_ICONES_E_MATIZES_POR_TELA.md`. Em resumo: nome ao fim de `icons/lista.txt`; `python3 tools/construir_fonte_icones.py <assets> icons/lista.txt static/fonts/observatorio-icones-v2.woff2 build/icones.json` (precisa de `pip install fonttools brotli` e da pasta `assets/` de `@phosphor-icons/core@2.1.1`, com `regular/`, `fill/` e `duotone/`); atualizar o nome em `static/painel_fontes_trecho.js` e em `python/test_fontes_locais.py`; gerar o CSS.
-
-## 7. Bancada de capturas e medições (`harness/`)
-
-Opcional; precisa de `pip install playwright pillow` (com o Chromium do Playwright instalado) e, para o PNG da impressão, do `pdftoppm` (poppler).
-
-| Comando (na raiz do pacote) | O que faz |
-|---|---|
-| `python3 harness/montar.py` | Monta `harness/srv/` (páginas e CSS servidos) a partir de `contexto_original/amostras_html`, dos exemplos renderizados dos templates e das telas escritas à mão em `harness/paginas/` (marcação aproximada) |
-| `python3 harness/telas_de_referencia.py` | Regera `referencia/telas/` (51 capturas e o `INDICE.md`). Precisa de `harness/srv/` (rode `montar.py` antes) e **apaga `referencia/telas/` antes de gerar**. Confere em cada captura: sem rolagem horizontal, as três fontes carregadas, `html.icones-ok`, nenhum erro de console ou de rede |
-| `python3 harness/gerar_paginas.py` | Reescreve as telas de marcação aproximada em `harness/paginas/` (moldura do achado renderizado e miolo escrito à mão); depois rode `montar.py` |
-| `python3 harness/medir.py <página> <largura> '<seletor>'` | Mede caixas de elementos numa página do harness (`harness/srv`) |
-| `python3 harness/sobrepoe_leg.py` | Confere se alguma legenda de gráfico (`text.an-leg`) passa do quadradinho seguinte (folga mínima de 4px); a posição das legendas é calculada em Python com largura de texto **estimada**, e esta bancada mede a real |
-| `python3 harness/mapa_de_icones_por_tela.py` | Lista, por tela, os `data-ic`/`data-tom` do patch opcional dos templates (base do documento 03) |
-| `python3 harness/tirar.py pagina:largura:altura:tema[:cheia]` | Captura avulsa (`tema` = `light` ou `dark`) em `harness/shots/` |
-
-Os documentos `01_…`, `03_…` e `04_…` trazem tabelas montadas a partir de `tokens.py`, de `tokens_analises.py` e do mapa de ícones **na data da entrega**; o gerador de documentos não faz parte do pacote, então, se você mudar tokens ou ícones, atualize essas tabelas à mão.
-
-## 8. Canvas de design (opcional)
-
-`canvas/` guardava os scripts que geraram o canvas de design; não foi trazido para o repositório e o CSS do site não depende dele.
+Para acrescentar um ícone (e **trocar o nome do arquivo** da fonte, porque o servidor a guarda em cache por um ano) o roteiro é: nome ao fim de `icons/lista.txt`; `python3 tools/construir_fonte_icones.py <assets> icons/lista.txt static/fonts/observatorio-icones-v2.woff2 build/icones.json` (precisa de `pip install fonttools brotli` e da pasta `assets/` de `@phosphor-icons/core@2.1.1`, com `regular/`, `fill/` e `duotone/`); atualizar o nome em `painel/static/painel.js` e em `tests/test_fontes_locais.py`; gerar o CSS.

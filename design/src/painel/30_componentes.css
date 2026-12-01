@@ -348,6 +348,15 @@ details.como-ler-pagina > p { margin: var(--esp-2) 0 0; color: var(--texto-suave
 .filtros .mais-filtros { grid-column: 1 / -1; }
 .filtros .mais-filtros > summary { padding-block: .25rem; cursor: pointer; font-size: var(--fs-sm); font-weight: 500; color: var(--acento); }
 .mais-filtros-campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: var(--esp-3) var(--esp-4); margin-top: var(--esp-3); }
+@media (min-width: 900px) {
+  .filtros, .mais-filtros-campos { display: flex; flex-wrap: wrap; align-items: end; }
+  .filtros > label, .mais-filtros-campos > label { flex: 1 1 10.5rem; max-width: 100%; }
+  .filtros > label:has(select), .mais-filtros-campos > label:has(select) { flex: 1 1 auto; min-width: 10.5rem; }
+  .filtros > .larga, .mais-filtros-campos > .larga { flex: 2 1 21rem; max-width: 100%; }
+  .filtros > label.larga:has(select), .mais-filtros-campos > label.larga:has(select) { min-width: 21rem; }
+  .filtros > .mais-filtros, .filtros > .fichas-filtros { flex: 1 0 100%; }
+  .filtros select, .mais-filtros-campos select { width: auto; min-width: 100%; max-width: 100%; }
+}
 .fichas-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); margin: 0 0 var(--esp-4); }
 .filtro-fichas { display: flex; flex-wrap: wrap; gap: var(--esp-2); list-style: none; margin: 0; padding: 0; }
 .filtro-ficha { display: inline-flex; align-items: center; gap: .25rem; min-height: 1.75rem; padding: 0 .25rem 0 .7rem; border-radius: var(--raio-pilula); background: var(--fill); font-size: var(--fs-sm); color: var(--texto); }

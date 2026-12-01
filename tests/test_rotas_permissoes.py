@@ -174,7 +174,7 @@ def test_permissoes_e_grupos_padrao_exatos():
                     "ver_registros_revisao", "ver_custos"}}
     assert A.ACOES_AUDITORIA == ("criar_usuario", "editar_usuario", "redefinir_senha", "desativar_usuario", "reativar_usuario",
                                  "salvar_permissoes", "criar_grupo", "renomear_grupo", "gerar_token", "revogar_token",
-                                 "alterar_divulgacao")
+                                 "alterar_divulgacao", "conceder_execucao_paga", "revogar_execucao_paga")
 
 
 # ---------------- regra explicita e permissao exigida ----------------

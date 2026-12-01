@@ -75,6 +75,8 @@ ACOES_AUDITORIA = (
     "gerar_token",
     "revogar_token",
     "alterar_divulgacao",
+    "conceder_execucao_paga",
+    "revogar_execucao_paga",
 )
 
 GRUPO_ADMIN = "Administrador"

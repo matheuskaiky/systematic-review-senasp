@@ -39,7 +39,7 @@ def _snapshot(origem, pasta):
     return destino
 
 
-NUNCA_COPIADAS = ("meta_schema", "tokens_api")    # o token de envio so vale no banco onde foi gerado (D98)
+NUNCA_COPIADAS = ("meta_schema", "tokens_api", "concessoes_execucao_paga")    # token de envio e permissao de execucao paga valem so no banco onde foram concedidos (D98)
 
 
 def _tabelas_sqlite(con):

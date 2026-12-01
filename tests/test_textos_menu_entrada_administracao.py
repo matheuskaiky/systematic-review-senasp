@@ -22,6 +22,8 @@ ROTULOS_ACOES = {
     "gerar_token": "Geração de chave de envio",
     "revogar_token": "Revogação de chave de envio",
     "alterar_divulgacao": "Alteração da divulgação pública",
+    "conceder_execucao_paga": "Concessão de execução paga",
+    "revogar_execucao_paga": "Revogação de execução paga",
 }
 
 

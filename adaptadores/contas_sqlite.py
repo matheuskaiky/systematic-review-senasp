@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import sqlite3
 
-from dominio import autenticacao, divulgacao
+from dominio import autenticacao, divulgacao, execucao_paga
 from infra.sqlite_wal import ligar_wal
 
 DDL_STATEMENTS = (
@@ -59,7 +59,57 @@ DDL_STATEMENTS = (
     chave TEXT PRIMARY KEY,
     valor TEXT NOT NULL
 )""",
+    """CREATE TABLE IF NOT EXISTS concessoes_execucao_paga (
+    concessao_id INTEGER PRIMARY KEY,
+    usuario_id INTEGER NOT NULL REFERENCES usuarios(usuario_id),
+    banco TEXT NOT NULL,
+    motivo TEXT NOT NULL,
+    limite_mensal_usd REAL NOT NULL,
+    valida_ate TEXT,
+    concedida_por TEXT NOT NULL,
+    concedida_em TEXT NOT NULL,
+    revogada_em TEXT,
+    revogada_por TEXT,
+    motivo_revogacao TEXT
+)""",
+    "CREATE UNIQUE INDEX IF NOT EXISTS concessoes_uma_nao_revogada ON concessoes_execucao_paga (usuario_id, banco) WHERE revogada_em IS NULL",
 )
+
+_ID_CONTA_MAX = 9223372036854775807
+
+
+def _id_usuario_valido(usuario_id) -> bool:
+    return not isinstance(usuario_id, bool) and isinstance(usuario_id, int) and 1 <= usuario_id <= _ID_CONTA_MAX
+
+
+def _validar_banco_e_agora(banco, agora):
+    if banco != "vies":
+        raise ValueError(execucao_paga.M_BANCO)
+    dt_agora = autenticacao.ler_instante(agora)
+    if dt_agora is None:
+        raise ValueError("agora precisa ter fuso horário")
+    return dt_agora
+
+
+def _validar_texto_sql(texto, mensagem_vazio: str, mensagem_invalido: str) -> None:
+    if not isinstance(texto, str) or texto.strip() == "":
+        raise ValueError(mensagem_vazio)
+    if "\x00" in texto:
+        raise ValueError(mensagem_invalido)
+    try:
+        texto.encode("utf-8")
+    except UnicodeEncodeError:
+        raise ValueError(mensagem_invalido) from None
+
+
+def _validar_admin_login(admin_login) -> None:
+    _validar_texto_sql(admin_login, "admin_login inválido", "admin_login inválido")
+
+
+def _validar_motivo_concessao(motivo, mensagem_vazio: str) -> None:
+    _validar_texto_sql(motivo, mensagem_vazio, "O motivo contém caracteres inválidos.")
+    if len(motivo) > 500:
+        raise ValueError("O motivo tem mais de 500 caracteres.")
 
 
 class ContasSQLite:
@@ -936,3 +986,109 @@ class ContasSQLite:
             )
             self._gravar_auditoria(conn, (login, "alterar_divulgacao", banco, detalhe, agora))
             return r
+
+    def conceder_execucao_paga(
+        self,
+        usuario_id,
+        banco,
+        motivo,
+        limite_mensal_usd,
+        valida_ate,
+        admin_login,
+        agora,
+    ) -> int:
+        """Concede permissão individual de execução paga em um banco e registra auditoria na mesma transação."""
+        dt_agora = _validar_banco_e_agora(banco, agora)
+        _validar_admin_login(admin_login)
+        _validar_motivo_concessao(motivo, "Informe o motivo da concessão.")
+        if not execucao_paga.valor_usd_valido(limite_mensal_usd) or limite_mensal_usd == 0:
+            raise ValueError("O limite mensal precisa ser um número maior que zero.")
+        if valida_ate is not None:
+            dt_val = autenticacao.ler_instante(valida_ate)
+            if dt_val is None or dt_val <= dt_agora:
+                raise ValueError("A validade precisa ser uma data futura com fuso horário.")
+        if not _id_usuario_valido(usuario_id):
+            raise ValueError("Conta inexistente ou desativada: não pode receber a permissão.")
+
+        with self._conexao(escrita=True) as conn:
+            row_u = conn.execute("SELECT login, ativo FROM usuarios WHERE usuario_id = ?", (usuario_id,)).fetchone()
+            if row_u is None or row_u[1] != 1:
+                raise ValueError("Conta inexistente ou desativada: não pode receber a permissão.")
+            login_usuario = row_u[0]
+
+            if conn.execute(
+                "SELECT 1 FROM concessoes_execucao_paga WHERE usuario_id = ? AND banco = ? AND revogada_em IS NULL",
+                (usuario_id, banco),
+            ).fetchone():
+                raise ValueError(
+                    "Esta conta já tem uma permissão de execução paga não revogada; revogue-a antes de conceder outra."
+                )
+
+            cursor = conn.execute(
+                "INSERT INTO concessoes_execucao_paga "
+                "(usuario_id, banco, motivo, limite_mensal_usd, valida_ate, concedida_por, concedida_em) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (usuario_id, banco, motivo, limite_mensal_usd, valida_ate, admin_login, agora),
+            )
+            concessao_id = cursor.lastrowid
+            detalhe = (
+                f"limite mensal {execucao_paga.formatar_usd(limite_mensal_usd)}; "
+                f"validade {valida_ate or 'sem validade'}; motivo: {motivo}"
+            )
+            self._gravar_auditoria(conn, (admin_login, "conceder_execucao_paga", login_usuario, detalhe, agora))
+            return concessao_id
+
+    def revogar_execucao_paga(self, usuario_id, banco, motivo, admin_login, agora) -> bool:
+        """Revoga a concessão não revogada do usuário no banco, auditando na mesma transação."""
+        _validar_banco_e_agora(banco, agora)
+        _validar_admin_login(admin_login)
+        _validar_motivo_concessao(motivo, "Informe o motivo da revogação.")
+        if not _id_usuario_valido(usuario_id):
+            return False
+
+        with self._conexao(escrita=True) as conn:
+            row = conn.execute(
+                "SELECT c.concessao_id, u.login FROM concessoes_execucao_paga c "
+                "JOIN usuarios u USING (usuario_id) "
+                "WHERE c.usuario_id = ? AND c.banco = ? AND c.revogada_em IS NULL",
+                (usuario_id, banco),
+            ).fetchone()
+            if row is None:
+                return False
+            concessao_id, login_usuario = row
+            conn.execute(
+                "UPDATE concessoes_execucao_paga "
+                "SET revogada_em = ?, revogada_por = ?, motivo_revogacao = ? "
+                "WHERE concessao_id = ?",
+                (agora, admin_login, motivo, concessao_id),
+            )
+            self._gravar_auditoria(conn, (admin_login, "revogar_execucao_paga", login_usuario, f"motivo: {motivo}", agora))
+            return True
+
+    def concessao_execucao_paga(self, usuario_id, banco) -> dict | None:
+        """Retorna a concessão mais recente (revogada ou não) do usuário no banco, ou None."""
+        if not _id_usuario_valido(usuario_id) or banco != "vies":
+            return None
+        with self._conexao() as conn:
+            row = conn.execute(
+                "SELECT concessao_id, usuario_id, banco, motivo, limite_mensal_usd, valida_ate, "
+                "concedida_por, concedida_em, revogada_em, revogada_por, motivo_revogacao "
+                "FROM concessoes_execucao_paga "
+                "WHERE usuario_id = ? AND banco = ? ORDER BY concessao_id DESC LIMIT 1",
+                (usuario_id, banco),
+            ).fetchone()
+            if row is None:
+                return None
+            return {
+                "concessao_id": row[0],
+                "usuario_id": row[1],
+                "banco": row[2],
+                "motivo": row[3],
+                "limite_mensal_usd": row[4],
+                "valida_ate": row[5],
+                "concedida_por": row[6],
+                "concedida_em": row[7],
+                "revogada_em": row[8],
+                "revogada_por": row[9],
+                "motivo_revogacao": row[10],
+            }

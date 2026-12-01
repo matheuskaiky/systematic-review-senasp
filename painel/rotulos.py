@@ -93,6 +93,8 @@ ACOES_AUDITORIA = {
     "gerar_token": "Geração de chave de envio",
     "revogar_token": "Revogação de chave de envio",
     "alterar_divulgacao": "Alteração da divulgação pública",
+    "conceder_execucao_paga": "Concessão de execução paga",
+    "revogar_execucao_paga": "Revogação de execução paga",
 }
 
 # rotulos do fluxo PRISMA: a view v_prisma guarda a chave sem acento (usada no SQL e nos testes); a tela mostra o texto abaixo

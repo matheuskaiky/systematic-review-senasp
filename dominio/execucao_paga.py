@@ -50,7 +50,7 @@ def _exigir_agora_com_fuso(agora) -> None:
         raise ValueError("agora precisa ter fuso horário")
 
 
-def _valor_monetario_valido(valor) -> bool:
+def valor_usd_valido(valor) -> bool:
     if isinstance(valor, bool):
         return False
     if isinstance(valor, int):
@@ -97,7 +97,7 @@ def concessao_permite(estado) -> bool:
 
 def formatar_usd(valor) -> str:
     """Formata um valor numérico em dólares com quatro casas decimais e vírgula."""
-    if not _valor_monetario_valido(valor):
+    if not valor_usd_valido(valor):
         raise ValueError("valor de custo inválido")
     return "US$ " + format(Decimal(str(valor)), ".4f").replace(".", ",")
 
@@ -140,7 +140,7 @@ def avaliar_pedido(
         usado_mes_usuario_usd,
         usado_mes_global_usd,
     )
-    if not all(_valor_monetario_valido(v) for v in valores_monetarios):
+    if not all(valor_usd_valido(v) for v in valores_monetarios):
         return Avaliacao(False, (M_VALOR_INVALIDO,))
 
     est = Decimal(str(estimativa_usd))

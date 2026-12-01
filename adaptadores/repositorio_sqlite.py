@@ -2220,3 +2220,117 @@ class RepositorioSQLite:
             "usuario_usd": float(total_pessoa),
             "pesquisa_usd": float(total_pesquisa),
         }
+
+    def _gravar_historico_pedido(self, pedido_id: int, quando: str, de_estado: str | None, para_estado: str, detalhe: str | None) -> None:
+        self.conn.execute(
+            "INSERT INTO historico_pedidos_execucao_paga "
+            "(pedido_id, quando, de_estado, para_estado, detalhe) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (pedido_id, quando, de_estado, para_estado, detalhe),
+        )
+
+    def confirmar_pedido_execucao_paga(
+        self,
+        *,
+        pedido_id,
+        usuario_id,
+        digitado,
+        agora,
+        chave_geral,
+        estado_concessao,
+        teto_execucao_usd,
+        limite_mensal_usuario_usd,
+        teto_mensal_global_usd,
+    ) -> dict:
+        """Confirma um pedido pelo código sob trava de gravação, reavaliando concessão, tetos e concorrência."""
+        dt_agora = autenticacao.ler_instante(agora)
+        if dt_agora is None:
+            raise ValueError("agora precisa ter fuso horário")
+        if not _id_inteiro_valido(pedido_id) or not _id_inteiro_valido(usuario_id):
+            return {"resultado": "indisponivel", "motivos": (execucao_paga.MENSAGENS_CODIGO["indisponivel"],)}
+
+        try:
+            if not self.conn.in_transaction:
+                self.conn.execute("BEGIN IMMEDIATE")
+
+            pedido = self.pedido_execucao_paga(pedido_id)
+            if pedido is None or pedido["usuario_id"] != usuario_id or pedido["banco"] != "vies":
+                self.conn.commit()
+                return {"resultado": "indisponivel", "motivos": (execucao_paga.MENSAGENS_CODIGO["indisponivel"],)}
+
+            status = execucao_paga.verificar_codigo(pedido, digitado, dt_agora)
+            if status == "invalido":
+                novas_tentativas = pedido["tentativas"] + 1
+                self.conn.execute(
+                    "UPDATE pedidos_execucao_paga SET tentativas = ? WHERE pedido_id = ?",
+                    (novas_tentativas, pedido_id),
+                )
+                self._gravar_historico_pedido(
+                    pedido_id,
+                    agora,
+                    "aguardando_codigo",
+                    "aguardando_codigo",
+                    f"código incorreto (tentativa {novas_tentativas})",
+                )
+                self.conn.commit()
+                return {"resultado": "invalido", "motivos": (execucao_paga.MENSAGENS_CODIGO["invalido"],)}
+
+            if status == "expirado":
+                if pedido["estado"] == "aguardando_codigo":
+                    self.conn.execute(
+                        "UPDATE pedidos_execucao_paga SET estado = 'expirado' WHERE pedido_id = ?",
+                        (pedido_id,),
+                    )
+                    self._gravar_historico_pedido(pedido_id, agora, "aguardando_codigo", "expirado", None)
+                self.conn.commit()
+                return {"resultado": "expirado", "motivos": (execucao_paga.MENSAGENS_CODIGO["expirado"],)}
+
+            if status in ("tentativas_esgotadas", "indisponivel"):
+                self.conn.commit()
+                return {"resultado": status, "motivos": (execucao_paga.MENSAGENS_CODIGO[status],)}
+
+            uso = self.uso_mensal_execucao_paga(banco="vies", usuario_id=usuario_id, agora=agora)
+            estados_reserva = execucao_paga.ESTADOS_COM_RESERVA
+            marcas_reserva = ", ".join("?" for _ in estados_reserva)
+            em_andamento = (
+                self.conn.execute(
+                    f"SELECT 1 FROM pedidos_execucao_paga "
+                    f"WHERE pedido_id != ? AND banco = 'vies' AND estado IN ({marcas_reserva}) LIMIT 1",
+                    (pedido_id, *estados_reserva),
+                ).fetchone()
+                is not None
+            )
+            av = execucao_paga.avaliar_pedido(
+                chave_geral=chave_geral,
+                banco="vies",
+                estado=estado_concessao,
+                estimativa_usd=pedido["estimativa_usd"],
+                teto_execucao_usd=teto_execucao_usd,
+                limite_mensal_usuario_usd=limite_mensal_usuario_usd,
+                teto_mensal_global_usd=teto_mensal_global_usd,
+                usado_mes_usuario_usd=uso["usuario_usd"],
+                usado_mes_global_usd=uso["pesquisa_usd"],
+                execucao_em_andamento=em_andamento,
+            )
+            if av.permitido:
+                confirmado_em = dt_agora.astimezone(timezone.utc).isoformat(timespec="seconds")
+                self.conn.execute(
+                    "UPDATE pedidos_execucao_paga SET estado = 'confirmado', confirmado_em = ? WHERE pedido_id = ?",
+                    (confirmado_em, pedido_id),
+                )
+                self._gravar_historico_pedido(pedido_id, agora, "aguardando_codigo", "confirmado", None)
+                self.conn.commit()
+                return {"resultado": "confirmado", "motivos": ()}
+
+            self.conn.execute(
+                "UPDATE pedidos_execucao_paga SET estado = 'recusado' WHERE pedido_id = ?",
+                (pedido_id,),
+            )
+            self._gravar_historico_pedido(
+                pedido_id, agora, "aguardando_codigo", "recusado", " ".join(av.motivos)
+            )
+            self.conn.commit()
+            return {"resultado": "recusado", "motivos": av.motivos}
+        except BaseException:
+            self.conn.rollback()
+            raise

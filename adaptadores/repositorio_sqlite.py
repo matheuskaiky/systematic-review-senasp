@@ -6,6 +6,7 @@ import sqlite3
 import uuid
 from urllib.parse import urlsplit
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from pathlib import Path
 
 import pandas as pd
@@ -38,6 +39,17 @@ def _texto_sql_valido(valor) -> bool:
     except UnicodeEncodeError:
         return False
     return True
+
+
+def _somar_custos_banco(valores) -> Decimal:
+    total = Decimal("0")
+    for v in valores:
+        if not execucao_paga.valor_usd_valido(v):
+            raise ValueError("valor de custo inválido no banco")
+        total += Decimal(str(v))
+    if total > execucao_paga.MAX_VALOR_USD:
+        raise ValueError("valor de custo inválido no banco")
+    return total
 
 
 def triagem_da_matriz_em(conn, ids):
@@ -2157,3 +2169,54 @@ class RepositorioSQLite:
             }
             for r in rows
         ]
+
+    def uso_mensal_execucao_paga(self, *, banco, usuario_id, agora) -> dict:
+        """Calcula o uso mensal (no fuso de Brasília, UTC-3) da pessoa e da pesquisa em dólares."""
+        if banco != "vies":
+            raise ValueError(execucao_paga.M_BANCO)
+        dt_agora = autenticacao.ler_instante(agora)
+        if dt_agora is None:
+            raise ValueError("agora precisa ter fuso horário")
+        if not _id_inteiro_valido(usuario_id):
+            raise ValueError("usuario_id inválido")
+
+        inicio, fim = execucao_paga.limites_do_mes(dt_agora)
+        estados_reserva = execucao_paga.ESTADOS_COM_RESERVA
+        estados_terminados = execucao_paga.ESTADOS_TERMINADOS
+
+        rows_pessoa = self.conn.execute(
+            "SELECT estado, estimativa_usd, custo_real_usd "
+            "FROM pedidos_execucao_paga "
+            "WHERE banco = ? AND usuario_id = ? AND confirmado_em >= ? AND confirmado_em < ?",
+            (banco, usuario_id, inicio, fim),
+        ).fetchall()
+
+        valores_pessoa = []
+        for estado, estimativa, custo_real in rows_pessoa:
+            if estado in estados_reserva:
+                valores_pessoa.append(estimativa)
+            elif estado in estados_terminados:
+                if not execucao_paga.valor_usd_valido(estimativa):
+                    raise ValueError("valor de custo inválido no banco")
+                valores_pessoa.append(estimativa if custo_real is None else custo_real)
+
+        rows_chamadas = self.conn.execute(
+            "SELECT custo_usd FROM chamadas "
+            "WHERE custo_usd IS NOT NULL AND requisitado_em >= ? AND requisitado_em < ?",
+            (inicio, fim),
+        ).fetchall()
+        marcas_reserva = ", ".join("?" for _ in estados_reserva)
+        rows_reservas = self.conn.execute(
+            f"SELECT estimativa_usd FROM pedidos_execucao_paga "
+            f"WHERE banco = ? AND estado IN ({marcas_reserva}) AND confirmado_em >= ? AND confirmado_em < ?",
+            (banco, *estados_reserva, inicio, fim),
+        ).fetchall()
+
+        total_pessoa = _somar_custos_banco(valores_pessoa)
+        total_pesquisa = _somar_custos_banco(
+            [r[0] for r in rows_chamadas] + [r[0] for r in rows_reservas]
+        )
+        return {
+            "usuario_usd": float(total_pessoa),
+            "pesquisa_usd": float(total_pesquisa),
+        }

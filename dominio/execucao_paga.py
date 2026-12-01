@@ -1,7 +1,7 @@
 """Regras puras das execuções pagas iniciadas pelo painel."""
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 import hashlib
 import hmac
@@ -26,6 +26,9 @@ TAMANHO_CODIGO = 8
 MAX_TENTATIVAS_CODIGO = 5
 MINUTOS_VALIDADE_CODIGO = 10
 MAX_VALOR_USD = 10 ** 9
+FUSO_DO_MES = timezone(timedelta(hours=-3))
+ESTADOS_COM_RESERVA = ("confirmado", "em_execucao")
+ESTADOS_TERMINADOS = ("concluido", "falhou")
 
 MENSAGENS_CODIGO = {
     "indisponivel": "Esta prévia não aceita mais código. Gere uma nova prévia.",
@@ -228,6 +231,26 @@ def verificar_codigo(pedido, digitado, agora) -> str:
 
     calculado = sha256_codigo(codigo, sal)
     return "ok" if hmac.compare_digest(calculado, sha_armazenado) else "invalido"
+
+
+def limites_do_mes(agora) -> tuple[str, str]:
+    """Retorna (início, fim) em UTC ISO-8601 do mês calendário de `agora` no fuso de Brasília (UTC-3)."""
+    _exigir_agora_com_fuso(agora)
+    try:
+        local = agora.astimezone(FUSO_DO_MES)
+    except OverflowError:
+        raise ValueError("agora fora do intervalo suportado") from None
+    if not (2000 <= local.year <= 9998):
+        raise ValueError("agora fora do intervalo suportado")
+    inicio_local = datetime(local.year, local.month, 1, tzinfo=FUSO_DO_MES)
+    if local.month == 12:
+        fim_local = datetime(local.year + 1, 1, 1, tzinfo=FUSO_DO_MES)
+    else:
+        fim_local = datetime(local.year, local.month + 1, 1, tzinfo=FUSO_DO_MES)
+    return (
+        inicio_local.astimezone(timezone.utc).isoformat(timespec="seconds"),
+        fim_local.astimezone(timezone.utc).isoformat(timespec="seconds"),
+    )
 
 
 def comando_sha256(argumentos) -> str:

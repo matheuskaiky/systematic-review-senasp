@@ -937,11 +937,12 @@ def _como_antes(main):
     """Desfaz as mudanças de texto e de forma (a linha de apoio, o "Como ler este fluxo" depois do fluxo, a legenda da origem, o nome da
     view tirado das caixas, o rodapé, a nota do modelo, o ícone do título dos motivos, a seta desenhada pelo CSS e o nível de atenção do
     aviso de divulgação): o que sobra tem de ser a página de antes, byte a byte (nenhuma contagem, rótulo, permissão ou regra de
-    divulgação muda)."""
+    divulgação muda). A marca da origem de cada caixa (Scholar ou buscas manuais) tambem e desfeita."""
     legenda = LEGENDA_PRISMA.search(main)
     assert legenda and main.count(SUB_REAL + "\n") == 1 and main.count(COMO_LER_REAL) == 1 and main.count(RODAPE) == 1
     assert "<h1>Fluxo PRISMA</h1>\n" + SUB_REAL + "\n" in main
     main = main.replace(legenda.group(0) + COMO_LER_REAL + "\n", "", 1).replace(SUB_REAL, SUB_ANTIGA, 1)
+    main = re.sub(r'<li class="caixa-prisma origem-(?:scholar|manual)">', '<li class="caixa-prisma">', main)
     main = CAIXA_SEM_NOTA.sub(r"\1<br><small>origem: <code>v_prisma</code></small></span></li>", main)
     main = (main.replace("<br><small>contagem informada por você</small>",
                          "<br><small>origem: <code>v_prisma</code> · contagem informada por você</small>")

@@ -1005,6 +1005,25 @@ span.amostra.calor-diag { background: var(--borda); } span.amostra.calor-1 { bac
 .caixa-prisma { display: grid; grid-template-columns: 7.5rem 1fr; gap: var(--esp-4); align-items: center; padding: var(--esp-3) var(--esp-5); background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio-md); box-shadow: var(--sombra); }
 .caixa-prisma:hover { box-shadow: var(--sombra-alta); }
 .num-prisma { font-size: var(--fs-2xl); font-weight: 700; letter-spacing: -.02em; text-align: right; color: var(--tom-tx); } .num-prisma .nd { font-size: var(--fs-sm); font-weight: 500; color: var(--texto-mutado); }
+@media (min-width: 900px) {
+  .prisma { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .prisma > * { grid-column: 1 / -1; }
+  .prisma-fase { padding: var(--esp-3) var(--esp-4); }
+  .prisma-fase h2 { margin-bottom: var(--esp-2); }
+  .prisma-fase .lista-simples { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: var(--esp-2); }
+  .prisma-fase[aria-label="Identificação"] .lista-simples { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; }
+  .prisma-fase[aria-label="Identificação"] .caixa-prisma { grid-column: 1 / -1; }
+  .prisma-fase[aria-label="Identificação"] .caixa-prisma.origem-scholar { grid-column: 1; }
+  .prisma-fase[aria-label="Identificação"] .caixa-prisma.origem-manual { grid-column: 2; }
+  .prisma-fase[aria-label="Identificação: Google Scholar"] { grid-column: 1; }
+  .prisma-fase[aria-label="Identificação e organização: busca na web e obras"] { grid-column: 2; }
+  .prisma-fase[aria-label="Identificação e organização: busca na web e obras"] + .seta-prisma { grid-column: 1; justify-self: center; }
+  .prisma-fase[aria-label="Identificação e organização: busca na web e obras"] + .seta-prisma + p.sub { grid-column: 2; margin: 0; align-self: center; }
+  .caixa-prisma { grid-template-columns: 5.5rem minmax(0, 1fr); gap: var(--esp-3); padding: var(--esp-2) var(--esp-3); }
+  .num-prisma { font-size: var(--fs-xl); }
+  .caixa-prisma small { font-size: var(--fs-xs); line-height: 1.35; display: inline-block; }
+  .seta-prisma { height: .85rem; margin: 0 auto; }
+}
 
 /* glossário ("Sobre os dados") */
 .sumario-lista { margin: 0; padding-left: 1.3rem; display: grid; gap: .6rem; }

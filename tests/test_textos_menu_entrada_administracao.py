@@ -83,8 +83,8 @@ def test_aviso_sobre_troca_de_nome(adm):  # noqa: F811
 
 
 # ---------------- tela de entrada (T123-T124; a T122 fica para decisao do pesquisador) ----------------
-ENTRADA_NOVA = [
-    '<div><strong>Revisão de achados</strong><span>Confirme ou descarte cada achado a partir do trecho da página.</span></div>',
+ENTRADA_NOVA = [   # a lista de tarefas da entrada saiu com o cartao unico (UX-23); ficam as duas notas de metodo
+    '<p class="entrada-nota">Cada decisão guarda o nome de quem decidiu, para a pesquisa poder ser auditada.</p>',
 ]
 ENTRADA_ANTIGA = ["O levantamento reúne onde",
                   "Entre para revisar os achados e triar os artigos da literatura.", "a partir do trecho da notícia."]

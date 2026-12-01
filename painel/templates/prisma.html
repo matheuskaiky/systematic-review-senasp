@@ -8,17 +8,18 @@
 {% if ocultos %}<div class="aviso aviso-forte" role="status">Resultados automatizados ainda não divulgados.</div>{% endif %}
 {% if aviso_manual %}<div class="aviso aviso-forte" role="status"><strong>Confira as buscas manuais:</strong> você informou {{ fmt.numero(aviso_manual[0]) }} {{ fmt.pl(aviso_manual[0], "registro selecionado", "registros selecionados") }}, mas há {{ fmt.numero(aviso_manual[1]) }} {{ fmt.pl(aviso_manual[1], "artigo importado", "artigos importados") }} por base. Importe os artigos que faltam (<code>manual-artigos-importar</code>) ou corrija a contagem no CSV (<code>manual-importar</code>).</div>{% endif %}
 <div class="prisma">
-{% for fase, caixas in fases.items() %}
-  <section class="cartao prisma-fase" aria-label="{{ nomes.get(fase, fase) }}"><h2>{{ nomes.get(fase, fase) }}</h2>
-    <ul class="lista-simples">{% for c in caixas %}
-      {% set manual = "buscas manuais" in c.metrica %}{% set scholar = "Google Scholar" in c.metrica or "execucoes de busca" in c.metrica %}
-      <li class="caixa-prisma{% if scholar %} origem-scholar{% elif manual %} origem-manual{% endif %}"><span class="num-prisma">{% if c.metrica in ocultos %}<span class="nd">não divulgado</span>{% elif manual and d.n_buscas_manuais == 0 %}<span class="nd">não informado</span>{% elif scholar and d.n_buscas_scholar == 0 %}<span class="nd">não executado</span>{% else %}{{ fmt.numero(c.valor) }}{% endif %}</span>
-        <span>{{ rotulos.rotulo(rotulos.PRISMA, c.metrica) }}{% if "contagem informada" in c.metrica %}<br><small>contagem informada por você</small>{% elif "ferramenta automatica" in c.metrica %}<br><small>triagem de escopo do modelo, só com confiança alta; decisão humana sempre vence{% if pode_seguir("/triagem-escopo") %} (<a href="/triagem-escopo">ver a triagem do modelo</a>){% endif %}</small>{% endif %}</span></li>{% endfor %}</ul></section>
+{% for fase in p.fases %}
+  <section class="cartao prisma-fase" aria-label="{{ fase.titulo }}"><h2>{{ fase.titulo }}</h2>
+    <ul class="lista-simples">{% for c in fase.caixas %}
+      
+      <li class="caixa-prisma{% if c.origem == 'scholar' %} origem-scholar{% elif c.origem == 'manual' %} origem-manual{% endif %}"><span class="num-prisma">{% if c.especial %}<span class="nd">{{ c.valor }}</span>{% else %}{{ c.valor }}{% endif %}</span>
+        <span>{{ c.rotulo }}{% if c.nota %}<br><small>{{ c.nota }}{% if c.link_triagem and pode_seguir("/triagem-escopo") %} (<a href="/triagem-escopo">ver a triagem do modelo</a>){% endif %}</small>{% endif %}</span></li>{% endfor %}</ul></section>
   {% if not loop.last %}<div class="seta-prisma" aria-hidden="true"></div>{% endif %}
 {% endfor %}
 </div>
 {% if ver_detalhes_tecnicos %}<p class="legenda-prisma">Origem dos números: banco de pesquisa (view v_prisma).</p>{% else %}<p class="legenda-prisma">Origem dos números: banco de pesquisa.</p>{% endif %}
-<details class="cartao como-ler-prisma"><summary>Como ler este fluxo</summary>
+{% if pode_seguir("/literatura/prisma.svg") %}<p class="prisma-baixar"><a class="botao secundario pequeno" href="/literatura/prisma.svg" download aria-label="Baixar o diagrama PRISMA em SVG">Baixar diagrama (SVG)</a></p>
+{% endif %}<details class="cartao como-ler-prisma"><summary>Como ler este fluxo</summary>
 <p><strong>O que é este fluxo.</strong> PRISMA (<em>Preferred Reporting Items for Systematic Reviews and Meta-Analyses</em>) é uma diretriz para relatar com transparência como os estudos de uma revisão foram encontrados, organizados, triados e selecionados. Não é um algoritmo de classificação nem uma garantia de qualidade científica: o fluxograma só mostra quantos registros passaram por cada etapa e quantos saíram em cada uma.</p>
 <p><strong>O que ele cobre aqui.</strong> Este fluxo adapta a estrutura do PRISMA à busca de artigos acadêmicos: Google Scholar e registros de bases bibliográficas inseridos manualmente, quando existentes. O levantamento nas páginas das secretarias estaduais tem procedimento próprio, descrito na Metodologia, e não entra neste fluxo. A pesquisa ainda não é uma revisão sistemática concluída: as etapas sem decisões registradas aparecem como tal.</p>
 <p><strong>Como ler os números.</strong> Cada caixa diz o que conta (registro devolvido pela busca, artigo único, registro informado de uma base manual) e de qual origem; números de unidades diferentes não se somam. As etapas marcadas “triagem de escopo do modelo” foram feitas por um modelo de linguagem e não são decisões de pesquisadores. Avaliados, excluídos e incluídos contam só decisões registradas por pessoas; “artigos únicos para triagem” e “pendentes” já descontam os artigos removidos pelo modelo. O que não foi informado ou não foi executado aparece escrito assim, nunca como zero.</p>

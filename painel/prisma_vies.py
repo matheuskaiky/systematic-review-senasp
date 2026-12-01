@@ -334,3 +334,61 @@ def montar_prisma_vies(dados: dict, ocultos=frozenset()) -> dict:
         "motivos": prisma.get("motivos", []),
         "repetidos_por_causa": repetidos_por_causa,
     }
+
+
+def montar_prisma_estudo(d: dict, ocultos=frozenset()) -> dict:
+    """Monta a estrutura de fases e caixas do PRISMA para o banco principal, com a mesma forma de `montar_prisma_vies`."""
+    nomes = {
+        "identificacao": "Identificação",
+        "triagem": "Triagem (título e resumo)",
+        "elegibilidade": "Elegibilidade (texto completo)",
+        "inclusao": "Inclusão",
+    }
+    agrupadas = {}
+    for c in d["caixas"]:
+        agrupadas.setdefault(c["fase"], []).append(c)
+
+    fases = []
+    for fase_id, itens in agrupadas.items():
+        caixas = []
+        for c in itens:
+            metrica = c["metrica"]
+            manual = "buscas manuais" in metrica
+            scholar = "Google Scholar" in metrica or "execucoes de busca" in metrica
+            origem = "scholar" if scholar else ("manual" if manual else None)
+            if metrica in ocultos:
+                valor, especial = "não divulgado", True
+            elif manual and d["n_buscas_manuais"] == 0:
+                valor, especial = "não informado", True
+            elif scholar and d["n_buscas_scholar"] == 0:
+                valor, especial = "não executado", True
+            else:
+                valor, especial = fmt.numero(c["valor"]), False
+
+            if "contagem informada" in metrica:
+                nota = "contagem informada por você"
+            elif "ferramenta automatica" in metrica:
+                nota = ORIGEM_MODELO
+            else:
+                nota = ""
+
+            caixas.append({
+                "rotulo": rotulos.rotulo(rotulos.PRISMA, metrica),
+                "valor": valor,
+                "especial": especial,
+                "nota": nota,
+                "link_triagem": "ferramenta automatica" in metrica,
+                "origem": origem,
+            })
+        fases.append({"id": fase_id, "titulo": nomes.get(fase_id, fase_id), "nota": None, "caixas": caixas})
+    return {"fases": fases}
+
+
+def fluxo(leitura, contexto, ocultos=frozenset()) -> tuple[dict, dict | None]:
+    """Coleta os dados do fluxo PRISMA conforme o banco ativo (viés ou estudo principal)."""
+    if contexto.banco == "vies":
+        with leitura.instantaneo() as l:
+            dados = dados_vies(l, contexto)
+        return montar_prisma_vies(dados, ocultos), None
+    d = leitura.prisma()
+    return montar_prisma_estudo(d, ocultos), d

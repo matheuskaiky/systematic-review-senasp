@@ -931,6 +931,8 @@ COMO_LER_REAL = ('<details class="cartao como-ler-prisma"><summary>Como ler este
 LEGENDA_PRISMA = re.compile(r'<p class="legenda-prisma">Origem dos números: banco de pesquisa(?: \(view v_prisma\))?\.</p>\n')
 CAIXA_SEM_NOTA = re.compile(r'(<li class="caixa-prisma"><span class="num-prisma">(?:(?!</li>).)*?</span>\s*<span>[^<]*)</span></li>', re.S)
 MODELO_NA_CAIXA = "<br><small>triagem de escopo do modelo, só com confiança alta; decisão humana sempre vence"
+BAIXAR = ('<p class="prisma-baixar"><a class="botao secundario pequeno" href="/literatura/prisma.svg" download '
+          'aria-label="Baixar o diagrama PRISMA em SVG">Baixar diagrama (SVG)</a></p>\n')
 
 
 def _como_antes(main):
@@ -941,6 +943,7 @@ def _como_antes(main):
     legenda = LEGENDA_PRISMA.search(main)
     assert legenda and main.count(SUB_REAL + "\n") == 1 and main.count(COMO_LER_REAL) == 1 and main.count(RODAPE) == 1
     assert "<h1>Fluxo PRISMA</h1>\n" + SUB_REAL + "\n" in main
+    main = main.replace(legenda.group(0) + BAIXAR, legenda.group(0), 1)          # o botao de baixar o SVG (so para quem pode seguir)
     main = main.replace(legenda.group(0) + COMO_LER_REAL + "\n", "", 1).replace(SUB_REAL, SUB_ANTIGA, 1)
     main = re.sub(r'<li class="caixa-prisma origem-(?:scholar|manual)">', '<li class="caixa-prisma">', main)
     main = CAIXA_SEM_NOTA.sub(r"\1<br><small>origem: <code>v_prisma</code></small></span></li>", main)

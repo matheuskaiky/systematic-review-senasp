@@ -1,5 +1,6 @@
 """Graficos em SVG gerados no servidor: funcoes puras que devolvem texto. Cores e fontes vem do CSS (classes)."""
 import hashlib
+import textwrap
 from html import escape
 
 from painel import graficos_analises, mapa_ufs
@@ -126,3 +127,69 @@ def mapa_de_calor(rotulos, valores, titulo, descricao, dicas=None):
             partes.append(f'<rect class="{classe}" x="{margem + j * lado}" y="{margem + i * lado}" width="{lado - 1}" height="{lado - 1}"><title>{escape(dica)}</title></rect>')
     partes.append("</svg>")
     return "".join(partes)
+
+
+def fluxo_prisma(fases, legenda) -> str:
+    """Gera um arquivo SVG autônomo do fluxo PRISMA em uma coluna vertical."""
+    largura, x_pad, x_texto, w_caixa = 760, 24, 40, 712
+    estilo = (
+        "<style>"
+        "svg { font-family: system-ui, sans-serif; background: #ffffff; }"
+        ".titulo, .fase-titulo, .caixa-valor, .caixa-rotulo, .caixa-nota, .legenda { fill: #111111; }"
+        ".titulo { font-size: 20px; font-weight: 700; }"
+        ".fase-titulo { font-size: 15px; font-weight: 600; }"
+        ".caixa rect { fill: #ffffff; stroke: #6e6e73; stroke-width: 1; }"
+        ".caixa-valor { font-size: 18px; font-weight: 700; }"
+        ".caixa-rotulo { font-size: 13px; }"
+        ".caixa-nota { font-size: 11px; }"
+        ".legenda { font-size: 11px; }"
+        ".seta { stroke: #6e6e73; stroke-width: 1.5; fill: none; }"
+        "</style>"
+    )
+    partes = [
+        '<title>Fluxo PRISMA</title>',
+        '<desc>Fluxo PRISMA: as etapas de identificação, triagem, elegibilidade e inclusão, com o número de cada caixa.</desc>',
+        estilo,
+        f'<text class="titulo" x="{x_pad}" y="38">Fluxo PRISMA</text>',
+    ]
+    y = 68
+    for idx_fase, fase in enumerate(fases):
+        fase_id = escape(str(fase.get("id") or ""), quote=True)
+        partes.append(f'<text class="fase-titulo" x="{x_pad}" y="{y}">{escape(str(fase.get("titulo") or ""))}</text>')
+        y += 14
+        for c in fase.get("caixas") or []:
+            rotulo = str(c.get("rotulo") or "")
+            valor = str(c.get("valor") or "")
+            nota = str(c.get("nota") or "")
+            rot_linhas = textwrap.wrap(rotulo, 70) or [""]
+            nota_linhas = textwrap.wrap(nota, 90) if nota else []
+            altura = 16 + 22 + len(rot_linhas) * 18 + (len(nota_linhas) * 15 + 4 if nota_linhas else 0) + 10
+            partes.append(
+                f'<g class="caixa" data-fase="{fase_id}" data-rotulo="{escape(rotulo, quote=True)}" data-valor="{escape(valor, quote=True)}">'
+                f'<rect x="{x_pad}" y="{y}" width="{w_caixa}" height="{altura}" rx="6"/>'
+                f'<text class="caixa-valor" x="{x_texto}" y="{y + 24}">{escape(valor)}</text>'
+            )
+            yr = y + 44
+            tspans_rot = " ".join(
+                f'<tspan x="{x_texto}" dy="{0 if i == 0 else 18}">{escape(ln)}</tspan>'
+                for i, ln in enumerate(rot_linhas)
+            )
+            partes.append(f'<text class="caixa-rotulo" x="{x_texto}" y="{yr}">{tspans_rot}</text>')
+            if nota_linhas:
+                yn = yr + len(rot_linhas) * 18 + 2
+                tspans_nota = " ".join(
+                    f'<tspan x="{x_texto}" dy="{0 if i == 0 else 15}">{escape(ln)}</tspan>'
+                    for i, ln in enumerate(nota_linhas)
+                )
+                partes.append(f'<text class="caixa-nota" x="{x_texto}" y="{yn}">{tspans_nota}</text>')
+            partes.append("</g>")
+            y += altura + 8
+        if idx_fase < len(fases) - 1:
+            y_ini, y_fim = y + 2, y + 22
+            partes.append(f'<path class="seta" d="M 380 {y_ini} L 380 {y_fim} M 375 {y_fim - 6} L 380 {y_fim} L 385 {y_fim - 6}"/>')
+            y += 38
+        else:
+            y += 14
+    partes.append(f'<text class="legenda" x="{x_pad}" y="{y}">{escape(str(legenda))}</text>')
+    altura_total = y + 24
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {largura} {altura_total}">{"".join(partes)}</svg>'

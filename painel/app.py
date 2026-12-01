@@ -30,6 +30,7 @@ from dominio.servicos_painel import diff_config, localizar_evidencia, mascarar_s
 from painel import (
     analises_blocos,
     formatacao as fmt,
+    graficos,
     mapa_ufs,
     navegacao,
     prisma_vies,
@@ -1046,27 +1047,36 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
             resposta.set_cookie("revisor", quote(revisor.strip()), max_age=31_536_000, samesite="strict")
         return resposta
 
+    def _ocultos_prisma(request: Request):
+        return PRISMA_DO_MODELO if _anonimo(request) else frozenset()
+
     @app.get("/literatura/prisma", response_class=HTMLResponse)
     def prisma(request: Request):
         if not leitura.existe():
             return sem_banco(request)
+        ocultos = _ocultos_prisma(request)
+        p, d = prisma_vies.fluxo(leitura, contexto, ocultos)
         if contexto.banco == "vies":
-            with leitura.instantaneo() as l:
-                dados = prisma_vies.dados_vies(l, contexto)
-            ocultos = PRISMA_DO_MODELO if _anonimo(request) else frozenset()
-            return pagina(request, "prisma_vies.html", p=prisma_vies.montar_prisma_vies(dados, ocultos), ocultos=ocultos)
-        d = leitura.prisma()
-        fases = {}
-        for c in d["caixas"]:
-            fases.setdefault(c["fase"], []).append(c)
+            return pagina(request, "prisma_vies.html", p=p, ocultos=ocultos)
         valores = {c["metrica"]: c["valor"] for c in d["caixas"]}
         informados = valores.get("buscas manuais: selecionados (contagem informada)")
         importados = valores.get("buscas manuais: artigos importados (por base)")
         aviso_manual = None
         if d["n_buscas_manuais"] and informados is not None and importados is not None and informados != importados:
             aviso_manual = (informados, importados)
-        ocultos = PRISMA_DO_MODELO if _anonimo(request) else frozenset()
-        return pagina(request, "prisma.html", d=d, fases=fases, aviso_manual=aviso_manual, ocultos=ocultos)
+        return pagina(request, "prisma.html", d=d, p=p, aviso_manual=aviso_manual, ocultos=ocultos)
+
+    @app.get("/literatura/prisma.svg")
+    def prisma_svg(request: Request):
+        if not leitura.existe():
+            return pagina(request, "sem_banco.html", status=503, caminho="/literatura/prisma")
+        p, _ = prisma_vies.fluxo(leitura, contexto, _ocultos_prisma(request))
+        svg = graficos.fluxo_prisma(p["fases"], "Origem dos números: banco de pesquisa.")
+        return Response(
+            svg,
+            media_type="image/svg+xml; charset=utf-8",
+            headers={"Content-Disposition": 'attachment; filename="prisma.svg"'},
+        )
 
     # ---------- achados ----------
     @app.get("/achados", response_class=HTMLResponse)

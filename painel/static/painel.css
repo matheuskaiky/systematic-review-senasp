@@ -1028,6 +1028,7 @@ span.amostra.calor-diag { background: var(--borda); } span.amostra.calor-1 { bac
 
 /* PRISMA: etapas como linhas de cartão ligadas por setas */
 .prisma { display: grid; gap: var(--esp-2); max-width: 760px; }
+.prisma-baixar { margin: var(--esp-2) 0 var(--esp-4); }
 .seta-prisma { display: block; width: 2px; height: 1.25rem; margin: var(--esp-1) auto; background: var(--borda-forte); }
 .caixa-prisma { display: grid; grid-template-columns: 7.5rem 1fr; gap: var(--esp-4); align-items: center; padding: var(--esp-3) var(--esp-5); background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio-md); box-shadow: var(--sombra); }
 .caixa-prisma:hover { box-shadow: var(--sombra-alta); }

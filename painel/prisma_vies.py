@@ -9,8 +9,8 @@ NOTA_TRIAGEM = (
     "As referências da web recebem só a triagem de escopo do modelo "
     "e não passam por triagem humana no procedimento atualmente documentado."
 )
-ORIGEM_PRISMA = "origem: v_prisma"
-ORIGEM_MODELO = "origem: v_prisma · triagem de escopo do modelo, só com confiança alta; decisão humana sempre vence"
+ORIGEM_PRISMA = ""
+ORIGEM_MODELO = "triagem de escopo do modelo, só com confiança alta; decisão humana sempre vence"
 ORIGEM_WEB = "origem: chamadas da busca na web"
 ORIGEM_DUAS = "origem: referências da web e artigos do Scholar"
 ORIGEM_REF_WEB = "origem: referências da web, as mesmas da Visão Geral"
@@ -137,14 +137,14 @@ def montar_prisma_vies(dados: dict, ocultos=frozenset()) -> dict:
         if metrica == "execucoes de busca academica":
             if not especial and isinstance(scholar_chamadas, int) and scholar_chamadas > 0:
                 pl = "chamada" if scholar_chamadas == 1 else "chamadas"
-                nota = f"origem: v_prisma · em {fmt.numero(scholar_chamadas)} {pl}"
+                nota = f"em {fmt.numero(scholar_chamadas)} {pl}"
             else:
                 nota = ORIGEM_PRISMA
         elif metrica == "Google Scholar: duplicatas entre termos removidas":
             if not especial and divisao_mostrada and entre is not None and mesmo is not None:
                 veja = " (veja abaixo do fluxo)" if repetidos_por_causa is not None else ""
                 nota = (
-                    f"origem: v_prisma · registros de um artigo já devolvido por outra consulta: {fmt.numero(entre)} · "
+                    f"registros de um artigo já devolvido por outra consulta: {fmt.numero(entre)} · "
                     f"registros devolvidos de novo pela mesma consulta: {fmt.numero(mesmo)}{veja}"
                 )
             else:

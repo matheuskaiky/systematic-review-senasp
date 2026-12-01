@@ -22,7 +22,7 @@ DO_MODELO = ("removidos por ferramenta automatica (triagem de escopo do modelo, 
 def _caixas(html):
     """{rotulo da metrica: conteudo da celula do numero}, na ordem da pagina."""
     saida = {}
-    for num, texto in re.findall(r'<li class="caixa-prisma"><span class="num-prisma">(.*?)</span>\s*<span>(.*?)<br>', html, re.S):
+    for num, texto in re.findall(r'<li class="caixa-prisma"><span class="num-prisma">(.*?)</span>\s*<span>(.*?)(?:<br>|</span>)', html, re.S):
         saida[texto.strip()] = num.strip()
     return saida
 

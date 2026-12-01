@@ -200,7 +200,8 @@ def test_prisma_mostra_caixas_origem_e_nao_informado(ctx, tmp_path):
     h = cli.get("/literatura/prisma").text
     for fase in ("Identificação", "Triagem (título e resumo)", "Elegibilidade (texto completo)", "Inclusão"):
         assert fase in h
-    assert "origem: <code>v_prisma</code>" in h and "contagem informada por você" in h
+    assert '<p class="legenda-prisma">Origem dos números: banco de pesquisa' in h and "contagem informada por você" in h
+    assert "origem: <code>v_prisma</code>" not in h
     vazio = tmp_path / "v.db"
     RepositorioSQLite(vazio).fechar()
     hv = TestClient(_app(vazio, tmp_path / "raw", tmp_path)[0]).get("/literatura/prisma").text

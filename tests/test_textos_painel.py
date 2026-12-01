@@ -42,13 +42,13 @@ def pagina_prisma(demo, tmp_path_factory):
 
 @pytest.mark.parametrize("chave,texto", PRISMA)
 def test_prisma_mostra_o_rotulo_acentuado_e_nao_a_chave(pagina_prisma, chave, texto):
-    spans = re.findall(r'<span class="num-prisma">[^<]*</span>\s*<span>([^<]*)<br>', pagina_prisma)
+    spans = re.findall(r'<span class="num-prisma">[^<]*</span>\s*<span>([^<]*)(?:<br>|</span>)', pagina_prisma)
     assert texto in spans and chave not in spans
 
 
 @pytest.mark.parametrize("texto", SEM_MUDANCA)
 def test_prisma_rotulos_que_ja_eram_corretos_continuam(pagina_prisma, texto):
-    spans = re.findall(r'<span class="num-prisma">[^<]*</span>\s*<span>([^<]*)<br>', pagina_prisma)
+    spans = re.findall(r'<span class="num-prisma">[^<]*</span>\s*<span>([^<]*)(?:<br>|</span>)', pagina_prisma)
     assert texto in spans
 
 

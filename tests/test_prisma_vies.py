@@ -330,12 +330,12 @@ def _dados(**mudancas):
     return d
 
 
-ORIGEM = "origem: v_prisma"
-MODELO = "origem: v_prisma · triagem de escopo do modelo, só com confiança alta; decisão humana sempre vence"
+ORIGEM = ""                                   # o nome da view saiu das caixas: a legenda diz a origem uma vez
+MODELO = "triagem de escopo do modelo, só com confiança alta; decisão humana sempre vence"
 
 
 def _repetidos(entre, mesmo, veja=True):
-    return (f"origem: v_prisma · registros de um artigo já devolvido por outra consulta: {entre} · registros devolvidos de novo "
+    return (f"registros de um artigo já devolvido por outra consulta: {entre} · registros devolvidos de novo "
             f"pela mesma consulta: {mesmo}" + (" (veja abaixo do fluxo)" if veja else ""))
 
 
@@ -364,7 +364,7 @@ def _cx(rotulo, valor, nota=ORIGEM, especial=False, link=False):
 
 NA = "não se aplica"
 ESCOLAR = [
-    _cx("execuções de busca acadêmica", "4", "origem: v_prisma · em 77 chamadas"),
+    _cx("execuções de busca acadêmica", "4", "em 77 chamadas"),
     _cx("Google Scholar: ocorrências devolvidas", "1.288"),
     _cx("buscas manuais: registros retornados (contagem informada)", NA, especial=True),
     _cx("Google Scholar: registros repetidos removidos", "767", REPETIDOS),
@@ -470,7 +470,7 @@ CAIXAS_CASOS = [
      _troca(_troca(_troca(_troca(_troca(_troca(_troca(_troca(
          FASES, "identificacao", 1, valor="12.880"), "identificacao", 4, valor="1.113"), "identificacao", 8, valor="1.113"),
          "identificacao", 3, valor="11.767", nota=_repetidos("2.000", "9.767", veja=False)),
-         "identificacao", 0, nota="origem: v_prisma · em 1.500 chamadas"),
+         "identificacao", 0, nota="em 1.500 chamadas"),
          "web", 0, valor="2.000", nota=f"{DA_WEB} · em 1.000 execuções"), "web", 1, valor="40.000"), "web", 2, valor="39.801")),
     ("web com valores None: chamadas None vale 0 (não executada)", _dados(web={"chamadas": None, "ocorrencias": None}), frozenset(),
      _sem_web(FASES)),
@@ -487,7 +487,7 @@ CAIXAS_CASOS = [
     ("execuções da web ausentes: sem a nota", _dados(web={"chamadas": 20, "ocorrencias": 400}), frozenset(),
      _troca(FASES, "web", 0, nota=DA_WEB)),
     ("uma chamada do Scholar", _dados(scholar_chamadas=1), frozenset(),
-     _troca(FASES, "identificacao", 0, nota="origem: v_prisma · em 1 chamada")),
+     _troca(FASES, "identificacao", 0, nota="em 1 chamada")),
     *[(f"chamadas do Scholar {v!r}: sem a nota", _dados(scholar_chamadas=v), frozenset(), _troca(FASES, "identificacao", 0, nota=ORIGEM))
       for v in (0, None)],
     ("repetições sem a divisão por causa", _dados(repeticoes=None), frozenset(), _troca(FASES, "identificacao", 3, nota=_repetidos("384", "383", veja=False))),
@@ -612,7 +612,9 @@ INTRO = [
     "feitas por um modelo de linguagem e não são decisões de pesquisadores. Avaliados, excluídos e incluídos contam só decisões "
     "registradas por pessoas; “artigos únicos para triagem” e “pendentes” já descontam os artigos removidos pelo modelo. O que não se aplica a esta pesquisa aparece escrito assim, nunca como zero.</p>",
 ]
-INTRO_HTML = '<section class="cartao" aria-label="Sobre este fluxo">\n' + "\n".join(INTRO) + "\n</section>"
+SUB_VIES = ('<p class="sub">Os números vêm do banco de pesquisa; cada caixa diz o que conta e de qual origem. O que não se aplica a '
+            'esta pesquisa aparece escrito assim, nunca como zero.</p>')
+COMO_LER_VIES = ('<details class="cartao como-ler-prisma"><summary>Como ler este fluxo</summary>\n' + "\n".join(INTRO) + "\n</details>")
 RODAPE = ("<p><small>Removidos por ferramenta automática: artigos retirados do fluxo de triagem pela classificação automatizada de "
           "escopo, conforme as regras desta pesquisa, apresentados separadamente neste fluxograma adaptado ao PRISMA 2020. A retirada "
           "exige que o modelo ponha o artigo fora do escopo com confiança alta (veredito atual válido) e que nenhuma pessoa tenha "
@@ -650,8 +652,8 @@ def test_pagina_do_vies_com_a_introducao_e_o_braco_da_web(banco_vies, tmp_path):
     r = _cli(banco_vies, tmp_path).get("/literatura/prisma")
     assert r.status_code == 200
     main = _main(r.text)
-    assert "<h1>Fluxo PRISMA</h1>\n" + INTRO_HTML in main
-    assert main.index("<h1>Fluxo PRISMA</h1>") < main.index(INTRO_HTML) < main.index('<div class="prisma">')
+    assert "<h1>Fluxo PRISMA</h1>\n" + SUB_VIES + "\n" in main and 'aria-label="Sobre este fluxo"' not in main
+    assert main.index('<div class="prisma">') < main.index(COMO_LER_VIES) < main.index(RODAPE)
     assert _fases_da_pagina(main) == [(t, t) for t in TITULOS_FASES]
     assert f'<p class="sub">{NOTA_TRIAGEM}</p>' in main
     assert RODAPE in main
@@ -783,7 +785,7 @@ def test_pagina_do_vies_com_as_repeticoes_por_causa(tmp_path):
 
 def test_pagina_do_vies_sem_repeticoes_sem_explicacao(banco_vies, tmp_path):
     main = _main(_cli(banco_vies, tmp_path).get("/literatura/prisma").text)
-    assert "<details" not in main
+    assert '<details class="acordeao-metodologico' not in main
 
 
 def test_visitante_no_vies_com_o_braco_da_web_e_sem_os_numeros_do_modelo(demo, tmp_path):  # noqa: F811
@@ -793,7 +795,7 @@ def test_visitante_no_vies_com_o_braco_da_web_e_sem_os_numeros_do_modelo(demo, t
     r = TestClient(app).get("/literatura/prisma", follow_redirects=False)
     assert r.status_code == 200
     main = _main(r.text)
-    assert main.count(AVISO) == 1 and INTRO_HTML in main
+    assert main.count(AVISO) == 1 and COMO_LER_VIES in main
     caixas = _caixas(r.text)
     for m in DO_MODELO:
         assert caixas[rotulos.rotulo(rotulos.PRISMA, m)] == '<span class="nd">não divulgado</span>', m
@@ -919,13 +921,32 @@ NOTA_MODELO_ANTIGA = " · triagem de escopo do modelo; decisão humana sempre ve
 NOTA_MODELO = " · triagem de escopo do modelo, só com confiança alta; decisão humana sempre vence"
 
 
+SUB_REAL = ('<p class="sub">Cada número vem direto do banco de pesquisa. As contagens das buscas manuais são as que você informou no '
+            'CSV; o que ainda não foi informado aparece como “não informado”, nunca como zero inventado.</p>')
+SUB_ANTIGA = ('<p class="sub">Cada número vem direto do banco (view <code>v_prisma</code>). Contagens das buscas manuais são as que '
+              '<strong>você informou</strong> no CSV; o que ainda não foi informado aparece como “não informado”, nunca como zero inventado.</p>')
+CABECA_INTRO = '<section class="cartao" aria-label="Sobre este fluxo">\n'
+COMO_LER_REAL = ('<details class="cartao como-ler-prisma"><summary>Como ler este fluxo</summary>\n'
+                 + INTRO_REAL[len(CABECA_INTRO):-len("\n</section>")] + "\n</details>")
+LEGENDA_PRISMA = re.compile(r'<p class="legenda-prisma">Origem dos números: banco de pesquisa(?: \(view v_prisma\))?\.</p>\n')
+CAIXA_SEM_NOTA = re.compile(r'(<li class="caixa-prisma"><span class="num-prisma">(?:(?!</li>).)*?</span>\s*<span>[^<]*)</span></li>', re.S)
+MODELO_NA_CAIXA = "<br><small>triagem de escopo do modelo, só com confiança alta; decisão humana sempre vence"
+
+
 def _como_antes(main):
-    """Desfaz as três mudanças de texto, a retirada do ícone do título dos motivos, a seta desenhada pelo CSS e o nível de atenção do aviso de
-    divulgação: o que sobra tem de ser a página de antes,
-    byte a byte (nenhuma contagem, permissão ou regra de divulgação muda)."""
-    assert main.count(INTRO_REAL + "\n") == 1 and main.count(RODAPE) == 1
-    assert "<h1>Fluxo PRISMA</h1>\n" + INTRO_REAL + "\n" in main
-    return (main.replace(INTRO_REAL + "\n", "", 1).replace(RODAPE, RODAPE_ANTIGO).replace(NOTA_MODELO, NOTA_MODELO_ANTIGA)
+    """Desfaz as mudanças de texto e de forma (a linha de apoio, o "Como ler este fluxo" depois do fluxo, a legenda da origem, o nome da
+    view tirado das caixas, o rodapé, a nota do modelo, o ícone do título dos motivos, a seta desenhada pelo CSS e o nível de atenção do
+    aviso de divulgação): o que sobra tem de ser a página de antes, byte a byte (nenhuma contagem, rótulo, permissão ou regra de
+    divulgação muda)."""
+    legenda = LEGENDA_PRISMA.search(main)
+    assert legenda and main.count(SUB_REAL + "\n") == 1 and main.count(COMO_LER_REAL) == 1 and main.count(RODAPE) == 1
+    assert "<h1>Fluxo PRISMA</h1>\n" + SUB_REAL + "\n" in main
+    main = main.replace(legenda.group(0) + COMO_LER_REAL + "\n", "", 1).replace(SUB_REAL, SUB_ANTIGA, 1)
+    main = CAIXA_SEM_NOTA.sub(r"\1<br><small>origem: <code>v_prisma</code></small></span></li>", main)
+    main = (main.replace("<br><small>contagem informada por você</small>",
+                         "<br><small>origem: <code>v_prisma</code> · contagem informada por você</small>")
+            .replace("<br><small>triagem de escopo do modelo", "<br><small>origem: <code>v_prisma</code> · triagem de escopo do modelo"))
+    return (main.replace(RODAPE, RODAPE_ANTIGO).replace(NOTA_MODELO, NOTA_MODELO_ANTIGA)
             .replace("<h2>Motivos de exclusão</h2>", '<h2 data-ic="list-bullets" data-tom="rosa">Motivos de exclusão</h2>')
             .replace('<div class="seta-prisma" aria-hidden="true"></div>', '<div class="seta-prisma" aria-hidden="true">▼</div>')
             .replace('<div class="aviso aviso-forte" role="status">Resultados automatizados ainda não divulgados.</div>',
@@ -938,7 +959,7 @@ def test_prisma_dos_outros_bancos_igual_ao_de_antes(nome, demo, tmp_path):  # no
     db, raw = demo
     r = TestClient(_app(db, raw, tmp_path, nome=nome)[0]).get("/literatura/prisma")
     main = _main(r.text)
-    assert NOTA_MODELO in main and NOTA_MODELO_ANTIGA not in main
+    assert MODELO_NA_CAIXA in main and NOTA_MODELO_ANTIGA not in main
     assert hashlib.sha256(_como_antes(main).encode()).hexdigest()[:16] == "a59feba16eb4b11d"
 
 
@@ -956,7 +977,7 @@ def test_prisma_do_estudo_real_igual_para_o_visitante_e_quem_entrou(demo, tmp_pa
 def test_introducao_do_estudo_real_sem_textos_do_vies(demo, tmp_path):  # noqa: F811
     db, raw = demo
     main = _main(TestClient(_app(db, raw, tmp_path, nome="real")[0]).get("/literatura/prisma").text)
-    for trecho in ("busca na web", "referências da web", "<details", "como pede o PRISMA 2020"):
+    for trecho in ("busca na web", "referências da web", '<details class="acordeao-metodologico', "como pede o PRISMA 2020"):
         assert trecho not in main, trecho
 
 

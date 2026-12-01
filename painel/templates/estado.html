@@ -9,8 +9,8 @@
 {% else %}
 <p class="sub">{{ total }} {{ fmt.pl(total, "achado, agrupado", "achados, agrupados") }} por tecnologia.{% if mostrados < total %} Abaixo, os {{ mostrados }} primeiros; veja todos em <a href="/achados?uf={{ uf }}">Achados</a>.{% endif %}</p>
 {% for tec, itens in grupos.items() %}
-<section class="cartao">
-  <h2>{{ rotulos.rotulo(rotulos.TECNOLOGIAS, tec) }}</h2>
+<details class="cartao grupo-tecnologia" open>
+  <summary><h2>{{ rotulos.rotulo(rotulos.TECNOLOGIAS, tec) }} · {{ itens|length }} {{ fmt.pl(itens|length, "achado", "achados") }}</h2></summary>
   {% set tem_forn = itens|selectattr("fornecedor")|map(attribute="fornecedor")|map("trim")|select|list %}
   {% if not tem_forn %}<p class="grupo-padrao">Fornecedor não informado</p>{% endif %}
   <ul class="lista-achados">{% for a in itens %}
@@ -24,7 +24,7 @@
       <blockquote class="trecho">{{ a.evidencia }}</blockquote>
     </li>{% endfor %}
   </ul>
-</section>
+</details>
 {% endfor %}
 {% endif %}
 {% endblock %}

@@ -3,6 +3,9 @@
 /* ---- cartões e grades ---- */
 .cartao { position: relative; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); padding: 1.25rem var(--esp-6); box-shadow: var(--sombra); margin-bottom: var(--esp-5); }
 .cartao > h2:first-child { font-size: var(--fs-base); }
+.grupo-tecnologia > summary { cursor: pointer; min-height: 1.5rem; }
+.grupo-tecnologia[open] > summary { margin-bottom: var(--esp-3); }
+.grupo-tecnologia > summary h2 { display: inline; margin: 0; font-size: var(--fs-base); font-weight: 600; }
 .cartao .cartao { background: none; border: 0; border-top: 1px solid var(--borda); border-radius: 0; box-shadow: none; padding: var(--esp-4) 0 0; margin: var(--esp-4) 0 0; }   /* sem cartão dentro de cartão: o interno vira seção com filete */
 .duas-colunas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--esp-5); align-items: start; }
 .duas-colunas.funil-progresso { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
@@ -179,6 +182,7 @@ html.icones-ok .filtros label:has(input[data-atalho-busca]) input { padding-left
 .achado-link { display: inline-flex; gap: .6rem; align-items: center; text-decoration: none; font-weight: 600; }
 .achado-link:hover { text-decoration: underline; }
 .trecho { position: relative; margin: var(--esp-2) 0 0; padding: var(--esp-2) 0; color: var(--texto-suave); font-size: var(--fs-md); }
+.lista-achados blockquote.trecho { padding: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 /* trecho citado: aspas grandes no canto e fundo suave com contorno inteiro (no lugar da antiga barra azul à esquerda) */
 .trecho.citado { color: var(--texto); background: var(--acento-fundo); border: 1px solid var(--acento-borda); border-radius: var(--raio-md); padding: .9rem 1.1rem .9rem 3.2rem; overflow: hidden; }
 .trecho.citado::before { content: "\201C"; position: absolute; left: .85rem; top: .35rem; font-family: var(--fonte-leitura); font-size: 2.6rem; line-height: 1; font-weight: 700; color: var(--acento); }

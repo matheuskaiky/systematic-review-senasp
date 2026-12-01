@@ -154,8 +154,10 @@ def cenario(demo, tmp_path_factory):  # noqa: F811
 
 
 def _secao(html, titulo):
-    i = html.index(f"<h2>{titulo}</h2>")
-    return html[i:html.index("</section>", i)]
+    """O grupo de uma tecnologia no detalhe de estado: do titulo (com a contagem) ao fim do details."""
+    m = re.search(rf"<h2>{re.escape(titulo)} · \d+ achados?</h2>", html)
+    assert m, titulo
+    return html[m.start():html.index("</details>", m.start())]
 
 
 def _linhas_achados(html):

@@ -49,9 +49,9 @@
 {% else %}<span class="{{ 'apoio' if apoio else 'selo rel-baixa' }}">Baixa</span>{% endif %}
 {%- endmacro %}
 {% macro triagem(decisao, etapa="título e resumo", apoio=false) -%}
-{% if decisao == "incluir" %}<span class="{{ 'apoio ok' if apoio else 'selo ok' }}">Incluído</span> <span class="apoio">{{ etapa }}</span>
-{% elif decisao == "excluir" %}<span class="{{ 'apoio perigo' if apoio else 'selo st-descartado' }}">Excluído</span> <span class="apoio">{{ etapa }}</span>
-{% else %}<span class="{{ 'apoio' if apoio else 'selo neutro' }}">Pendente</span> <span class="apoio">{{ etapa }}</span>{% endif %}
+{% if decisao == "incluir" %}<span class="{{ 'apoio ok' if apoio else 'selo ok' }}">Incluído</span>{% if etapa %} <span class="apoio">{{ etapa }}</span>{% endif %}
+{% elif decisao == "excluir" %}<span class="{{ 'apoio perigo' if apoio else 'selo st-descartado' }}">Excluído</span>{% if etapa %} <span class="apoio">{{ etapa }}</span>{% endif %}
+{% else %}<span class="{{ 'apoio' if apoio else 'selo neutro' }}">Pendente</span>{% if etapa %} <span class="apoio">{{ etapa }}</span>{% endif %}{% endif %}
 {%- endmacro %}
 {% macro llm(status, categoria=none, valido=1, prefixo=true, apoio=false) -%}
 {% set r = rotulos_escopo %}

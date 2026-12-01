@@ -511,6 +511,15 @@ html.icones-ok .aviso::before { content: var(--av-ic); content: var(--av-ic) / "
 .aviso[data-ic] { --av-ic: var(--ic-f); }
 .aviso.ok::before { color: var(--inclusao-solido-texto); }
 .aviso.ok::before { color: var(--ok); }
+.aviso-acoes { display: flex; flex-wrap: wrap; gap: var(--esp-2); margin-top: var(--esp-2); }
+.aviso-acoes a { display: inline-flex; align-items: center; min-height: 1.5rem; padding: .15rem .55rem; border-radius: var(--raio-sm); border: 1px solid var(--borda-controle); background: var(--superficie); color: var(--texto); text-decoration: none; font-size: var(--fs-sm); font-weight: 500; }
+.aviso-acoes a:hover { border-color: var(--acento); color: var(--acento); }
+.ajuda-filtros { margin-bottom: var(--esp-4); }
+.ajuda-filtros > summary { cursor: pointer; font-weight: 600; min-height: 1.5rem; }
+.ajuda-filtros .ajuda-secao { margin-top: var(--esp-3); }
+.ajuda-filtros .subtitulo-ajuda { font-size: var(--fs-base); margin: 0 0 var(--esp-2); }
+.ajuda-filtros .subtitulo-marcadores { font-size: var(--fs-md); margin: var(--esp-3) 0 var(--esp-1); }
+.ajuda-filtros .marcadores { color: var(--texto-suave); line-height: var(--lh-solto); overflow-wrap: anywhere; }
 
 /* ---- vazio: moldura tracejada com ladrilho de ícone ---- */
 .vazio { position: relative; color: var(--texto-suave); background: var(--superficie); border: 1px dashed var(--borda-forte); border-radius: var(--raio); padding: var(--esp-5) var(--esp-5) var(--esp-5) 4.4rem; min-height: 4.6rem; }
@@ -556,6 +565,8 @@ html.icones-ok .solucao-destaque::before { content: "\e027"; content: "\e027" / 
 .solucao-linha { margin: 0 0 var(--esp-1); }
 .legenda-origem, .legenda-robots { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2) var(--esp-3); color: var(--texto-suave); font-size: var(--fs-sm); margin: 0 0 var(--esp-3); }
 td a.link-solucao { text-decoration: none; font-weight: 500; }
+a.titulo-linha { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-height: 1.5rem; text-decoration: none; font-weight: 500; }
+a.titulo-linha:hover { text-decoration: underline; }
 td.col-solucao { min-width: 9rem; max-width: 15rem; }
 .selo.solucao-nomeada { border-radius: var(--raio-md); }
 td .selo { border-radius: var(--raio-xs); }
@@ -620,6 +631,7 @@ tbody tr:hover th[scope="row"] { background: transparent; }
   .tabela-rolavel[data-cabe] > table > thead th { position: sticky; top: 2.75rem; z-index: 1; }
 }
 .fornecedor { color: var(--texto-suave); }
+tbody td:first-child small.fornecedor { color: var(--texto-mutado); }
 /* sigla da UF em ficha */
 .mapa-tabela tbody td:first-child > a { display: inline-flex; align-items: center; justify-content: center; min-width: 2.4rem; min-height: 1.5rem; text-align: center; padding: .08rem .45rem; border-radius: var(--raio-sm); background: var(--tom-fundo); color: var(--tom-tx);
   font-weight: 700; font-size: var(--fs-sm); text-decoration: none; box-shadow: inset 0 0 0 1px var(--tom-borda); }

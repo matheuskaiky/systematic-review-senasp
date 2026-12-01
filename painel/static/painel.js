@@ -559,3 +559,24 @@
     });
   });
 })();
+
+/* Fragmento na URL: se o alvo estiver dentro de um <details> fechado, abre cada ancestral até torná-lo visível. */
+(function () {
+  "use strict";
+  function abrirParaAlvo() {
+    var hash = window.location.hash;
+    if (!hash || hash.length < 2) { return; }
+    var id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch (e) { id = hash.slice(1); }
+    var alvo = document.getElementById(id);
+    if (!alvo) { return; }
+    var d = alvo.closest("details");
+    while (d) {
+      d.open = true;
+      d = d.parentElement ? d.parentElement.closest("details") : null;
+    }
+    if (alvo.scrollIntoView) { alvo.scrollIntoView(); }
+  }
+  abrirParaAlvo();
+  window.addEventListener("hashchange", abrirParaAlvo);
+})();

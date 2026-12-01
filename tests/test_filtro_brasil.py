@@ -82,7 +82,7 @@ def test_pagina_mostra_o_filtro_a_coluna_e_filtra(base, tmp_path):
     app, _ = _app(copia, tmp_path / "raw", tmp_path, somente_leitura=True)
     cli = TestClient(app)
     html = cli.get("/literatura/artigos").text
-    assert 'name="brasil"' in html and "<th>Brasil</th>" in html and "Qualquer indício" in html and "Brasil com certeza" in html and "Como o filtro Brasil decide" in html
+    assert 'name="brasil"' in html and "<th>Brasil</th>" in html and "Qualquer indício" in html and "Brasil com certeza" in html and "Como os filtros decidem" in html
     assert "palavras ou modelo" not in html
     r = cli.get("/literatura/artigos?brasil=certo&llm=todos")
     assert r.status_code == 200 and f"/literatura/artigos/{i['a']}" in r.text and f"/literatura/artigos/{i['b']}" not in r.text

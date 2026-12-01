@@ -59,7 +59,7 @@ def _total(cli, rota):
 
 
 def _ids_da_pagina(html):
-    return [int(i) for i in re.findall(r'<td><a href="/literatura/artigos/(\d+)">', html)]
+    return [int(i) for i in re.findall(r'<td><a class="titulo-linha" href="/literatura/artigos/(\d+)" title="[^"]*">', html)]
 
 
 def _hash(copia):
@@ -83,7 +83,8 @@ def test_lista_traz_selects_e_a_regra_com_as_listas_de_marcadores(ctx):
     assert '<select name="rel">' in h and '<select name="ordem">' in h
     assert re.search(r'<option value="media" selected>', h) and re.search(r'<option value="relevancia" selected>', h)
     assert "mais relevantes primeiro" in h and "padrão da triagem" in h
-    assert "<details" in h and "Como a relevância é calculada" in h
+    assert '<details class="ajuda-filtros"><summary>Como os filtros decidem</summary>' in h
+    assert '<h2 class="subtitulo-ajuda" id="como-a-relevancia-e-calculada">Relevância</h2>' in h
     for esperado in ("polícia militar", "segurança pública", "brasileir*", "law enforcement", "unesc.net"):
         assert esperado in h
 

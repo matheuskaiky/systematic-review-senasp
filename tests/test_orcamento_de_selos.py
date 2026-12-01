@@ -215,13 +215,13 @@ def test_achados_legenda_no_mesmo_formato_das_linhas(cenario):
 @pytest.mark.parametrize("consulta", ["", "?decisao=incluir", "?decisao=excluir", "?llm=todos", "?ordem=relevancia"])
 def test_artigos_um_selo_por_linha(cenario, consulta):
     h = cenario.get("/literatura/artigos" + consulta).text
-    linhas = re.findall(r"<tr><td><a href=\"/literatura/artigos/\d+\">.*?</tr>", h, re.S)
+    linhas = re.findall(r"<tr><td><a class=\"titulo-linha\" href=\"/literatura/artigos/\d+\" title=\"[^\"]*\">.*?</tr>", h, re.S)
     assert linhas
     assert [len(SELO.findall(tr)) for tr in linhas] == [1] * len(linhas)
 
 
 def test_artigos_triagem_em_duas_etapas_sem_segundo_selo(cenario):
     h = cenario.get("/literatura/artigos?decisao=incluir").text
-    assert '<span class="selo ok">Incluído</span> <span class="apoio">título e resumo</span>' in h
+    assert '<th>Triagem (título e resumo)</th>' in h and re.search(r'<span class="selo ok">Incluído</span>\s*<br>', h)   # a etapa vai no cabeçalho
     assert re.search(r'<br><span class="apoio (ok|perigo)">(Incluído|Excluído)</span> <span class="apoio">texto completo</span>', h)
-    assert "(título e resumo)" not in h and "(texto completo)" not in h
+    assert "(título e resumo)</span>" not in h and "(texto completo)" not in h       # nenhum selo com a etapa entre parênteses

@@ -32,7 +32,7 @@ def test_barra_compacta_e_mais_filtros(cli):
     barra, mais = _form(cli.get("/literatura/artigos").text).split('<details class="mais-filtros"', 1)
     assert re.findall(r'name="([a-z_]+)"', barra) == ["q", "decisao", "termo", "rel", "ordem"]
     assert re.findall(r'name="([a-z_]+)"', mais) == ["base", "ano_de", "ano_ate", "multi", "brasil", "llm"]
-    assert mais.startswith("><summary>Mais filtros</summary>") and '<details class="ajuda-filtro">' in mais
+    assert mais.startswith("><summary>Mais filtros</summary>") and "<details" not in mais.split("<summary>Mais filtros</summary>", 1)[1]
     assert barra.index('name="ordem"') < barra.index('<button class="botao" type="submit">Filtrar</button>')
 
 

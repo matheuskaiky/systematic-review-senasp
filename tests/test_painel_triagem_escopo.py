@@ -134,7 +134,7 @@ def linha_de(html, rotulo, tag="th"):
 
 
 def ids_na_lista(html):
-    return {int(x) for x in re.findall(r'<td[^>]*>\s*<a href="/literatura/artigos/(\d+)"', html)}
+    return {int(x) for x in re.findall(r'<td[^>]*>\s*<a (?:class="titulo-linha" )?href="/literatura/artigos/(\d+)"', html)}
 
 
 # ============================== resumo, ficha e operadores (numeros conferidos) ==============================
@@ -402,7 +402,7 @@ def test_selo_do_veredito_na_lista_de_artigos(cenario):
     cli, _, ids, _ = cenario
 
     def linha(rota, i):
-        return re.search(rf'<tr><td><a href="/literatura/artigos/{i}">.*?</tr>', cli.get(rota).text, re.S).group(0)
+        return re.search(rf'<tr><td><a class="titulo-linha" href="/literatura/artigos/{i}" title="[^"]*">.*?</tr>', cli.get(rota).text, re.S).group(0)
 
     assert "<th>Triagem LLM</th>" in cli.get("/literatura/artigos?llm=elegivel").text
     linha_a = linha("/literatura/artigos?llm=elegivel", ids["a"])

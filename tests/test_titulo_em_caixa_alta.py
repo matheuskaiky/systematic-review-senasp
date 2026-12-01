@@ -103,7 +103,7 @@ def test_lista_de_artigos_e_mais_citados(ctx, marcado):  # noqa: F811
     cli, copia, _ = ctx
     aid = sqlite3.connect(copia).execute("SELECT MIN(artigo_id) FROM r_artigos").fetchone()[0]
     h = cli.get("/literatura/artigos").text
-    assert f'<a href="/literatura/artigos/{aid}"><i>«{_titulo(copia, aid)}»</i></a>' in h
+    assert re.search(rf'<a class="titulo-linha" href="/literatura/artigos/{aid}" title="[^"]*"><i>«{re.escape(_titulo(copia, aid))}»</i></a>', h)
     h = cli.get("/literatura").text
     ol = h[h.index('<ol class="lista-simples numerada">'):]
     assert ol.index("<li><a href=\"/literatura/artigos/") == ol.index("<li>") and '"><i>«' in ol[:ol.index("</li>")]

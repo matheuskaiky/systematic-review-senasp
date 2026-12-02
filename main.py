@@ -777,7 +777,7 @@ def abrir_painel(a, fab):
     from adaptadores.extrator_paginas import ExtratorPaginas
     from adaptadores.repositorio_sqlite import RepositorioSQLite
     from adaptadores.contas_sqlite import ContasSQLite
-    from config import apresentacao as config_apresentacao
+    from config import apresentacao as config_apresentacao, execucao_paga as config_execucao_paga
     from painel.app import Contexto, criar_app
     banco = "demo" if a.demo else "simulado" if a.simulado else getattr(a, "banco", "real")
     if a.demo:        # a demonstração tem as suas soluções (fictícias, presentes nos dados dela); a lista real é do pesquisador e vale para o banco real e o simulado
@@ -801,7 +801,8 @@ def abrir_painel(a, fab):
         eixos_exploracao=dict(EIXOS_EXPLORACAO), versao_triagem_vies=TE.PROMPT_TRIAGEM_VIES_VERSAO,
         versoes_triagem_vies=TE.VERSOES_TRIAGEM_VIES, recortes_vies=dict(TE.RECORTES_VIES),
         consultas_literatura={t.id: t.query for ts in C.CONJUNTOS_LITERATURA.values() for t in ts},
-        apresentacao=dict(config_apresentacao.APRESENTACAO.get(banco, {})))
+        apresentacao=dict(config_apresentacao.APRESENTACAO.get(banco, {})),
+        teto_mensal_por_pessoa_usd=config_execucao_paga.TETO_MENSAL_POR_PESSOA_USD)
     if servidor:
         contexto.hosts_permitidos = dominios + ("127.0.0.1", "localhost")   # o dominio publico e o acesso de dentro da VM
         contexto.origens_publicas, contexto.exige_https = origens, True

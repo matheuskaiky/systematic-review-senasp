@@ -184,6 +184,7 @@ class Contexto:
     aceita_envios: bool = False                                  # True so no painel da nuvem (PostgreSQL): POST /api/coletas (D98)
     apresentacao: dict = field(default_factory=dict)             # textos da apresentação pública (config/apresentacao.py), pela pesquisa aberta
     colunas_matriz_fixas: tuple = ()                             # colunas fixas da matriz de revisão (config/matriz.py)
+    teto_mensal_por_pessoa_usd: float | None = None              # teto mensal por pessoa para execuções pagas (config/execucao_paga.py)
 
 
 def _filtros(params):

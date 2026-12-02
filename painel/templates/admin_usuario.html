@@ -78,6 +78,48 @@
 {% endif %}
 </section>
 
+{% if execucao_paga %}
+<section class="cartao" id="execucao-paga"><h2>Execução paga pelo painel</h2>
+<p>{{ execucao_paga.situacao }}</p>
+{% if execucao_paga.ficha %}
+<dl class="ficha">
+  <dt>Limite mensal</dt><dd>{{ execucao_paga.ficha.limite }}</dd>
+  <dt>Motivo</dt><dd>{{ execucao_paga.ficha.motivo }}</dd>
+  <dt>Concedida por</dt><dd>{{ execucao_paga.ficha.concedida_por }}</dd>
+  <dt>Concedida em</dt><dd>{{ fmt.data_hora(execucao_paga.ficha.concedida_em) }}</dd>
+</dl>
+{% endif %}
+{% if execucao_paga.pode_revogar %}
+<form method="post" action="/admin/usuarios/{{ alvo.usuario_id }}" class="form-admin">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="acao" value="revogar_execucao_paga">
+  <label for="ep-motivo-rev">Motivo da revogação</label>
+  <textarea id="ep-motivo-rev" name="motivo" maxlength="500"></textarea>
+  <button class="botao perigo" type="submit">Revogar a permissão</button>
+</form>
+{% elif execucao_paga.pode_conceder %}
+<p>Teto mensal por pessoa: {{ execucao_paga.teto_texto }}.</p>
+<form method="post" action="/admin/usuarios/{{ alvo.usuario_id }}" class="form-admin">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="acao" value="conceder_execucao_paga">
+  <label for="ep-motivo">Motivo da concessão</label>
+  <textarea id="ep-motivo" name="motivo" maxlength="500">{{ execucao_paga.form.motivo }}</textarea>
+  <label for="ep-limite">Limite mensal (US$)</label>
+  <input type="text" inputmode="decimal" id="ep-limite" name="limite" value="{{ execucao_paga.form.limite }}">
+  <label for="ep-valida-ate">Validade (opcional)</label>
+  <input type="date" id="ep-valida-ate" name="valida_ate" value="{{ execucao_paga.form.valida_ate }}">
+  <label for="ep-sem-validade">
+    <input type="checkbox" id="ep-sem-validade" name="sem_validade_ciente" value="1"{% if execucao_paga.form.sem_validade_ciente %} checked{% endif %}>
+    {{ execucao_paga.aviso_sem_validade }}
+  </label>
+  <button class="botao" type="submit">Conceder a permissão</button>
+</form>
+{% elif execucao_paga.sem_teto %}
+<p>{{ execucao_paga.sem_teto_msg }}</p>
+{% endif %}
+</section>
+{% endif %}
+
 {% if alvo.usuario_id != usuario.usuario_id %}
 <section class="cartao"><h2>Situação da conta</h2>
 {% if alvo.ativo %}

@@ -1,5 +1,6 @@
 """Rotas de administração do painel (usuários, matriz de permissões, auditoria e estatísticas)."""
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
 import math
 import re
 import urllib.parse
@@ -7,12 +8,81 @@ from starlette.convertors import Convertor, register_url_convertor
 from starlette.responses import RedirectResponse, Response
 from fastapi import Form, Request
 
-from dominio import autenticacao, divulgacao
+from dominio import autenticacao, divulgacao, execucao_paga
 from painel import formatacao as fmt, navegacao, rotulos
 
 LEITURA_FALHOU = "Não foi possível ler a configuração de divulgação agora. Para quem não entrou, a pesquisa continua fechada. Tente de novo em alguns segundos."
 ALTERADA = "A divulgação desta pesquisa mudou desde que você abriu a página. Nada foi gravado: abra a página de novo e refaça a alteração."
 NAO_GRAVOU = "Não foi possível gravar a alteração. Nada foi gravado: a divulgação continua como estava."
+
+_TETO_MIN_POR_PESSOA = Decimal("0.0001")
+_AVISO_SEM_VALIDADE = "Esta permissão não vence. Revise-a periodicamente: ela autoriza gastar créditos da pesquisa."
+_SEM_TETO_MSG = "O teto mensal por pessoa ainda não foi configurado: nenhuma permissão pode ser concedida."
+
+
+def _teto_por_pessoa_configurado(cap) -> Decimal | None:
+    if not execucao_paga.valor_usd_valido(cap):
+        return None
+    d = Decimal(str(cap))
+    return d if d >= _TETO_MIN_POR_PESSOA else None
+
+
+def _data_validade_exibicao(valida_ate) -> str | None:
+    dt = autenticacao.ler_instante(valida_ate)
+    if dt is None:
+        return None
+    return (dt - timedelta(microseconds=1)).astimezone(execucao_paga.FUSO_DO_MES).strftime("%d/%m/%Y")
+
+
+def _bloco_execucao_paga(c, alvo: dict, form_ep: dict | None = None) -> dict | None:
+    if c.contexto.banco != "vies":
+        return None
+    concessao = c.contas.concessao_execucao_paga(alvo["usuario_id"], "vies")
+    estado = execucao_paga.estado_concessao(concessao, alvo["ativo"] == 1, datetime.now(timezone.utc))
+
+    if estado == "ausente":
+        situacao = "Sem permissão."
+    elif estado == "vigente":
+        data_txt = _data_validade_exibicao(concessao["valida_ate"])
+        situacao = f"Permitida até {data_txt} (inclusive)." if data_txt else "Vencida: data de validade ilegível."
+    elif estado == "vigente_sem_validade":
+        situacao = "Permitida, sem validade. Revise-a periodicamente: ela autoriza gastar créditos da pesquisa."
+    elif estado == "vencida":
+        data_txt = _data_validade_exibicao(concessao["valida_ate"])
+        situacao = f"Vencida: valeu até {data_txt} (inclusive)." if data_txt else "Vencida: data de validade ilegível."
+    elif estado == "revogada":
+        situacao = f"Revogada por {concessao['revogada_por']}. Motivo: {concessao['motivo_revogacao']}"
+    else:
+        situacao = "Conta desativada: a permissão não vale enquanto a conta estiver desativada."
+
+    nao_revogada = concessao is not None and concessao["revogada_em"] is None
+    ficha = None
+    if nao_revogada:
+        ficha = {
+            "limite": execucao_paga.formatar_usd(concessao["limite_mensal_usd"]),
+            "motivo": concessao["motivo"],
+            "concedida_por": concessao["concedida_por"],
+            "concedida_em": concessao["concedida_em"],
+        }
+
+    cap = c.contexto.teto_mensal_por_pessoa_usd
+    teto_dec = _teto_por_pessoa_configurado(cap)
+    teto_texto = execucao_paga.formatar_usd(cap) if teto_dec is not None else None
+    pode_revogar = nao_revogada
+    pode_conceder = (not nao_revogada) and (alvo["ativo"] == 1) and (teto_dec is not None)
+    sem_teto = (not nao_revogada) and (alvo["ativo"] == 1) and (teto_dec is None)
+
+    return {
+        "situacao": situacao,
+        "ficha": ficha,
+        "pode_revogar": pode_revogar,
+        "pode_conceder": pode_conceder,
+        "sem_teto": sem_teto,
+        "sem_teto_msg": _SEM_TETO_MSG,
+        "teto_texto": teto_texto,
+        "aviso_sem_validade": _AVISO_SEM_VALIDADE,
+        "form": form_ep or {"motivo": "", "limite": "", "valida_ate": "", "sem_validade_ciente": False},
+    }
 
 
 class DigitosConvertor(Convertor[str]):
@@ -406,6 +476,11 @@ def registrar(c) -> None:
         if alvo is None:
             return c.erro(request, 404, "Usuário não encontrado", f"Não existe o usuário nº {uid}.")
 
+        try:
+            execucao_paga_bloco = _bloco_execucao_paga(c, alvo)
+        except autenticacao.ContasOcupadas:
+            return _erro_contas_ocupadas(request)
+
         form = {
             "login": alvo["login"],
             "nome": alvo["nome"],
@@ -418,6 +493,7 @@ def registrar(c) -> None:
             alvo=alvo,
             grupos=grupos,
             form=form,
+            execucao_paga=execucao_paga_bloco,
             ok=(request.query_params.get("ok") == "1"),
             sem_token=(request.query_params.get("ok") == "sem-token"),
         )
@@ -432,6 +508,10 @@ def registrar(c) -> None:
         grupo_id: str = Form(""),
         senha: str = Form(""),
         senha2: str = Form(""),
+        motivo: str = Form(""),
+        limite: str = Form(""),
+        valida_ate: str = Form(""),
+        sem_validade_ciente: str = Form(""),
         csrf: str = Form(""),
     ):
         bloqueio = c.checar_escrita(request, csrf)
@@ -457,7 +537,11 @@ def registrar(c) -> None:
             "grupo_id": grupo_id,
         }
 
-        def _re_render(erros):
+        def _re_render(erros, form_ep=None):
+            try:
+                execucao_paga_bloco = _bloco_execucao_paga(c, alvo, form_ep=form_ep)
+            except autenticacao.ContasOcupadas:
+                return _erro_contas_ocupadas(request)
             return c.pagina(
                 request,
                 "admin_usuario.html",
@@ -466,9 +550,13 @@ def registrar(c) -> None:
                 alvo=alvo,
                 grupos=grupos,
                 form=form,
+                execucao_paga=execucao_paga_bloco,
             )
 
-        if acao not in ("dados", "senha", "desativar", "reativar", "revogar_token"):
+        acoes_validas = ("dados", "senha", "desativar", "reativar", "revogar_token")
+        if c.contexto.banco == "vies":
+            acoes_validas += ("conceder_execucao_paga", "revogar_execucao_paga")
+        if acao not in acoes_validas:
             return _re_render(["Ação desconhecida."])
 
         acting_admin = request.state.usuario
@@ -612,6 +700,92 @@ def registrar(c) -> None:
                 return _erro_contas_ocupadas(request)
 
             return RedirectResponse(f"/admin/usuarios/{uid}?ok=" + ("1" if apagou else "sem-token"), status_code=303)
+
+        elif acao == "conceder_execucao_paga":
+            form_ep = {
+                "motivo": motivo,
+                "limite": limite,
+                "valida_ate": valida_ate,
+                "sem_validade_ciente": (sem_validade_ciente == "1"),
+            }
+            cap = c.contexto.teto_mensal_por_pessoa_usd
+            teto_dec = _teto_por_pessoa_configurado(cap)
+            if teto_dec is None:
+                return _re_render([_SEM_TETO_MSG], form_ep=form_ep)
+
+            t_lim = limite.strip()
+            if not re.fullmatch(r"[0-9]{1,9}([.,][0-9]{1,4})?", t_lim):
+                return _re_render(
+                    ["Informe o limite mensal em dólares, maior que zero, por exemplo 5 ou 5,50."],
+                    form_ep=form_ep,
+                )
+            lim_dec = Decimal(t_lim.replace(",", "."))
+            if lim_dec <= 0:
+                return _re_render(
+                    ["Informe o limite mensal em dólares, maior que zero, por exemplo 5 ou 5,50."],
+                    form_ep=form_ep,
+                )
+            if lim_dec > teto_dec:
+                return _re_render(
+                    [f"O limite passa do teto mensal por pessoa ({execucao_paga.formatar_usd(cap)})."],
+                    form_ep=form_ep,
+                )
+
+            valida_ate_iso = None
+            if valida_ate == "":
+                if sem_validade_ciente != "1":
+                    return _re_render(["Marque o aviso para conceder sem validade."], form_ep=form_ep)
+            else:
+                if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", valida_ate):
+                    return _re_render(
+                        ["Data de validade inválida: escolha uma data no calendário."],
+                        form_ep=form_ep,
+                    )
+                try:
+                    d = date.fromisoformat(valida_ate)
+                    valida_ate_iso = (
+                        datetime(d.year, d.month, d.day, tzinfo=execucao_paga.FUSO_DO_MES) + timedelta(days=1)
+                    ).isoformat()
+                except (ValueError, OverflowError):
+                    return _re_render(
+                        ["Data de validade inválida: escolha uma data no calendário."],
+                        form_ep=form_ep,
+                    )
+
+            try:
+                c.contas.conceder_execucao_paga(
+                    uid,
+                    banco="vies",
+                    motivo=motivo,
+                    limite_mensal_usd=float(lim_dec),
+                    valida_ate=valida_ate_iso,
+                    admin_login=acting_admin_login,
+                    agora=agora,
+                )
+            except ValueError as e:
+                return _re_render([str(e)], form_ep=form_ep)
+            except autenticacao.ContasOcupadas:
+                return _erro_contas_ocupadas(request)
+
+            return RedirectResponse(f"/admin/usuarios/{uid}?ok=1", status_code=303)
+
+        elif acao == "revogar_execucao_paga":
+            try:
+                revogou = c.contas.revogar_execucao_paga(
+                    uid,
+                    banco="vies",
+                    motivo=motivo,
+                    admin_login=acting_admin_login,
+                    agora=agora,
+                )
+            except ValueError as e:
+                return _re_render([str(e)])
+            except autenticacao.ContasOcupadas:
+                return _erro_contas_ocupadas(request)
+
+            if not revogou:
+                return _re_render(["Esta conta não tem permissão de execução paga para revogar."])
+            return RedirectResponse(f"/admin/usuarios/{uid}?ok=1", status_code=303)
 
     @app.get("/admin/grupos")
     def listar_grupos_view(request: Request):

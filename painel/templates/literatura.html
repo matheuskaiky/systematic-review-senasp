@@ -26,7 +26,7 @@
     <li><a href="/literatura/artigos?rel=media"><strong>{{ fmt.numero(rel.media) }}</strong> <span class="selo rel-media">Média · só um dos dois</span></a></li>
     <li><a href="/literatura/artigos?rel=baixa"><strong>{{ fmt.numero(rel.baixa) }}</strong> <span class="selo rel-baixa">Baixa</span></a></li>
   </ul></section>
-<section class="cartao"><h2>Artigos por ano</h2>{{ grafico_anos|safe }}
+<section class="cartao"><h2>Artigos por ano</h2><figure class="grafico-figura"><figcaption>Artigos por ano</figcaption><div class="tabela-rolavel">{{ grafico_anos|safe }}</div></figure>
   {% if d.sem_ano %}<p><small>{{ fmt.numero(d.sem_ano) }} {{ fmt.pl(d.sem_ano, "artigo sem ano identificado não aparece", "artigos sem ano identificado não aparecem") }} no gráfico.</small></p>{% endif %}</section>
 <div class="duas-colunas">
 <section class="cartao"><h2>Artigos mais citados</h2>
@@ -39,7 +39,7 @@
 </div>
 <section class="cartao"><h2>Termos em comum</h2>
   <p class="sub">Quanto mais escura a célula, mais artigos os dois termos encontraram juntos. A diagonal mostra o total de cada termo. Passe o mouse para ver o termo.</p>
-  <div class="tabela-rolavel">{{ calor|safe }}</div>
+  <figure class="grafico-figura"><figcaption>Artigos em comum entre termos</figcaption><div class="tabela-rolavel">{{ calor|safe }}</div></figure>
   <ul class="legenda"><li><span class="amostra calor-diag"></span> total do termo</li><li><span class="amostra calor-1"></span> poucos <span class="amostra calor-4"></span> muitos artigos em comum</li></ul></section>
 {# protege triagem e registros de revisão #}{% if d.n_artigos and ctx.modelos_referencias and pode_seguir("/literatura/catalogo.xlsx") %}
 <section class="cartao" aria-labelledby="catalogo-titulo"><h2 id="catalogo-titulo">Catálogo de referências</h2>

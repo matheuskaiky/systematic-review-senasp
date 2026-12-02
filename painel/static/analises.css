@@ -214,18 +214,18 @@
 .an-rot-forte { font-weight: 600; }
 .an-centro { font-weight: 600; }
 .an-cab { fill: var(--an-texto); font-size: 12px; font-weight: 600; }
-.an-grupo { fill: var(--an-suave); font-size: 11px; font-weight: 700; }
+.an-grupo { fill: var(--an-suave); font-size: 12px; font-weight: 700; }
 .an-sep { stroke: var(--an-borda); stroke-width: 1; }
-.an-ct { font-size: 11.5px; font-weight: 600; }
-.an-leg { fill: var(--an-suave); font-size: 11px; letter-spacing: -.012em; }   /* a legenda é posicionada em Python com largura de texto estimada: em Inter 11,5px "Achados da empresa" encostava no quadradinho seguinte */
+.an-ct { font-size: 12px; font-weight: 600; }
+.an-leg { fill: var(--an-suave); font-size: 12px; letter-spacing: -.012em; }
 .an-val { fill: var(--an-texto); font-size: 12.5px; font-weight: 600; }
-.an-halo, .an-val-dentro { fill: var(--an-texto); paint-order: stroke; stroke: var(--an-fundo); stroke-width: 3px; stroke-linejoin: round; font-weight: 700; font-size: 11.5px; }
+.an-halo, .an-val-dentro { fill: var(--an-texto); paint-order: stroke; stroke: var(--an-fundo); stroke-width: 3px; stroke-linejoin: round; font-weight: 700; font-size: 12px; }
 .an-val-dentro { font-size: 12.5px; }
-.an-eixo-val { fill: var(--an-suave); font-size: 11px; }
+.an-eixo-val { fill: var(--an-suave); font-size: 12px; }
 .an-eixo-tit { fill: var(--an-suave); font-size: 12px; }
 .an-eixo { stroke: var(--an-suave); stroke-width: 1; }
 .an-grade { stroke: var(--an-borda); stroke-width: 1; stroke-dasharray: 2 3; }
-.an-rotulo-linha { fill: var(--an-texto); font-size: 11.5px; font-weight: 600; paint-order: stroke; stroke: var(--an-fundo); stroke-width: 3px; stroke-linejoin: round; }
+.an-rotulo-linha { fill: var(--an-texto); font-size: 12px; font-weight: 600; paint-order: stroke; stroke: var(--an-fundo); stroke-width: 3px; stroke-linejoin: round; }
 .an-valor-grande { fill: var(--an-texto); font-size: 15px; font-weight: 700; paint-order: stroke; stroke: var(--an-fundo); stroke-width: 3px; stroke-linejoin: round; }
 .an-texto-med { fill: var(--an-texto); font-size: 13.5px; }
 .an-forte { font-weight: 700; }
@@ -514,6 +514,10 @@ html.icones-ok .an-abas a[aria-current="page"]::before { content: var(--ab-icf, 
 
 @media (max-width: 600px) {
   .an-grafico .an-svg { min-width: 34rem; }
+}
+
+@media (max-width: 599px) {
+  .an-grafico .an-svg { min-width: 47.5rem; }
 }
 
 @media print {

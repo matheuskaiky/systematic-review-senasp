@@ -6,7 +6,7 @@
 <div class="duas-colunas mapa-tabela">
   <section class="cartao">
     <h2>Mapa</h2>
-    {{ mapa|safe }}
+    <figure class="grafico-figura"><figcaption>Situação por estado</figcaption><div class="tabela-rolavel">{{ mapa|safe }}</div></figure>
     <p class="mapa-credito">{{ credito_mapa }}</p>
     <ul class="legenda">
       <li><span class="selo ok">Confirmado</span> pelo menos um achado verificado</li>

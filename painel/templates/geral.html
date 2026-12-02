@@ -79,7 +79,7 @@
     </dl></details>
     {% endif %}
     {% if b.grafico %}
-    {{ b.grafico|safe }}
+    <figure class="grafico-figura"><figcaption>{{ "Funil do levantamento nas secretarias" if b.id == "segundo_o_modelo" and ctx.banco != "vies" else b.titulo }}</figcaption><div class="tabela-rolavel">{{ b.grafico|safe }}</div></figure>
     {% elif b.vazio %}
     <p class="vazio">{{ b.vazio }}</p>
     {% endif %}

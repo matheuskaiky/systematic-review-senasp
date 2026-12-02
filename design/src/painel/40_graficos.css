@@ -1,6 +1,11 @@
 /* ===== Gráficos, mapa, prontidão, PRISMA, árvore, glossário, entidades ===== */
 svg.grafico, svg.mapa, svg.barra-empilhada { width: 100%; height: auto; display: block; }
 svg.grafico { max-width: 820px; }   /* em cartão largo o gráfico não passa de 820px (senão o texto do SVG cresce junto) */
+.tabela-rolavel svg.grafico { min-width: 48rem; }
+.tabela-rolavel svg.calor { min-width: 52rem; }
+@media (max-width: 900px) { .tabela-rolavel svg.mapa { min-width: 30rem; } }
+.grafico-figura { margin: 0; }
+.grafico-figura > figcaption { font-size: var(--fs-sm); color: var(--texto-suave); margin-bottom: var(--esp-2); }
 svg.barra-empilhada { height: 22px; margin: var(--esp-1) 0 var(--esp-3); border-radius: var(--raio-pilula); overflow: hidden; }
 .be-fundo { fill: var(--borda); } .be-conf { fill: var(--inclusao); } .be-desc { fill: var(--exclusao); }
 .be-prog { fill: var(--acento); }
@@ -25,7 +30,7 @@ svg.barra-progresso { width: 100%; height: 12px; display: block; margin: var(--e
 .funil-progresso .gr-barra:nth-of-type(n+6):nth-of-type(-n+7) { fill: var(--tom-violeta-solido); }
 .funil-progresso .gr-barra:nth-of-type(n+8) { fill: var(--inclusao); }
 .bloco path { stroke: var(--superficie); stroke-width: 1.4; stroke-linejoin: round; fill: var(--superficie-subtil); }
-.bloco text { font-weight: 700; fill: var(--texto); pointer-events: none; paint-order: stroke; stroke: var(--superficie); stroke-width: 3px; stroke-linejoin: round; }
+.bloco text { font-size: 22px; font-weight: 700; fill: var(--texto); pointer-events: none; paint-order: stroke; stroke: var(--superficie); stroke-width: 3px; stroke-linejoin: round; }
 .bloco.confirmado path { fill: var(--inclusao-borda); stroke: var(--inclusao); stroke-width: 1.4; }
 .bloco.classificado path { fill: var(--duvida-borda); stroke: var(--duvida); stroke-width: 1.4; stroke-dasharray: 5 3; }
 .bloco.sem-achados path, .bloco.sem-dados path { fill: var(--superficie-subtil); stroke: var(--borda-forte); }
@@ -43,7 +48,7 @@ svg.barra-progresso { width: 100%; height: 12px; display: block; margin: var(--e
 /* mapa de calor, rótulos, amostras */
 ol.numerada { list-style: decimal; padding-left: 1.4rem; }
 svg.calor { width: 100%; max-width: 900px; height: auto; display: block; }
-.gr-calor-rot { fill: var(--texto-suave); font-size: 8px; }
+.gr-calor-rot { fill: var(--texto-suave); font-size: 12px; }
 .gr-eixo { fill: var(--texto-suave); font-size: 12px; }
 .calor-0 { fill: var(--superficie); stroke: var(--borda); stroke-width: .5; } .calor-1 { fill: var(--calor-1); } .calor-2 { fill: var(--calor-2); }
 .calor-3 { fill: var(--calor-3); } .calor-4 { fill: var(--calor-4); } .calor-diag { fill: var(--borda); }

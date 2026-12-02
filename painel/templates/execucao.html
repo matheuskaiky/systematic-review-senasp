@@ -19,7 +19,7 @@
   {% if e.retomadas %}<dt>Retomadas</dt><dd>{{ e.retomadas|length }}: {% for r in e.retomadas %}{{ fmt.data_hora(r.retomado_em) }}{{ ", " if not loop.last }}{% endfor %}</dd>{% endif %}
 </dl>
 
-{% if funil %}<section class="cartao"><h2>Funil</h2>{{ funil|safe }}</section>{% endif %}
+{% if funil %}<section class="cartao"><h2>Funil</h2><figure class="grafico-figura"><figcaption>Funil da execução {{ e.run_id }}</figcaption><div class="tabela-rolavel">{{ funil|safe }}</div></figure></section>{% endif %}
 
 <section class="cartao"><h2>{% if ver_custos %}Custo e latência{% else %}Latência{% endif %} por etapa</h2>
   {% if e.custos %}<div class="tabela-rolavel"><table>

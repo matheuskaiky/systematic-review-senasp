@@ -22,6 +22,7 @@ from dominio.modelos import ParametrosClassificacao
 from dominio.precos import preco_valido
 from dominio.erros import CotaDiariaEsgotada
 from dominio.entrada import separar_runs, descricao_motivos_falha_download
+from dominio.parametros_coleta import M_LIMITE_ACADEMICO
 from dominio import auditoria_negativos as AN
 from dominio import casos_estaduais
 from dominio.documentos import artigo_do_nome_de_arquivo
@@ -214,7 +215,7 @@ def rodar(args, etapas):
     if "literatura" in etapas and getattr(args, "banco", "real") == "real" and not args.simulado:
         raise SystemExit("buscar-literatura grava no banco vies: use --banco vies (ou --simulado para testar sem custo).")
     if args.limite and "academico" in etapas:
-        raise SystemExit("--limite não vale para a busca acadêmica: limite a busca com --termos e --paginas.")
+        raise SystemExit(M_LIMITE_ACADEMICO)
     if getattr(args, "listar", False) and args.retomar:
         raise SystemExit("--listar não vale com --retomar: a prévia não conhece as chamadas já feitas da execução.")
     fab = Fabrica(simulado=args.simulado)
@@ -1175,7 +1176,8 @@ def enviar_execucoes(a, fab):
 COMANDOS_NO_POSTGRES = ("painel", "usuario-admin", "atribuir-permissoes", "divulgacao-inicial", "pg-migrar", "pg-demo", "pg-importar")
 
 
-def main():
+def construir_parser():
+    """Constrói e devolve o parser de linha de comando da aplicação."""
     p = argparse.ArgumentParser(description="Survey automation (AI in Public Security)")
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("estimar"); s.add_argument("--simulado", action="store_true")
@@ -1356,7 +1358,11 @@ def main():
         if nome not in ("pg-demo", "painel-demo"):
             s.add_argument("--banco", choices=S.BANCOS, default="real",
                            help="banco da pesquisa: real (data/, o padrão) ou vies (data/vies/, a busca de viés algorítmico)")
-    a = p.parse_args()
+    return p
+
+
+def main():
+    a = construir_parser().parse_args()
     if a.cmd not in COMANDOS_NO_POSTGRES and banco_do_ambiente() == "postgres":
         raise SystemExit(f"O comando {a.cmd} roda só no SQLite local: tire DB_BACKEND=postgres do ambiente.")
     if a.cmd == "usuario-admin" and a.banco != "real" and banco_do_ambiente() == "postgres":

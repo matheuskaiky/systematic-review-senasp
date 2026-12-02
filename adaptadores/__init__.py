@@ -13,6 +13,7 @@ from adaptadores.triador_anthropic import TriadorEscopoAnthropic
 from adaptadores.preenchedor_matriz_anthropic import PreenchedorMatrizAnthropic
 from adaptadores.fonte_core import FonteCore
 from adaptadores.repositorio_sqlite import RepositorioSQLite
+from adaptadores.bruto_gcs import BrutoGCS
 from adaptadores.bruto_local import BrutoLocal
 from adaptadores.exportador_excel import ExportadorExcel
 
@@ -27,6 +28,6 @@ REGISTROS = {
     "leitor_pdf": {"gemini": LeitorPdfGemini},
     "texto_aberto": {"core": FonteCore},
     "armazenamento": {"sqlite": RepositorioSQLite},
-    "bruto": {"local": BrutoLocal},
+    "bruto": {"local": BrutoLocal, "gcs": BrutoGCS},
     "exportador": {"excel": ExportadorExcel},
 }

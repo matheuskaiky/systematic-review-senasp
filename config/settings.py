@@ -91,6 +91,8 @@ OPCOES = {
     },
     "sqlite": {"caminho": DATA_DIR / "busca.db"},
     "local": {"raiz": DATA_DIR / "raw"},
+    # Cloud Storage para execuções na nuvem (o bucket é preenchido na implantação, OS-RI40-04; PROVEDORES["bruto"] continua "local").
+    "gcs": {"bucket": "", "prefixo": ""},
     "excel": {"pasta": OUT_DIR},
     "core": {"base_url": "https://api.core.ac.uk/v3", "limite": 5, "timeout": 30},
 }

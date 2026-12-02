@@ -25,3 +25,7 @@ def _hms(segundos):
 
 class BancoIndisponivel(Exception):
     """A leitura do banco da pesquisa nao respondeu a tempo (ocupado ou fora do ar): quem pediu pode tentar de novo."""
+
+
+class ErroArmazenamento(Exception):
+    """Falha ao gravar ou ler arquivo bruto no armazenamento remoto."""

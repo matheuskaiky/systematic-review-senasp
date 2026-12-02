@@ -260,17 +260,18 @@ def test_timeout_na_leitura_tambem_e_tratado(robots, monkeypatch):
 
 
 # ====================== composicao e estagio de download ======================
-def test_fabrica_monta_o_fetcher_real_com_o_email_do_ambiente(monkeypatch):
+def test_fabrica_monta_o_fetcher_real(monkeypatch):
     from composicao import Fabrica
-    monkeypatch.setenv("RESEARCHER_EMAIL", "pesquisador@exemplo.org")
     f = Fabrica().fetcher
-    assert isinstance(f, FetcherRequests) and "contact: pesquisador@exemplo.org" in f._ua
+    assert isinstance(f, FetcherRequests) and f._ua.startswith("Mozilla/5.0 (Windows NT 10.0")
     assert (f._timeout, f._max, f._robots_on) == (30, 8_000_000, True)
     assert isinstance(Fabrica().extrator, ExtratorPadrao) and Fabrica().extrator._min == 200
 
 
-def test_fabrica_sem_email_nao_cria_o_fetcher_real():
+def test_fabrica_sem_email_nao_cria_o_fetcher_real_quando_ha_marcador(monkeypatch):
+    import config.settings as S
     from composicao import Fabrica
+    monkeypatch.setitem(S.OPCOES["requests"], "user_agent", "Robo/1.0 (contact: {email})")
     with pytest.raises(SystemExit) as e:
         Fabrica().fetcher
     assert "RESEARCHER_EMAIL" in str(e.value)

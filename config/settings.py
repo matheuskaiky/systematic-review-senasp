@@ -38,16 +38,16 @@ OPCOES = {
     # preço por busca US$ 0 e o limite prático é a cota mensal.
     "serpapi_scholar": {"preco_por_requisicao_usd": 0.0},
     "requests": {
-        # {email} e trocado pela composicao com o valor da variavel EMAIL_PESQUISADOR_ENV (nunca fixo aqui)
-        "user_agent": "AcademicResearch-AIPublicSecurity/1.0 (contact: {email})",
+        # Decisão 67 revista (D178, 02/12/2026): como o volume é baixo, o crawler se apresenta como um navegador
+        # comum (sem nome de robô nem contato); proibições explícitas no robots.txt continuam sendo obedecidas.
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         "timeout": 30,
         "max_bytes": 8_000_000,
         "respeitar_robots": True,
         "tempo_maximo": 120,                  # prazo total por download, em segundos (timeout vale por leitura)
         "max_redirecionamentos": 5,
-        # robots.txt com 5xx ou ilegivel: "permitir" (especificacao) ou "bloquear" (RFC 9309).
-        # Decisao do pesquisador (14/10/2026): bloquear.
-        "robots_se_inacessivel": "bloquear",
+        # Decisão 67 revista (D178, 02/12/2026): quando o robots.txt não pode ser lido (5xx, TLS, rede), permite o download.
+        "robots_se_inacessivel": "permitir",
     },
     "padrao": {"min_chars": 200},
     "gemini": {
@@ -109,7 +109,7 @@ SEGREDOS = {
 # modelos autorizados pelo pesquisador por provedor (26/11/2026: so o Haiku 5.5); provedor ausente aqui nao e conferido
 MODELOS_AUTORIZADOS = {"anthropic": ("claude-haiku-5-5",)}
 
-# variavel de ambiente com o e-mail de contato do pesquisador (vai no User-Agent dos downloads)
+# variavel de ambiente com o e-mail de contato do pesquisador (entra no User-Agent apenas quando ha o marcador {email})
 EMAIL_PESQUISADOR_ENV = "RESEARCHER_EMAIL"
 
 PAUSAS = {"busca_academica": 1.0, "busca_web": 0.5, "download": 1.0, "classificacao": 0.5}

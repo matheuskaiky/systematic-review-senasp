@@ -194,13 +194,13 @@ def test_politica_de_robots_invalida_e_recusada():
 
 def test_a_politica_de_robots_esta_na_configuracao_e_no_hash():
     import config.settings as S
-    assert S.OPCOES["requests"]["robots_se_inacessivel"] == "bloquear" and S.OPCOES["requests"]["tempo_maximo"] == 120
+    assert S.OPCOES["requests"]["robots_se_inacessivel"] == "permitir" and S.OPCOES["requests"]["tempo_maximo"] == 120
     antes = S.snapshot_config()["hash"]
-    S.OPCOES["requests"]["robots_se_inacessivel"] = "permitir"
+    S.OPCOES["requests"]["robots_se_inacessivel"] = "bloquear"
     try:
         assert S.snapshot_config()["hash"] != antes                                # a decisao fica registrada na execucao
     finally:
-        S.OPCOES["requests"]["robots_se_inacessivel"] = "bloquear"
+        S.OPCOES["requests"]["robots_se_inacessivel"] = "permitir"
 
 
 # ====================== prazo total e tempo de leitura ======================
@@ -558,7 +558,7 @@ def test_abas_novas_da_exportacao(tmp_path):
 def test_a_fabrica_monta_o_fetcher_com_a_politica_de_robots_da_configuracao(monkeypatch):
     from composicao import Fabrica
     monkeypatch.setenv("RESEARCHER_EMAIL", "pesquisador@exemplo.org")
-    assert Fabrica().fetcher._politica == "bloquear"
+    assert Fabrica().fetcher._politica == "permitir"
 
 
 # ====================== prazo total: leitura bloqueada e gotejamento ======================

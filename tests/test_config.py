@@ -71,8 +71,7 @@ def test_prompt_sistema_inclui_todas_as_definicoes_de_status():
     assert all(f"- {k}: " in P.SYSTEM_PROMPT for k in V.STATUS)
 
 
-def test_user_agent_usa_marcador_de_email_e_nao_o_endereco():
-    assert "{email}" in S.OPCOES["requests"]["user_agent"]
+def test_user_agent_nao_traz_endereco_de_email():
     assert "@" not in S.OPCOES["requests"]["user_agent"]
     assert S.EMAIL_PESQUISADOR_ENV == "RESEARCHER_EMAIL"
 

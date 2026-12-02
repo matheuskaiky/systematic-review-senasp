@@ -1740,6 +1740,62 @@ class RepositorioSQLite:
             (doi_norm,)).fetchone()
         return self._montar_documento(row)
 
+    def salvar_metadados_artigo(self, artigo_id, fonte, doi, resumo, titulo_fonte, ano_fonte, chamada_id, agora):
+        """Salva o DOI e o resumo de uma fonte aberta para um artigo, preservando a primeira gravação."""
+        max_id = 9223372036854775807
+        if isinstance(artigo_id, bool) or not isinstance(artigo_id, int) or not (1 <= artigo_id <= max_id):
+            raise ValueError(f"artigo inexistente: {artigo_id!r}")
+
+        em_transacao = self.conn.in_transaction
+        try:
+            if self.conn.execute("SELECT 1 FROM artigos WHERE artigo_id = ?", (artigo_id,)).fetchone() is None:
+                raise ValueError(f"artigo inexistente: {artigo_id!r}")
+            if not isinstance(fonte, str) or fonte not in ("crossref", "openalex"):
+                raise ValueError(f"fonte inválida: {fonte!r}")
+            if not isinstance(doi, str) or "\x00" in doi or DD.normalizar_doi(doi) != doi:
+                raise ValueError("DOI inválido")
+            if resumo is not None and (not isinstance(resumo, str) or "\x00" in resumo):
+                raise ValueError("resumo inválido")
+            if not isinstance(titulo_fonte, str) or "\x00" in titulo_fonte or not titulo_fonte.strip():
+                raise ValueError("título da fonte vazio")
+            if isinstance(ano_fonte, bool) or not isinstance(ano_fonte, int) or not (1 <= ano_fonte <= 9999):
+                raise ValueError("ano da fonte inválido")
+            if chamada_id is not None and (
+                isinstance(chamada_id, bool) or not isinstance(chamada_id, int) or not (1 <= chamada_id <= max_id)
+            ):
+                raise ValueError(f"chamada inválida: {chamada_id!r}")
+            if not isinstance(agora, str) or "\x00" in agora or not agora.strip():
+                raise ValueError("data inválida")
+
+            if not em_transacao and not self.conn.in_transaction:
+                self.conn.execute("BEGIN IMMEDIATE")
+            cur = self.conn.execute(
+                """INSERT INTO artigo_metadados
+                   (artigo_id, fonte, doi, resumo, titulo_fonte, ano_fonte, chamada_id, criado_em)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT (artigo_id, fonte) DO NOTHING""",
+                (artigo_id, fonte, doi, resumo, titulo_fonte, ano_fonte, chamada_id, agora),
+            )
+            inserido = cur.rowcount == 1
+            if not em_transacao:
+                self.conn.commit()
+            return inserido
+        except BaseException:
+            if not em_transacao:
+                self.conn.rollback()
+            raise
+
+    def metadados_do_artigo(self, artigo_id):
+        """Devolve os metadados gravados para o artigo, ordenados por `fonte`."""
+        if isinstance(artigo_id, bool) or not isinstance(artigo_id, int) or not (1 <= artigo_id <= 9223372036854775807):
+            return []
+        rows = self.conn.execute(
+            """SELECT fonte, doi, resumo, titulo_fonte, ano_fonte, chamada_id, criado_em
+               FROM artigo_metadados WHERE artigo_id = ? ORDER BY fonte""",
+            (artigo_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
     def salvar_celulas_matriz(self, artigo_id, documento_id, celulas, chamada_id, prompt_versao):
         """Grava células da matriz para um artigo, preservando decisões humanas e evitando regravar `ia` idênticas."""
         em_transacao = self.conn.in_transaction

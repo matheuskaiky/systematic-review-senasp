@@ -1413,3 +1413,16 @@ CREATE TABLE IF NOT EXISTS historico_pedidos_execucao_paga (
 
 CREATE INDEX IF NOT EXISTS historico_pedidos_por_pedido
     ON historico_pedidos_execucao_paga (pedido_id);
+
+CREATE TABLE IF NOT EXISTS artigo_metadados (
+    metadado_id  INTEGER PRIMARY KEY AUTOINCREMENT,
+    artigo_id    INTEGER NOT NULL REFERENCES artigos(artigo_id),
+    fonte        TEXT NOT NULL CHECK (fonte IN ('crossref', 'openalex')),
+    doi          TEXT NOT NULL,
+    resumo       TEXT,
+    titulo_fonte TEXT NOT NULL,
+    ano_fonte    INTEGER NOT NULL,
+    chamada_id   INTEGER,
+    criado_em    TEXT NOT NULL,
+    UNIQUE (artigo_id, fonte)
+);

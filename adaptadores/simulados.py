@@ -193,6 +193,27 @@ class FonteTextoAbertoSimulada:
         return [], reg
 
 
+class MetadadosSimulado:
+    """Fonte simulada de metadados por título (não retorna candidatos)."""
+
+    def __init__(self, nome):
+        self.nome = nome
+
+    def buscar(self, titulo):
+        reg = RegistroChamada(
+            provedor=self.nome,
+            operacao="buscar_metadados",
+            parametros={"titulo": titulo},
+            requisitado_em=agora(),
+            http_status=200,
+            latencia_ms=1,
+            custo_usd=0.0,
+            raw=b'{"items": []}',
+            raw_ext="json",
+        )
+        return [], reg
+
+
 POR_PORTA = {"busca_web": BuscaSimulada, "academico": AcademicoSimulado, "fetcher": FetcherSimulado,
              "extrator": ExtratorSimulado, "classificador": ClassificadorSimulado,
              "triador": TriadorSimulado, "preenchedor_matriz": PreenchedorMatrizSimulado,

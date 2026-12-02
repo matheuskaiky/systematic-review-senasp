@@ -13,6 +13,8 @@ from adaptadores.triador_anthropic import TriadorEscopoAnthropic
 from adaptadores.preenchedor_matriz_anthropic import PreenchedorMatrizAnthropic
 from adaptadores.leitor_pdf_anthropic import LeitorPdfAnthropic
 from adaptadores.fonte_core import FonteCore
+from adaptadores.metadados_crossref import MetadadosCrossref
+from adaptadores.metadados_openalex import MetadadosOpenAlex
 from adaptadores.repositorio_sqlite import RepositorioSQLite
 from adaptadores.bruto_gcs import BrutoGCS
 from adaptadores.bruto_local import BrutoLocal
@@ -30,6 +32,7 @@ REGISTROS = {
     "preenchedor_matriz": {"gemini": PreenchedorMatrizGemini, "anthropic": PreenchedorMatrizAnthropic},
     "leitor_pdf": {"gemini": LeitorPdfGemini, "anthropic": LeitorPdfAnthropic},
     "texto_aberto": {"core": FonteCore},
+    "metadados": {"crossref": MetadadosCrossref, "openalex": MetadadosOpenAlex},
     "armazenamento": {"sqlite": RepositorioSQLite},
     "bruto": {"local": BrutoLocal, "gcs": BrutoGCS},
     "exportador": {"excel": ExportadorExcel},

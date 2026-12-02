@@ -2084,6 +2084,38 @@ class RepositorioSQLite:
             selecionados = [a for a in selecionados if str(a["artigo_id"]) not in tentados]
         return selecionados[:limite] if limite is not None else selecionados
 
+    def artigos_para_metadados(self, limite=None, ids=None):
+        """Artigos admitidos na matriz que ainda não possuem metadados em `artigo_metadados`."""
+        self._validar_limite_positivo(limite)
+        if ids is not None:
+            ids_unicos = list(dict.fromkeys(ids))
+            if not ids_unicos:
+                return []
+            marcas = ", ".join("?" for _ in ids_unicos)
+            sql = (
+                f"SELECT a.artigo_id, a.titulo, a.ano FROM artigos a "
+                f"WHERE a.artigo_id IN ({marcas}) AND NOT EXISTS "
+                f"(SELECT 1 FROM artigo_metadados m WHERE m.artigo_id = a.artigo_id) ORDER BY a.artigo_id"
+            )
+            candidatos = [dict(r) for r in self.conn.execute(sql, tuple(ids_unicos)).fetchall()]
+        else:
+            sql = (
+                "SELECT a.artigo_id, a.titulo, a.ano FROM artigos a "
+                "WHERE NOT EXISTS (SELECT 1 FROM artigo_metadados m WHERE m.artigo_id = a.artigo_id) "
+                "ORDER BY a.artigo_id"
+            )
+            candidatos = [dict(r) for r in self.conn.execute(sql).fetchall()]
+        if not candidatos:
+            return []
+        triagens = self.triagem_da_matriz([a["artigo_id"] for a in candidatos])
+        selecionados = [
+            a for a in candidatos
+            if triagens[a["artigo_id"]]["tipo_fonte"] is not None
+            and not triagens[a["artigo_id"]]["excluido_pelo_modelo"]
+            and not triagens[a["artigo_id"]]["excluido_por_pessoa"]
+        ]
+        return selecionados[:limite] if limite is not None else selecionados
+
     def ultima_tentativa_documento(self, ids):
         """Última tentativa registrada em `chamadas` (`matriz_documento`) para cada artigo de `ids`."""
         ids_unicos = []

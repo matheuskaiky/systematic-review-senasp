@@ -29,7 +29,7 @@ from dominio.documentos import artigo_do_nome_de_arquivo
 from dominio.rotulagem import FOLGA_PADRAO as FOLGA_PADRAO_ROTULAGEM
 from dominio.servicos import gerar_consultas_web, palavras_chave_tecnologia, dominio_de
 from dominio.triagem_escopo import atomo_do_modelo_de_consulta, estimar_custo
-from aplicacao import busca_academica, busca_literatura, busca_web, download, classificacao, manual, exportacao, rotulagem, triagem_escopo, catalogo, matriz as matriz_app
+from aplicacao import busca_academica, busca_literatura, busca_web, download, classificacao, manual, exportacao, rotulagem, triagem_escopo, catalogo, matriz as matriz_app, metadados as metadados_app
 from aplicacao.planejamento import planejar_download, planejar_classificacao
 from infra.log import iniciar_log
 from infra.util import coletar_ambiente
@@ -674,6 +674,43 @@ def matriz_buscar_documentos(a, fab):
     except CotaDiariaEsgotada as e:
         status = "interrompida"
         _avisar_cota_diaria(e, a.cmd + _sufixo_banco(a), run_id)
+    except SystemExit:
+        repo.desfazer()
+        status = "falhou"
+        raise
+    except Exception:
+        repo.desfazer()
+        status = "falhou"
+        logging.exception("Run failed")
+        raise
+    finally:
+        repo.finalizar_execucao(run_id, status)
+        logging.info("Run %s: %s", run_id, status)
+
+
+def matriz_metadados(a, fab):
+    """Busca o DOI e o resumo pelo título (Crossref, depois OpenAlex) dos artigos admitidos na matriz."""
+    if a.limite is None and a.ids is None:
+        raise SystemExit("Informe --limite ou --ids: a busca de DOI e resumo acessa a internet.")
+    fontes = fab.fontes_metadados
+    repo = fab.repo
+    artigos = repo.artigos_para_metadados(a.limite, a.ids)
+    h, config_json = _config_run_matriz(a)
+    run_id = repo.iniciar_execucao(
+        a.cmd + (" [simulado]" if a.simulado else ""), h, config_json, _commit_git(),
+        None, run_origem=None, ambiente_json=_ambiente(a))
+    iniciar_log(run_id, S.LOG_DIR)
+    status = "concluida"
+    try:
+        resultados = metadados_app.buscar_metadados(
+            repo, fab.bruto, fontes, run_id, artigos,
+            segredos=fab.segredos, pausa=0.0 if a.simulado else a.pausa,
+        )
+        _imprimir_resumo_matriz(resultados)
+    except KeyboardInterrupt:
+        repo.desfazer()
+        status = "interrompida"
+        logging.warning("Interrupted.")
     except SystemExit:
         repo.desfazer()
         status = "falhou"
@@ -1351,6 +1388,13 @@ def construir_parser():
     s.add_argument("--pausa", type=_pausa_nao_negativa, default=1.0, help="pausa em segundos após cada artigo com chamada (padrão 1.0)")
     s.add_argument("--simulado", action="store_true")
 
+    s = sub.add_parser("matriz-metadados", help="busca o DOI e o resumo pelo título (Crossref, depois OpenAlex) dos artigos da matriz que ainda não os têm")
+    g = s.add_mutually_exclusive_group()
+    g.add_argument("--limite", type=_limite, help="máximo de artigos nesta execução")
+    g.add_argument("--ids", type=_ids, help="IDs de artigos separados por vírgula")
+    s.add_argument("--pausa", type=_pausa_nao_negativa, default=1.0, help="pausa em segundos após cada artigo com chamada (padrão 1.0)")
+    s.add_argument("--simulado", action="store_true")
+
     s = sub.add_parser("matriz-preencher", help="preenche a matriz de revisão uma coluna por chamada")
     g = s.add_mutually_exclusive_group()
     g.add_argument("--limite", type=_limite, help="máximo de artigos nesta execução")
@@ -1406,6 +1450,8 @@ def _executar_comando(a):
         matriz_pendentes(a, fab)
     elif a.cmd == "matriz-buscar-documentos":
         matriz_buscar_documentos(a, fab)
+    elif a.cmd == "matriz-metadados":
+        matriz_metadados(a, fab)
     elif a.cmd == "matriz-preencher":
         matriz_preencher(a, fab)
     elif a.cmd == "exportar":

@@ -269,6 +269,32 @@ class Fabrica:
             "leitor_pdf", CM.MAX_TOKENS_SAIDA_LEITURA_PDF,
             versao=CM.PROMPT_LEITURA_PDF_VERSAO, instrucao=CM.INSTRUCAO_LEITURA_PDF, esquema=CM.ESQUEMA_LEITURA_PDF))
     texto_aberto = cached_property(lambda self: self._criar("texto_aberto"))
+
+    @cached_property
+    def fontes_metadados(self):
+        """Fontes abertas de metadados por título, na ordem configurada."""
+        nomes = S.FONTES_METADADOS
+        if self.simulado:
+            return tuple(simulados.MetadadosSimulado(n) for n in nomes)
+        email = (os.environ.get(S.EMAIL_PESQUISADOR_ENV) or "").strip()
+        if not email:
+            raise SystemExit(f"Set {S.EMAIL_PESQUISADOR_ENV} in .env to use '{nomes[0]}'")
+        registro = REGISTROS["metadados"]
+        fontes = []
+        for nome in nomes:
+            try:
+                cls = registro[nome]
+            except KeyError:
+                raise SystemExit(f"Adapter '{nome}' is not registered for port 'metadados'")
+            opcoes = dict(S.OPCOES.get(nome, {}))
+            if "{email}" in opcoes.get("user_agent", ""):
+                opcoes["user_agent"] = opcoes["user_agent"].replace("{email}", email)
+            if nome == "crossref":
+                opcoes["email"] = email
+            elif nome == "openalex":
+                opcoes["chave"] = (os.environ.get("OPENALEX_API_KEY") or "").strip() or None
+            fontes.append(cls(**opcoes))
+        return tuple(fontes)
     extrator_pdf = cached_property(lambda self: ExtratorPaginas())
     extrator_html = cached_property(lambda self: ExtratorHtmlSecoes())
     exportador = cached_property(lambda self: self._criar("exportador"))

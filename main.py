@@ -22,7 +22,7 @@ from dominio.modelos import ParametrosClassificacao
 from dominio.precos import preco_valido
 from dominio.erros import CotaDiariaEsgotada
 from dominio.entrada import separar_runs, descricao_motivos_falha_download
-from dominio.parametros_coleta import M_LIMITE_ACADEMICO
+from dominio.parametros_coleta import M_ESTRATIFICAR_REFERENCIAS, M_LIMITE_ACADEMICO
 from dominio import auditoria_negativos as AN
 from dominio import casos_estaduais
 from dominio.documentos import artigo_do_nome_de_arquivo
@@ -421,7 +421,7 @@ def triar_escopo(a):
         if a.fonte == "web":
             raise SystemExit("Com --banco vies, a triagem é de --fonte artigos ou --fonte referencias.")
         if a.estratificar and a.fonte == "referencias":
-            raise SystemExit("--estratificar não vale com --fonte referencias (as referências não têm estratos).")
+            raise SystemExit(M_ESTRATIFICAR_REFERENCIAS)
         cfg = TE.config_vies(EIXOS_EXPLORACAO)
     elif a.fonte == "referencias":
         raise SystemExit("--fonte referencias vale só com --banco vies.")

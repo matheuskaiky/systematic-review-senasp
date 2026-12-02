@@ -4,15 +4,35 @@ from dataclasses import dataclass
 import re
 from typing import Mapping
 
+from dominio import execucao_paga
+
 M_LIMITE_ACADEMICO = "--limite não vale para a busca acadêmica: limite a busca com --termos e --paginas."
+M_ESTRATIFICAR_REFERENCIAS = "--estratificar não vale com --fonte referencias (as referências não têm estratos)."
+M_AMOSTRA_OBRIGATORIA = (
+    "Informe --amostra, --limite ou --tudo: enquanto não houver protocolo final de busca, "
+    "a triagem roda só sobre uma amostra."
+)
 _LIMITE_MAX = 9223372036854775807
 _RE_RUN_ID = re.compile(r"[0-9]{8}_[0-9]{6}_[0-9a-f]{6}")
+_RE_SEMENTE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
 _COMANDOS = ("academico", "buscar-literatura")
 _CAMPOS_POR_COMANDO = {
     "academico": ("banco", "termos", "paginas", "idioma_resultados", "retomar"),
     "buscar-literatura": ("banco", "conjunto", "limite", "retomar"),
 }
 _TODOS_CAMPOS = ("banco", "termos", "paginas", "idioma_resultados", "conjunto", "limite", "retomar")
+_CAMPOS_TRIAGEM = (
+    "fonte",
+    "amostra",
+    "estratificar",
+    "semente",
+    "lote",
+    "limite",
+    "max_custo",
+    "refazer",
+    "tudo",
+    "retomar",
+)
 
 
 class ErroParametrosColeta(ValueError):
@@ -160,4 +180,97 @@ def comando_equivalente(cmd, valores, opcoes: OpcoesBuscaGeral) -> list[str]:
             args.extend(["--limite", str(valores["limite"])])
     if valores.get("retomar") is not None:
         args.extend(["--retomar", valores["retomar"]])
+    return args
+
+
+@dataclass(frozen=True)
+class OpcoesTriagem:
+    """Opções válidas da triagem de escopo fornecidas pela configuração."""
+
+    fontes: tuple[str, ...]
+    lote_maximo: int
+
+
+def comando_triagem(valores, opcoes: OpcoesTriagem) -> list[str]:
+    """Valida `valores` para `triar-escopo --banco vies` e devolve a lista de argumentos da CLI."""
+    if not isinstance(valores, dict):
+        raise ErroParametrosColeta(("os parâmetros precisam ser um dicionário",))
+
+    erros: list[str] = []
+    for k in valores:
+        if not (isinstance(k, str) and k in _CAMPOS_TRIAGEM):
+            erros.append(f"parâmetro desconhecido: {_mostrar_valor(k)}")
+
+    fonte = valores.get("fonte")
+    fonte_valida = False
+    if fonte is None:
+        erros.append("--fonte é obrigatório")
+    elif not _texto_em(fonte, opcoes.fontes):
+        erros.append(f"--fonte inválido: {_mostrar_valor(fonte)}; use um de: {', '.join(opcoes.fontes)}")
+    else:
+        fonte_valida = True
+
+    amostra = valores.get("amostra")
+    if amostra is not None and not _int_no_intervalo(amostra, 1, _LIMITE_MAX):
+        erros.append(f"--amostra precisa ser um inteiro de 1 a {_LIMITE_MAX}")
+
+    estratificar = valores.get("estratificar")
+    if estratificar is not None and not isinstance(estratificar, bool):
+        erros.append(f"--estratificar precisa ser verdadeiro ou falso: {_mostrar_valor(estratificar)}")
+
+    semente = valores.get("semente")
+    if semente is not None and (not isinstance(semente, str) or _RE_SEMENTE.fullmatch(semente) is None):
+        erros.append(f"--semente inválida: {_mostrar_valor(semente)}")
+
+    lote = valores.get("lote")
+    if lote is not None and not _int_no_intervalo(lote, 1, opcoes.lote_maximo):
+        erros.append(f"--lote precisa ser um inteiro de 1 a {opcoes.lote_maximo}")
+
+    limite = valores.get("limite")
+    if limite is not None and not _int_no_intervalo(limite, 1, _LIMITE_MAX):
+        erros.append(f"--limite precisa ser um inteiro de 1 a {_LIMITE_MAX}")
+
+    max_custo = valores.get("max_custo")
+    if max_custo is not None and not (execucao_paga.valor_usd_valido(max_custo) and max_custo != 0):
+        erros.append(f"--max-custo precisa ser um número maior que 0 e no máximo {execucao_paga.MAX_VALOR_USD}")
+
+    refazer = valores.get("refazer")
+    if refazer is not None and not isinstance(refazer, bool):
+        erros.append(f"--refazer precisa ser verdadeiro ou falso: {_mostrar_valor(refazer)}")
+
+    tudo = valores.get("tudo")
+    if tudo is not None and not isinstance(tudo, bool):
+        erros.append(f"--tudo precisa ser verdadeiro ou falso: {_mostrar_valor(tudo)}")
+
+    retomar = valores.get("retomar")
+    if retomar is not None and (not isinstance(retomar, str) or _RE_RUN_ID.fullmatch(retomar) is None):
+        erros.append(f"--retomar inválido: {_mostrar_valor(retomar)}")
+
+    if fonte_valida and fonte == "referencias" and estratificar is True:
+        erros.append(M_ESTRATIFICAR_REFERENCIAS)
+    if amostra is None and limite is None and tudo is not True:
+        erros.append(M_AMOSTRA_OBRIGATORIA)
+
+    if erros:
+        raise ErroParametrosColeta(tuple(erros))
+
+    args = ["triar-escopo", "--banco", "vies", "--fonte", fonte]
+    if amostra is not None:
+        args.extend(["--amostra", str(amostra)])
+    if estratificar is True:
+        args.append("--estratificar")
+    if semente is not None:
+        args.extend(["--semente", semente])
+    if lote is not None:
+        args.extend(["--lote", str(lote)])
+    if limite is not None:
+        args.extend(["--limite", str(limite)])
+    if max_custo is not None:
+        args.extend(["--max-custo", repr(float(max_custo))])
+    if refazer is True:
+        args.append("--refazer")
+    if tudo is True:
+        args.append("--tudo")
+    if retomar is not None:
+        args.extend(["--retomar", retomar])
     return args

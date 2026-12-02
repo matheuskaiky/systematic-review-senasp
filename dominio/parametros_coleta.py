@@ -12,6 +12,7 @@ M_AMOSTRA_OBRIGATORIA = (
     "Informe --amostra, --limite ou --tudo: enquanto não houver protocolo final de busca, "
     "a triagem roda só sobre uma amostra."
 )
+M_LISTAR_RETOMAR = "--listar não vale com --retomar: a prévia não conhece as chamadas já feitas da execução."
 _LIMITE_MAX = 9223372036854775807
 _RE_RUN_ID = re.compile(r"[0-9]{8}_[0-9]{6}_[0-9a-f]{6}")
 _RE_SEMENTE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
@@ -31,6 +32,26 @@ _CAMPOS_TRIAGEM = (
     "max_custo",
     "refazer",
     "tudo",
+    "retomar",
+)
+_COMANDOS_ESTADUAIS = ("busca-web", "baixar", "classificar", "pipeline-uf")
+_CAMPOS_ESTADUAL_POR_COMANDO = {
+    "busca-web": ("banco", "ufs", "tecnologias", "perfil", "limite", "retomar"),
+    "pipeline-uf": ("banco", "ufs", "tecnologias", "perfil", "limite", "auditoria", "retomar"),
+    "baixar": ("banco", "de", "ufs", "limite", "auditoria", "so_sem_pagina", "listar", "retomar"),
+    "classificar": ("banco", "de", "ufs", "limite", "so_nao_classificadas", "listar", "retomar"),
+}
+_TODOS_CAMPOS_ESTADUAL = (
+    "banco",
+    "de",
+    "ufs",
+    "tecnologias",
+    "perfil",
+    "limite",
+    "auditoria",
+    "so_sem_pagina",
+    "so_nao_classificadas",
+    "listar",
     "retomar",
 )
 
@@ -271,6 +292,138 @@ def comando_triagem(valores, opcoes: OpcoesTriagem) -> list[str]:
         args.append("--refazer")
     if tudo is True:
         args.append("--tudo")
+    if retomar is not None:
+        args.extend(["--retomar", retomar])
+    return args
+
+
+@dataclass(frozen=True)
+class OpcoesEstadual:
+    """Opções válidas da busca estadual fornecidas pela configuração."""
+
+    bancos: tuple[str, ...]
+    ufs: tuple[str, ...]
+    tecnologias: tuple[str, ...]
+    perfis: tuple[str, ...]
+
+
+def _validar_lista_opcoes(
+    itens: list,
+    permitidos: tuple[str, ...],
+    flag: str,
+    rotulo_tipo: str,
+    erros: list[str],
+) -> None:
+    lista_texto = ", ".join(permitidos)
+    for x in itens:
+        if not _texto_em(x, permitidos):
+            erros.append(f"--{flag}: {_mostrar_valor(x)} não é {rotulo_tipo}; use uma de: {lista_texto}")
+    for r in _repetidos_em_ordem([x for x in itens if isinstance(x, str)]):
+        erros.append(f"--{flag}: {_mostrar_valor(r)} repetida")
+
+
+def comando_estadual(cmd, valores, opcoes: OpcoesEstadual) -> list[str]:
+    """Valida `valores` para um comando estadual segundo `opcoes` e devolve os argumentos da CLI."""
+    if not isinstance(cmd, str) or cmd not in _COMANDOS_ESTADUAIS:
+        raise ErroParametrosColeta((f"comando desconhecido: {_mostrar_valor(cmd)}",))
+    if not isinstance(valores, dict):
+        raise ErroParametrosColeta(("os parâmetros precisam ser um dicionário",))
+
+    campos_cmd = _CAMPOS_ESTADUAL_POR_COMANDO[cmd]
+    erros: list[str] = []
+
+    for k in valores:
+        if isinstance(k, str) and k in campos_cmd:
+            continue
+        if isinstance(k, str) and k in _TODOS_CAMPOS_ESTADUAL:
+            erros.append(f"--{k.replace('_', '-')} não vale para {cmd}")
+        else:
+            erros.append(f"parâmetro desconhecido: {_mostrar_valor(k)}")
+
+    banco = valores.get("banco")
+    if banco is None:
+        erros.append("--banco é obrigatório")
+    elif not _texto_em(banco, opcoes.bancos):
+        erros.append(f"--banco inválido: {_mostrar_valor(banco)}; use um de: {', '.join(opcoes.bancos)}")
+
+    de = valores.get("de") if "de" in campos_cmd else None
+    if "de" in campos_cmd:
+        if de is None or de == []:
+            erros.append("--de é obrigatório: informe a execução que contém a entrada")
+        elif not isinstance(de, list):
+            erros.append("--de precisa ser uma lista de execuções")
+        else:
+            for x in de:
+                if not isinstance(x, str) or _RE_RUN_ID.fullmatch(x) is None:
+                    erros.append(f"--de: execução inválida: {_mostrar_valor(x)}")
+            for r in _repetidos_em_ordem([x for x in de if isinstance(x, str)]):
+                erros.append(f"--de: {_mostrar_valor(r)} repetida")
+
+    ufs = valores.get("ufs")
+    if ufs is None or ufs == []:
+        erros.append("--ufs é obrigatório: escolha ao menos uma UF")
+    elif not isinstance(ufs, list):
+        erros.append("--ufs precisa ser uma lista de siglas")
+    else:
+        _validar_lista_opcoes(ufs, opcoes.ufs, "ufs", "uma UF", erros)
+
+    tecnologias = valores.get("tecnologias") if "tecnologias" in campos_cmd else None
+    if "tecnologias" in campos_cmd and tecnologias is not None:
+        if not isinstance(tecnologias, list):
+            erros.append("--tecnologias precisa ser uma lista")
+        elif tecnologias == []:
+            erros.append("--tecnologias vazio: escolha ao menos uma tecnologia")
+        else:
+            _validar_lista_opcoes(tecnologias, opcoes.tecnologias, "tecnologias", "uma tecnologia", erros)
+
+    perfil = valores.get("perfil") if "perfil" in campos_cmd else None
+    if "perfil" in campos_cmd and perfil is not None and not _texto_em(perfil, opcoes.perfis):
+        erros.append(f"--perfil inválido: {_mostrar_valor(perfil)}; use um de: {', '.join(opcoes.perfis)}")
+
+    limite = valores.get("limite")
+    if limite is None:
+        erros.append("--limite é obrigatório")
+    elif not _int_no_intervalo(limite, 1, _LIMITE_MAX):
+        erros.append(f"--limite precisa ser um inteiro de 1 a {_LIMITE_MAX}")
+
+    auditoria = valores.get("auditoria") if "auditoria" in campos_cmd else None
+    if "auditoria" in campos_cmd and auditoria is not None and not _int_no_intervalo(auditoria, 0, _LIMITE_MAX):
+        erros.append(f"--auditoria precisa ser um inteiro de 0 a {_LIMITE_MAX}")
+
+    for k in ("so_sem_pagina", "so_nao_classificadas", "listar"):
+        if k in campos_cmd:
+            v = valores.get(k)
+            if v is not None and not isinstance(v, bool):
+                erros.append(f"--{k.replace('_', '-')} precisa ser verdadeiro ou falso: {_mostrar_valor(v)}")
+
+    retomar = valores.get("retomar")
+    retomar_valido = isinstance(retomar, str) and _RE_RUN_ID.fullmatch(retomar) is not None
+    if retomar is not None and not retomar_valido:
+        erros.append(f"--retomar inválido: {_mostrar_valor(retomar)}")
+
+    if "listar" in campos_cmd and valores.get("listar") is True and retomar_valido:
+        erros.append(M_LISTAR_RETOMAR)
+
+    if erros:
+        raise ErroParametrosColeta(tuple(erros))
+
+    args: list[str] = [cmd, "--banco", banco]
+    if "de" in campos_cmd:
+        args.extend(["--de", *de])
+    args.extend(["--ufs", *ufs])
+    if tecnologias is not None:
+        args.extend(["--tecnologias", *tecnologias])
+    if perfil is not None:
+        args.extend(["--perfil", perfil])
+    args.extend(["--limite", str(limite)])
+    if auditoria is not None:
+        args.extend(["--auditoria", str(auditoria)])
+    if valores.get("so_sem_pagina") is True:
+        args.append("--so-sem-pagina")
+    if valores.get("so_nao_classificadas") is True:
+        args.append("--so-nao-classificadas")
+    if valores.get("listar") is True:
+        args.append("--listar")
     if retomar is not None:
         args.extend(["--retomar", retomar])
     return args

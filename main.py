@@ -22,7 +22,7 @@ from dominio.modelos import ParametrosClassificacao
 from dominio.precos import preco_valido
 from dominio.erros import CotaDiariaEsgotada
 from dominio.entrada import separar_runs, descricao_motivos_falha_download
-from dominio.parametros_coleta import M_ESTRATIFICAR_REFERENCIAS, M_LIMITE_ACADEMICO
+from dominio.parametros_coleta import M_ESTRATIFICAR_REFERENCIAS, M_LIMITE_ACADEMICO, M_LISTAR_RETOMAR
 from dominio import auditoria_negativos as AN
 from dominio import casos_estaduais
 from dominio.documentos import artigo_do_nome_de_arquivo
@@ -217,7 +217,7 @@ def rodar(args, etapas):
     if args.limite and "academico" in etapas:
         raise SystemExit(M_LIMITE_ACADEMICO)
     if getattr(args, "listar", False) and args.retomar:
-        raise SystemExit("--listar não vale com --retomar: a prévia não conhece as chamadas já feitas da execução.")
+        raise SystemExit(M_LISTAR_RETOMAR)
     fab = Fabrica(simulado=args.simulado)
     repo, snap = fab.repo, S.snapshot_config(getattr(args, "banco", "real"))
     # C5: na retomada, sem --de, reaproveita o --de guardado na execucao original (uma ou varias execucoes)

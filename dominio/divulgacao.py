@@ -76,9 +76,9 @@ def revisar(antes: dict, nova: dict, situacao: str = "valida") -> dict:
         amplia = muda and nova["publica"]
         if muda:
             if amplia:
-                frase = ("Quem não entrou passará a ver a Visão Geral, Sobre os dados, o PRISMA, a Metodologia e "
+                frase = ("Quem não entrou passará a ver a Visão Geral, o Glossário, o PRISMA, a Metodologia e "
                          "a busca no texto, sem resultados automatizados.")
-                confirmacao = ("Entendo que qualquer pessoa na internet passará a ver: a Visão Geral, Sobre os dados, "
+                confirmacao = ("Entendo que qualquer pessoa na internet passará a ver: a Visão Geral, o Glossário, "
                                "o PRISMA, a Metodologia e a busca no texto, sem resultados automatizados.")
             else:
                 frase = ("Quem não entrou passará a ser levado à tela de entrada em todas as páginas desta "

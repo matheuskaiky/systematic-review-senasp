@@ -1,4 +1,4 @@
-"""Pagina "Sobre os dados": glossario de metricas, status e motivos (conteudo em painel/glossario.py)."""
+"""Pagina "Glossário": glossario de metricas, status e motivos (conteudo em painel/glossario.py)."""
 from fastapi import Request
 from fastapi.responses import HTMLResponse
 

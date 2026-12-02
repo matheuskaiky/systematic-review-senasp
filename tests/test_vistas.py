@@ -17,7 +17,13 @@ ATUAL = ' aria-current="page"'
 
 def test_vistas_declaradas():
     assert navegacao.VISTAS == (
-        ("Execuções", (("/execucoes", "Execuções"), ("/chamadas", "Chamadas"), ("/execucoes/comparar", "Comparar"))),)
+        ("Execuções", (("/execucoes", "Execuções"), ("/chamadas", "Chamadas"), ("/execucoes/comparar", "Comparar"))),
+        ("Qualidade do modelo", (("/triagem-escopo", "Triagem de escopo pelo modelo"),
+                                 ("/validacao", "Validação humana da triagem"),
+                                 ("/classificadores", "Comparação de classificadores"))),
+        ("Achados", (("/achados", "Achados"), ("/revisao/achados", "Revisar achados"))),
+        ("Obras", (("/literatura/artigos", "Artigos"), ("/literatura/triagem", "Triar artigos"),
+                   ("/literatura/matriz", "Matriz de revisão"), ("/literatura/referencias", "Referências"))))
 
 
 @pytest.mark.parametrize("caminho, atual", [("/execucoes", "/execucoes"), ("/chamadas", "/chamadas"),
@@ -102,3 +108,81 @@ def test_menu_renderizado_mostra_so_execucoes(cliente):
 def test_sem_vistas_na_pagina_404(cliente):
     cli, _ = cliente
     assert 'class="abas vistas"' not in cli.get("/pagina-que-nao-existe").text
+
+
+# ---------------------------------------------------------------- Qualidade do modelo
+Q = [("/triagem-escopo", "Triagem de escopo pelo modelo"), ("/validacao", "Validação humana da triagem"),
+     ("/classificadores", "Comparação de classificadores")]
+
+
+@pytest.mark.parametrize("banco, caminho, visiveis", [
+    ("real", "/triagem-escopo", ["/triagem-escopo", "/classificadores"]),       # validacao so existe no vies
+    ("real", "/classificadores", ["/triagem-escopo", "/classificadores"]),
+    ("real", "/validacao", None),
+    ("vies", "/triagem-escopo", ["/triagem-escopo", "/validacao"]),             # classificadores so existe no real
+    ("vies", "/validacao", ["/triagem-escopo", "/validacao"]),
+    ("vies", "/classificadores", None),
+])
+def test_qualidade_do_modelo_por_banco(banco, caminho, visiveis):
+    v = navegacao.vistas(caminho, banco=banco)
+    if visiveis is None:
+        assert v is None
+        return
+    assert v == {"nome": "Qualidade do modelo", "itens": [
+        {"href": h, "texto": t, "atual": h == caminho} for h, t in Q if h in visiveis]}
+
+
+def test_menu_qualidade_do_modelo():
+    itens = {i["href"]: i["texto"] for g in navegacao.grupos("/") for i in g["itens"]}
+    assert itens["/triagem-escopo"] == "Qualidade do modelo"
+    assert "/validacao" not in navegacao.enderecos() and "/classificadores" not in navegacao.enderecos()
+    for banco, c in (("real", "/classificadores"), ("vies", "/validacao"), ("real", "/triagem-escopo")):
+        marcados = [i["href"] for g in navegacao.grupos(c, banco=banco) for i in g["itens"] if i["atual"]]
+        assert marcados == ["/triagem-escopo"], (banco, c)
+    assert [i["href"] for g in navegacao.grupos("/classificadores", banco="vies") for i in g["itens"] if i["atual"]] == []
+
+
+# ---------------------------------------------------------------- Achados e Obras
+OBRAS = [("/literatura/artigos", "Artigos"), ("/literatura/triagem", "Triar artigos"),
+         ("/literatura/matriz", "Matriz de revisão"), ("/literatura/referencias", "Referências")]
+
+
+@pytest.mark.parametrize("banco", ["real", "vies"])
+@pytest.mark.parametrize("caminho", ["/literatura/artigos", "/literatura/matriz", "/literatura/referencias"])
+def test_obras_nos_dois_bancos(banco, caminho):
+    assert navegacao.vistas(caminho, banco=banco) == {"nome": "Obras", "itens": [
+        {"href": h, "texto": t, "atual": h == caminho} for h, t in OBRAS]}
+
+
+def test_achados_so_no_real():
+    assert navegacao.vistas("/achados") == {"nome": "Achados", "itens": [
+        {"href": "/achados", "texto": "Achados", "atual": True},
+        {"href": "/revisao/achados", "texto": "Revisar achados", "atual": False}]}
+    assert navegacao.vistas("/achados", banco="vies") is None
+
+
+def test_fila_so_na_barra_de_quem_decide():
+    so_ler = lambda m, c: m == "GET"
+    assert [i["href"] for i in navegacao.vistas("/literatura/artigos", pode=so_ler)["itens"]] == [
+        "/literatura/artigos", "/literatura/matriz", "/literatura/referencias"]
+    assert navegacao.vistas("/achados", pode=so_ler) is None                       # sobra uma vista: sem barra
+
+
+def test_menu_obras_e_achados():
+    itens = {i["href"]: i["texto"] for g in navegacao.grupos("/") for i in g["itens"]}
+    assert itens["/literatura/artigos"] == "Obras" and itens["/achados"] == "Achados"
+    for h in ("/revisao/achados", "/literatura/triagem", "/literatura/matriz", "/literatura/referencias"):
+        assert h not in navegacao.enderecos(), h
+    for c, item in (("/literatura/matriz", "/literatura/artigos"), ("/literatura/referencias", "/literatura/artigos"),
+                    ("/literatura/referencias/web/3", "/literatura/artigos"), ("/revisao/achados", "/achados")):
+        assert [i["href"] for g in navegacao.grupos(c) for i in g["itens"] if i["atual"]] == [item], c
+
+
+def test_barra_de_obras_na_pagina(cliente):
+    cli, _ = cliente
+    h = cli.get("/literatura/matriz").text
+    barra = h[h.index('<nav class="abas vistas"'):].split("</nav>")[0]
+    assert barra == ('<nav class="abas vistas" aria-label="Vistas de Obras"><a href="/literatura/artigos">Artigos</a>'
+                     '<a href="/literatura/triagem">Triar artigos</a>'
+                     '<a href="/literatura/matriz" aria-current="page">Matriz de revisão</a>'
+                     '<a href="/literatura/referencias">Referências</a>')

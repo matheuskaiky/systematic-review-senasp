@@ -13,8 +13,11 @@ ANTIGOS = ["Triagem de escopo (LLM)", "Validação da triagem", "{% block titulo
 
 
 def test_nomes_no_menu():
+    # as tres telas sao vistas de um item do menu, "Qualidade do modelo": cada aba leva o nome da propria tela
+    vistas = {h: t for _, itens in N.VISTAS for h, t in itens}
+    assert {r: vistas[r] for r in NOMES} == NOMES
     itens = {i[0]: i[1] for g in N._GRUPOS for i in g[2]}
-    assert {r: itens[r] for r in NOMES} == NOMES
+    assert itens["/triagem-escopo"] == "Qualidade do modelo" and "/validacao" not in itens and "/classificadores" not in itens
 
 
 @pytest.mark.parametrize("modelo, titulo, h1", [

@@ -15,7 +15,7 @@ PROPOSTA = (
     "«divulgada», sem resultados preliminares."
 )
 EFEITO = (
-    "Efeito: quem não entrou passará a ver a Visão Geral, Sobre os dados, o PRISMA, a Metodologia e a busca no texto, sem "
+    "Efeito: quem não entrou passará a ver a Visão Geral, o Glossário, o PRISMA, a Metodologia e a busca no texto, sem "
     "resultados automatizados."
 )
 GRAVADO = "Gravado: divulgada, sem resultados preliminares. A alteração está no registro de administração."

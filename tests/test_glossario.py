@@ -1,4 +1,4 @@
-"""Glossario "Sobre os dados": cobertura de todas as chaves, ancoras unicas e pagina funcionando (banco vazio e demonstracao)."""
+"""Glossario (pagina "Glossário", antes "Sobre os dados"): cobertura de todas as chaves, ancoras unicas e pagina funcionando (banco vazio e demonstracao)."""
 import re
 import sys
 from html.parser import HTMLParser
@@ -78,7 +78,7 @@ def _confere_pagina(cli):
     quebrados = [l for l in p.links if l not in p.ids]
     assert not quebrados, quebrados
     assert set(_ids()) <= p.ids
-    assert "Sobre os dados" in r.text and "Evidência confere" in r.text
+    assert "<h1>Glossário</h1>" in r.text and "Evidência confere" in r.text
     return r.text
 
 

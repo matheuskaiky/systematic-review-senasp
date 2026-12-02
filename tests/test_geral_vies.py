@@ -20,8 +20,8 @@ def _menu(html):
 
 
 def test_lista_das_telas_so_da_tarefa_1():
-    assert navegacao.SO_TAREFA_1 == TAREFA_1 and TAREFA_1 - {"/execucoes/comparar"} <= set(navegacao.enderecos())
-    assert "/execucoes/comparar" in [h for _, itens in navegacao.VISTAS for h, _ in itens]     # vista de Execuções
+    assert navegacao.SO_TAREFA_1 == TAREFA_1 and TAREFA_1 - {"/execucoes/comparar", "/classificadores", "/revisao/achados"} <= set(navegacao.enderecos())
+    assert {"/execucoes/comparar", "/classificadores", "/revisao/achados"} <= {h for _, itens in navegacao.VISTAS for h, _ in itens}   # vistas
 
 
 def test_menu_do_vies_sem_as_telas_da_tarefa_1_na_mesma_ordem():
@@ -42,7 +42,7 @@ def test_pagina_do_vies_sem_links_da_tarefa_1_no_menu_e_rotas_fora(banco, tmp_pa
     for caminho in ("/", "/analises", "/literatura/artigos"):
         menu = _menu(cli.get(caminho).text)
         assert all(f'href="{h}"' not in menu for h in TAREFA_1), caminho
-        assert 'href="/literatura/referencias"' in menu and 'href="/analises"' in menu
+        assert 'href="/literatura/artigos"' in menu and 'href="/analises"' in menu            # Referencias e uma vista de Obras
     for h in TAREFA_1:
         assert cli.get(h).status_code == (200 if h == "/buscar-texto" else 404), h
 
@@ -65,7 +65,7 @@ def test_visao_geral_do_banco_real_continua_com_o_funil(copiar_demo, tmp_path):
     demo, _ = copiar_demo("geral_real")
     html = _cli(demo, tmp_path, nome="real").get("/").text
     assert "Funil do levantamento nas secretarias" in html and "Obras distintas" not in html
-    assert all(f'href="{h}"' in _menu(html) for h in TAREFA_1 - {"/revisao/achados", "/execucoes/comparar"})
+    assert all(f'href="{h}"' in _menu(html) for h in TAREFA_1 - {"/revisao/achados", "/execucoes/comparar", "/classificadores"})
     assert 'href="/revisao/achados"' not in _menu(html)          # painel so de leitura: a fila de decisao nao aparece
 
 

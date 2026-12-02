@@ -25,7 +25,7 @@ FECHADA_TXT = ("O grupo Visitante não vê o painel nas contas desta pesquisa: e
                "Nada a gravar.")
 PROPOSTA = ("O grupo Visitante vê o painel nas contas desta pesquisa. Para preservar o acesso de hoje, a proposta é gravar "
             "«divulgada», sem resultados preliminares.")
-EFEITO = ("Efeito: quem não entrou passará a ver a Visão Geral, Sobre os dados, o PRISMA, a Metodologia e a busca no texto, sem "
+EFEITO = ("Efeito: quem não entrou passará a ver a Visão Geral, o Glossário, o PRISMA, a Metodologia e a busca no texto, sem "
           "resultados automatizados.")
 GRAVADO = "Gravado: divulgada, sem resultados preliminares. A alteração está no registro de administração."
 

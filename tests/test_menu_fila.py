@@ -1,4 +1,4 @@
-"""Na fila de revisao, o menu marca a fila ("Revisar achados", "Triar artigos"), nao a lista ("Achados", "Artigos")."""
+"""A fila e a lista sao vistas do mesmo item do menu ("Achados", "Obras"): na fila ou na lista, o menu marca esse item."""
 import pytest
 
 from painel import navegacao
@@ -10,15 +10,15 @@ def _atuais(caminho, em_fila):
 
 
 @pytest.mark.parametrize("caminho,em_fila,atuais", [
-    ("/achados/7", True, ["/revisao/achados"]),
+    ("/achados/7", True, ["/achados"]),
     ("/achados/7", False, ["/achados"]),
-    ("/achados/7/", True, ["/revisao/achados"]),
-    ("/achados", True, ["/revisao/achados"]),
-    ("/literatura/artigos/9", True, ["/literatura/triagem"]),
+    ("/achados/7/", True, ["/achados"]),
+    ("/achados", True, ["/achados"]),
+    ("/literatura/artigos/9", True, ["/literatura/artigos"]),
     ("/literatura/artigos/9", False, ["/literatura/artigos"]),
-    ("/literatura/artigos", True, ["/literatura/triagem"]),
+    ("/literatura/artigos", True, ["/literatura/artigos"]),
     ("/estados/SP", True, ["/estados"]),
-    ("/revisao/achados", True, ["/revisao/achados"]),
+    ("/revisao/achados", True, ["/achados"]),
     ("/achados-antigos/1", True, []),
     ("/literatura/artigosx", True, []),
     ("", True, []),
@@ -32,9 +32,9 @@ def test_sem_em_fila_o_padrao_e_a_lista():
     assert [i["href"] for g in navegacao.grupos("/achados/7") for i in g["itens"] if i["atual"]] == ["/achados"]
 
 
-@pytest.mark.parametrize("rota,chave,atual", [("/achados/{}?fila=1", "achado", "/revisao/achados"),
+@pytest.mark.parametrize("rota,chave,atual", [("/achados/{}?fila=1", "achado", "/achados"),
                                               ("/achados/{}", "achado", "/achados"),
-                                              ("/literatura/artigos/{}?fila=1", "artigo", "/literatura/triagem"),
+                                              ("/literatura/artigos/{}?fila=1", "artigo", "/literatura/artigos"),
                                               ("/literatura/artigos/{}", "artigo", "/literatura/artigos")])
 def test_pagina_do_item_marca_a_fila_so_quando_aberta_pela_fila(cliente, rota, chave, atual):
     cli, ids = cliente

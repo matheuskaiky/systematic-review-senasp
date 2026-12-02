@@ -21,7 +21,7 @@ from painel.app import Contexto, criar_app
 from test_admin import SENHA, _agora, _criar, _csrf, _entrar, adm  # noqa: F401
 from test_painel import demo  # noqa: F401
 
-AVISO_ABERTURA = ("Entendo que qualquer pessoa na internet passará a ver: a Visão Geral, Sobre os dados, o PRISMA, a "
+AVISO_ABERTURA = ("Entendo que qualquer pessoa na internet passará a ver: a Visão Geral, o Glossário, o PRISMA, a "
                   "Metodologia e a busca no texto, sem resultados automatizados.")
 ROTAS = [("GET", "/admin/divulgacao"), ("POST", "/admin/divulgacao/revisar"), ("POST", "/admin/divulgacao")]
 
@@ -154,7 +154,7 @@ def test_estado_na_tela(adm, bruto, texto, marcado):  # noqa: F811
     assert re.search(rf'<input type="radio" name="publica" value="{marcado}" checked', h)
     assert len(re.findall(r'<input type="radio" name="publica" value="[01]" checked', h)) == 1
     assert "<fieldset disabled>" in h
-    hoje = ("Hoje quem não entrou vê: a Visão Geral, Sobre os dados, o PRISMA, a Metodologia e a busca no texto, sem "
+    hoje = ("Hoje quem não entrou vê: a Visão Geral, o Glossário, o PRISMA, a Metodologia e a busca no texto, sem "
             "resultados automatizados.") if marcado == "1" else "Hoje quem não entrou vê: só a tela de entrada."
     assert hoje in h
     assert 'name="preliminares"' not in h and "Disponível quando o aviso de resultado preliminar estiver pronto." in h
@@ -184,7 +184,7 @@ def test_abrir_revisar_gravar_e_fechar(adm):  # noqa: F811
     r = _revisar(cli, "1")
     assert r.status_code == 200
     h = _conteudo(r.text)
-    assert ("Quem não entrou passará a ver a Visão Geral, Sobre os dados, o PRISMA, a Metodologia e a busca no texto, sem "
+    assert ("Quem não entrou passará a ver a Visão Geral, o Glossário, o PRISMA, a Metodologia e a busca no texto, sem "
             "resultados automatizados.") in h
     assert f'<input type="checkbox" name="confirmo" value="1" required> {AVISO_ABERTURA}' in h
     assert '<a href="/admin/divulgacao">Cancelar</a>' in h

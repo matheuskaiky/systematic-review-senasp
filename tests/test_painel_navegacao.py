@@ -15,8 +15,8 @@ from test_painel_acessibilidade import _blocos, _declaracoes, _ids, _sem_comenta
 from painel import navegacao  # noqa: E402
 
 ESTATICOS = Path(__file__).resolve().parent.parent / "painel" / "static"
-GRUPOS = {"Levantamento e revisão": ["/", "/literatura/prisma", "/estados", "/achados", "/revisao/achados", "/literatura/artigos", "/literatura/matriz", "/literatura/referencias", "/literatura", "/literatura/triagem"],
-          "Análises e qualidade": ["/observatorio", "/analises", "/triagem-escopo", "/validacao", "/classificadores", "/solucoes"],
+GRUPOS = {"Levantamento e revisão": ["/", "/literatura/prisma", "/estados", "/achados", "/literatura/artigos", "/literatura"],
+          "Análises e qualidade": ["/observatorio", "/analises", "/triagem-escopo", "/solucoes"],
           "Auditoria e operação": ["/buscar-texto", "/execucoes", "/metodologia", "/sobre"]}
 TODOS_OS_LINKS = [h for hs in GRUPOS.values() for h in hs]
 
@@ -47,7 +47,7 @@ def test_os_tres_grupos_e_todos_os_links_aparecem_uma_vez_cada(cliente):
     for nome, _, links in menu:                          # no banco real (a demonstracao), sem as telas so do vies
         assert [h for h, _, _ in links] == [h for h in GRUPOS[nome] if h not in navegacao.SO_VIES], nome
     todos = [h for _, _, links in menu for h, _, _ in links]
-    assert sorted(todos) == sorted(h for h in TODOS_OS_LINKS if h not in navegacao.SO_VIES) and len(todos) == len(set(todos)) == 18
+    assert sorted(todos) == sorted(h for h in TODOS_OS_LINKS if h not in navegacao.SO_VIES) and len(todos) == len(set(todos)) == 13
 
 
 def test_a_marca_continua_levando_a_visao_geral(cliente):
@@ -80,7 +80,7 @@ def _rotas_com_grupo(ids):
             (f"/literatura/artigos/{ids['artigo']}", "Levantamento e revisão", "/literatura/artigos"),
             ("/literatura/prisma", "Levantamento e revisão", "/literatura/prisma"),
             ("/analises", "Análises e qualidade", "/analises"), ("/analises?secao=termos", "Análises e qualidade", "/analises"),
-            ("/triagem-escopo", "Análises e qualidade", "/triagem-escopo"), ("/classificadores", "Análises e qualidade", "/classificadores"),
+            ("/triagem-escopo", "Análises e qualidade", "/triagem-escopo"), ("/classificadores", "Análises e qualidade", "/triagem-escopo"),       # vista de Qualidade do modelo
             ("/solucoes", "Análises e qualidade", "/solucoes"),
             ("/execucoes/comparar", "Auditoria e operação", "/execucoes"),                 # vista de Execuções
             (f"/execucoes/comparar?a={ids['run']}&b={ids['run']}", "Auditoria e operação", "/execucoes"),
@@ -97,8 +97,8 @@ def test_a_pagina_atual_leva_aria_current_e_o_grupo_dela_vem_aberto(cliente):
         assert r.status_code == 200, rota
         menu = _menu(r.text)
         marcados = [h for _, _, links in menu for h, a, _ in links if a]
-        if atual is None:                                     # /revisao/achados redireciona para um achado da fila: marca a fila
-            assert marcados == ["/revisao/achados"], rota
+        if atual is None:                                     # /revisao/achados redireciona para um achado da fila: marca Achados
+            assert marcados == ["/achados"], rota
             continue
         assert marcados == [atual], (rota, marcados)          # exatamente um link marcado no menu
         abertos = [nome for nome, aberto, _ in menu if aberto]
@@ -129,7 +129,7 @@ def test_grupos_sao_details_nativos_que_funcionam_sem_javascript(cliente):
     nav = re.search(r'<nav class="menu"[^>]*>(.*?)</nav>', html, re.S).group(1)
     assert nav.count("<details") == 3 and nav.count("<summary>") == 3
     assert 'aria-expanded' not in nav and "hidden" not in nav and "onclick" not in nav
-    assert nav.count("<li><a href=") == 18
+    assert nav.count("<li><a href=") == 13
     for nome in GRUPOS:
         assert f'aria-label="{nome}"' in nav                  # cada lista tem nome acessivel
     assert '<nav class="menu" aria-label="Principal">' in html

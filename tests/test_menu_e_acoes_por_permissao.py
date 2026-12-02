@@ -78,9 +78,12 @@ def test_item_some_quando_a_regra_nega_o_get_do_destino():
 @pytest.mark.parametrize("fila", ["/literatura/triagem", "/revisao/achados"])
 def test_fila_so_aparece_para_quem_decide(fila):
     assert navegacao.ACOES_DOS_ITENS == {"/literatura/triagem": DECIDE_ARTIGO, "/revisao/achados": DECIDE_ACHADO}
-    assert fila not in _hrefs(navegacao.grupos("/", banco="real", pode=lambda m, c: m == "GET"))
-    assert fila in _hrefs(navegacao.grupos("/", banco="real", pode=lambda m, c: True))
-    assert fila not in _hrefs(navegacao.grupos("/", banco="real", pode=lambda m, c: m == "POST"))
+    lista = {"/literatura/triagem": "/literatura/artigos", "/revisao/achados": "/achados"}[fila]    # a fila e uma vista da lista
+    aba = lambda pode: [i["href"] for i in (navegacao.vistas(lista, banco="real", pode=pode) or {"itens": []})["itens"]]
+    assert fila not in aba(lambda m, c: m == "GET")
+    assert fila in aba(lambda m, c: True)
+    assert fila not in aba(lambda m, c: m == "POST")
+    assert fila not in _hrefs(navegacao.grupos("/", banco="real", pode=lambda m, c: True))                 # nunca no menu
 
 
 def test_grupo_sem_nenhum_item_visivel_nao_aparece():
@@ -92,7 +95,7 @@ def test_grupo_sem_nenhum_item_visivel_nao_aparece():
 def test_itens_fora_do_banco_nem_sao_consultados(banco_, fora):
     vistos = []
     navegacao.grupos("/", banco=banco_, pode=lambda m, c: vistos.append((m, c)) or True)
-    assert ("GET", fora) not in vistos and ("GET", "/") in vistos and DECIDE_ARTIGO in vistos
+    assert ("GET", fora) not in vistos and ("GET", "/") in vistos
 
 
 # ---------------- painel real com autenticacao ----------------
@@ -133,8 +136,8 @@ def test_nenhum_item_do_menu_leva_a_recusa(clientes, grupo):
     ("Visitante", {"/execucoes", "/chamadas", "/execucoes/comparar", "/revisao/achados", "/literatura/triagem", "/estados",
                    "/achados", "/analises"}, {"/", "/sobre", "/literatura/prisma", "/metodologia"}),
     ("Leitor", {"/execucoes", "/chamadas", "/execucoes/comparar", "/revisao/achados", "/literatura/triagem"}, {"/", "/estados"}),
-    ("Revisor", {"/admin/usuarios", "/chamadas"}, {"/execucoes", "/revisao/achados", "/literatura/triagem"}),
-    ("Administrador", set(), {"/execucoes", "/revisao/achados", "/admin/usuarios", "/admin/grupos"}),
+    ("Revisor", {"/admin/usuarios", "/chamadas", "/revisao/achados", "/literatura/triagem"}, {"/execucoes", "/achados", "/literatura/artigos"}),
+    ("Administrador", {"/revisao/achados", "/literatura/triagem"}, {"/execucoes", "/achados", "/admin/usuarios", "/admin/grupos"}),
 ])
 def test_menu_de_cada_grupo(clientes, grupo, ausentes, presentes):
     links = set(_menu(clientes[grupo].get("/").text))
@@ -284,7 +287,10 @@ def test_menu_e_triagem_no_vies(vies, grupo):
     cli = vies[grupo]
     h = cli.get("/").text
     assert [x for x in _menu(h) if not _aceito(cli.get(x, follow_redirects=False))] == []
-    assert ("/literatura/triagem" in _menu(h)) is _pode(grupo, *DECIDE_ARTIGO)
+    barra = cli.get("/literatura/artigos").text
+    barra = barra[barra.index('<nav class="abas vistas"'):].split("</nav>")[0] if '<nav class="abas vistas"' in barra else ""
+    assert ('href="/literatura/triagem"' in barra) is _pode(grupo, *DECIDE_ARTIGO)                       # a fila e uma aba de Obras
+    assert "/literatura/triagem" not in _menu(h)
 
 
 def test_visao_geral_do_vies_com_e_sem_regra(banco, tmp_path, monkeypatch):  # noqa: F811
@@ -326,7 +332,7 @@ def test_desfazer_exige_tambem_a_rota_de_desfazer(clientes, monkeypatch):
 
 def test_fila_escondida_deixa_nenhum_item_atual():
     g = navegacao.grupos("/achados/5", em_fila=True, banco="real", pode=lambda m, c: m == "GET")
-    assert not any(i["atual"] for x in g for i in x["itens"]) and "/revisao/achados" not in _hrefs(g)
+    assert [i["href"] for x in g for i in x["itens"] if i["atual"]] == ["/achados"] and "/revisao/achados" not in _hrefs(g)
 
 
 def test_aviso_do_proprio_achado_nao_repete_leituras(clientes, monkeypatch):

@@ -696,7 +696,7 @@ def montar(dados: dict, quem: dict) -> list[dict]:
             ("Achados", "/achados"),
             ("Análises", "/analises"),
             ("Metodologia", "/metodologia"),
-            ("Sobre os dados", "/sobre"),
+            ("Glossário", "/sobre"),
         ]
     else:
         candidatos_links = [
@@ -706,7 +706,7 @@ def montar(dados: dict, quem: dict) -> list[dict]:
             ("Análises", "/analises"),
             ("Validação humana da triagem", "/validacao"),
             ("Metodologia", "/metodologia"),
-            ("Sobre os dados", "/sobre"),
+            ("Glossário", "/sobre"),
         ]
     acoes_links = [{"texto": t, "href": h} for t, h in candidatos_links if navegacao.pode_seguir(h, pred)]
     bloco_links = _bloco_base(

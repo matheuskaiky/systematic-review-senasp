@@ -406,12 +406,12 @@ def test_links_para_aprofundar():
     real = _bloco(VG.montar(_real(), LEITOR), "links")["acoes"]
     assert real == [{"texto": t, "href": h} for t, h in (("PRISMA", "/literatura/prisma"), ("Estados", "/estados"), ("Achados", "/achados"),
                                                         ("Análises", "/analises"), ("Metodologia", "/metodologia"),
-                                                        ("Sobre os dados", "/sobre"))]
+                                                        ("Glossário", "/sobre"))]
     vies = _bloco(VG.montar(_vies(), LEITOR), "links")["acoes"]
     assert vies == [{"texto": t, "href": h} for t, h in (("Observatório", "/observatorio"), ("Referências", "/literatura/referencias"),
                                                         ("PRISMA", "/literatura/prisma"), ("Análises", "/analises"),
                                                         ("Validação humana da triagem", "/validacao"), ("Metodologia", "/metodologia"),
-                                                        ("Sobre os dados", "/sobre"))]
+                                                        ("Glossário", "/sobre"))]
 
 
 def test_acoes_e_blocos_seguem_as_funcoes_do_servidor(monkeypatch):

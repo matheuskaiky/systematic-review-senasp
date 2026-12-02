@@ -283,8 +283,9 @@ def test_so_no_banco_vies_e_so_no_menu_do_vies(banco, tmp_path):
     assert real.get("/validacao").status_code == 404 and real.get("/validacao/1").status_code == 404
     assert _post(real, "/validacao/sortear").status_code == 404
     assert 'href="/validacao"' not in real.get("/").text
-    assert 'href="/validacao"' in _cli(banco, tmp_path).get("/").text
-    assert "/validacao" in navegacao.enderecos() and navegacao.SO_VIES == {"/validacao", "/observatorio"}
+    assert '<a href="/validacao">' in _cli(banco, tmp_path).get("/triagem-escopo").text          # aba de Qualidade do modelo
+    assert "/validacao" in {h for _, itens in navegacao.VISTAS for h, _ in itens}
+    assert navegacao.SO_VIES == {"/validacao", "/observatorio"}
 
 
 def test_fluxo_completo_sem_mostrar_a_resposta_do_modelo(banco, tmp_path):

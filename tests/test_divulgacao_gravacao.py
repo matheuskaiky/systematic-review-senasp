@@ -14,7 +14,7 @@ from test_conta_token import contas  # noqa: F401
 FECHADA = {"publica": False, "preliminares": False}
 ABERTA = {"publica": True, "preliminares": False}
 AGORA = "2026-10-30T12:00:00+00:00"
-AMPLIA = ("Entendo que qualquer pessoa na internet passará a ver: a Visão Geral, Sobre os dados, o PRISMA, a Metodologia e "
+AMPLIA = ("Entendo que qualquer pessoa na internet passará a ver: a Visão Geral, o Glossário, o PRISMA, a Metodologia e "
           "a busca no texto, sem resultados automatizados.")
 RESTRINGE = "Entendo que quem não entrou deixará de ver as páginas desta pesquisa."
 INVALIDA = "Configuração de divulgação inválida."
@@ -86,7 +86,7 @@ def test_formulario(publica, preliminares, esperado):
 def test_revisao(antes, nova, muda, amplia, confirmacao):
     r = D.revisar(antes, nova)
     assert r == {"antes": antes, "depois": nova, "muda": muda, "amplia": amplia, "confirmacao": confirmacao,
-                 "frase": {(True, True): "Quem não entrou passará a ver a Visão Geral, Sobre os dados, o PRISMA, a Metodologia e "
+                 "frase": {(True, True): "Quem não entrou passará a ver a Visão Geral, o Glossário, o PRISMA, a Metodologia e "
                                          "a busca no texto, sem resultados automatizados.",
                            (True, False): "Quem não entrou passará a ser levado à tela de entrada em todas as páginas desta "
                                           "pesquisa.",

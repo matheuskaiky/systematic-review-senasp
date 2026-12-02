@@ -13,26 +13,20 @@ _GRUPOS = (
         ("/literatura/prisma", "PRISMA", "/literatura/prisma", ()),
         ("/estados", "Estados", "/estados", ()),
         ("/achados", "Achados", "/achados", ()),
-        ("/revisao/achados", "Revisar achados", "/revisao", ()),
-        ("/literatura/artigos", "Artigos", "/literatura/artigos", ()),
-        ("/literatura/matriz", "Matriz de revisão", "/literatura/matriz", ()),
-        ("/literatura/referencias", "Referências", "/literatura/referencias", ()),
+        ("/literatura/artigos", "Obras", "/literatura/artigos", ()),
         ("/literatura", "Visão da literatura", None, ()),
-        ("/literatura/triagem", "Triar artigos", "/literatura/triagem", ()),
     )),
     ("analises", "Análises e qualidade", (
         ("/observatorio", "Observatório", "/observatorio", ()),
         ("/analises", "Análises", "/analises", ()),
-        ("/triagem-escopo", "Triagem de escopo pelo modelo", "/triagem-escopo", ()),
-        ("/validacao", "Validação humana da triagem", "/validacao", ()),
-        ("/classificadores", "Comparação de classificadores", "/classificadores", ()),
+        ("/triagem-escopo", "Qualidade do modelo", "/triagem-escopo", ()),
         ("/solucoes", "Soluções conhecidas", "/solucoes", ()),
     )),
     ("auditoria", "Auditoria e operação", (
         ("/buscar-texto", "Buscar no texto", "/buscar-texto", ()),
         ("/execucoes", "Execuções", "/execucoes", ("/execucoes/comparar",)),
         ("/metodologia", "Metodologia", "/metodologia", ()),
-        ("/sobre", "Sobre os dados", "/sobre", ()),
+        ("/sobre", "Glossário", "/sobre", ()),
     )),
 )
 
@@ -99,7 +93,12 @@ def pode_seguir(href, pode):
     return True
 
 
-VISTAS = (("Execuções", (("/execucoes", "Execuções"), ("/chamadas", "Chamadas"), ("/execucoes/comparar", "Comparar"))),)
+VISTAS = (
+    ("Execuções", (("/execucoes", "Execuções"), ("/chamadas", "Chamadas"), ("/execucoes/comparar", "Comparar"))),
+    ("Qualidade do modelo", (("/triagem-escopo", "Triagem de escopo pelo modelo"), ("/validacao", "Validação humana da triagem"), ("/classificadores", "Comparação de classificadores"))),
+    ("Achados", (("/achados", "Achados"), ("/revisao/achados", "Revisar achados"))),
+    ("Obras", (("/literatura/artigos", "Artigos"), ("/literatura/triagem", "Triar artigos"), ("/literatura/matriz", "Matriz de revisão"), ("/literatura/referencias", "Referências"))),
+)
 _OUTRAS_VISTAS = {
     grupo_vistas[0][0]: tuple(h for h, _ in grupo_vistas[1:])
     for _, grupo_vistas in VISTAS

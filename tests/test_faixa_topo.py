@@ -154,5 +154,5 @@ def test_sem_icones_o_menu_nao_recolhe(navegador):
     pg.goto(base + "/literatura/matriz")
     assert pg.locator("html").get_attribute("data-menu") == "recolhido"           # o servidor entregou recolhido
     assert pg.locator("nav.menu").bounding_box()["width"] > 200                  # mas sem a fonte de ícones o menu fica aberto
-    assert pg.locator('nav.menu a[href="/literatura/matriz"]').bounding_box()["width"] > 120
+    assert pg.locator('nav.menu a[href="/literatura/artigos"]').bounding_box()["width"] > 120
     ctx.close()

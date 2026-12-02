@@ -301,7 +301,7 @@ def test_nome_da_pesquisa_em_todas_as_paginas_do_menu_real(demo, tmp_path):  # n
 def test_nome_da_pesquisa_em_todas_as_paginas_do_menu_vies(banco, tmp_path):  # noqa: F811
     cli = _cli_vies(banco, tmp_path)
     links = _links_do_menu(cli.get("/").text)
-    assert "/validacao" in links and len(links) > 10
+    assert "/triagem-escopo" in links and len(links) > 8
     for href in links:
         r = cli.get(href)
         assert r.status_code == 200, href

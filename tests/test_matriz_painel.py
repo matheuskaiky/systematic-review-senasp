@@ -124,9 +124,9 @@ def test_visitante_anonimo_vai_para_a_entrada(mat):
 
 def test_item_do_menu_na_literatura(mat):
     h = mat["cli"]["Leitor"].get("/literatura/matriz").text
-    nav = h[h.index('<nav class="menu"'):h.index("</nav>")]
-    assert '<a href="/literatura/matriz" aria-current="page">Matriz de revisão</a>' in nav
-    assert nav.index('href="/literatura/artigos"') < nav.index('href="/literatura/matriz"') < nav.index('href="/literatura/referencias"')
+    barra = h[h.index('<nav class="abas vistas"'):].split("</nav>")[0]                       # Matriz e uma vista de Obras
+    assert '<a href="/literatura/matriz" aria-current="page">Matriz de revisão</a>' in barra
+    assert barra.index('href="/literatura/artigos"') < barra.index('href="/literatura/matriz"') < barra.index('href="/literatura/referencias"')
 
 
 # ---------------------------------------------------------------- grade
@@ -504,9 +504,9 @@ def test_evidencia_marcada_como_conferida_mas_nao_localizada(mat):
 
 
 def test_item_do_menu_tambem_no_vies(vies):  # noqa: F811
-    h = vies["Leitor"].get("/").text
-    nav = h[h.index('<nav class="menu"'):h.index("</nav>")]
-    assert 'href="/literatura/matriz"' in nav
+    h = vies["Leitor"].get("/literatura/artigos").text
+    barra = h[h.index('<nav class="abas vistas"'):].split("</nav>")[0]
+    assert 'href="/literatura/matriz"' in barra
 
 
 def test_bloco_de_evidencia_omitido_sem_pagina(mat):
@@ -519,9 +519,9 @@ def test_bloco_de_evidencia_omitido_sem_pagina(mat):
 
 
 def test_menu_do_vies_na_mesma_posicao(vies):  # noqa: F811
-    h = vies["Leitor"].get("/").text
-    nav = h[h.index('<nav class="menu"'):h.index("</nav>")]
-    assert nav.index('href="/literatura/artigos"') < nav.index('href="/literatura/matriz"') < nav.index('href="/literatura/referencias"')
+    h = vies["Leitor"].get("/literatura/artigos").text
+    barra = h[h.index('<nav class="abas vistas"'):].split("</nav>")[0]
+    assert barra.index('href="/literatura/artigos"') < barra.index('href="/literatura/matriz"') < barra.index('href="/literatura/referencias"')
 
 
 # ---------------------------------------------------------------- retrabalho R1 (inspeção visual do cto)

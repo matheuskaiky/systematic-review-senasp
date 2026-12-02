@@ -168,7 +168,7 @@ def test_banco_de_contas_ocupado_ao_ler_a_politica(demo, tmp_path, monkeypatch):
         raise A.ContasOcupadas()
     monkeypatch.setattr(contas, "politica_divulgacao", ocupado)
     r = TestClient(app).get("/sobre", follow_redirects=False)
-    assert r.status_code == 503 and "Sobre os dados" not in r.text
+    assert r.status_code == 503 and "Evidência confere" not in r.text
 
 
 def test_sem_login_no_painel_local_nada_muda(demo, tmp_path):  # noqa: F811
@@ -212,7 +212,7 @@ def test_entrada_continua_se_a_politica_falhar(demo, tmp_path, monkeypatch):  # 
     h = cli.get("/entrar")
     assert h.status_code == 200 and LINK_PUBLICO not in h.text                # a entrada nunca depende da politica
     r = cli.get("/sobre", follow_redirects=False)
-    assert r.status_code == 500 and "Sobre os dados" not in r.text            # pagina de pesquisa: erro sem conteudo
+    assert r.status_code == 500 and "Evidência confere" not in r.text            # pagina de pesquisa: erro sem conteudo
 
 
 def test_quem_entrou_nao_le_a_politica(demo, tmp_path, monkeypatch):  # noqa: F811

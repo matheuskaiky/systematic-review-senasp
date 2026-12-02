@@ -1,4 +1,4 @@
-"""Glossario da pagina "Sobre os dados": dados puros (sem I/O), em portugues claro.
+"""Glossario da pagina "Glossário": dados puros (sem I/O), em portugues claro.
 
 Estrutura: SECOES e uma lista de secoes `{"id", "titulo", "intro", "entradas"}`; cada entrada e
 `{"id", "termo", "texto"}` e, nos status, tambem `"status"` (a chave do vocabulario, para a pagina mostrar a definicao

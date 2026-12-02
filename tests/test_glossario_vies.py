@@ -1,4 +1,4 @@
-"""Glossario "Sobre os dados" por pesquisa: no banco `vies`, as unidades, a triagem pelo modelo (v2) e as regras de
+"""Glossario (pagina "Glossário") por pesquisa: no banco `vies`, as unidades, a triagem pelo modelo (v2) e as regras de
 apresentacao desta busca; nos outros bancos, o glossario do estudo das secretarias, sem mudanca. A definicao de cada nivel
 de relevancia da v2 tem uma fonte so (`painel.rotulos.RELEVANCIA_V2`), lida pelo glossario e pela legenda das Analises."""
 import hashlib

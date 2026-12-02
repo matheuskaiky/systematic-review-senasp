@@ -126,7 +126,7 @@ def test_guia_de_implantacao_explica_o_cloud_run():
                    "--role=roles/secretmanager.secretAccessor",
                    "read -rs DATABASE_URL_DIRECT && export DATABASE_URL_DIRECT && python main.py pg-migrar; unset DATABASE_URL_DIRECT",
                    'DB_BACKEND=postgres python main.py usuario-admin --login <login> --nome "<nome>"; unset DATABASE_URL',
-                   'docker build -f Dockerfile.cloudrun -t "$IMAGEM" . && docker push "$IMAGEM"',
+                   'docker build -f Dockerfile.cloudrun --build-arg CODIGO_COMMIT=$(git rev-parse --short HEAD) -t "$IMAGEM" . && docker push "$IMAGEM"',
                    "--max-instances=1 --min-instances=0 --update-secrets=DATABASE_URL=painel-database-url:latest",
                    "--set-env-vars=PAINEL_HOSTS=painel-${NUMERO}.${REGIAO}.run.app",
                    "gcloud run services update-traffic painel --to-revisions=<revisão anterior>=100"):
@@ -145,3 +145,18 @@ def test_ci_sobe_a_imagem_do_cloud_run():
                    'codigo=$(envio https://localhost)\n          [ "$codigo" = "400" ]',
                    'codigo=$(envio https://outro-site.example)\n          [ "$codigo" = "403" ]'):
         assert trecho in job, trecho
+
+
+def test_guia_de_implantacao_explica_o_job_de_coleta():
+    r = _ler("IMPLANTACAO.md")
+    for trecho in ("**Coleta na nuvem (Job do Cloud Run):**",
+                   'gcloud storage buckets create gs://$BUCKET --location="$REGIAO" --uniform-bucket-level-access',
+                   "--role=roles/storage.objectCreator",
+                   "read -rs URL && printf '%s' \"$URL\" | gcloud secrets create coleta-database-url --data-file=-",
+                   "--tasks 1 --max-retries 0 --task-timeout 3600s --args python,main.py,--help",
+                   "--set-env-vars=BRUTO_GCS_BUCKET=$BUCKET",
+                   "--role=roles/run.developer",
+                   "CLOUD_RUN_PROJETO=$PROJETO,CLOUD_RUN_REGIAO=$REGIAO,CLOUD_RUN_JOB=coleta",
+                   "`EXECUCAO_PAGA_PELO_PAINEL = False`"):
+        assert trecho in r, trecho
+    assert "--command" not in r

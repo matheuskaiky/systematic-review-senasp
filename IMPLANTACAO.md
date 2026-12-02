@@ -40,7 +40,7 @@ O painel fica em `https://<DOMAIN_NAME>`. O banco, as decisões e as contas fica
 
 ## Implantação do Painel no Google Cloud Run (PostgreSQL no Neon)
 
-Só o painel vai para a nuvem: a coleta, a classificação e as chaves de API continuam no computador do pesquisador, sobre o SQLite local (o padrão de todos os comandos). Na nuvem, as decisões e as contas ficam num PostgreSQL do Neon; o Cloud Run não guarda arquivos. O banco da nuvem começa vazio: nenhum comando copia para lá o banco com dados reais.
+O painel vai para a nuvem; a coleta, a classificação e as chaves de API continuam no computador do pesquisador, sobre o SQLite local (o padrão de todos os comandos), até que se implante o Job de coleta descrito abaixo. Na nuvem, as decisões e as contas ficam num PostgreSQL do Neon; o Cloud Run não guarda arquivos. O banco da nuvem começa vazio: nenhum comando copia para lá o banco com dados reais.
 
 **Antes:** um projeto no Google Cloud com faturamento ativo, o `gcloud` instalado e logado (`gcloud auth login`), o Docker local, e um projeto no Neon com PostgreSQL 16 ou 17 (de preferência na região São Paulo, `aws-sa-east-1`). O banco do Neon já vem com a ordenação `C.UTF-8`, a que o painel exige. Do Neon saem duas URLs: a do pool (com `-pooler` no host), usada pelo painel, e a direta (sem `-pooler`), usada só para migrar. As duas são segredos: nunca vão para arquivo versionado nem para o histórico do terminal (os comandos abaixo as leem do teclado com `read -rs`).
 
@@ -66,7 +66,7 @@ Só o painel vai para a nuvem: a coleta, a classificação e as chaves de API co
    ```bash
    gcloud auth configure-docker "$REGIAO-docker.pkg.dev"
    export IMAGEM="$REGIAO-docker.pkg.dev/$PROJETO/painel/painel:$(git rev-parse --short HEAD)"
-   docker build -f Dockerfile.cloudrun -t "$IMAGEM" . && docker push "$IMAGEM"
+   docker build -f Dockerfile.cloudrun --build-arg CODIGO_COMMIT=$(git rev-parse --short HEAD) -t "$IMAGEM" . && docker push "$IMAGEM"
    gcloud run deploy painel --image "$IMAGEM" --region "$REGIAO" --project "$PROJETO" --allow-unauthenticated --timeout=900 --memory=1Gi \
      --max-instances=1 --min-instances=0 --update-secrets=DATABASE_URL=painel-database-url:latest \
      --set-env-vars=PAINEL_HOSTS=painel-${NUMERO}.${REGIAO}.run.app
@@ -83,5 +83,39 @@ Só o painel vai para a nuvem: a coleta, a classificação e as chaves de API co
 O painel nunca lê `X-Forwarded-Host` nem `X-Fh-Requested-Host` para decidir a origem: o endereço do Cloud Run também é público, e esses cabeçalhos podem ser forjados por quem o chama direto. O Firebase Hosting descarta todos os cookies, exceto um chamado `__session`; por isso o painel guarda o token de segurança dos formulários e o da sessão nesse cookie único (`HttpOnly`, `Secure`, `SameSite=Strict`), e toda resposta que grava o cookie sai com `Cache-Control: no-store`, para o CDN nunca guardá-la. A preferência de tema claro ou escuro (cookie `tema`) não passa pelo Firebase: por ali, o painel segue o tema do sistema. Para incluir as origens num serviço que já existe: `gcloud run services update <serviço> --region "$REGIAO" --project "$PROJETO" --update-env-vars='^@^PAINEL_ORIGENS=https://<projeto>.web.app,https://<projeto>.firebaseapp.com'` (o `^@^` troca o separador do `gcloud`, porque o valor tem vírgula).
 
 **Enviar a coleta do computador para a nuvem:** quem tem a permissão de enviar coletas gera o token na página Minha conta do painel e o põe no `.env` local, com o endereço do painel (`PAINEL_NUVEM_URL=https://painel-<número>.southamerica-east1.run.app` e `PAINEL_TOKEN=<token>`). Depois, `python main.py enviar --run <run_id>` (repita `--run` para várias) manda só os dados da coleta daquela execução, sem os arquivos brutos e sem decisões humanas; reenviar a mesma execução só acrescenta e atualiza o que mudou. Uma execução que usa páginas baixadas noutra (`--de`) precisa que aquela seja enviada antes; a mensagem diz qual. O pacote tem uma versão (hoje a 2, que leva também a busca de literatura): ao atualizar o programa, atualize primeiro a nuvem e depois o computador local; enquanto as versões forem diferentes, a nuvem recusa o envio e diz as duas versões.
+
+**Coleta na nuvem (Job do Cloud Run):** a mesma imagem roda os comandos de coleta (`academico`, `buscar-literatura`, `triar-escopo`, `matriz-buscar-documentos`, `matriz-preencher`) como um Job, gravando no PostgreSQL do Neon e guardando os arquivos brutos num bucket do Cloud Storage (uma pasta por banco, `real/` e `vies/`). Duas coletas no mesmo banco nunca rodam juntas: a segunda para com a mensagem "Outra coleta está em andamento neste banco". O Job usa a URL direta do Neon (sem `-pooler`), porque essa trava vale para a conexão inteira. Cada execução do Job é uma chamada paga às APIs: só rode com a autorização de quem pesquisa.
+
+1. Uma conta de serviço própria para a coleta (`coleta@<id-do-projeto>.iam.gserviceaccount.com`), criada no console (IAM e administrador → Contas de serviço), e o bucket, que a coleta escreve e o painel lê:
+   ```bash
+   export BUCKET=<nome-do-bucket> CONTA_COLETA=coleta@${PROJETO}.iam.gserviceaccount.com
+   gcloud storage buckets create gs://$BUCKET --location="$REGIAO" --uniform-bucket-level-access --project "$PROJETO"
+   gcloud storage buckets add-iam-policy-binding gs://$BUCKET --member="serviceAccount:$CONTA_COLETA" --role=roles/storage.objectCreator
+   gcloud storage buckets add-iam-policy-binding gs://$BUCKET --member="serviceAccount:$CONTA_COLETA" --role=roles/storage.objectViewer
+   gcloud storage buckets add-iam-policy-binding gs://$BUCKET --member="serviceAccount:${NUMERO}-compute@developer.gserviceaccount.com" --role=roles/storage.objectViewer
+   ```
+   A coleta só cria arquivos novos: nunca apaga nem substitui um arquivo bruto.
+2. A URL direta e as chaves como segredos, um por vez, lidos do teclado (repita a linha para `SERPAPI_KEY`, `GEMINI_API_KEY` e as outras chaves que os comandos usam, trocando o nome do segredo):
+   ```bash
+   read -rs URL && printf '%s' "$URL" | gcloud secrets create coleta-database-url --data-file=- --project "$PROJETO"; unset URL
+   gcloud secrets add-iam-policy-binding coleta-database-url --project "$PROJETO" \
+     --member="serviceAccount:$CONTA_COLETA" --role=roles/secretmanager.secretAccessor
+   ```
+3. O Job, com a imagem do passo 4 (uma tarefa, sem nova tentativa: repetir uma coleta paga é decisão humana). Os argumentos padrão só mostram a ajuda; cada execução recebe o comando de verdade:
+   ```bash
+   gcloud run jobs create coleta --image "$IMAGEM" --region "$REGIAO" --project "$PROJETO" --service-account "$CONTA_COLETA" \
+     --tasks 1 --max-retries 0 --task-timeout 3600s --args python,main.py,--help \
+     --set-secrets=DATABASE_URL=coleta-database-url:latest,SERPAPI_KEY=coleta-serpapi-key:latest \
+     --set-env-vars=BRUTO_GCS_BUCKET=$BUCKET
+   ```
+   Ao atualizar a imagem, troque `create` por `update` com o novo `--image`.
+4. Para o painel disparar o Job, a conta do painel recebe o papel de quem pode rodar o Job com outros argumentos, e o serviço recebe as três variáveis (`CLOUD_RUN_PROJETO`, `CLOUD_RUN_REGIAO` e `CLOUD_RUN_JOB` vão juntas; sem nenhuma, o painel roda a coleta no próprio computador):
+   ```bash
+   gcloud run jobs add-iam-policy-binding coleta --region "$REGIAO" --project "$PROJETO" \
+     --member="serviceAccount:${NUMERO}-compute@developer.gserviceaccount.com" --role=roles/run.developer
+   gcloud run services update painel --region "$REGIAO" --project "$PROJETO" \
+     --update-env-vars=CLOUD_RUN_PROJETO=$PROJETO,CLOUD_RUN_REGIAO=$REGIAO,CLOUD_RUN_JOB=coleta,BRUTO_GCS_BUCKET=$BUCKET
+   ```
+   O disparo pelo painel continua desligado (`EXECUCAO_PAGA_PELO_PAINEL = False` em `config/execucao_paga.py`) até quem pesquisa decidir ligá-lo.
 
 **Atualizar:** quando o código trouxer migração nova, rode antes o `pg-migrar` do passo 3 (o painel se recusa a subir com o esquema desatualizado e diz o que falta); depois repita o passo 4. **Voltar atrás:** `gcloud run services update-traffic painel --to-revisions=<revisão anterior>=100 --region "$REGIAO" --project "$PROJETO"` (as revisões aparecem em `gcloud run revisions list --service painel --region "$REGIAO" --project "$PROJETO"`). **Demonstração:** num banco do Neon vazio e migrado, `read -rs DATABASE_URL_DIRECT && export DATABASE_URL_DIRECT && python main.py pg-demo; unset DATABASE_URL_DIRECT` carrega os dados fictícios do `painel-demo`.

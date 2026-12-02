@@ -53,9 +53,10 @@ def test_conteudo_que_nao_vem(amb, resposta, situacao):  # noqa: F811
     assert r == [{"artigo_id": 1, "situacao": situacao}] and f.pedidos == [LINK, CONTEUDO]
 
 
-def test_desafio_e_login_vem_antes_da_rota_de_bitstream(amb):  # noqa: F811
+def test_login_vem_antes_da_rota_de_bitstream_e_o_desafio_vai_pela_api(amb):  # noqa: F811
+    """Decisão do pesquisador (02/12/2026): com desafio anti-robô, o DSpace é consultado pela API pública."""
     r, f = _obter(amb, {LINK: _html("<title>Just a moment...</title>"), CONTEUDO: OK_PDF}, link=LINK)
-    assert r == [{"artigo_id": 1, "situacao": "bloqueado_desafio"}] and f.pedidos == [LINK]
+    assert r == [{"artigo_id": 1, "situacao": "pdf"}] and f.pedidos == [LINK, CONTEUDO]
     r, f = _obter(amb, {LINK: _html('<form><input type="password"></form>'), CONTEUDO: OK_PDF}, link=LINK)
     assert r[0]["situacao"] == "bloqueado_login" and f.pedidos == [LINK]
 

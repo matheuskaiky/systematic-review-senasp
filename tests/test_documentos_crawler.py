@@ -203,10 +203,13 @@ def test_bloqueio_na_pagina_para_tudo(amb, pagina, situacao):
     assert r == [{"artigo_id": 1, "situacao": situacao}] and f.pedidos == [f"{B}/artigo/1"] and _chamadas(amb) == 1
 
 
-def test_desafio_vem_antes_da_rota_dspace(amb):
+def test_desafio_em_dspace_tenta_a_api_e_sem_documento_continua_bloqueado(amb):
+    """Decisão do pesquisador (02/12/2026): o DSpace com desafio vai pela API pública; sem documento, fica o desafio."""
     link = "https://repo.exemplo.br/handle/123456789/9"
-    r, f = _obter(amb, {link: _html("<title>Making sure you're not a bot!</title>")}, link=link)
-    assert r == [{"artigo_id": 1, "situacao": "bloqueado_desafio"}] and f.pedidos == [link]
+    pid = "https://repo.exemplo.br/server/api/pid/find?id=123456789/9"
+    r, f = _obter(amb, {link: _html("<title>Making sure you're not a bot!</title>"),
+                        pid: (404, "application/json", b"", False, "HTTP 404")}, link=link)
+    assert r == [{"artigo_id": 1, "situacao": "bloqueado_desafio"}] and f.pedidos == [link, pid]
 
 
 @pytest.mark.parametrize("resposta, situacao", [

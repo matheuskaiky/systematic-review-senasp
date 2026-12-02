@@ -299,6 +299,36 @@ def _buscar_pdf_dspace(repo, bruto, fetcher, extrator_pdf, artigo_id, rota, doi,
         run_id, max_bytes, leitor_api, fracao_minima_texto, segredos)
 
 
+def _dspace_em_desafio(
+    repo, bruto, fetcher, extrator_pdf, artigo_id, html_pagina, url_final, link_limpo, doi,
+    run_id, max_bytes, leitor_api, fracao_minima_texto, segredos,
+):
+    """Tenta obter o PDF pela API REST pública do DSpace quando a página mostra desafio anti-robô."""
+    if e_pagina_de_login(html_pagina):
+        return "bloqueado_desafio", None
+    candidatos_url = (url_final,) if link_limpo == url_final else (url_final, link_limpo)
+    for url in candidatos_url:
+        rota = rota_dspace(url)
+        if rota is not None:
+            situacao, pdf_para_api = _buscar_pdf_dspace(
+                repo, bruto, fetcher, extrator_pdf, artigo_id, rota, doi,
+                run_id, max_bytes, leitor_api, fracao_minima_texto, segredos)
+            break
+        rota_bs = rota_bitstream_dspace(url)
+        if rota_bs is not None:
+            url_conteudo = f"{rota_bs['api']}/core/bitstreams/{rota_bs['bitstream']}/content"
+            situacao, pdf_para_api = _baixar_conteudo_dspace(
+                repo, bruto, fetcher, extrator_pdf, artigo_id, url_conteudo, doi,
+                run_id, max_bytes, leitor_api, fracao_minima_texto, segredos)
+            break
+    else:
+        return "bloqueado_desafio", None
+
+    if pdf_para_api is not None or situacao in ("pdf", "reaproveitado_conteudo"):
+        return situacao, pdf_para_api
+    return "bloqueado_desafio", None
+
+
 def _e_recusa(chamada) -> bool:
     """Indica se a chamada falhou por recusa de acesso (HTTP 401/402/403 ou robots.txt)."""
     if getattr(chamada, "http_status", None) in (401, 402, 403):
@@ -465,7 +495,10 @@ def obter_documentos(repo, bruto, fetcher, extrator_pdf, extrator_html, run_id, 
             if pdf_url_seguir:
                 html_pagina = arquivo.conteudo.decode("utf-8", errors="replace")
                 if e_pagina_de_desafio(html_pagina):
-                    situacao = "bloqueado_desafio"
+                    situacao, pdf_para_api = _dspace_em_desafio(
+                        repo, bruto, fetcher, extrator_pdf, artigo_id, html_pagina,
+                        arquivo.url_final, link_limpo, meta_doi or doi_link,
+                        run_id, max_bytes, leitor_api, fracao_minima_texto, segredos)
                 else:
                     situacao, pdf_para_api = _baixar_pdf_da_meta(
                         repo, bruto, fetcher, extrator_pdf, artigo_id, pdf_url_seguir, meta_doi or doi_link,
@@ -474,7 +507,10 @@ def obter_documentos(repo, bruto, fetcher, extrator_pdf, extrator_html, run_id, 
             if situacao == "sem_texto_completo":
                 html_pagina = arquivo.conteudo.decode("utf-8", errors="replace")
                 if e_pagina_de_desafio(html_pagina):
-                    situacao = "bloqueado_desafio"
+                    situacao, pdf_para_api = _dspace_em_desafio(
+                        repo, bruto, fetcher, extrator_pdf, artigo_id, html_pagina,
+                        arquivo.url_final, link_limpo, meta_doi or doi_link,
+                        run_id, max_bytes, leitor_api, fracao_minima_texto, segredos)
                 elif e_pagina_de_login(html_pagina):
                     situacao = "bloqueado_login"
                 else:

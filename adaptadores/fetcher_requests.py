@@ -6,6 +6,7 @@ from urllib.parse import urljoin, urlsplit
 import requests
 from requests.utils import requote_uri
 
+from dominio import documentos_crawler
 from dominio.modelos import RegistroChamada, ArquivoBaixado
 from dominio.servicos import url_valida
 from infra.http import chamar, extras_http
@@ -130,6 +131,11 @@ class FetcherRequests:
             return vazio
         atual, visitadas, soma_ms = url, [url], 0
         for salto in range(self._max_redir + 1):
+            if documentos_crawler.e_endereco_local(atual):
+                reg.erro = "endereco_local" if salto == 0 else f"endereco_local_apos_redirecionamento: {atual}"
+                if salto > 0:
+                    reg.extras["redirecionamentos"] = visitadas
+                return vazio
             if self._robots_on:
                 permitido, info = self._permitido(atual)
                 # a consulta ao robots.txt nao e uma chamada propria: o resultado fica nos extras desta chamada

@@ -57,6 +57,14 @@ def e_endereco_local(url) -> bool:
         host = host[:-1]
     if host == "localhost" or host.endswith(".localhost"):
         return True
+    rotulos = host.split(".")
+    if all(re.fullmatch(r"0[xX][0-9a-fA-F]*|[0-9]+", r) for r in rotulos):
+        canonico = (
+            len(rotulos) == 4
+            and all(re.fullmatch(r"0|[1-9][0-9]{0,2}", r) and int(r) <= 255 for r in rotulos)
+        )
+        if not canonico:
+            return True
     try:
         ip = ipaddress.ip_address(host)
     except ValueError:

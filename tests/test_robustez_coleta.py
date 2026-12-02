@@ -642,10 +642,13 @@ def test_timeout_de_rede_nunca_passa_do_prazo_restante(robots, monkeypatch, relo
     assert rede2.pedidos[0][1]["timeout"] == 5
 
 
-def test_gotejamento_em_servidor_local_respeita_o_prazo_total():
+def test_gotejamento_em_servidor_local_respeita_o_prazo_total(monkeypatch):
     """Regressao com socket real (so loopback): 1 byte a cada 0,2 s, 40 bytes, prazo de 1 s. Antes da correcao a leitura
-    so conferia o prazo a cada 64 KB e levava ate o fim da resposta."""
+    so conferia o prazo a cada 64 KB e levava ate o fim da resposta. O fetcher recusa endereco local; aqui o teste libera
+    o loopback para medir so o prazo."""
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from dominio import documentos_crawler
+    monkeypatch.setattr(documentos_crawler, "e_endereco_local", lambda url: False)
 
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a):

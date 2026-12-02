@@ -19,6 +19,7 @@ PROVEDORES = {
     "bruto": "local",
     "exportador": "excel",
     "texto_aberto": "core",                 # texto completo aberto por titulo (rota CORE, RB45)
+    "executor": "processo_local",           # disparo de coleta pelo painel (processo_local ou cloud_run)
 }
 
 # Perplexity Search API: US$ 5,00 por 1.000 requisicoes, cobradas por requisicao bem-sucedida e sem custo por token
@@ -95,6 +96,10 @@ OPCOES = {
     "gcs": {"bucket": "", "prefixo": ""},
     "excel": {"pasta": OUT_DIR},
     "core": {"base_url": "https://api.core.ac.uk/v3", "limite": 5, "timeout": 30},
+    # Execucao da coleta pelo painel: processo em segundo plano no computador (`processo_local` nao colide
+    # com `local` do bruto) ou Job no Cloud Run (preenchido na implantacao).
+    "cloud_run": {"projeto": "", "regiao": "", "job": ""},
+    "processo_local": {},
 }
 
 # adapter name -> environment variable holding the key

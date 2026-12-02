@@ -16,6 +16,8 @@ from adaptadores.repositorio_sqlite import RepositorioSQLite
 from adaptadores.bruto_gcs import BrutoGCS
 from adaptadores.bruto_local import BrutoLocal
 from adaptadores.exportador_excel import ExportadorExcel
+from adaptadores.executor_cloud_run import ExecutorCloudRun
+from adaptadores.executor_processo_local import ExecutorProcessoLocal
 
 REGISTROS = {
     "busca_web": {"perplexity_search": BuscaPerplexity, "serpapi_google": BuscaSerpApiGoogle},
@@ -30,4 +32,5 @@ REGISTROS = {
     "armazenamento": {"sqlite": RepositorioSQLite},
     "bruto": {"local": BrutoLocal, "gcs": BrutoGCS},
     "exportador": {"excel": ExportadorExcel},
+    "executor": {"cloud_run": ExecutorCloudRun, "processo_local": ExecutorProcessoLocal},
 }

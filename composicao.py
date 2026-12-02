@@ -272,3 +272,4 @@ class Fabrica:
     extrator_pdf = cached_property(lambda self: ExtratorPaginas())
     extrator_html = cached_property(lambda self: ExtratorHtmlSecoes())
     exportador = cached_property(lambda self: self._criar("exportador"))
+    executor = cached_property(lambda self: self._criar("executor"))

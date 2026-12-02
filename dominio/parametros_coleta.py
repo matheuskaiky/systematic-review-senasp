@@ -17,6 +17,15 @@ _LIMITE_MAX = 9223372036854775807
 _RE_RUN_ID = re.compile(r"[0-9]{8}_[0-9]{6}_[0-9a-f]{6}")
 _RE_SEMENTE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
 _COMANDOS = ("academico", "buscar-literatura")
+COMANDOS_DISPARAVEIS = (
+    "academico",
+    "buscar-literatura",
+    "busca-web",
+    "baixar",
+    "classificar",
+    "pipeline-uf",
+    "triar-escopo",
+)
 _CAMPOS_POR_COMANDO = {
     "academico": ("banco", "termos", "paginas", "idioma_resultados", "retomar"),
     "buscar-literatura": ("banco", "conjunto", "limite", "retomar"),

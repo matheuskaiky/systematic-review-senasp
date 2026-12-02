@@ -195,3 +195,7 @@ class LeituraPainel(Protocol):
 class FonteMetadados(Protocol):
     nome: str
     def buscar(self, titulo: str) -> tuple[list[dict], Optional[RegistroChamada]]: ...
+
+
+class ExecutorColeta(Protocol):
+    def disparar(self, argumentos: list[str]) -> str: ...

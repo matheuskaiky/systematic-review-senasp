@@ -33,3 +33,11 @@ class ErroArmazenamento(Exception):
 
 class ColetaEmAndamento(Exception):
     """Outra coleta segura a trava deste banco."""
+
+
+class ErroDisparo(Exception):
+    """Falha ao disparar uma execução de coleta no Cloud Run ou no computador."""
+
+    def __init__(self, mensagem: str, talvez_iniciado: bool = False) -> None:
+        self.talvez_iniciado = bool(talvez_iniciado)
+        super().__init__(mensagem)

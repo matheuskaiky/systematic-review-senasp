@@ -19,7 +19,7 @@ _RE_BUCKET = re.compile(r"[a-z0-9][a-z0-9._-]{1,61}[a-z0-9]")
 _RE_PREFIXO = re.compile(r"(?:[a-z0-9_-]+/)+")
 
 
-def _validar_token(token) -> str:
+def validar_token(token) -> str:
     if not isinstance(token, str) or len(token.strip()) < _TOKEN_MIN_CHARS:
         raise ErroArmazenamento("Token do Cloud Run indisponível.")
     return token
@@ -36,7 +36,7 @@ def token_do_cloud_run() -> str:
         raise ErroArmazenamento("Token do Cloud Run indisponível.") from None
     if not isinstance(dados, dict):
         raise ErroArmazenamento("Token do Cloud Run indisponível.")
-    return _validar_token(dados.get("access_token"))
+    return validar_token(dados.get("access_token"))
 
 
 def _erro_gcs(prefixo_msg: str, r: dict, token: str) -> ErroArmazenamento:
@@ -63,7 +63,7 @@ class BrutoGCS:
         self.timeout = timeout
 
     def _token(self) -> str:
-        return _validar_token((self.obter_token or token_do_cloud_run)())
+        return validar_token((self.obter_token or token_do_cloud_run)())
 
     def salvar(self, categoria, run_id, chave, dados, ext):
         """Envia `dados` sem sobrescrever objetos existentes e devolve `(gs://..., sha256)`."""

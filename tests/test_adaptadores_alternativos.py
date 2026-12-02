@@ -299,7 +299,7 @@ def test_registro_de_adaptadores_e_o_da_especificacao():
         "busca_web": {"perplexity_search", "serpapi_google"}, "academico": {"serpapi_scholar"}, "fetcher": {"requests"},
         "extrator": {"padrao"}, "classificador": {"gemini", "openai_compat", "anthropic"}, "triador": {"gemini", "anthropic"}, "preenchedor_matriz": {"gemini", "anthropic"}, "leitor_pdf": {"gemini"},
         "armazenamento": {"sqlite"}, "texto_aberto": {"core"},
-        "bruto": {"local", "gcs"}, "exportador": {"excel"}}
+        "bruto": {"local", "gcs"}, "exportador": {"excel"}, "executor": {"cloud_run", "processo_local"}}
 
 
 def test_trocar_so_a_configuracao_monta_o_adaptador_de_busca_alternativo(monkeypatch):

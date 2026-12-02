@@ -316,8 +316,9 @@ def test_pdf_da_core_com_pouco_texto_vai_para_a_leitura_paga(amb):
 ])
 def test_ordem_do_doi(amb, doi_core, pagina, link, esperado):
     url = link or f"{B}/a/1"
+    nada = (404, "text/html", b"", False, "HTTP 404")       # o salto pelo DOI da meta não acha nada: a CORE segue
     r, _, _ = _com_core(amb, {url: (200, "text/html", f"<html><head>{pagina}</head></html>".encode(), False, None),
-                              D: OK_PDF}, [_item(1, link=url)], [_obra(doi=doi_core)])
+                              D: OK_PDF, "https://doi.org/10.1000/meta": nada}, [_item(1, link=url)], [_obra(doi=doi_core)])
     assert r[0]["situacao"] == "core_pdf" and amb[0].documento_do_artigo(1)["doi"] == esperado
 
 

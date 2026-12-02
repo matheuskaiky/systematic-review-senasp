@@ -1,12 +1,20 @@
 """Casos de uso da matriz de revisão de literatura: registro de documentos enviados e pipeline de obtenção."""
 import hashlib
 import json
+import re
 import time
 from urllib.parse import urlsplit
 
 from aplicacao.comum import item_gravado
 from dominio.documentos import extrair_doi
-from dominio.documentos_crawler import e_endereco_local, e_pagina_de_desafio, e_pagina_de_login, links_de_pdf, origem
+from dominio.documentos_crawler import (
+    doi_para_seguir,
+    e_endereco_local,
+    e_pagina_de_desafio,
+    e_pagina_de_login,
+    links_de_pdf,
+    origem,
+)
 from dominio.documentos_dspace import href_bitstreams_original, href_pdf, rota_bitstream_dspace, rota_dspace, uuid_do_item_api
 from dominio.documentos_html import metadados_html
 from dominio.erros import CotaDiariaEsgotada
@@ -156,6 +164,75 @@ def _baixar_registrado(repo, bruto, fetcher, run_id, artigo_id, url, segredos, a
         if ao_sucesso is not None:
             return arq, *ao_sucesso(arq, cid)
     return arq, None, None
+
+
+def _baixar_pdf_da_meta(repo, bruto, fetcher, extrator_pdf, artigo_id, url, doi,
+                        run_id, max_bytes, leitor_api, fracao_minima_texto, segredos):
+    """Baixa o PDF indicado pela meta `citation_pdf_url`, parando só em recusa, truncamento ou PDF válido."""
+    chave_pdf = hash_chave(ETAPA_DOCUMENTO, fetcher.nome, artigo_id, url)
+    arq_pdf = fetcher.baixar(url)
+    with item_gravado(repo, bruto, run_id, ETAPA_DOCUMENTO, "artigo", str(artigo_id),
+                      chave_pdf, arq_pdf.chamada, segredos) as cid_pdf:
+        if arq_pdf.chamada.erro:
+            return (f"falha: {arq_pdf.chamada.erro}" if _e_recusa(arq_pdf.chamada) else "sem_texto_completo"), None
+        if arq_pdf.truncado:
+            return "truncado", None
+        if arq_pdf.conteudo.startswith(b"%PDF-"):
+            return _tratar_pdf(
+                repo, bruto, extrator_pdf, artigo_id, arq_pdf.conteudo, arq_pdf.url_final,
+                cid_pdf, doi, run_id, max_bytes, leitor_api, fracao_minima_texto)
+        return "sem_texto_completo", None
+
+
+def _seguir_doi(repo, bruto, fetcher, extrator_pdf, artigo_id, doi, orig_pagina,
+                run_id, max_bytes, leitor_api, fracao_minima_texto, segredos):
+    """Segue um DOI único uma vez até a página de destino e tenta obter o PDF."""
+    def _tratar_destino(arq, cid):
+        orig_dest = origem(arq.url_final)
+        if orig_dest is None or orig_dest == orig_pagina:
+            return None, None
+        if arq.conteudo.startswith(b"%PDF-"):
+            return _tratar_pdf(
+                repo, bruto, extrator_pdf, artigo_id, arq.conteudo, arq.url_final,
+                cid, doi, run_id, max_bytes, leitor_api, fracao_minima_texto)
+        return None, None
+
+    arq, sit, pdf_para_api = _baixar_registrado(
+        repo, bruto, fetcher, run_id, artigo_id, f"https://doi.org/{doi}", segredos, ao_sucesso=_tratar_destino)
+    if arq.chamada.erro:
+        return (sit if _e_recusa(arq.chamada) else None), None
+    if arq.truncado:
+        return "truncado", None
+    orig_dest = origem(arq.url_final)
+    if orig_dest is None or orig_dest == orig_pagina:
+        return None, None
+    if sit is not None or pdf_para_api is not None:
+        return sit, pdf_para_api
+
+    texto = arq.conteudo.decode("utf-8", errors="replace")
+    if e_pagina_de_desafio(texto):
+        return "bloqueado_desafio", None
+    if e_pagina_de_login(texto):
+        return "bloqueado_login", None
+
+    meta_pdf = metadados_html(texto, arq.url_final)["pdf_url"]
+    if meta_pdf and not e_endereco_local(meta_pdf):
+        sit_meta, pdf_meta = _baixar_pdf_da_meta(
+            repo, bruto, fetcher, extrator_pdf, artigo_id, meta_pdf, doi,
+            run_id, max_bytes, leitor_api, fracao_minima_texto, segredos)
+        if sit_meta != "sem_texto_completo":
+            return sit_meta, pdf_meta
+
+    candidatos = links_de_pdf(texto, arq.url_final)
+    if meta_pdf:
+        candidatos = [u for u in candidatos if u != meta_pdf]
+    if candidatos:
+        sit_cand, pdf_cand = _rastrear_pdf_pagina(
+            repo, bruto, fetcher, extrator_pdf, artigo_id, candidatos, orig_dest, doi,
+            run_id, max_bytes, leitor_api, fracao_minima_texto, segredos)
+        if sit_cand != "sem_pdf_na_pagina":
+            return sit_cand, pdf_cand
+    return None, None
 
 
 def _baixar_conteudo_dspace(repo, bruto, fetcher, extrator_pdf, artigo_id, url, doi,
@@ -390,24 +467,9 @@ def obter_documentos(repo, bruto, fetcher, extrator_pdf, extrator_html, run_id, 
                 if e_pagina_de_desafio(html_pagina):
                     situacao = "bloqueado_desafio"
                 else:
-                    chave_pdf = hash_chave(ETAPA_DOCUMENTO, fetcher.nome, artigo_id, pdf_url_seguir)
-                    arq_pdf = fetcher.baixar(pdf_url_seguir)
-                    with item_gravado(repo, bruto, run_id, ETAPA_DOCUMENTO, "artigo", str(artigo_id),
-                                      chave_pdf, arq_pdf.chamada, segredos) as cid_pdf:
-                        if arq_pdf.chamada.erro:
-                            situacao = (
-                                f"falha: {arq_pdf.chamada.erro}"
-                                if _e_recusa(arq_pdf.chamada)
-                                else "sem_texto_completo"
-                            )
-                        elif arq_pdf.truncado:
-                            situacao = "truncado"
-                        elif arq_pdf.conteudo.startswith(b"%PDF-"):
-                            situacao, pdf_para_api = _tratar_pdf(
-                                repo, bruto, extrator_pdf, artigo_id, arq_pdf.conteudo, arq_pdf.url_final,
-                                cid_pdf, meta_doi or doi_link, run_id, max_bytes, leitor_api, fracao_minima_texto)
-                        else:
-                            situacao = "sem_texto_completo"
+                    situacao, pdf_para_api = _baixar_pdf_da_meta(
+                        repo, bruto, fetcher, extrator_pdf, artigo_id, pdf_url_seguir, meta_doi or doi_link,
+                        run_id, max_bytes, leitor_api, fracao_minima_texto, segredos)
 
             if situacao == "sem_texto_completo":
                 html_pagina = arquivo.conteudo.decode("utf-8", errors="replace")
@@ -437,6 +499,15 @@ def obter_documentos(repo, bruto, fetcher, extrator_pdf, extrator_html, run_id, 
                                     repo, bruto, fetcher, extrator_pdf, artigo_id, candidatos,
                                     origem(arquivo.url_final), meta_doi or doi_link,
                                     run_id, max_bytes, leitor_api, fracao_minima_texto, segredos)
+                            if situacao in ("sem_texto_completo", "sem_pdf_na_pagina"):
+                                doi = doi_para_seguir(html_pagina, meta_doi)
+                                doi_link_base = re.split(r"[?#]", doi_link, maxsplit=1)[0] if doi_link else None
+                                if doi is not None and doi != doi_link_base:
+                                    sit_doi, pdf_doi = _seguir_doi(
+                                        repo, bruto, fetcher, extrator_pdf, artigo_id, doi, origem(arquivo.url_final),
+                                        run_id, max_bytes, leitor_api, fracao_minima_texto, segredos)
+                                    if sit_doi is not None:
+                                        situacao, pdf_para_api = sit_doi, pdf_doi
 
         if (
             core_ativa

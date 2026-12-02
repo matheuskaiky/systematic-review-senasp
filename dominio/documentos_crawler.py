@@ -4,6 +4,8 @@ import ipaddress
 import re
 from urllib.parse import urljoin, urlsplit
 
+from dominio.documentos import normalizar_doi
+
 _MARCADORES_DESAFIO = (
     "challenges.cloudflare.com",
     "__cf_chl_",
@@ -62,6 +64,60 @@ def e_endereco_local(url) -> bool:
     if getattr(ip, "ipv4_mapped", None) is not None:
         ip = ip.ipv4_mapped
     return ip.is_loopback or ip.is_private or ip.is_link_local or ip.is_unspecified
+
+
+_HOSTS_DOI = frozenset({"doi.org", "dx.doi.org", "www.doi.org"})
+
+
+class _ExtratorLinksDoi(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.dois = set()
+
+    def handle_starttag(self, tag, attrs):
+        if tag.lower() != "a":
+            return
+        href = None
+        for k, v in attrs:
+            if k.lower() == "href":
+                href = v or ""
+                break
+        if not href:
+            return
+        try:
+            partes = urlsplit(href)
+            netloc = partes.netloc
+            if "@" in netloc or netloc.endswith(":"):
+                return
+            host = partes.hostname
+            port = partes.port
+        except ValueError:
+            return
+        if partes.scheme.lower() not in ("http", "https") or port is not None or host not in _HOSTS_DOI:
+            return
+        doi = normalizar_doi(partes.path[1:])
+        if doi is not None:
+            self.dois.add(doi)
+
+
+def doi_para_seguir(html, meta_doi) -> str | None:
+    """Devolve o único DOI da página (links doi.org ou meta), ou `None`."""
+    dois = set()
+    if isinstance(html, str):
+        extrator = _ExtratorLinksDoi()
+        extrator.feed(html)
+        extrator.close()
+        dois.update(extrator.dois)
+    if isinstance(meta_doi, str):
+        norm = normalizar_doi(meta_doi)
+        if norm is not None:
+            dois.add(norm)
+    if len(dois) != 1:
+        return None
+    doi = next(iter(dois))
+    if "?" in doi or "#" in doi:
+        return None
+    return doi
 
 
 def _reconstruir_url(orig, caminho, consulta=""):

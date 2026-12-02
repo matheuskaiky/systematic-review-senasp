@@ -126,7 +126,8 @@ def test_leitor_pdf_simulado():
 def test_registros():
     from adaptadores.preenchedor_matriz_anthropic import PreenchedorMatrizAnthropic
     assert REGISTROS["preenchedor_matriz"] == {"gemini": PG.PreenchedorMatrizGemini, "anthropic": PreenchedorMatrizAnthropic}
-    assert REGISTROS["leitor_pdf"] == {"gemini": LG.LeitorPdfGemini}
+    from adaptadores.leitor_pdf_anthropic import LeitorPdfAnthropic
+    assert REGISTROS["leitor_pdf"] == {"gemini": LG.LeitorPdfGemini, "anthropic": LeitorPdfAnthropic}
     assert issubclass(PG.PreenchedorMatrizGemini, TriadorEscopoGemini) and issubclass(LG.LeitorPdfGemini, TriadorEscopoGemini)
 
 

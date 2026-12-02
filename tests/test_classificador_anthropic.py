@@ -466,15 +466,6 @@ def test_provedor_sem_lista_de_modelos_nao_e_conferido(monkeypatch):
     assert Fabrica().classificador.nome == "gemini:qualquer-modelo"
 
 
-@pytest.mark.parametrize("porta", ["leitor_pdf"])
-def test_portas_sem_adaptador_anthropic_ainda_encerram(monkeypatch, porta):
-    monkeypatch.setenv("ANTHROPIC_API_KEY", CHAVE)
-    monkeypatch.setitem(S.PROVEDORES, "classificador", "anthropic")
-    with pytest.raises(SystemExit) as e:
-        getattr(Fabrica(), porta)
-    assert str(e.value) == f"Adapter 'anthropic' is not registered for port '{porta}'"
-
-
 # ====================== infra.util.int_nao_negativo (regra unica de contagem de tokens) ======================
 
 @pytest.mark.parametrize("valor, esperado", [

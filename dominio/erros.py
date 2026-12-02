@@ -29,3 +29,7 @@ class BancoIndisponivel(Exception):
 
 class ErroArmazenamento(Exception):
     """Falha ao gravar ou ler arquivo bruto no armazenamento remoto."""
+
+
+class ColetaEmAndamento(Exception):
+    """Outra coleta segura a trava deste banco."""

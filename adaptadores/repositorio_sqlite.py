@@ -4,6 +4,7 @@ import logging
 import re
 import sqlite3
 import uuid
+from contextlib import contextmanager
 from urllib.parse import urlsplit
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -337,6 +338,11 @@ class RepositorioSQLite:
         self.conn.commit()
 
     # ---------- utilities ----------
+    @contextmanager
+    def trava_de_coleta(self):
+        """Local: um usuario so, nada a travar."""
+        yield
+
     def _inserir(self, tabela, **c):
         cols = ", ".join(c)
         marcas = ", ".join("?" for _ in c)

@@ -27,6 +27,7 @@ from adaptadores.postgres import traducao as T
 TRAVA_ESCRITA = 726_473_202          # trava consultiva das gravacoes da pesquisa (o "um gravador por vez" do SQLite)
 TRAVA_CONTAS = 726_473_203           # a das contas: no SQLite eram dois arquivos, cada um com a sua trava
 TRAVA_ENVIO = 726_473_204            # a dos envios de coleta (D100): um envio por vez, sem parar as gravacoes do painel
+TRAVA_COLETA = 726_473_204           # trava de sessao da coleta, uma por esquema
 ESPERA_TRAVA = "30s"                 # lock_timeout de cada transacao (o busy_timeout do SQLite)
 MAX_CONEXOES = 4
 ESPERA_POOL = 30                     # segundos esperando uma conexao livre do pool
@@ -242,6 +243,34 @@ class ConexaoPostgres:
             return self._conn.execute(sql, params)
         except psycopg.Error as erro:
             raise _converter_erro(erro) from None
+
+    def tentar_trava_de_coleta(self) -> bool:
+        """Tenta pegar a trava consultiva de sessao da coleta para o esquema atual."""
+        return bool(
+            self._bruto(
+                "SELECT pg_try_advisory_lock(%s, hashtext(current_schema()))",
+                (TRAVA_COLETA,),
+            ).fetchone()[0]
+        )
+
+    def liberar_trava_de_coleta(self) -> None:
+        """Libera a trava consultiva de sessao da coleta para o esquema atual."""
+        self._bruto("SELECT pg_advisory_unlock(%s, hashtext(current_schema()))", (TRAVA_COLETA,))
+
+    def descartar(self) -> None:
+        """Fecha a conexao emprestada e devolve o slot ao pool para descarte (derruba travas de sessao)."""
+        if self._conn is None:
+            return
+        conn, self._conn = self._conn, None
+        try:
+            conn.close()
+        except Exception:
+            pass
+        finally:
+            try:
+                self._pool.putconn(conn)
+            except Exception:
+                pass
 
     def _iniciar(self, somente_leitura=False, instantaneo=False):
         if self._em_transacao:

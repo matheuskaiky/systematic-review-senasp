@@ -20,7 +20,7 @@ from composicao import Fabrica, banco_do_ambiente, banco_escolhido
 from dominio.esquemas import esquema_classificacao
 from dominio.modelos import ParametrosClassificacao
 from dominio.precos import preco_valido
-from dominio.erros import CotaDiariaEsgotada
+from dominio.erros import ColetaEmAndamento, CotaDiariaEsgotada
 from dominio.entrada import separar_runs, descricao_motivos_falha_download
 from dominio.parametros_coleta import M_ESTRATIFICAR_REFERENCIAS, M_LIMITE_ACADEMICO, M_LISTAR_RETOMAR
 from dominio import auditoria_negativos as AN
@@ -268,69 +268,73 @@ def rodar(args, etapas):
             if listar:
                 return _listar_classificacao(args, repo, de, ufs, _params_classificacao(), nome_cl)
             planejar_classificacao(repo, de, set(ufs), urls, so_nao_classificadas, P.PROMPT_VERSAO, nome_cl)
-    run_id = repo.iniciar_execucao(args.cmd + (" [simulado]" if args.simulado else ""),
-                                   snap["hash"], snap["json"], _commit_git(), args.retomar, run_origem=de,
-                                   ambiente_json=_ambiente(args))
-    iniciar_log(run_id, S.LOG_DIR)
-    if args.termos:
-        todos_termos = S.termos_do_banco(getattr(args, "banco", "real"))
-        termos = [t for t in todos_termos if t.id in args.termos]
-    else:
-        termos = _termos_padrao(getattr(args, "banco", "real"))
-    # where each stage reads from: from the run itself if the previous stage runs together; otherwise from --de
-    origem_dl = run_id if "busca_web" in etapas else de
-    origem_cl = run_id if "download" in etapas else de
-    logging.info("run_id=%s | stages=%s | states=%d | simulated=%s", run_id, etapas, len(ufs), args.simulado)
-
-    status = "concluida"
     try:
-        if "academico" in etapas:
-            saldo = getattr(fab.academico, "saldo", lambda: None)
-            repo.registrar_saldo(run_id, fab.academico.nome, "inicio", saldo())
-            filtros_acad = (dataclasses.replace(C.FILTROS_ACADEMICOS, idioma_resultados=args.idioma_resultados)
-                            if getattr(args, "idioma_resultados", None) else C.FILTROS_ACADEMICOS)
-            busca_academica.executar(repo, fab.bruto, fab.academico, run_id, termos, filtros_acad,
-                                     args.paginas or C.MAX_PAGINAS_ACADEMICO, fab.segredos, S.PAUSAS["busca_academica"])
-            repo.registrar_saldo(run_id, fab.academico.nome, "fim", saldo())
-        if "literatura" in etapas:
-            conjuntos = [(k, C.CONJUNTOS_LITERATURA[k]) for k in dict.fromkeys(args.conjunto)]
-            busca_literatura.executar(repo, fab.bruto, fab.busca_web, run_id, conjuntos, C.FILTROS_LITERATURA_WEB,
-                                      fab.segredos, S.PAUSAS["busca_web"], args.limite)
-        if "busca_web" in etapas:
-            consultas = [c for c in gerar_consultas_web(C.MODELOS_WEB, tecnologias, ufs, C.MUNICIPIOS, C.MODELOS_WEB_MUNICIPAIS)
-                         if not args.perfil or c.perfil == args.perfil]
-            busca_web.executar(repo, fab.bruto, fab.busca_web, run_id, consultas, C.PERFIS_BUSCA_WEB,
-                               fab.segredos, S.PAUSAS["busca_web"], args.limite)
-        if "download" in etapas:
-            download.executar(repo, fab.bruto, fab.fetcher, fab.extrator, run_id, origem_dl,
-                              C.POLITICA_DOWNLOAD, fab.segredos, S.PAUSAS["download"], args.limite, set(ufs),
-                              auditoria=args.auditoria or 0, semente=run_id,
-                              max_falhas_por_pagina=S.DOWNLOAD["max_falhas_por_pagina"],
-                              so_sem_pagina=bool(so_sem_pagina), so_falha=so_falha, urls=urls)
-        if "classificacao" in etapas:
-            classificacao.executar(repo, fab.bruto, fab.classificador, run_id, origem_cl, _params_classificacao(),
-                                   C.UFS, fab.segredos, S.PAUSAS["classificacao"], args.limite, set(ufs),
-                                   max_falhas_por_item=S.CLASSIFICACAO["max_falhas_por_item"],
-                                   so_nao_classificadas=so_nao_classificadas, urls=urls)
-    except KeyboardInterrupt:
-        repo.desfazer()                             # o que ficou pendente (sem confirmar) nao entra no banco
-        status = "interrompida"
-        logging.warning("Interrupted. Resume with: python main.py %s --retomar %s", args.cmd + _sufixo_banco(args), run_id)
-    except CotaDiariaEsgotada as e:
-        status = "interrompida"
-        _avisar_cota_diaria(e, args.cmd + _sufixo_banco(args), run_id)
-    except SystemExit:
-        # a fabrica encerra com SystemExit (ex.: falta de chave); a execucao nao pode constar como concluida
-        repo.desfazer()
-        status = "falhou"
-        raise
-    except Exception:
-        repo.desfazer()
-        status = "falhou"
-        logging.exception("Run failed")
-    finally:
-        repo.finalizar_execucao(run_id, status)
-        logging.info("Run %s: %s", run_id, status)
+        with repo.trava_de_coleta():
+            run_id = repo.iniciar_execucao(args.cmd + (" [simulado]" if args.simulado else ""),
+                                           snap["hash"], snap["json"], _commit_git(), args.retomar, run_origem=de,
+                                           ambiente_json=_ambiente(args))
+            iniciar_log(run_id, S.LOG_DIR)
+            if args.termos:
+                todos_termos = S.termos_do_banco(getattr(args, "banco", "real"))
+                termos = [t for t in todos_termos if t.id in args.termos]
+            else:
+                termos = _termos_padrao(getattr(args, "banco", "real"))
+            # where each stage reads from: from the run itself if the previous stage runs together; otherwise from --de
+            origem_dl = run_id if "busca_web" in etapas else de
+            origem_cl = run_id if "download" in etapas else de
+            logging.info("run_id=%s | stages=%s | states=%d | simulated=%s", run_id, etapas, len(ufs), args.simulado)
+
+            status = "concluida"
+            try:
+                if "academico" in etapas:
+                    saldo = getattr(fab.academico, "saldo", lambda: None)
+                    repo.registrar_saldo(run_id, fab.academico.nome, "inicio", saldo())
+                    filtros_acad = (dataclasses.replace(C.FILTROS_ACADEMICOS, idioma_resultados=args.idioma_resultados)
+                                    if getattr(args, "idioma_resultados", None) else C.FILTROS_ACADEMICOS)
+                    busca_academica.executar(repo, fab.bruto, fab.academico, run_id, termos, filtros_acad,
+                                             args.paginas or C.MAX_PAGINAS_ACADEMICO, fab.segredos, S.PAUSAS["busca_academica"])
+                    repo.registrar_saldo(run_id, fab.academico.nome, "fim", saldo())
+                if "literatura" in etapas:
+                    conjuntos = [(k, C.CONJUNTOS_LITERATURA[k]) for k in dict.fromkeys(args.conjunto)]
+                    busca_literatura.executar(repo, fab.bruto, fab.busca_web, run_id, conjuntos, C.FILTROS_LITERATURA_WEB,
+                                              fab.segredos, S.PAUSAS["busca_web"], args.limite)
+                if "busca_web" in etapas:
+                    consultas = [c for c in gerar_consultas_web(C.MODELOS_WEB, tecnologias, ufs, C.MUNICIPIOS, C.MODELOS_WEB_MUNICIPAIS)
+                                 if not args.perfil or c.perfil == args.perfil]
+                    busca_web.executar(repo, fab.bruto, fab.busca_web, run_id, consultas, C.PERFIS_BUSCA_WEB,
+                                       fab.segredos, S.PAUSAS["busca_web"], args.limite)
+                if "download" in etapas:
+                    download.executar(repo, fab.bruto, fab.fetcher, fab.extrator, run_id, origem_dl,
+                                      C.POLITICA_DOWNLOAD, fab.segredos, S.PAUSAS["download"], args.limite, set(ufs),
+                                      auditoria=args.auditoria or 0, semente=run_id,
+                                      max_falhas_por_pagina=S.DOWNLOAD["max_falhas_por_pagina"],
+                                      so_sem_pagina=bool(so_sem_pagina), so_falha=so_falha, urls=urls)
+                if "classificacao" in etapas:
+                    classificacao.executar(repo, fab.bruto, fab.classificador, run_id, origem_cl, _params_classificacao(),
+                                           C.UFS, fab.segredos, S.PAUSAS["classificacao"], args.limite, set(ufs),
+                                           max_falhas_por_item=S.CLASSIFICACAO["max_falhas_por_item"],
+                                           so_nao_classificadas=so_nao_classificadas, urls=urls)
+            except KeyboardInterrupt:
+                repo.desfazer()                             # o que ficou pendente (sem confirmar) nao entra no banco
+                status = "interrompida"
+                logging.warning("Interrupted. Resume with: python main.py %s --retomar %s", args.cmd + _sufixo_banco(args), run_id)
+            except CotaDiariaEsgotada as e:
+                status = "interrompida"
+                _avisar_cota_diaria(e, args.cmd + _sufixo_banco(args), run_id)
+            except SystemExit:
+                # a fabrica encerra com SystemExit (ex.: falta de chave); a execucao nao pode constar como concluida
+                repo.desfazer()
+                status = "falhou"
+                raise
+            except Exception:
+                repo.desfazer()
+                status = "falhou"
+                logging.exception("Run failed")
+            finally:
+                repo.finalizar_execucao(run_id, status)
+                logging.info("Run %s: %s", run_id, status)
+    except ColetaEmAndamento:
+        raise SystemExit(M_COLETA_EM_ANDAMENTO)
 
 
 def _termos_padrao(banco):
@@ -1175,6 +1179,8 @@ def enviar_execucoes(a, fab):
 
 # com DB_BACKEND=postgres (o painel na nuvem, D96) so estes comandos rodam; a coleta e o resto ficam no SQLite local
 COMANDOS_NO_POSTGRES = ("painel", "usuario-admin", "atribuir-permissoes", "divulgacao-inicial", "pg-migrar", "pg-demo", "pg-importar")
+COMANDOS_COLETA_NO_POSTGRES = ("academico", "buscar-literatura")
+M_COLETA_EM_ANDAMENTO = "Outra coleta está em andamento neste banco: tente de novo quando ela terminar."
 
 
 def construir_parser():
@@ -1364,7 +1370,7 @@ def construir_parser():
 
 def main():
     a = construir_parser().parse_args()
-    if a.cmd not in COMANDOS_NO_POSTGRES and banco_do_ambiente() == "postgres":
+    if a.cmd not in COMANDOS_NO_POSTGRES and a.cmd not in COMANDOS_COLETA_NO_POSTGRES and banco_do_ambiente() == "postgres":
         raise SystemExit(f"O comando {a.cmd} roda só no SQLite local: tire DB_BACKEND=postgres do ambiente.")
     if a.cmd == "usuario-admin" and a.banco != "real" and banco_do_ambiente() == "postgres":
         raise SystemExit("usuario-admin no PostgreSQL não usa --banco: as contas são as mesmas nos dois bancos (esquema public).")

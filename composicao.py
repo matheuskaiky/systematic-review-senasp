@@ -249,7 +249,7 @@ class Fabrica:
         return ContasSQLite(caminho_sqlite)
 
     # lazy creation: only requires a key for the adapters the command actually uses
-    repo = cached_property(lambda self: self._criar("armazenamento"))
+    repo = cached_property(lambda self: self.novo_repositorio())
     bruto = cached_property(lambda self: self._criar("bruto"))
     busca_web = cached_property(lambda self: self._criar("busca_web"))
     academico = cached_property(lambda self: self._criar("academico"))

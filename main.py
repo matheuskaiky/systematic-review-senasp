@@ -1,4 +1,5 @@
 import argparse
+import contextlib
 import dataclasses
 import hashlib
 import json
@@ -211,6 +212,16 @@ def _limite(texto):
     return n
 
 
+@contextlib.contextmanager
+def _com_trava_de_coleta(repo):
+    """Executa sob a trava de coleta do repositório, convertendo conflito em SystemExit."""
+    try:
+        with repo.trava_de_coleta():
+            yield
+    except ColetaEmAndamento:
+        raise SystemExit(M_COLETA_EM_ANDAMENTO)
+
+
 def rodar(args, etapas):
     tecnologias = _tecnologias_da_busca(args)       # valida antes de abrir o banco ou exigir chave
     if "literatura" in etapas and getattr(args, "banco", "real") == "real" and not args.simulado:
@@ -268,73 +279,70 @@ def rodar(args, etapas):
             if listar:
                 return _listar_classificacao(args, repo, de, ufs, _params_classificacao(), nome_cl)
             planejar_classificacao(repo, de, set(ufs), urls, so_nao_classificadas, P.PROMPT_VERSAO, nome_cl)
-    try:
-        with repo.trava_de_coleta():
-            run_id = repo.iniciar_execucao(args.cmd + (" [simulado]" if args.simulado else ""),
-                                           snap["hash"], snap["json"], _commit_git(), args.retomar, run_origem=de,
-                                           ambiente_json=_ambiente(args))
-            iniciar_log(run_id, S.LOG_DIR)
-            if args.termos:
-                todos_termos = S.termos_do_banco(getattr(args, "banco", "real"))
-                termos = [t for t in todos_termos if t.id in args.termos]
-            else:
-                termos = _termos_padrao(getattr(args, "banco", "real"))
-            # where each stage reads from: from the run itself if the previous stage runs together; otherwise from --de
-            origem_dl = run_id if "busca_web" in etapas else de
-            origem_cl = run_id if "download" in etapas else de
-            logging.info("run_id=%s | stages=%s | states=%d | simulated=%s", run_id, etapas, len(ufs), args.simulado)
+    with _com_trava_de_coleta(repo):
+        run_id = repo.iniciar_execucao(args.cmd + (" [simulado]" if args.simulado else ""),
+                                       snap["hash"], snap["json"], _commit_git(), args.retomar, run_origem=de,
+                                       ambiente_json=_ambiente(args))
+        iniciar_log(run_id, S.LOG_DIR)
+        if args.termos:
+            todos_termos = S.termos_do_banco(getattr(args, "banco", "real"))
+            termos = [t for t in todos_termos if t.id in args.termos]
+        else:
+            termos = _termos_padrao(getattr(args, "banco", "real"))
+        # where each stage reads from: from the run itself if the previous stage runs together; otherwise from --de
+        origem_dl = run_id if "busca_web" in etapas else de
+        origem_cl = run_id if "download" in etapas else de
+        logging.info("run_id=%s | stages=%s | states=%d | simulated=%s", run_id, etapas, len(ufs), args.simulado)
 
-            status = "concluida"
-            try:
-                if "academico" in etapas:
-                    saldo = getattr(fab.academico, "saldo", lambda: None)
-                    repo.registrar_saldo(run_id, fab.academico.nome, "inicio", saldo())
-                    filtros_acad = (dataclasses.replace(C.FILTROS_ACADEMICOS, idioma_resultados=args.idioma_resultados)
-                                    if getattr(args, "idioma_resultados", None) else C.FILTROS_ACADEMICOS)
-                    busca_academica.executar(repo, fab.bruto, fab.academico, run_id, termos, filtros_acad,
-                                             args.paginas or C.MAX_PAGINAS_ACADEMICO, fab.segredos, S.PAUSAS["busca_academica"])
-                    repo.registrar_saldo(run_id, fab.academico.nome, "fim", saldo())
-                if "literatura" in etapas:
-                    conjuntos = [(k, C.CONJUNTOS_LITERATURA[k]) for k in dict.fromkeys(args.conjunto)]
-                    busca_literatura.executar(repo, fab.bruto, fab.busca_web, run_id, conjuntos, C.FILTROS_LITERATURA_WEB,
-                                              fab.segredos, S.PAUSAS["busca_web"], args.limite)
-                if "busca_web" in etapas:
-                    consultas = [c for c in gerar_consultas_web(C.MODELOS_WEB, tecnologias, ufs, C.MUNICIPIOS, C.MODELOS_WEB_MUNICIPAIS)
-                                 if not args.perfil or c.perfil == args.perfil]
-                    busca_web.executar(repo, fab.bruto, fab.busca_web, run_id, consultas, C.PERFIS_BUSCA_WEB,
-                                       fab.segredos, S.PAUSAS["busca_web"], args.limite)
-                if "download" in etapas:
-                    download.executar(repo, fab.bruto, fab.fetcher, fab.extrator, run_id, origem_dl,
-                                      C.POLITICA_DOWNLOAD, fab.segredos, S.PAUSAS["download"], args.limite, set(ufs),
-                                      auditoria=args.auditoria or 0, semente=run_id,
-                                      max_falhas_por_pagina=S.DOWNLOAD["max_falhas_por_pagina"],
-                                      so_sem_pagina=bool(so_sem_pagina), so_falha=so_falha, urls=urls)
-                if "classificacao" in etapas:
-                    classificacao.executar(repo, fab.bruto, fab.classificador, run_id, origem_cl, _params_classificacao(),
-                                           C.UFS, fab.segredos, S.PAUSAS["classificacao"], args.limite, set(ufs),
-                                           max_falhas_por_item=S.CLASSIFICACAO["max_falhas_por_item"],
-                                           so_nao_classificadas=so_nao_classificadas, urls=urls)
-            except KeyboardInterrupt:
-                repo.desfazer()                             # o que ficou pendente (sem confirmar) nao entra no banco
-                status = "interrompida"
-                logging.warning("Interrupted. Resume with: python main.py %s --retomar %s", args.cmd + _sufixo_banco(args), run_id)
-            except CotaDiariaEsgotada as e:
-                status = "interrompida"
-                _avisar_cota_diaria(e, args.cmd + _sufixo_banco(args), run_id)
-            except SystemExit:
-                # a fabrica encerra com SystemExit (ex.: falta de chave); a execucao nao pode constar como concluida
-                repo.desfazer()
-                status = "falhou"
-                raise
-            except Exception:
-                repo.desfazer()
-                status = "falhou"
-                logging.exception("Run failed")
-            finally:
-                repo.finalizar_execucao(run_id, status)
-                logging.info("Run %s: %s", run_id, status)
-    except ColetaEmAndamento:
-        raise SystemExit(M_COLETA_EM_ANDAMENTO)
+        status = "concluida"
+        try:
+            if "academico" in etapas:
+                saldo = getattr(fab.academico, "saldo", lambda: None)
+                repo.registrar_saldo(run_id, fab.academico.nome, "inicio", saldo())
+                filtros_acad = (dataclasses.replace(C.FILTROS_ACADEMICOS, idioma_resultados=args.idioma_resultados)
+                                if getattr(args, "idioma_resultados", None) else C.FILTROS_ACADEMICOS)
+                busca_academica.executar(repo, fab.bruto, fab.academico, run_id, termos, filtros_acad,
+                                         args.paginas or C.MAX_PAGINAS_ACADEMICO, fab.segredos, S.PAUSAS["busca_academica"])
+                repo.registrar_saldo(run_id, fab.academico.nome, "fim", saldo())
+            if "literatura" in etapas:
+                conjuntos = [(k, C.CONJUNTOS_LITERATURA[k]) for k in dict.fromkeys(args.conjunto)]
+                busca_literatura.executar(repo, fab.bruto, fab.busca_web, run_id, conjuntos, C.FILTROS_LITERATURA_WEB,
+                                          fab.segredos, S.PAUSAS["busca_web"], args.limite)
+            if "busca_web" in etapas:
+                consultas = [c for c in gerar_consultas_web(C.MODELOS_WEB, tecnologias, ufs, C.MUNICIPIOS, C.MODELOS_WEB_MUNICIPAIS)
+                             if not args.perfil or c.perfil == args.perfil]
+                busca_web.executar(repo, fab.bruto, fab.busca_web, run_id, consultas, C.PERFIS_BUSCA_WEB,
+                                   fab.segredos, S.PAUSAS["busca_web"], args.limite)
+            if "download" in etapas:
+                download.executar(repo, fab.bruto, fab.fetcher, fab.extrator, run_id, origem_dl,
+                                  C.POLITICA_DOWNLOAD, fab.segredos, S.PAUSAS["download"], args.limite, set(ufs),
+                                  auditoria=args.auditoria or 0, semente=run_id,
+                                  max_falhas_por_pagina=S.DOWNLOAD["max_falhas_por_pagina"],
+                                  so_sem_pagina=bool(so_sem_pagina), so_falha=so_falha, urls=urls)
+            if "classificacao" in etapas:
+                classificacao.executar(repo, fab.bruto, fab.classificador, run_id, origem_cl, _params_classificacao(),
+                                       C.UFS, fab.segredos, S.PAUSAS["classificacao"], args.limite, set(ufs),
+                                       max_falhas_por_item=S.CLASSIFICACAO["max_falhas_por_item"],
+                                       so_nao_classificadas=so_nao_classificadas, urls=urls)
+        except KeyboardInterrupt:
+            repo.desfazer()                             # o que ficou pendente (sem confirmar) nao entra no banco
+            status = "interrompida"
+            logging.warning("Interrupted. Resume with: python main.py %s --retomar %s", args.cmd + _sufixo_banco(args), run_id)
+        except CotaDiariaEsgotada as e:
+            status = "interrompida"
+            _avisar_cota_diaria(e, args.cmd + _sufixo_banco(args), run_id)
+        except SystemExit:
+            # a fabrica encerra com SystemExit (ex.: falta de chave); a execucao nao pode constar como concluida
+            repo.desfazer()
+            status = "falhou"
+            raise
+        except Exception:
+            repo.desfazer()
+            status = "falhou"
+            logging.exception("Run failed")
+        finally:
+            repo.finalizar_execucao(run_id, status)
+            logging.info("Run %s: %s", run_id, status)
 
 
 def _termos_padrao(banco):
@@ -447,54 +455,55 @@ def triar_escopo(a):
     fab = Fabrica(simulado=a.simulado)
     repo, precos = fab.repo, _precos_triagem()
     mapas = _mapas_termos_triagem(getattr(a, "banco", "real"))
-    itens, resumo = triagem_escopo.selecionar(repo, fonte, mapas, cfg, a.amostra, a.estratificar,
-                                              a.semente, a.limite, a.refazer)
-    if a.estimar or a.tudo:
-        _imprimir_estimativa(a, fonte, itens, resumo, lote, precos, cfg)
-    if a.estimar:
-        return
-    if not itens:
-        if cfg.curta:
-            print(f"Nada a triar: todos os artigos anteriores a {cfg.ano_minimo} da seleção já têm triagem respondida (use --refazer para repetir).")
-        else:
-            print("Nada a triar: todos os itens da seleção já têm triagem com este prompt (use --refazer para repetir).")
-        return
-    teto = a.max_custo if a.max_custo is not None else cfg.max_custo_padrao_usd
-    if precos is None:
-        raise SystemExit("Preços do modelo não configurados em config/settings.py: o teto de custo não pode ser aplicado.")
-    h, config_json = _config_triagem_run(lote, cfg, getattr(a, "banco", "real"))
-    run_id = repo.iniciar_execucao(a.cmd + (" [simulado]" if a.simulado else ""), h, config_json, _commit_git(),
-                                   a.retomar, run_origem=None, ambiente_json=_ambiente(a))
-    iniciar_log(run_id, S.LOG_DIR)
-    logging.info("run_id=%s | triar-escopo fonte=%s | teto US$ %.2f | simulated=%s", run_id, a.fonte, teto, a.simulado)
-    status = "concluida"
-    try:
-        r = triagem_escopo.executar(repo, fab.bruto, fab.triador, run_id, fonte, mapas, cfg, precos, fab.segredos,
-                                    0 if a.simulado else TE.PAUSA_SEGUNDOS, lote, a.amostra, a.estratificar, a.semente,
-                                    a.limite, teto, a.refazer, TE.MAX_FALHAS_POR_LOTE)
-        print(f"Execução {run_id}: {r['itens_triados']} itens triados em {r['chamadas']} chamadas "
-              f"({r['lotes_falhos']} lotes com falha, {r['itens_sem_resposta']} itens sem resposta) | "
-              f"custo US$ {r['custo_usd']:.4f} (teto US$ {teto:.2f})")
-        if r["parou_por_custo"]:
-            print("PARADA pelo teto de custo antes de terminar; os itens restantes seguem sem triagem (ver metricas_run).")
-    except KeyboardInterrupt:
-        repo.desfazer()
-        status = "interrompida"
-        logging.warning("Interrupted. Rode de novo o mesmo comando: os itens já triados são pulados.")
-    except CotaDiariaEsgotada as e:
-        status = "interrompida"
-        _avisar_cota_diaria(e, a.cmd + _sufixo_banco(a), run_id)
-    except SystemExit:
-        repo.desfazer()
-        status = "falhou"
-        raise
-    except Exception:
-        repo.desfazer()
-        status = "falhou"
-        logging.exception("Run failed")
-    finally:
-        repo.finalizar_execucao(run_id, status)
-        logging.info("Run %s: %s", run_id, status)
+    with _com_trava_de_coleta(repo):
+        itens, resumo = triagem_escopo.selecionar(repo, fonte, mapas, cfg, a.amostra, a.estratificar,
+                                                  a.semente, a.limite, a.refazer)
+        if a.estimar or a.tudo:
+            _imprimir_estimativa(a, fonte, itens, resumo, lote, precos, cfg)
+        if a.estimar:
+            return
+        if not itens:
+            if cfg.curta:
+                print(f"Nada a triar: todos os artigos anteriores a {cfg.ano_minimo} da seleção já têm triagem respondida (use --refazer para repetir).")
+            else:
+                print("Nada a triar: todos os itens da seleção já têm triagem com este prompt (use --refazer para repetir).")
+            return
+        teto = a.max_custo if a.max_custo is not None else cfg.max_custo_padrao_usd
+        if precos is None:
+            raise SystemExit("Preços do modelo não configurados em config/settings.py: o teto de custo não pode ser aplicado.")
+        h, config_json = _config_triagem_run(lote, cfg, getattr(a, "banco", "real"))
+        run_id = repo.iniciar_execucao(a.cmd + (" [simulado]" if a.simulado else ""), h, config_json, _commit_git(),
+                                       a.retomar, run_origem=None, ambiente_json=_ambiente(a))
+        iniciar_log(run_id, S.LOG_DIR)
+        logging.info("run_id=%s | triar-escopo fonte=%s | teto US$ %.2f | simulated=%s", run_id, a.fonte, teto, a.simulado)
+        status = "concluida"
+        try:
+            r = triagem_escopo.executar(repo, fab.bruto, fab.triador, run_id, fonte, mapas, cfg, precos, fab.segredos,
+                                        0 if a.simulado else TE.PAUSA_SEGUNDOS, lote, a.amostra, a.estratificar, a.semente,
+                                        a.limite, teto, a.refazer, TE.MAX_FALHAS_POR_LOTE)
+            print(f"Execução {run_id}: {r['itens_triados']} itens triados em {r['chamadas']} chamadas "
+                  f"({r['lotes_falhos']} lotes com falha, {r['itens_sem_resposta']} itens sem resposta) | "
+                  f"custo US$ {r['custo_usd']:.4f} (teto US$ {teto:.2f})")
+            if r["parou_por_custo"]:
+                print("PARADA pelo teto de custo antes de terminar; os itens restantes seguem sem triagem (ver metricas_run).")
+        except KeyboardInterrupt:
+            repo.desfazer()
+            status = "interrompida"
+            logging.warning("Interrupted. Rode de novo o mesmo comando: os itens já triados são pulados.")
+        except CotaDiariaEsgotada as e:
+            status = "interrompida"
+            _avisar_cota_diaria(e, a.cmd + _sufixo_banco(a), run_id)
+        except SystemExit:
+            repo.desfazer()
+            status = "falhou"
+            raise
+        except Exception:
+            repo.desfazer()
+            status = "falhou"
+            logging.exception("Run failed")
+        finally:
+            repo.finalizar_execucao(run_id, status)
+            logging.info("Run %s: %s", run_id, status)
 
 
 _MAX_ID_BANCO = 9_223_372_036_854_775_807
@@ -648,44 +657,45 @@ def matriz_buscar_documentos(a, fab):
     if a.leitura_api and not a.simulado and _precos_triagem() is None:
         raise SystemExit("Preços do modelo não configurados em config/settings.py: o teto de custo não pode ser aplicado.")
     repo = fab.repo
-    artigos = repo.artigos_para_buscar_documento(a.limite, a.ids, repetir=a.repetir_falhas)
-    h, config_json = _config_run_matriz(a)
-    run_id = repo.iniciar_execucao(
-        a.cmd + (" [simulado]" if a.simulado else ""), h, config_json, _commit_git(),
-        None, run_origem=None, ambiente_json=_ambiente(a))
-    iniciar_log(run_id, S.LOG_DIR)
-    leitor_api = fab.leitor_pdf if a.leitura_api else None
-    status = "concluida"
-    try:
-        resultados = matriz_app.obter_documentos(
-            repo, fab.bruto, fab.fetcher, fab.extrator_pdf, fab.extrator_html,
-            run_id, artigos, leitor_api=leitor_api, segredos=fab.segredos,
-            pausa=0.0 if a.simulado else a.pausa,
-            min_caracteres_html=CM.MIN_CARACTERES_HTML,
-            fracao_minima_texto=CM.FRACAO_MINIMA_TEXTO,
-            max_custo_usd=a.max_custo if a.max_custo is not None else CM.MAX_CUSTO_PADRAO_USD,
-            texto_aberto=fab.texto_aberto if a.core else None,
-        )
-        _imprimir_resumo_matriz(resultados)
-    except KeyboardInterrupt:
-        repo.desfazer()
-        status = "interrompida"
-        logging.warning("Interrupted.")
-    except CotaDiariaEsgotada as e:
-        status = "interrompida"
-        _avisar_cota_diaria(e, a.cmd + _sufixo_banco(a), run_id)
-    except SystemExit:
-        repo.desfazer()
-        status = "falhou"
-        raise
-    except Exception:
-        repo.desfazer()
-        status = "falhou"
-        logging.exception("Run failed")
-        raise
-    finally:
-        repo.finalizar_execucao(run_id, status)
-        logging.info("Run %s: %s", run_id, status)
+    with _com_trava_de_coleta(repo):
+        artigos = repo.artigos_para_buscar_documento(a.limite, a.ids, repetir=a.repetir_falhas)
+        h, config_json = _config_run_matriz(a)
+        run_id = repo.iniciar_execucao(
+            a.cmd + (" [simulado]" if a.simulado else ""), h, config_json, _commit_git(),
+            None, run_origem=None, ambiente_json=_ambiente(a))
+        iniciar_log(run_id, S.LOG_DIR)
+        leitor_api = fab.leitor_pdf if a.leitura_api else None
+        status = "concluida"
+        try:
+            resultados = matriz_app.obter_documentos(
+                repo, fab.bruto, fab.fetcher, fab.extrator_pdf, fab.extrator_html,
+                run_id, artigos, leitor_api=leitor_api, segredos=fab.segredos,
+                pausa=0.0 if a.simulado else a.pausa,
+                min_caracteres_html=CM.MIN_CARACTERES_HTML,
+                fracao_minima_texto=CM.FRACAO_MINIMA_TEXTO,
+                max_custo_usd=a.max_custo if a.max_custo is not None else CM.MAX_CUSTO_PADRAO_USD,
+                texto_aberto=fab.texto_aberto if a.core else None,
+            )
+            _imprimir_resumo_matriz(resultados)
+        except KeyboardInterrupt:
+            repo.desfazer()
+            status = "interrompida"
+            logging.warning("Interrupted.")
+        except CotaDiariaEsgotada as e:
+            status = "interrompida"
+            _avisar_cota_diaria(e, a.cmd + _sufixo_banco(a), run_id)
+        except SystemExit:
+            repo.desfazer()
+            status = "falhou"
+            raise
+        except Exception:
+            repo.desfazer()
+            status = "falhou"
+            logging.exception("Run failed")
+            raise
+        finally:
+            repo.finalizar_execucao(run_id, status)
+            logging.info("Run %s: %s", run_id, status)
 
 
 def matriz_metadados(a, fab):
@@ -733,48 +743,49 @@ def matriz_preencher(a, fab):
         raise SystemExit("Preços do modelo não configurados em config/settings.py: o teto de custo não pode ser aplicado.")
     teto = a.max_custo if a.max_custo is not None else CM.MAX_CUSTO_PADRAO_USD
     repo = fab.repo
-    repo.garantir_colunas_fixas(list(CM.COLUNAS_FIXAS))
-    artigos_ids = repo.artigos_da_matriz(a.limite, a.ids, refazer=a.refazer)
-    colunas = repo.colunas_matriz()
-    h, config_json = _config_run_matriz(a)
-    run_id = repo.iniciar_execucao(
-        a.cmd + (" [simulado]" if a.simulado else ""), h, config_json, _commit_git(),
-        None, run_origem=None, ambiente_json=_ambiente(a))
-    iniciar_log(run_id, S.LOG_DIR)
-    cfg = {
-        "versao": CM.PROMPT_MATRIZ_VERSAO,
-        "sistema": CM.SISTEMA,
-        "esquema": CM.ESQUEMA_COLUNA,
-        "limite_caracteres": CM.LIMITE_CARACTERES_TEXTO,
-    }
-    status = "concluida"
-    try:
-        resultados = matriz_app.preencher(
-            repo, fab.bruto, fab.preenchedor_matriz, run_id, artigos_ids, colunas, cfg,
-            segredos=fab.segredos, pausa=0.0 if a.simulado else CM.PAUSA_SEGUNDOS,
-            max_custo_usd=teto, refazer=a.refazer,
-            usar_contexto=not getattr(a, "sem_contexto", False),
-        )
-        _imprimir_resumo_matriz(resultados)
-    except KeyboardInterrupt:
-        repo.desfazer()
-        status = "interrompida"
-        logging.warning("Interrupted.")
-    except CotaDiariaEsgotada as e:
-        status = "interrompida"
-        _avisar_cota_diaria(e, a.cmd + _sufixo_banco(a), run_id)
-    except SystemExit:
-        repo.desfazer()
-        status = "falhou"
-        raise
-    except Exception:
-        repo.desfazer()
-        status = "falhou"
-        logging.exception("Run failed")
-        raise
-    finally:
-        repo.finalizar_execucao(run_id, status)
-        logging.info("Run %s: %s", run_id, status)
+    with _com_trava_de_coleta(repo):
+        repo.garantir_colunas_fixas(list(CM.COLUNAS_FIXAS))
+        artigos_ids = repo.artigos_da_matriz(a.limite, a.ids, refazer=a.refazer)
+        colunas = repo.colunas_matriz()
+        h, config_json = _config_run_matriz(a)
+        run_id = repo.iniciar_execucao(
+            a.cmd + (" [simulado]" if a.simulado else ""), h, config_json, _commit_git(),
+            None, run_origem=None, ambiente_json=_ambiente(a))
+        iniciar_log(run_id, S.LOG_DIR)
+        cfg = {
+            "versao": CM.PROMPT_MATRIZ_VERSAO,
+            "sistema": CM.SISTEMA,
+            "esquema": CM.ESQUEMA_COLUNA,
+            "limite_caracteres": CM.LIMITE_CARACTERES_TEXTO,
+        }
+        status = "concluida"
+        try:
+            resultados = matriz_app.preencher(
+                repo, fab.bruto, fab.preenchedor_matriz, run_id, artigos_ids, colunas, cfg,
+                segredos=fab.segredos, pausa=0.0 if a.simulado else CM.PAUSA_SEGUNDOS,
+                max_custo_usd=teto, refazer=a.refazer,
+                usar_contexto=not getattr(a, "sem_contexto", False),
+            )
+            _imprimir_resumo_matriz(resultados)
+        except KeyboardInterrupt:
+            repo.desfazer()
+            status = "interrompida"
+            logging.warning("Interrupted.")
+        except CotaDiariaEsgotada as e:
+            status = "interrompida"
+            _avisar_cota_diaria(e, a.cmd + _sufixo_banco(a), run_id)
+        except SystemExit:
+            repo.desfazer()
+            status = "falhou"
+            raise
+        except Exception:
+            repo.desfazer()
+            status = "falhou"
+            logging.exception("Run failed")
+            raise
+        finally:
+            repo.finalizar_execucao(run_id, status)
+            logging.info("Run %s: %s", run_id, status)
 
 
 def _avisar_conflitos(repo, rotulo):
@@ -1216,7 +1227,7 @@ def enviar_execucoes(a, fab):
 
 # com DB_BACKEND=postgres (o painel na nuvem, D96) so estes comandos rodam; a coleta e o resto ficam no SQLite local
 COMANDOS_NO_POSTGRES = ("painel", "usuario-admin", "atribuir-permissoes", "divulgacao-inicial", "pg-migrar", "pg-demo", "pg-importar")
-COMANDOS_COLETA_NO_POSTGRES = ("academico", "buscar-literatura")
+COMANDOS_COLETA_NO_POSTGRES = ("academico", "buscar-literatura", "triar-escopo", "matriz-buscar-documentos", "matriz-preencher")
 M_COLETA_EM_ANDAMENTO = "Outra coleta está em andamento neste banco: tente de novo quando ela terminar."
 
 

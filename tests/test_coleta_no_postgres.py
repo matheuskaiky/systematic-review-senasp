@@ -19,7 +19,7 @@ M_OCUPADO = "Outra coleta está em andamento neste banco: tente de novo quando e
 
 
 def test_lista_e_mensagem():
-    assert main.COMANDOS_COLETA_NO_POSTGRES == ("academico", "buscar-literatura")
+    assert main.COMANDOS_COLETA_NO_POSTGRES[:2] == ("academico", "buscar-literatura")      # a lista completa: _b
     assert main.M_COLETA_EM_ANDAMENTO == M_OCUPADO
 
 
@@ -27,8 +27,8 @@ def test_lista_e_mensagem():
     (["academico", "--banco", "vies", "--paginas", "1"], True),
     (["buscar-literatura", "--banco", "vies", "--conjunto", "A", "--limite", "1"], True),
     (["busca-web", "--ufs", "PI", "--limite", "1"], False),
-    (["triar-escopo", "--fonte", "artigos", "--amostra", "1"], False),
-    (["matriz-buscar-documentos", "--limite", "1"], False),
+    (["pipeline-uf", "--ufs", "PI", "--limite", "1"], False),
+    (["matriz-pendentes"], False),
 ])
 def test_quem_roda_com_postgres(monkeypatch, argv, roda):
     vistos = []

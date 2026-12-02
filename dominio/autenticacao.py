@@ -180,6 +180,7 @@ REGRAS_ROTAS = (
     ("GET", "/validacao/{ordem}", "ver_painel"),
     ("GET", "/estatisticas-usuarios", "ver_estatisticas_usuarios"),
     ("GET", "/conta", LOGADO),
+    ("GET", "/execucoes-pagas/custos", LOGADO),
     ("GET", "/admin", SO_ADMIN),
     ("GET", "/admin/usuarios", SO_ADMIN),
     ("GET", "/admin/usuarios/{usuario_id}", SO_ADMIN),

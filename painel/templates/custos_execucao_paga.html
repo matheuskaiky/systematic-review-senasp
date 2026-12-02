@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block titulo %}Custos das execuções pagas{% endblock %}
+{% block conteudo %}
+<h1>Custos das execuções pagas</h1>
+<p>Mês de {{ mes_texto }}, no horário de Brasília.</p>
+
+{% if not resumo and not pedidos %}
+<p>Nenhuma execução paga confirmada neste mês.</p>
+{% else %}
+<section class="cartao">
+  <h2>Resumo por pessoa</h2>
+  <div class="tabela-rolavel">
+  <table id="custos-por-pessoa">
+    <thead>
+      <tr>
+        <th scope="col">Pessoa</th>
+        <th scope="col">Pedidos</th>
+        <th scope="col">Reservado</th>
+        <th scope="col">Custo real</th>
+        <th scope="col">Limite mensal</th>
+        <th scope="col">Sem custo real</th>
+        <th scope="col">Acima da estimativa</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in resumo %}
+      <tr>
+        <td>{{ r.login }}</td>
+        <td>{{ r.pedidos }}</td>
+        <td>{{ r.reservado }}</td>
+        <td>{{ r.real }}</td>
+        <td>{{ r.limite }}</td>
+        <td>{{ r.sem_custo_real }}</td>
+        <td>{{ r.acima_da_estimativa }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="cartao">
+  <h2>Pedidos do mês</h2>
+  <div class="tabela-rolavel">
+  <table id="custos-pedidos">
+    <thead>
+      <tr>
+        <th scope="col">Pedido</th>
+        {% if admin %}<th scope="col">Pessoa</th>{% endif %}
+        <th scope="col">Situação</th>
+        <th scope="col">Confirmado em</th>
+        <th scope="col">Estimativa</th>
+        <th scope="col">Custo real</th>
+        <th scope="col">Alerta</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in pedidos %}
+      <tr>
+        <td>{{ p.pedido_id }}</td>
+        {% if admin %}<td>{{ p.login }}</td>{% endif %}
+        <td>{{ p.situacao }}</td>
+        <td>{{ fmt.data_hora(p.confirmado_em) }}</td>
+        <td>{{ p.estimativa }}</td>
+        <td>{{ p.custo_real }}</td>
+        <td>{{ p.alerta }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

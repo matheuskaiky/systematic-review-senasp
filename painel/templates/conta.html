@@ -11,6 +11,7 @@
   <dt>Grupo</dt><dd>{{ conta.grupo }}</dd>
 </dl>
 <p><small>Para mudar nome, usuário, grupo ou senha, fale com um administrador do painel.</small></p>
+{% if banco_vies %}<p><a href="/execucoes-pagas/custos">Seus custos de execuções pagas</a></p>{% endif %}
 </section>
 
 {% if pode_enviar or token %}

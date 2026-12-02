@@ -33,7 +33,7 @@ def registrar(c) -> None:
             except autenticacao.ContasOcupadas:
                 return _ocupado(request)
         resposta = c.pagina(request, "conta.html", status=status, conta=u, token=token, token_novo=token_novo, aviso=aviso,
-                            pode_enviar="enviar_coletas" in request.state.perms)
+                            pode_enviar="enviar_coletas" in request.state.perms, banco_vies=(c.contexto.banco == "vies"))
         return _sem_cache(resposta)                              # a resposta que gera o token o mostra uma vez
 
     @app.get("/conta")

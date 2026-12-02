@@ -81,11 +81,6 @@ def _agrupar(achados):
     return list(grupos.values())
 
 
-def _ocorrencias(norm, termo):
-    """Quantas vezes o termo (ja normalizado, com ou sem espacos nas pontas) aparece no texto normalizado, sem sobreposicao."""
-    return norm.count(termo)
-
-
 def registrar(c):
     app, leitura = c.app, c.leitura
     cache = CacheDeTextos(c.bruto)
@@ -147,7 +142,7 @@ def registrar(c):
             if t is None:
                 sem_arquivo += 1
             elif dom.casar(t[1], termo):
-                achadas.append((_ocorrencias(t[1], termo), p, t))
+                achadas.append((dom.contar_ocorrencias(t[1], termo), p, t))
         achadas.sort(key=lambda x: (-x[0], x[1]["uf"], x[1]["url_id"]))
         mostradas = achadas[:MAX_RESULTADOS]
         achados = leitura.achados_das_urls({(p["url_id"], p["uf"]) for _, p, _ in mostradas}) if base["mostrar_achados"] else {}
@@ -155,8 +150,7 @@ def registrar(c):
             "uf": p["uf"], "url": p["url"], "dominio": p["dominio_final"], "run_id": p["run_id"], "n_ocorrencias": n,
             "link_externo": p["url_final"] if _so_http(p["url_final"]) else p["url"], "no_relatorio": p["no_relatorio"],
             # cada trecho vira [(pedaco, marcado)]: toda ocorrencia do termo no trecho fica marcada, nao so a primeira
-            "trechos": [dom.marcar_ocorrencias(antes + achado + depois, q, inteira)
-                        for antes, achado, depois in dom.trechos_ao_redor(texto[0], q, LARGURA_TRECHO, inteira, MAX_TRECHOS, texto[1])],
+            "trechos": dom.trechos_marcados(texto[0], q, inteira, LARGURA_TRECHO, MAX_TRECHOS, texto[1]),
             "achados": _agrupar(achados.get((p["url_id"], p["uf"]), [])),
         } for n, p, texto in mostradas]
         return c.pagina(request, "buscar_texto.html", **{

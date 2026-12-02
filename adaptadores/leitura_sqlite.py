@@ -980,3 +980,49 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
             celulas[cel["coluna_id"]] = cel
         return {"documento": documento, "colunas": colunas, "celulas": celulas, "fora_da_matriz": fora}
 
+    def obras_busca_literatura(self):
+        """Obras visíveis na literatura e o documento mais recente de cada uma."""
+        if not self.existe():
+            return {"obras": [], "documentos": []}
+        with self._conexao_somente_leitura() as conn:
+            obras = [
+                dict(linha)
+                for linha in conn.execute(
+                    f"SELECT artigo_id, titulo, ano, autores_publicacao, snippet "
+                    f"FROM ({self._BASE_ARTIGOS}) b WHERE llm_oculto = 0 ORDER BY artigo_id"
+                ).fetchall()
+            ]
+            documentos = [
+                dict(linha)
+                for linha in conn.execute(
+                    f"SELECT d.artigo_id, MAX(d.documento_id) AS documento_id "
+                    f"FROM artigo_documentos d "
+                    f"JOIN ({self._BASE_ARTIGOS}) v ON v.artigo_id = d.artigo_id "
+                    f"WHERE v.llm_oculto = 0 "
+                    f"GROUP BY d.artigo_id "
+                    f"ORDER BY d.artigo_id"
+                ).fetchall()
+            ]
+        return {"obras": obras, "documentos": documentos}
+
+    def paginas_busca_literatura(self, documento_ids):
+        """Páginas não vazias dos documentos informados, ordenadas por documento e número."""
+        ids = list(documento_ids)
+        if not ids or not self.existe():
+            return []
+        paginas = []
+        with self._conexao_somente_leitura() as conn:
+            for i in range(0, len(ids), 500):
+                lote = ids[i:i + 500]
+                marcadores = ", ".join("?" for _ in lote)
+                paginas.extend(
+                    dict(linha)
+                    for linha in conn.execute(
+                        f"SELECT documento_id, numero, texto FROM documento_paginas "
+                        f"WHERE documento_id IN ({marcadores}) AND TRIM(COALESCE(texto, '')) <> ''",
+                        lote,
+                    ).fetchall()
+                )
+        paginas.sort(key=lambda p: (p["documento_id"], p["numero"]))
+        return paginas
+

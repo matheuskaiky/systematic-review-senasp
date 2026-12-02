@@ -196,6 +196,19 @@ def marcar_ocorrencias(texto, termo, inteira=True):
     return saida
 
 
+def contar_ocorrencias(norm, termo):
+    """Quantas vezes o termo (já normalizado, com ou sem espaços nas pontas) aparece no texto normalizado, sem sobreposição."""
+    return norm.count(termo)
+
+
+def trechos_marcados(texto, termo, inteira, largura, maximo, texto_norm=None):
+    """Devolve até `maximo` trechos ao redor de `termo` já com todas as ocorrências marcadas."""
+    return [
+        marcar_ocorrencias(antes + achado + depois, termo, inteira)
+        for antes, achado, depois in trechos_ao_redor(texto, termo, largura, inteira, maximo, texto_norm)
+    ]
+
+
 def trecho_ao_redor(texto, termo, largura=160, inteira=True, texto_norm=None):
     """O primeiro trecho de `trechos_ao_redor`, ou None quando o texto nao cita o termo."""
     r = trechos_ao_redor(texto, termo, largura, inteira, 1, texto_norm)

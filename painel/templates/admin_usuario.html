@@ -79,7 +79,7 @@
 </section>
 
 {% if execucao_paga %}
-<section class="cartao" id="execucao-paga"><h2>Execução paga pelo painel</h2>
+<section class="cartao"><h2>Execução paga pelo painel</h2>
 <p>{{ execucao_paga.situacao }}</p>
 {% if execucao_paga.ficha %}
 <dl class="ficha">
@@ -117,7 +117,7 @@
 {% elif execucao_paga.sem_teto %}
 <p>{{ execucao_paga.sem_teto_msg }}</p>
 {% endif %}
-<p><a href="/execucoes-pagas/custos">Custos das execuções pagas do mês</a></p>
+{% if pode_seguir("/execucoes-pagas/custos") %}<p><a href="/execucoes-pagas/custos">Custos das execuções pagas do mês</a></p>{% endif %}
 </section>
 {% endif %}
 

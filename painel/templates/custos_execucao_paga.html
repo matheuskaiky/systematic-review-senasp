@@ -4,6 +4,7 @@
 <h1>Custos das execuções pagas</h1>
 <p>Mês de {{ mes_texto }}, no horário de Brasília.</p>
 
+{% if ver_custos %}
 {% if not resumo and not pedidos %}
 <p>Nenhuma execução paga confirmada neste mês.</p>
 {% else %}
@@ -70,5 +71,6 @@
   </table>
   </div>
 </section>
+{% endif %}
 {% endif %}
 {% endblock %}

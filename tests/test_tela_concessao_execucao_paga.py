@@ -74,7 +74,7 @@ def _pagina(cli, uid):
 
 
 def _bloco(texto):
-    m = re.search(r'<section class="cartao" id="execucao-paga">.*?</section>', texto, re.S)
+    m = re.search(r'<section class="cartao"><h2>Execução paga pelo painel</h2>.*?</section>', texto, re.S)
     return m.group(0) if m else ""                      # ausente: texto vazio, para os testes falharem por asserção
 
 

@@ -70,7 +70,7 @@ def test_templates_sem_abas_antigas_e_com_botoes_do_painel():
 @pytest.mark.parametrize("arquivo,titulos", [
     ("admin_usuarios", [("user", "Novo usuário")]),
     ("admin_usuario", [("identification-badge", "Dados do usuário"), ("lock", "Redefinir senha"), ("lock", "Chave de envio"),
-                       ("shield-warning", "Situação da conta")]),
+                       ("coins", "Execução paga pelo painel"), ("shield-warning", "Situação da conta")]),
     ("admin_grupos", [("users", "Novo grupo"), ("tag", 'Renomear <span class="perm-nome">{{ g.nome }}</span>')]),
 ])
 def test_formularios_em_cartao_com_titulo_sem_icone(arquivo, titulos):

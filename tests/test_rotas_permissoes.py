@@ -64,7 +64,7 @@ REGRAS = (
     ("GET", "/validacao/{ordem}", "ver_painel"),
     ("GET", "/estatisticas-usuarios", "ver_estatisticas_usuarios"),
     ("GET", "/conta", LOG),
-    ("GET", "/execucoes-pagas/custos", LOG),
+    ("GET", "/execucoes-pagas/custos", "ver_custos"),
     ("GET", "/admin", ADM),
     ("GET", "/admin/usuarios", ADM),
     ("GET", "/admin/usuarios/{usuario_id}", ADM),

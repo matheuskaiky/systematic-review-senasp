@@ -283,7 +283,9 @@ def test_link_no_bloco_de_execucao_paga(painel):
     cli, _, ids, _ = painel
     _entrar(cli, "chefe")
     t = cli.get(f"/admin/usuarios/{ids['maria']}").text
-    bloco = re.search(r'<section class="cartao" id="execucao-paga">.*?</section>', t, re.S).group(0)
+    m = re.search(r'<section class="cartao"><h2>Execução paga pelo painel</h2>.*?</section>', t, re.S)
+    assert m is not None
+    bloco = m.group(0)
     assert f'<a href="{URL}">Custos das execuções pagas do mês</a>' in bloco
 
 
@@ -378,3 +380,24 @@ def test_sem_cache_na_pagina_e_no_erro(painel, monkeypatch):
     monkeypatch.setattr(RepositorioSQLite, "resumo_mensal_execucao_paga", falha)
     r = cli.get(URL)
     assert r.status_code == 500 and r.headers.get("cache-control") == "no-store"
+
+
+
+def test_quem_nao_tem_ver_custos_nao_ve_a_pagina_nem_o_link(painel):
+    """Custos só para quem tem a permissão ver_custos (como todo custo do painel)."""
+    cli, contas, _, _ = painel
+    agora = datetime.now(timezone.utc).isoformat()
+    gid = contas.criar_grupo("Sem custos", agora)
+    contas.definir_permissoes(gid, {"ver_painel"})
+    contas.criar_usuario("joaquim", "Joaquim", gid, A.hash_senha(SENHA), agora)
+    _entrar(cli, "joaquim")
+    assert cli.get(URL).status_code == 403
+    assert URL not in cli.get("/conta").text
+
+
+def test_links_passam_pela_regra_de_permissao():
+    """Os dois links usam o pode_seguir com o endereço exato (a regra de todo link para destino restrito)."""
+    raiz = Path(__file__).resolve().parents[1] / "painel" / "templates"
+    for arq in ("conta.html", "admin_usuario.html"):
+        t = (raiz / arq).read_text(encoding="utf-8")
+        assert f'{{% if pode_seguir("{URL}") %}}' in t, arq

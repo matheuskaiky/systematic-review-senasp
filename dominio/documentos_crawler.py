@@ -71,11 +71,41 @@ def e_pagina_de_desafio(html):
     return any(marcador in baixo for marcador in _MARCADORES_DESAFIO)
 
 
-def e_pagina_de_login(html):
-    """Indica se o HTML contém campo `<input type="password">`."""
+_METADADOS_ARTIGO = frozenset({"citation_title", "citation_pdf_url", "citation_doi", "dc.title"})
+
+
+class _DetectorMetadadosArtigo(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.encontrou = False
+
+    def handle_starttag(self, tag, attrs):
+        if self.encontrou or tag.lower() != "meta":
+            return
+        mapa = {}
+        for k, v in attrs:
+            kl = k.lower()
+            if kl not in mapa:
+                mapa[kl] = v or ""
+        if mapa.get("name", "").strip().lower() in _METADADOS_ARTIGO and mapa.get("content", "").strip():
+            self.encontrou = True
+
+
+def tem_metadados_de_artigo(html) -> bool:
+    """Indica se o HTML traz metadados públicos de artigo em tag `<meta name=... content=...>`."""
     if not isinstance(html, str):
         return False
-    return bool(_RE_LOGIN.search(html))
+    detector = _DetectorMetadadosArtigo()
+    detector.feed(html)
+    detector.close()
+    return detector.encontrou
+
+
+def e_pagina_de_login(html):
+    """Indica se o HTML é página de login (campo `<input type="password">` sem metadados de artigo)."""
+    if not isinstance(html, str):
+        return False
+    return bool(_RE_LOGIN.search(html)) and not tem_metadados_de_artigo(html)
 
 
 class _ExtratorLinks(HTMLParser):

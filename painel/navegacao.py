@@ -26,14 +26,11 @@ _GRUPOS = (
         ("/triagem-escopo", "Triagem de escopo pelo modelo", "/triagem-escopo", ()),
         ("/validacao", "Validação humana da triagem", "/validacao", ()),
         ("/classificadores", "Comparação de classificadores", "/classificadores", ()),
-        # sem parâmetros a página é o seletor de duas execuções (responde 200), então o link direto está certo
-        ("/execucoes/comparar", "Comparar execuções", "/execucoes/comparar", ()),
         ("/solucoes", "Soluções conhecidas", "/solucoes", ()),
     )),
     ("auditoria", "Auditoria e operação", (
         ("/buscar-texto", "Buscar no texto", "/buscar-texto", ()),
         ("/execucoes", "Execuções", "/execucoes", ("/execucoes/comparar",)),
-        ("/chamadas", "Chamadas", "/chamadas", ()),
         ("/metodologia", "Metodologia", "/metodologia", ()),
         ("/sobre", "Sobre os dados", "/sobre", ()),
     )),
@@ -102,6 +99,50 @@ def pode_seguir(href, pode):
     return True
 
 
+VISTAS = (("Execuções", (("/execucoes", "Execuções"), ("/chamadas", "Chamadas"), ("/execucoes/comparar", "Comparar"))),)
+_OUTRAS_VISTAS = {
+    grupo_vistas[0][0]: tuple(h for h, _ in grupo_vistas[1:])
+    for _, grupo_vistas in VISTAS
+    if len(grupo_vistas) > 1
+}
+
+
+def _visivel_no_banco(href, banco):
+    if banco == "vies" and href in SO_TAREFA_1:
+        return False
+    if banco != "vies" and href in SO_VIES:
+        return False
+    return True
+
+
+def _visivel(href, banco, pode):
+    if not _visivel_no_banco(href, banco):
+        return False
+    if pode is not None and not pode_seguir(href, pode):
+        return False
+    return True
+
+
+def vistas(caminho, banco="real", pode=None):
+    """Devolve `{nome, itens}` com as vistas visíveis da página atual, ou `None` se não houver barra."""
+    caminho = (caminho.rstrip("/") or "/") if caminho else ""
+    if not caminho:
+        return None
+    for nome, grupo_vistas in VISTAS:
+        hrefs = {h for h, _ in grupo_vistas}
+        if caminho not in hrefs:
+            continue
+        if not _visivel(caminho, banco, pode):
+            return None
+        itens = [
+            {"href": h, "texto": t, "atual": h == caminho}
+            for h, t in grupo_vistas
+            if _visivel(h, banco, pode)
+        ]
+        return {"nome": nome, "itens": itens} if len(itens) >= 2 else None
+    return None
+
+
 def grupos(caminho, em_fila=False, admin=False, banco="real", pode=None):
     """Lista de {id, nome, aberto, itens: [{href, texto, atual}]} para o `caminho` (ex.: `/estados/SP`) da página atual.
     No banco `vies`, sem as telas de `SO_TAREFA_1`; nos outros, sem as de `SO_VIES`. Com `pode`, filtra por permissão."""
@@ -112,13 +153,13 @@ def grupos(caminho, em_fila=False, admin=False, banco="real", pode=None):
     for id_, nome, itens in _GRUPOS + ((_ADMIN,) if admin else ()):
         marcados = []
         for h, t, p, ex in itens:
-            if banco == "vies" and h in SO_TAREFA_1:
+            if not _visivel(h, banco, pode):
                 continue
-            if banco != "vies" and h in SO_VIES:
-                continue
-            if pode is not None and not pode_seguir(h, pode):
-                continue
-            marcados.append({"href": h, "texto": t, "atual": _atual(caminho, h, p, ex)})
+            atual = _atual(caminho, h, p, ex) or any(
+                _visivel_no_banco(outro, banco) and _sob(caminho, outro)
+                for outro in _OUTRAS_VISTAS.get(h, ())
+            )
+            marcados.append({"href": h, "texto": t, "atual": atual})
         if pode is not None and not marcados:
             continue
         saida.append({"id": id_, "nome": nome, "aberto": any(i["atual"] for i in marcados), "itens": marcados})

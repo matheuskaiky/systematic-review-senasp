@@ -74,7 +74,7 @@ def test_tela_de_entrada_sem_botao(demo, tmp_path):  # noqa: F811
 def test_o_menu_e_o_nav_continuam_como_antes(cli):
     h = _get(cli[0], "/sobre", "menu=recolhido")
     nav = re.search(r'<nav class="menu"[^>]*>(.*?)</nav>', h, re.S).group(1)
-    assert '<nav class="menu" aria-label="Principal">' in h and "aria-expanded" not in nav and nav.count("<li><a href=") == 20
+    assert '<nav class="menu" aria-label="Principal">' in h and "aria-expanded" not in nav and nav.count("<li><a href=") == 18
 
 
 def test_css_do_menu_recolhido():

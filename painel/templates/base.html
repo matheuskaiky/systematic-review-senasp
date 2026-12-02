@@ -31,7 +31,7 @@
     </details>
     {% endfor %}
   </nav>{% endblock %}
-  <main id="conteudo" tabindex="-1">{% block conteudo %}{% endblock %}</main>
+  <main id="conteudo" tabindex="-1">{% set vistas_pagina = menu_vistas(caminho, ctx.banco, pode=pode_rota) %}{% if vistas_pagina %}<nav class="abas vistas" aria-label="Vistas de {{ vistas_pagina.nome }}">{% for v in vistas_pagina.itens %}<a href="{{ v.href }}"{% if v.atual %} aria-current="page"{% endif %}>{{ v.texto }}</a>{% endfor %}</nav>{% endif %}{% block conteudo %}{% endblock %}</main>
 </div>
 <script src="/static/painel.js" defer></script>
 </body>

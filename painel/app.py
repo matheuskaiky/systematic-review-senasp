@@ -216,7 +216,7 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
     modelos.env.filters["url_segura"] = lambda u: u if str(u or "").lower().startswith(("http://", "https://")) else "#"
     modelos.env.filters["lista_json"] = _lista_json
     modelos.env.globals.update(fmt=fmt, rotulos=rotulos, ctx=contexto, quote=quote, urlencode=urlencode, menu_grupos=navegacao.grupos,
-                               link_entidade=link_entidade, dica_entidade=explicacao_da_entidade)
+                               menu_vistas=navegacao.vistas, link_entidade=link_entidade, dica_entidade=explicacao_da_entidade)
     entidades = Entidades(leitura, contexto)            # nomes de solucao unificados em entidades (RC23), com cache por conjunto de nomes
     app.mount("/static", StaticComCache(directory=str(AQUI / "static")), name="static")
 

@@ -133,7 +133,7 @@ def test_nenhum_item_do_menu_leva_a_recusa(clientes, grupo):
     ("Visitante", {"/execucoes", "/chamadas", "/execucoes/comparar", "/revisao/achados", "/literatura/triagem", "/estados",
                    "/achados", "/analises"}, {"/", "/sobre", "/literatura/prisma", "/metodologia"}),
     ("Leitor", {"/execucoes", "/chamadas", "/execucoes/comparar", "/revisao/achados", "/literatura/triagem"}, {"/", "/estados"}),
-    ("Revisor", {"/admin/usuarios"}, {"/execucoes", "/chamadas", "/revisao/achados", "/literatura/triagem"}),
+    ("Revisor", {"/admin/usuarios", "/chamadas"}, {"/execucoes", "/revisao/achados", "/literatura/triagem"}),
     ("Administrador", set(), {"/execucoes", "/revisao/achados", "/admin/usuarios", "/admin/grupos"}),
 ])
 def test_menu_de_cada_grupo(clientes, grupo, ausentes, presentes):

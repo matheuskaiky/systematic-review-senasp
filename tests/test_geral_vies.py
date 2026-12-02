@@ -20,7 +20,8 @@ def _menu(html):
 
 
 def test_lista_das_telas_so_da_tarefa_1():
-    assert navegacao.SO_TAREFA_1 == TAREFA_1 and TAREFA_1 <= set(navegacao.enderecos())
+    assert navegacao.SO_TAREFA_1 == TAREFA_1 and TAREFA_1 - {"/execucoes/comparar"} <= set(navegacao.enderecos())
+    assert "/execucoes/comparar" in [h for _, itens in navegacao.VISTAS for h, _ in itens]     # vista de Execuções
 
 
 def test_menu_do_vies_sem_as_telas_da_tarefa_1_na_mesma_ordem():
@@ -64,7 +65,7 @@ def test_visao_geral_do_banco_real_continua_com_o_funil(copiar_demo, tmp_path):
     demo, _ = copiar_demo("geral_real")
     html = _cli(demo, tmp_path, nome="real").get("/").text
     assert "Funil do levantamento nas secretarias" in html and "Obras distintas" not in html
-    assert all(f'href="{h}"' in _menu(html) for h in TAREFA_1 - {"/revisao/achados"})
+    assert all(f'href="{h}"' in _menu(html) for h in TAREFA_1 - {"/revisao/achados", "/execucoes/comparar"})
     assert 'href="/revisao/achados"' not in _menu(html)          # painel so de leitura: a fila de decisao nao aparece
 
 

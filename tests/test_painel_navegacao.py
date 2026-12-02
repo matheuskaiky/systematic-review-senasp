@@ -16,8 +16,8 @@ from painel import navegacao  # noqa: E402
 
 ESTATICOS = Path(__file__).resolve().parent.parent / "painel" / "static"
 GRUPOS = {"Levantamento e revisão": ["/", "/literatura/prisma", "/estados", "/achados", "/revisao/achados", "/literatura/artigos", "/literatura/matriz", "/literatura/referencias", "/literatura", "/literatura/triagem"],
-          "Análises e qualidade": ["/observatorio", "/analises", "/triagem-escopo", "/validacao", "/classificadores", "/execucoes/comparar", "/solucoes"],
-          "Auditoria e operação": ["/buscar-texto", "/execucoes", "/chamadas", "/metodologia", "/sobre"]}
+          "Análises e qualidade": ["/observatorio", "/analises", "/triagem-escopo", "/validacao", "/classificadores", "/solucoes"],
+          "Auditoria e operação": ["/buscar-texto", "/execucoes", "/metodologia", "/sobre"]}
 TODOS_OS_LINKS = [h for hs in GRUPOS.values() for h in hs]
 
 
@@ -47,7 +47,7 @@ def test_os_tres_grupos_e_todos_os_links_aparecem_uma_vez_cada(cliente):
     for nome, _, links in menu:                          # no banco real (a demonstracao), sem as telas so do vies
         assert [h for h, _, _ in links] == [h for h in GRUPOS[nome] if h not in navegacao.SO_VIES], nome
     todos = [h for _, _, links in menu for h, _, _ in links]
-    assert sorted(todos) == sorted(h for h in TODOS_OS_LINKS if h not in navegacao.SO_VIES) and len(todos) == len(set(todos)) == 20
+    assert sorted(todos) == sorted(h for h in TODOS_OS_LINKS if h not in navegacao.SO_VIES) and len(todos) == len(set(todos)) == 18
 
 
 def test_a_marca_continua_levando_a_visao_geral(cliente):
@@ -82,10 +82,10 @@ def _rotas_com_grupo(ids):
             ("/analises", "Análises e qualidade", "/analises"), ("/analises?secao=termos", "Análises e qualidade", "/analises"),
             ("/triagem-escopo", "Análises e qualidade", "/triagem-escopo"), ("/classificadores", "Análises e qualidade", "/classificadores"),
             ("/solucoes", "Análises e qualidade", "/solucoes"),
-            ("/execucoes/comparar", "Análises e qualidade", "/execucoes/comparar"),
-            (f"/execucoes/comparar?a={ids['run']}&b={ids['run']}", "Análises e qualidade", "/execucoes/comparar"),
+            ("/execucoes/comparar", "Auditoria e operação", "/execucoes"),                 # vista de Execuções
+            (f"/execucoes/comparar?a={ids['run']}&b={ids['run']}", "Auditoria e operação", "/execucoes"),
             ("/execucoes", "Auditoria e operação", "/execucoes"), (f"/execucoes/{ids['run']}", "Auditoria e operação", "/execucoes"),
-            ("/chamadas", "Auditoria e operação", "/chamadas"), (f"/chamadas/{ids['chamada']}", "Auditoria e operação", "/chamadas"),
+            ("/chamadas", "Auditoria e operação", "/execucoes"), (f"/chamadas/{ids['chamada']}", "Auditoria e operação", "/execucoes"),
             ("/buscar-texto", "Auditoria e operação", "/buscar-texto"), ("/metodologia", "Auditoria e operação", "/metodologia"),
             ("/sobre", "Auditoria e operação", "/sobre")]
 
@@ -115,7 +115,8 @@ def test_pagina_sem_item_no_menu_nao_marca_nada_e_deixa_os_grupos_fechados(clien
 
 def test_funcoes_de_navegacao_sao_puras():
     assert [g["aberto"] for g in navegacao.grupos("/estados/SP")] == [True, False, False]
-    assert [g["aberto"] for g in navegacao.grupos("/execucoes/comparar")] == [False, True, False]
+    assert [g["aberto"] for g in navegacao.grupos("/execucoes/comparar")] == [False, False, True]   # vista de Execuções
+    assert [g["aberto"] for g in navegacao.grupos("/chamadas/7")] == [False, False, True]
     assert [g["aberto"] for g in navegacao.grupos("/execucoes/abc")] == [False, False, True]
     assert [g["aberto"] for g in navegacao.grupos(None)] == [False, False, False]
     assert not any(i["atual"] for g in navegacao.grupos("/estadosX") for i in g["itens"])        # prefixo so vale em fronteira de caminho
@@ -128,7 +129,7 @@ def test_grupos_sao_details_nativos_que_funcionam_sem_javascript(cliente):
     nav = re.search(r'<nav class="menu"[^>]*>(.*?)</nav>', html, re.S).group(1)
     assert nav.count("<details") == 3 and nav.count("<summary>") == 3
     assert 'aria-expanded' not in nav and "hidden" not in nav and "onclick" not in nav
-    assert nav.count("<li><a href=") == 20
+    assert nav.count("<li><a href=") == 18
     for nome in GRUPOS:
         assert f'aria-label="{nome}"' in nav                  # cada lista tem nome acessivel
     assert '<nav class="menu" aria-label="Principal">' in html

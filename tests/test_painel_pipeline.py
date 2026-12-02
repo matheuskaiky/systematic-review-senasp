@@ -171,7 +171,8 @@ def test_conteudo_hostil_no_bruto_e_nos_parametros_e_escapado(ctx):
 def test_navegacao_leva_as_telas_novas(ctx):
     cli, _, _ = ctx
     h = cli.get("/").text
-    assert 'href="/execucoes"' in h and 'href="/chamadas"' in h
+    assert 'href="/execucoes"' in h                                     # Chamadas e Comparar viraram vistas de Execuções
+    assert '<a href="/chamadas"' in cli.get("/execucoes").text
 
 
 def test_comparar_execucoes_com_custo_nulo_nao_quebra(ctx):

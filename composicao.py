@@ -250,7 +250,22 @@ class Fabrica:
 
     # lazy creation: only requires a key for the adapters the command actually uses
     repo = cached_property(lambda self: self.novo_repositorio())
-    bruto = cached_property(lambda self: self._criar("bruto"))
+
+    @cached_property
+    def bruto(self):
+        """Armazenamento bruto: Cloud Storage quando BRUTO_GCS_BUCKET esta definido (fora de simulado/demo); senao, o configurado."""
+        if not self.simulado and not self.demo:
+            bucket = os.environ.get("BRUTO_GCS_BUCKET", "").strip()
+            if bucket:
+                from adaptadores.bruto_gcs import BrutoGCS
+                try:
+                    return BrutoGCS(bucket=bucket, prefixo=f"{banco_em_uso()}/")
+                except ValueError:
+                    raise SystemExit(
+                        "BRUTO_GCS_BUCKET inválido: use o nome do bucket do Cloud Storage (minúsculas, sem gs://)."
+                    ) from None
+        return self._criar("bruto")
+
     busca_web = cached_property(lambda self: self._criar("busca_web"))
     academico = cached_property(lambda self: self._criar("academico"))
     fetcher = cached_property(lambda self: self._criar("fetcher"))
@@ -298,4 +313,21 @@ class Fabrica:
     extrator_pdf = cached_property(lambda self: ExtratorPaginas())
     extrator_html = cached_property(lambda self: ExtratorHtmlSecoes())
     exportador = cached_property(lambda self: self._criar("exportador"))
-    executor = cached_property(lambda self: self._criar("executor"))
+
+    @cached_property
+    def executor(self):
+        """Executor de coleta: Cloud Run quando CLOUD_RUN_{PROJETO,REGIAO,JOB} estao definidas; senao, o configurado."""
+        projeto = os.environ.get("CLOUD_RUN_PROJETO", "").strip()
+        regiao = os.environ.get("CLOUD_RUN_REGIAO", "").strip()
+        job = os.environ.get("CLOUD_RUN_JOB", "").strip()
+        if projeto or regiao or job:
+            if not (projeto and regiao and job):
+                raise SystemExit(
+                    "Defina CLOUD_RUN_PROJETO, CLOUD_RUN_REGIAO e CLOUD_RUN_JOB juntas (ou nenhuma, para rodar no computador)."
+                )
+            from adaptadores.executor_cloud_run import ExecutorCloudRun
+            try:
+                return ExecutorCloudRun(projeto=projeto, regiao=regiao, job=job)
+            except ValueError as e:
+                raise SystemExit(str(e)) from None
+        return self._criar("executor")

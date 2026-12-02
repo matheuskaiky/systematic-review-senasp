@@ -8,11 +8,11 @@ _UUID = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F
 _RE_ITEM = re.compile(rf"^/items/({_UUID})(?:/|/full)?$")
 _RE_ENTIDADE = re.compile(rf"^/entities/[a-z]+/({_UUID})$")
 _RE_HANDLE = re.compile(r"^/handle/([0-9]+(?:\.[0-9]+)*/[0-9]+)/?$")
+_RE_BITSTREAM = re.compile(rf"^/bitstreams/({_UUID})/download/?$")
 _RE_UUID = re.compile(_UUID)
 
 
-def rota_dspace(url):
-    """Identifica URL de item ou handle DSpace 7 e devolve `{"api", "uuid", "handle"}` ou `None`."""
+def _raiz_api_dspace(url):
     orig = origem(url)
     if orig is None:
         return None
@@ -20,7 +20,14 @@ def rota_dspace(url):
     host = f"[{hostname}]" if ":" in hostname else hostname
     port_part = f":{port}" if port is not None else ""
     # TODO(verificar): raiz da API REST do DSpace 7 (/server/api no padrão; instalações podem variar)
-    api = f"{esquema}://{host}{port_part}/server/api"
+    return f"{esquema}://{host}{port_part}/server/api"
+
+
+def rota_dspace(url):
+    """Identifica URL de item ou handle DSpace 7 e devolve `{"api", "uuid", "handle"}` ou `None`."""
+    api = _raiz_api_dspace(url)
+    if api is None:
+        return None
     partes = urlsplit(url)
     m = _RE_ITEM.match(partes.path) or _RE_ENTIDADE.match(partes.path)
     if m:
@@ -29,6 +36,17 @@ def rota_dspace(url):
     if m:
         # TODO(verificar): pid/find aceita handle nu prefix/suffix (contrato diz apenas "a handle or DOI")
         return {"api": api, "uuid": None, "handle": m.group(1)}
+    return None
+
+
+def rota_bitstream_dspace(url):
+    """Identifica URL `/bitstreams/<uuid>/download` do DSpace 7 e devolve `{"api", "bitstream"}` ou `None`."""
+    api = _raiz_api_dspace(url)
+    if api is None:
+        return None
+    m = _RE_BITSTREAM.match(urlsplit(url).path)
+    if m:
+        return {"api": api, "bitstream": m.group(1).lower()}
     return None
 
 

@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 from aplicacao.comum import item_gravado
 from dominio.documentos import extrair_doi
 from dominio.documentos_crawler import e_endereco_local, e_pagina_de_desafio, e_pagina_de_login, links_de_pdf, origem
-from dominio.documentos_dspace import href_bitstreams_original, href_pdf, rota_dspace, uuid_do_item_api
+from dominio.documentos_dspace import href_bitstreams_original, href_pdf, rota_bitstream_dspace, rota_dspace, uuid_do_item_api
 from dominio.documentos_html import metadados_html
 from dominio.erros import CotaDiariaEsgotada
 from dominio.matriz import montar_texto_paginas, validar_resposta_matriz
@@ -158,6 +158,21 @@ def _baixar_registrado(repo, bruto, fetcher, run_id, artigo_id, url, segredos, a
     return arq, None, None
 
 
+def _baixar_conteudo_dspace(repo, bruto, fetcher, extrator_pdf, artigo_id, url, doi,
+                            run_id, max_bytes, leitor_api, fracao_minima_texto, segredos):
+    """Baixa e trata o conteúdo PDF do endpoint público do DSpace 7."""
+    def _tratar_conteudo(arq_cont, cid_cont):
+        if arq_cont.conteudo.startswith(b"%PDF-"):
+            return _tratar_pdf(
+                repo, bruto, extrator_pdf, artigo_id, arq_cont.conteudo, arq_cont.url_final,
+                cid_cont, doi, run_id, max_bytes, leitor_api, fracao_minima_texto)
+        return "nao_e_pdf", None
+
+    _, situacao, pdf_para_api = _baixar_registrado(
+        repo, bruto, fetcher, run_id, artigo_id, url, segredos, ao_sucesso=_tratar_conteudo)
+    return situacao, pdf_para_api
+
+
 def _buscar_pdf_dspace(repo, bruto, fetcher, extrator_pdf, artigo_id, rota, doi,
                        run_id, max_bytes, leitor_api, fracao_minima_texto, segredos):
     """Tenta obter o PDF do bundle `ORIGINAL` via API REST pública de um repositório DSpace 7."""
@@ -202,15 +217,9 @@ def _buscar_pdf_dspace(repo, bruto, fetcher, extrator_pdf, artigo_id, rota, doi,
     if href_conteudo is None:
         return "dspace_sem_pdf", None
 
-    def _tratar_conteudo(arq_cont, cid_cont):
-        if arq_cont.conteudo.startswith(b"%PDF-"):
-            return _tratar_pdf(
-                repo, bruto, extrator_pdf, artigo_id, arq_cont.conteudo, arq_cont.url_final,
-                cid_cont, doi, run_id, max_bytes, leitor_api, fracao_minima_texto)
-        return "nao_e_pdf", None
-
-    _, situacao, pdf_para_api = _baixar(href_conteudo, ao_sucesso=_tratar_conteudo)
-    return situacao, pdf_para_api
+    return _baixar_conteudo_dspace(
+        repo, bruto, fetcher, extrator_pdf, artigo_id, href_conteudo, doi,
+        run_id, max_bytes, leitor_api, fracao_minima_texto, segredos)
 
 
 def _e_recusa(chamada) -> bool:
@@ -413,14 +422,21 @@ def obter_documentos(repo, bruto, fetcher, extrator_pdf, extrator_html, run_id, 
                             repo, bruto, fetcher, extrator_pdf, artigo_id, rota, meta_doi or doi_link,
                             run_id, max_bytes, leitor_api, fracao_minima_texto, segredos)
                     else:
-                        candidatos = links_de_pdf(html_pagina, arquivo.url_final)
-                        if pdf_url_seguir:
-                            candidatos = [u for u in candidatos if u != pdf_url_seguir]
-                        if candidatos:
-                            situacao, pdf_para_api = _rastrear_pdf_pagina(
-                                repo, bruto, fetcher, extrator_pdf, artigo_id, candidatos,
-                                origem(arquivo.url_final), meta_doi or doi_link,
+                        rota_bs = rota_bitstream_dspace(arquivo.url_final)
+                        if rota_bs is not None:
+                            url_conteudo = f"{rota_bs['api']}/core/bitstreams/{rota_bs['bitstream']}/content"
+                            situacao, pdf_para_api = _baixar_conteudo_dspace(
+                                repo, bruto, fetcher, extrator_pdf, artigo_id, url_conteudo, meta_doi or doi_link,
                                 run_id, max_bytes, leitor_api, fracao_minima_texto, segredos)
+                        else:
+                            candidatos = links_de_pdf(html_pagina, arquivo.url_final)
+                            if pdf_url_seguir:
+                                candidatos = [u for u in candidatos if u != pdf_url_seguir]
+                            if candidatos:
+                                situacao, pdf_para_api = _rastrear_pdf_pagina(
+                                    repo, bruto, fetcher, extrator_pdf, artigo_id, candidatos,
+                                    origem(arquivo.url_final), meta_doi or doi_link,
+                                    run_id, max_bytes, leitor_api, fracao_minima_texto, segredos)
 
         if (
             core_ativa

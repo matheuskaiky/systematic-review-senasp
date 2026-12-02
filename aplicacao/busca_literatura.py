@@ -7,13 +7,17 @@ from dominio.servicos import chave_filtros_busca, hash_chave
 from aplicacao.comum import item_gravado, registrar_falha_apos_chamada, resultados_validos
 
 
+def chave_consulta(nome_provedor, termo_id, filtros) -> str:
+    """Calcula a chave de idempotência de uma consulta da busca de literatura."""
+    return hash_chave("busca_literatura", nome_provedor, termo_id, chave_filtros_busca(filtros))
+
+
 def executar(repo, bruto, busca, run_id, conjuntos, filtros, segredos, pausa, limite=None):
     """`conjuntos`: lista de (nome do conjunto, termos), na ordem em que as consultas sao feitas."""
     chamadas = repo.chaves_com_chamada(run_id, "busca_literatura")   # o --limite vale para a execucao inteira
-    texto_filtros = chave_filtros_busca(filtros)
     for conjunto, termos in conjuntos:
         for t in termos:
-            chave = hash_chave("busca_literatura", busca.nome, t.id, texto_filtros)
+            chave = chave_consulta(busca.nome, t.id, filtros)
             if repo.ja_feito(run_id, chave):
                 continue
             if limite and chave not in chamadas and len(chamadas) >= limite:

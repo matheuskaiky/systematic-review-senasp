@@ -6,12 +6,22 @@ from dominio.servicos import hash_chave
 from aplicacao.comum import item_gravado
 
 
+def chave_pagina(nome_provedor, termo_id, filtros, inicio) -> str:
+    """Calcula a chave de idempotência de uma página da busca acadêmica."""
+    return hash_chave(
+        "busca_academica",
+        nome_provedor,
+        termo_id,
+        json.dumps(asdict(filtros), sort_keys=True),
+        inicio,
+    )
+
+
 def executar(repo, bruto, academico, run_id, termos, filtros, max_paginas, segredos, pausa):
     for termo in termos:
         for p in range(max_paginas):
             inicio = p * filtros.por_pagina
-            chave = hash_chave("busca_academica", academico.nome, termo.id,
-                               json.dumps(asdict(filtros), sort_keys=True), inicio)
+            chave = chave_pagina(academico.nome, termo.id, filtros, inicio)
             if repo.ja_feito(run_id, chave):
                 # C8: a pagina ja feita segue a mesma regra de parada; se ela veio incompleta nao ha proxima pagina,
                 # e pedi-la na retomada gastaria um credito a toa. Sem o n_retornados guardado, segue para a proxima.

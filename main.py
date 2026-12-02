@@ -71,7 +71,8 @@ def _commit_git():
                     pass
         return f"{commit}+sujo:{h.hexdigest()[:8]}"
     except Exception:
-        return None
+        v = (os.environ.get("CODIGO_COMMIT") or "").strip()
+        return v if re.fullmatch(r"[0-9a-f]{7,40}", v) else None
 
 
 def _ambiente(args):

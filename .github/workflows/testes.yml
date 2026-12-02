@@ -108,7 +108,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Monta a imagem do Cloud Run
-        run: docker build -f Dockerfile.cloudrun -t painel-cloudrun .
+        run: docker build -f Dockerfile.cloudrun --build-arg CODIGO_COMMIT=${{ github.sha }} -t painel-cloudrun .
+      - name: Confere o commit gravado na imagem do Cloud Run
+        run: docker run --rm painel-cloudrun python -c "import main; print(main._commit_git())" | grep -qx "${{ github.sha }}"
       - name: Aplica as migracoes pela imagem e sobe o painel como no Cloud Run (PORT, sem disco, PostgreSQL)
         run: |
           docker run --rm --network host -e DATABASE_URL_DIRECT=postgresql://postgres:teste@127.0.0.1:5432/postgres \

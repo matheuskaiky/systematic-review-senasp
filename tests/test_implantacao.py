@@ -139,7 +139,7 @@ def test_ci_sobe_a_imagem_do_cloud_run():
     assert "\n  imagem-cloudrun:\n" in w
     job = w[w.index("  imagem-cloudrun:"):]
     for trecho in ("POSTGRES_INITDB_ARGS: --locale-provider=libc --locale=C.UTF-8",
-                   "run: docker build -f Dockerfile.cloudrun -t painel-cloudrun .",
+                   "run: docker build -f Dockerfile.cloudrun --build-arg CODIGO_COMMIT=${{ github.sha }} -t painel-cloudrun .",
                    "painel-cloudrun python main.py pg-migrar", "-e PORT=8080",
                    "grep -qiE '^set-cookie: __session=[^;]+;.*secure' cabecalhos.txt",
                    'codigo=$(envio https://localhost)\n          [ "$codigo" = "400" ]',

@@ -3,11 +3,15 @@
 # API ficam no computador do pesquisador. DATABASE_URL e PAINEL_HOSTS chegam na implantação (a URL como segredo).
 FROM python:3.12.15-slim
 
+# Commit da árvore que originou a imagem (lido quando não há .git no contêiner).
+ARG CODIGO_COMMIT=""
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHON_DOTENV_DISABLED=1 \
     DB_BACKEND=postgres \
-    PAINEL_PROXY_IPS="*"
+    PAINEL_PROXY_IPS="*" \
+    CODIGO_COMMIT=${CODIGO_COMMIT}
 
 WORKDIR /app
 COPY requirements.lock.txt ./

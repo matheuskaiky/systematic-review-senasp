@@ -10,8 +10,9 @@ class AcademicoSerpApiScholar:
     URL = "https://serpapi.com/search.json"
     URL_CONTA = "https://serpapi.com/account"
 
-    def __init__(self, chave, timeout=60):
+    def __init__(self, chave, timeout=60, preco_por_requisicao_usd=None):
         self._chave, self._timeout = chave, timeout
+        self._preco = preco_por_requisicao_usd
 
     def saldo(self):
         """Buscas restantes. O endpoint de conta e gratuito e nao conta na cota (documentacao da SerpApi, 14/10/2026).
@@ -75,4 +76,10 @@ class AcademicoSerpApiScholar:
                     reg.erro = erro_api
             except (ValueError, KeyError, TypeError, AttributeError) as e:     # AttributeError: item que nao e objeto
                 reg.erro = f"resposta_inesperada: {e!r}"
+        if reg.erro is None:
+            # Preço: estimativa fixa por busca bem-sucedida (a chamada com erro não grava custo).
+            # TODO(verificar): se a SerpApi cobra a busca que devolve erro da API
+            reg.custo_usd = self._preco        # None se o preço não foi configurado
+            if self._preco is not None:
+                reg.extras["custo_origem"] = "estimado_preco_fixo"      # não é o valor cobrado de fato
         return PaginaAcademica(artigos, total, reg)

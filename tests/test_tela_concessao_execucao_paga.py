@@ -292,11 +292,10 @@ def test_sem_csrf_nada_grava(vies):
 
 # ---------------------------------------------------------------- configuração e ligação
 
-def test_configuracao_comeca_desligada_e_sem_tetos():
-    """Os valores são escolha do pesquisador: nada roda e nada se concede enquanto estiverem vazios."""
+def test_configuracao_comeca_desligada():
+    """A chave geral é escolha do pesquisador e só liga com a cadeia inteira; os tetos têm teste próprio."""
     from config import execucao_paga as CFG
     assert CFG.EXECUCAO_PAGA_PELO_PAINEL is False
-    assert (CFG.TETO_EXECUCAO_USD, CFG.TETO_MENSAL_PESQUISA_USD, CFG.TETO_MENSAL_POR_PESSOA_USD) == (None, None, None)
 
 
 def test_main_passa_o_teto_por_pessoa_ao_painel(ambiente_cli, monkeypatch):

@@ -34,7 +34,9 @@ OPCOES = {
         "preco_por_requisicao_usd": PRECO_BUSCA_WEB_USD,   # gravado em chamadas.custo_usd a cada requisicao aceita
     },
     "serpapi_google": {"pais": "br"},
-    "serpapi_scholar": {},
+    # Decisão 69 (D176, 02/12/2026): plano gratuito da SerpApi, 250 buscas por mês;
+    # preço por busca US$ 0 e o limite prático é a cota mensal.
+    "serpapi_scholar": {"preco_por_requisicao_usd": 0.0},
     "requests": {
         # {email} e trocado pela composicao com o valor da variavel EMAIL_PESQUISADOR_ENV (nunca fixo aqui)
         "user_agent": "AcademicResearch-AIPublicSecurity/1.0 (contact: {email})",

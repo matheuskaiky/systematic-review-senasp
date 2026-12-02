@@ -63,15 +63,77 @@ def _resolver_mesma_origem(valor, base, orig_base):
     return _reconstruir_url(orig, partes.path, partes.query), partes.path.lower()
 
 
+_METADADOS_ARTIGO = frozenset({"citation_title", "citation_pdf_url", "citation_doi", "dc.title"})
+MAX_TEXTO_PORTA_JS = 200
+FRASES_PORTA_JS = (
+    "carregando...",
+    "carregando…",
+    "loading...",
+    "loading…",
+    "enable javascript",
+    "ative o javascript",
+    "habilite o javascript",
+    "javascript is required",
+    "requires javascript",
+)
+
+
+class _ExtratorTextoPortaJS(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self._ignorar = 0
+        self._noscript = 0
+        self.visivel = []
+        self.texto_noscript = []
+
+    def handle_starttag(self, tag, attrs):
+        t = tag.lower()
+        if t in ("script", "style"):
+            self._ignorar += 1
+        elif t == "noscript":
+            self._noscript += 1
+
+    def handle_startendtag(self, tag, attrs):
+        pass
+
+    def handle_endtag(self, tag):
+        t = tag.lower()
+        if t in ("script", "style") and self._ignorar > 0:
+            self._ignorar -= 1
+        elif t == "noscript" and self._noscript > 0:
+            self._noscript -= 1
+
+    def handle_data(self, data):
+        if self._ignorar > 0:
+            return
+        if self._noscript > 0:
+            self.texto_noscript.append(data)
+        else:
+            self.visivel.append(data)
+
+
+def e_porta_de_javascript(html) -> bool:
+    """Indica se o HTML é uma página mínima que exige JavaScript sem metadados de artigo."""
+    if not isinstance(html, str):
+        return False
+    parser = _ExtratorTextoPortaJS()
+    parser.feed(html)
+    parser.close()
+    visivel = " ".join(" ".join(parser.visivel).split())
+    if len(visivel) > MAX_TEXTO_PORTA_JS:
+        return False
+    if tem_metadados_de_artigo(html):
+        return False
+    busca = " ".join(" ".join(parser.visivel + parser.texto_noscript).split()).lower()
+    return any(frase in busca for frase in FRASES_PORTA_JS)
+
+
 def e_pagina_de_desafio(html):
-    """Indica se o HTML corresponde a um desafio anti-robô conhecido."""
+    """Indica se o HTML corresponde a um desafio anti-robô conhecido ou porta de JavaScript."""
     if not isinstance(html, str):
         return False
     baixo = html.lower()
-    return any(marcador in baixo for marcador in _MARCADORES_DESAFIO)
-
-
-_METADADOS_ARTIGO = frozenset({"citation_title", "citation_pdf_url", "citation_doi", "dc.title"})
+    return any(marcador in baixo for marcador in _MARCADORES_DESAFIO) or e_porta_de_javascript(html)
 
 
 class _DetectorMetadadosArtigo(HTMLParser):

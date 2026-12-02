@@ -1,5 +1,6 @@
 """Regras puras do crawler educado: detecção de bloqueios (desafio/login), origem e candidatos a PDF."""
 from html.parser import HTMLParser
+import ipaddress
 import re
 from urllib.parse import urljoin, urlsplit
 
@@ -36,6 +37,31 @@ def origem(url):
     if esquema not in ("http", "https") or not hostname:
         return None
     return (esquema, hostname.lower(), port)
+
+
+def e_endereco_local(url) -> bool:
+    """Indica se a URL aponta para localhost ou endereço IP local/privado."""
+    if not isinstance(url, str):
+        return False
+    try:
+        partes = urlsplit(url)
+        host = partes.hostname
+        _ = partes.port
+    except ValueError:
+        return False
+    if not host:
+        return False
+    if host.endswith("."):
+        host = host[:-1]
+    if host == "localhost" or host.endswith(".localhost"):
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    if getattr(ip, "ipv4_mapped", None) is not None:
+        ip = ip.ipv4_mapped
+    return ip.is_loopback or ip.is_private or ip.is_link_local or ip.is_unspecified
 
 
 def _reconstruir_url(orig, caminho, consulta=""):

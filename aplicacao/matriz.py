@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 
 from aplicacao.comum import item_gravado
 from dominio.documentos import extrair_doi
-from dominio.documentos_crawler import e_pagina_de_desafio, e_pagina_de_login, links_de_pdf, origem
+from dominio.documentos_crawler import e_endereco_local, e_pagina_de_desafio, e_pagina_de_login, links_de_pdf, origem
 from dominio.documentos_dspace import href_bitstreams_original, href_pdf, rota_dspace, uuid_do_item_api
 from dominio.documentos_html import metadados_html
 from dominio.erros import CotaDiariaEsgotada
@@ -138,7 +138,7 @@ def _processar_html(repo, bruto, extrator_html, artigo_id, arquivo, cid, run_id,
         except ValueError as exc:
             return f"recusado: {exc}", None, meta_doi
 
-    if meta["pdf_url"]:
+    if meta["pdf_url"] and not e_endereco_local(meta["pdf_url"]):
         return None, meta["pdf_url"], meta_doi
     return "sem_texto_completo", None, meta_doi
 
@@ -213,6 +213,20 @@ def _buscar_pdf_dspace(repo, bruto, fetcher, extrator_pdf, artigo_id, rota, doi,
     return situacao, pdf_para_api
 
 
+def _e_recusa(chamada) -> bool:
+    """Indica se a chamada falhou por recusa de acesso (HTTP 401/402/403 ou robots.txt)."""
+    if getattr(chamada, "http_status", None) in (401, 402, 403):
+        return True
+    erro = getattr(chamada, "erro", None)
+    if not isinstance(erro, str):
+        return False
+    return (
+        erro in ("bloqueado_por_robots", "robots_inacessivel")
+        or erro.startswith("bloqueado_por_robots_apos_redirecionamento")
+        or erro.startswith("robots_inacessivel_apos_redirecionamento")
+    )
+
+
 def _rastrear_pdf_pagina(repo, bruto, fetcher, extrator_pdf, artigo_id, candidatos, orig_pagina, doi,
                          run_id, max_bytes, leitor_api, fracao_minima_texto, segredos):
     """Tenta até 3 links candidatos da página na mesma origem, parando em bloqueios."""
@@ -234,7 +248,7 @@ def _rastrear_pdf_pagina(repo, bruto, fetcher, extrator_pdf, artigo_id, candidat
         arq, situacao, pdf_para_api = _baixar_registrado(
             repo, bruto, fetcher, run_id, artigo_id, url, segredos, ao_sucesso=_tratar_candidato)
         if arq.chamada.erro:
-            if arq.chamada.http_status in (401, 402, 403) or arq.chamada.erro in ("bloqueado_por_robots", "robots_inacessivel"):
+            if _e_recusa(arq.chamada):
                 return situacao, None
             continue
         if arq.truncado:
@@ -363,20 +377,28 @@ def obter_documentos(repo, bruto, fetcher, extrator_pdf, extrator_html, run_id, 
                     situacao = "formato_nao_suportado"
 
             if pdf_url_seguir:
-                chave_pdf = hash_chave(ETAPA_DOCUMENTO, fetcher.nome, artigo_id, pdf_url_seguir)
-                arq_pdf = fetcher.baixar(pdf_url_seguir)
-                with item_gravado(repo, bruto, run_id, ETAPA_DOCUMENTO, "artigo", str(artigo_id),
-                                  chave_pdf, arq_pdf.chamada, segredos) as cid_pdf:
-                    if arq_pdf.chamada.erro:
-                        situacao = f"falha: {arq_pdf.chamada.erro}"
-                    elif arq_pdf.truncado:
-                        situacao = "truncado"
-                    elif arq_pdf.conteudo.startswith(b"%PDF-"):
-                        situacao, pdf_para_api = _tratar_pdf(
-                            repo, bruto, extrator_pdf, artigo_id, arq_pdf.conteudo, arq_pdf.url_final,
-                            cid_pdf, meta_doi or doi_link, run_id, max_bytes, leitor_api, fracao_minima_texto)
-                    else:
-                        situacao = "nao_e_pdf"
+                html_pagina = arquivo.conteudo.decode("utf-8", errors="replace")
+                if e_pagina_de_desafio(html_pagina):
+                    situacao = "bloqueado_desafio"
+                else:
+                    chave_pdf = hash_chave(ETAPA_DOCUMENTO, fetcher.nome, artigo_id, pdf_url_seguir)
+                    arq_pdf = fetcher.baixar(pdf_url_seguir)
+                    with item_gravado(repo, bruto, run_id, ETAPA_DOCUMENTO, "artigo", str(artigo_id),
+                                      chave_pdf, arq_pdf.chamada, segredos) as cid_pdf:
+                        if arq_pdf.chamada.erro:
+                            situacao = (
+                                f"falha: {arq_pdf.chamada.erro}"
+                                if _e_recusa(arq_pdf.chamada)
+                                else "sem_texto_completo"
+                            )
+                        elif arq_pdf.truncado:
+                            situacao = "truncado"
+                        elif arq_pdf.conteudo.startswith(b"%PDF-"):
+                            situacao, pdf_para_api = _tratar_pdf(
+                                repo, bruto, extrator_pdf, artigo_id, arq_pdf.conteudo, arq_pdf.url_final,
+                                cid_pdf, meta_doi or doi_link, run_id, max_bytes, leitor_api, fracao_minima_texto)
+                        else:
+                            situacao = "sem_texto_completo"
 
             if situacao == "sem_texto_completo":
                 html_pagina = arquivo.conteudo.decode("utf-8", errors="replace")
@@ -392,6 +414,8 @@ def obter_documentos(repo, bruto, fetcher, extrator_pdf, extrator_html, run_id, 
                             run_id, max_bytes, leitor_api, fracao_minima_texto, segredos)
                     else:
                         candidatos = links_de_pdf(html_pagina, arquivo.url_final)
+                        if pdf_url_seguir:
+                            candidatos = [u for u in candidatos if u != pdf_url_seguir]
                         if candidatos:
                             situacao, pdf_para_api = _rastrear_pdf_pagina(
                                 repo, bruto, fetcher, extrator_pdf, artigo_id, candidatos,

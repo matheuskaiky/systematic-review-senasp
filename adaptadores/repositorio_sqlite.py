@@ -445,8 +445,11 @@ class RepositorioSQLite:
         self.conn.commit()
 
     def registrar_metrica(self, run_id, chave, valor):
-        self.conn.execute("INSERT OR REPLACE INTO metricas_run (run_id, chave, valor) VALUES (?,?,?)",
-                          (run_id, chave, valor))
+        self.conn.execute(
+            "INSERT INTO metricas_run (run_id, chave, valor) VALUES (?,?,?) "
+            "ON CONFLICT(run_id, chave) DO UPDATE SET valor=excluded.valor",
+            (run_id, chave, valor),
+        )
 
     # ---------- calls ----------
     def ja_feito(self, run_id, chave):
@@ -602,8 +605,12 @@ class RepositorioSQLite:
     def salvar_selecao(self, run_id, linhas):
         # cada linha: (url_id, uf, selecionada, motivo) ou (url_id, uf, selecionada, motivo, auditoria)
         self.conn.executemany(
-            "INSERT OR REPLACE INTO selecao_download (run_id, url_id, uf, selecionada, motivo, auditoria) "
-            "VALUES (?,?,?,?,?,?)", [(run_id, *l, *(0,) * (5 - len(l))) for l in linhas])
+            "INSERT INTO selecao_download (run_id, url_id, uf, selecionada, motivo, auditoria) "
+            "VALUES (?,?,?,?,?,?) "
+            "ON CONFLICT(run_id, url_id, uf) DO UPDATE SET "
+            "selecionada=excluded.selecionada, motivo=excluded.motivo, auditoria=excluded.auditoria",
+            [(run_id, *l, *(0,) * (5 - len(l))) for l in linhas],
+        )
 
     def urls_selecionadas(self, run_id):
         return [(l["url_id"], l["url"]) for l in self.conn.execute(

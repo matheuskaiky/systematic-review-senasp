@@ -99,17 +99,18 @@ class ClassificadorAnthropic:
             return None, "sem_conteudo: end_turn"
         return texto, None
 
-    def _executar(self, instr, operacao, parametros):
+    def _executar(self, instr, operacao, parametros, conteudo_usuario=None, usar_formato=True,
+                 extrair_conteudo=None, parametros_extras=None):
         """Envia a requisição à API Messages, aplica o mascaramento e lê a resposta."""
+        saida_cfg = {"effort": self._esforco}
+        if usar_formato:
+            saida_cfg["format"] = {"type": "json_schema", "schema": esquema_estrito(instr.esquema)}
         corpo = {
             "model": self._modelo,
             "max_tokens": self._max,
             "system": instr.sistema,
-            "messages": [{"role": "user", "content": instr.usuario}],
-            "output_config": {
-                "effort": self._esforco,
-                "format": {"type": "json_schema", "schema": esquema_estrito(instr.esquema)},
-            },
+            "messages": [{"role": "user", "content": instr.usuario if conteudo_usuario is None else conteudo_usuario}],
+            "output_config": saida_cfg,
         }
         r = chamar(
             "POST",
@@ -132,6 +133,7 @@ class ClassificadorAnthropic:
                 "versao_api": self._versao_api,
                 "prompt_versao": instr.versao,
                 **parametros,
+                **(parametros_extras or {}),
                 "entrada_sha256": hashlib.sha256(instr.usuario.encode()).hexdigest(),
                 "sistema_sha256": hashlib.sha256(instr.sistema.encode()).hexdigest(),
             },
@@ -173,7 +175,8 @@ class ClassificadorAnthropic:
                 elif sr != "end_turn":
                     reg.erro = f"fim_inesperado: {motivo}"
                 else:
-                    texto_extraido, erro_conteudo = self._extrair_conteudo(d.get("content"))
+                    extrator = self._extrair_conteudo if extrair_conteudo is None else extrair_conteudo
+                    texto_extraido, erro_conteudo = extrator(d.get("content"))
                     if erro_conteudo is not None:
                         reg.erro = erro_conteudo
                     else:

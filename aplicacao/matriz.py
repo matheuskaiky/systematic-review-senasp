@@ -542,7 +542,8 @@ def preencher(repo, bruto, preenchedor, run_id, artigo_ids, colunas, config, seg
             paginas_enviadas = [(n, mapa_paginas[n]) for n in numeros]
 
         nome_contexto = None
-        pode_contexto = usar_contexto and len(pendentes) >= 2 and callable(getattr(preenchedor, "criar_contexto", None))
+        modo_citacoes = getattr(preenchedor, "modo", "json") == "citacoes"
+        pode_contexto = usar_contexto and not modo_citacoes and len(pendentes) >= 2 and callable(getattr(preenchedor, "criar_contexto", None))
         if pode_contexto:
             chave_ctx = hash_chave(
                 ETAPA_PREENCHER, "contexto", preenchedor.nome, versao, artigo_id, doc["raw_sha256"],
@@ -576,6 +577,10 @@ def preencher(repo, bruto, preenchedor, run_id, artigo_ids, colunas, config, seg
                 if nome_contexto is not None:
                     instr = Instrucoes(versao, config["sistema"], mensagem_pergunta(col), config["esquema"])
                     res = preenchedor.preencher(instr, col, paginas_enviadas, contexto=nome_contexto)
+                elif modo_citacoes:
+                    instr = Instrucoes(
+                        versao, config["sistema"], f"Artigo: {doc['titulo']}\n\n" + mensagem_pergunta(col), config["esquema"])
+                    res = preenchedor.preencher(instr, col, paginas_enviadas)
                 else:
                     instr = Instrucoes(
                         versao, config["sistema"], mensagem_coluna(doc["titulo"], texto, col), config["esquema"])

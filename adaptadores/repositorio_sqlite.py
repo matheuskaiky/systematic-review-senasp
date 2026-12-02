@@ -52,6 +52,15 @@ def _somar_custos_banco(valores) -> Decimal:
     return total
 
 
+def _validar_banco_e_agora_instante(banco, agora):
+    if banco != "vies":
+        raise ValueError(execucao_paga.M_BANCO)
+    dt_agora = autenticacao.ler_instante(agora)
+    if dt_agora is None:
+        raise ValueError("agora precisa ter fuso horário")
+    return dt_agora
+
+
 def triagem_da_matriz_em(conn, ids):
     """Tipo de fonte e exclusão pelo modelo da última triagem válida com tipo para cada artigo."""
     ids_unicos = list(dict.fromkeys(ids))
@@ -2172,11 +2181,7 @@ class RepositorioSQLite:
 
     def uso_mensal_execucao_paga(self, *, banco, usuario_id, agora) -> dict:
         """Calcula o uso mensal (no fuso de Brasília, UTC-3) da pessoa e da pesquisa em dólares."""
-        if banco != "vies":
-            raise ValueError(execucao_paga.M_BANCO)
-        dt_agora = autenticacao.ler_instante(agora)
-        if dt_agora is None:
-            raise ValueError("agora precisa ter fuso horário")
+        dt_agora = _validar_banco_e_agora_instante(banco, agora)
         if not _id_inteiro_valido(usuario_id):
             raise ValueError("usuario_id inválido")
 
@@ -2334,3 +2339,97 @@ class RepositorioSQLite:
         except BaseException:
             self.conn.rollback()
             raise
+
+    def _pedidos_contados_do_mes(self, banco: str, inicio: str, fim: str, usuario_id: int | None = None):
+        estados_contados = execucao_paga.ESTADOS_COM_RESERVA + execucao_paga.ESTADOS_TERMINADOS
+        marcas = ", ".join("?" for _ in estados_contados)
+        sql = (
+            "SELECT pedido_id, usuario_id, login, estado, estimativa_usd, custo_real_usd, confirmado_em, terminado_em "
+            "FROM pedidos_execucao_paga "
+            f"WHERE banco = ? AND estado IN ({marcas}) AND confirmado_em >= ? AND confirmado_em < ?"
+        )
+        params: list = [banco, *estados_contados, inicio, fim]
+        if usuario_id is not None:
+            sql += " AND usuario_id = ?"
+            params.append(usuario_id)
+        sql += " ORDER BY confirmado_em DESC, pedido_id DESC"
+        rows = self.conn.execute(sql, tuple(params)).fetchall()
+        for r in rows:
+            if not execucao_paga.valor_usd_valido(r[4]):
+                raise ValueError("valor de custo inválido no banco")
+            if r[5] is not None and not execucao_paga.valor_usd_valido(r[5]):
+                raise ValueError("valor de custo inválido no banco")
+        return rows
+
+    def resumo_mensal_execucao_paga(self, *, banco, agora) -> list[dict]:
+        """Resumo mensal de custos das execuções pagas por pessoa, ordenado por login e usuario_id."""
+        dt_agora = _validar_banco_e_agora_instante(banco, agora)
+        inicio, fim = execucao_paga.limites_do_mes(dt_agora)
+        rows = self._pedidos_contados_do_mes(banco, inicio, fim)
+
+        por_pessoa: dict[int, dict] = {}
+        for pedido_id, uid, login, estado, estimativa, custo_real, _, _ in rows:
+            item = por_pessoa.get(uid)
+            if item is None:
+                item = {
+                    "usuario_id": uid,
+                    "login": login,
+                    "pedidos": 0,
+                    "valores_reservado": [],
+                    "valores_real": [],
+                    "sem_custo_real": 0,
+                    "acima_da_estimativa": 0,
+                }
+                por_pessoa[uid] = item
+            item["pedidos"] += 1
+            if estado in execucao_paga.ESTADOS_COM_RESERVA:
+                item["valores_reservado"].append(estimativa)
+            else:
+                if custo_real is None:
+                    item["sem_custo_real"] += 1
+                else:
+                    item["valores_real"].append(custo_real)
+                    if Decimal(str(custo_real)) > Decimal(str(estimativa)):
+                        item["acima_da_estimativa"] += 1
+
+        saida = []
+        for item in por_pessoa.values():
+            reservado = _somar_custos_banco(item["valores_reservado"])
+            real = _somar_custos_banco(item["valores_real"])
+            saida.append({
+                "usuario_id": item["usuario_id"],
+                "login": item["login"],
+                "pedidos": item["pedidos"],
+                "reservado_usd": float(reservado),
+                "real_usd": float(real),
+                "sem_custo_real": item["sem_custo_real"],
+                "acima_da_estimativa": item["acima_da_estimativa"],
+            })
+        saida.sort(key=lambda x: (x["login"], x["usuario_id"]))
+        return saida
+
+    def pedidos_do_mes_execucao_paga(self, *, banco, agora, usuario_id=None) -> list[dict]:
+        """Lista os pedidos de execução paga confirmados no mês em ordem decrescente de confirmação."""
+        dt_agora = _validar_banco_e_agora_instante(banco, agora)
+        if usuario_id is not None and not _id_inteiro_valido(usuario_id):
+            raise ValueError("usuario_id inválido")
+        inicio, fim = execucao_paga.limites_do_mes(dt_agora)
+        rows = self._pedidos_contados_do_mes(banco, inicio, fim, usuario_id=usuario_id)
+        return [
+            {
+                "pedido_id": r[0],
+                "usuario_id": r[1],
+                "login": r[2],
+                "estado": r[3],
+                "estimativa_usd": r[4],
+                "custo_real_usd": r[5],
+                "confirmado_em": r[6],
+                "terminado_em": r[7],
+                "acima_da_estimativa": (
+                    r[3] in execucao_paga.ESTADOS_TERMINADOS
+                    and r[5] is not None
+                    and Decimal(str(r[5])) > Decimal(str(r[4]))
+                ),
+            }
+            for r in rows
+        ]

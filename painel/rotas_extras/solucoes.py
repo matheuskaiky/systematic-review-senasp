@@ -69,6 +69,17 @@ def _so_http(url):
     return str(url or "").lower().startswith(("http://", "https://"))
 
 
+def aviso_da_busca(q):
+    """Valida `q` (já aparado) e devolve o texto de aviso ou `None`."""
+    if not q:
+        return None
+    if not Q_MIN <= len(q) <= Q_MAX:
+        return f"A busca precisa ter de {Q_MIN} a {Q_MAX} caracteres (a sua tem {len(q)})."
+    if not dom.normalizar(q).strip():
+        return "A busca precisa ter letras ou números."
+    return None
+
+
 def _agrupar(achados):
     """Uma pagina classificada em varias execucoes repete o mesmo trio tecnologia-status-nome da solucao: junta os iguais, com o achado
     mais novo para o link (o ultimo da lista, que vem do mais antigo ao mais novo) e `n` = quantos achados o grupo reune. Solucoes com nomes diferentes na mesma pagina ficam em grupos separados."""
@@ -126,12 +137,10 @@ def registrar(c):
             return c.pagina(request, "buscar_texto.html", status=400, **{**base, "aviso": "A UF escolhida não existe. Escolha uma da lista.", "uf": ""})
         if not q:
             return c.pagina(request, "buscar_texto.html", **base)
-        if not Q_MIN <= len(q) <= Q_MAX:
-            return c.pagina(request, "buscar_texto.html", status=400, **{
-                **base, "aviso": f"A busca precisa ter de {Q_MIN} a {Q_MAX} caracteres (a sua tem {len(q)})."})
+        aviso = aviso_da_busca(q)
+        if aviso is not None:
+            return c.pagina(request, "buscar_texto.html", status=400, **{**base, "aviso": aviso})
         alvo = dom.normalizar(q)
-        if not alvo.strip():
-            return c.pagina(request, "buscar_texto.html", status=400, **{**base, "aviso": "A busca precisa ter letras ou números."})
         termo = alvo if inteira else alvo.strip()
 
         paginas = leitura.paginas_para_busca_texto([uf] if uf else None)

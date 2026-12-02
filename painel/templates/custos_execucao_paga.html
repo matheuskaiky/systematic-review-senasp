@@ -28,9 +28,9 @@
       <tr>
         <td>{{ r.login }}</td>
         <td>{{ r.pedidos }}</td>
-        <td>{{ r.reservado }}</td>
-        <td>{{ r.real }}</td>
-        <td>{{ r.limite }}</td>
+        <td class="valor-usd">{{ r.reservado }}</td>
+        <td class="valor-usd">{{ r.real }}</td>
+        <td class="valor-usd">{{ r.limite }}</td>
         <td>{{ r.sem_custo_real }}</td>
         <td>{{ r.acima_da_estimativa }}</td>
       </tr>
@@ -62,8 +62,8 @@
         {% if admin %}<td>{{ p.login }}</td>{% endif %}
         <td>{{ p.situacao }}</td>
         <td>{{ fmt.data_hora(p.confirmado_em) }}</td>
-        <td>{{ p.estimativa }}</td>
-        <td>{{ p.custo_real }}</td>
+        <td class="valor-usd">{{ p.estimativa }}</td>
+        <td class="valor-usd">{{ p.custo_real }}</td>
         <td>{{ p.alerta }}</td>
       </tr>
       {% endfor %}

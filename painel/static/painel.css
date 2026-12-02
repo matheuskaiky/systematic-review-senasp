@@ -578,6 +578,7 @@ td .selo { border-radius: var(--raio-xs); }
 .apoio.solucao-nomeada { color: var(--texto); font-weight: 600; white-space: normal; }
 .grupo-padrao { color: var(--texto-mutado); font-size: var(--fs-sm); margin: 0 0 var(--esp-2); }
 .apoio.livre { white-space: normal; }
+td.valor-usd { white-space: nowrap; }
 
 /* ---- botões e ligações com cara de botão ---- */
 .botao { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: var(--altura-controle); padding: .35rem 1.05rem; border-radius: var(--raio-md); border: 1px solid var(--acento-solido); background-color: var(--acento-solido);

@@ -85,27 +85,30 @@ class FetcherRequests:
         """Le o robots.txt de `base`. Falha (HTTP >= 500 ou excecao do requests) e repetida ate ROBOTS_TENTATIVAS vezes.
         Devolve o registro de cache: {rp, status, inacessivel, tentativas, expira}; `expira` e None (vale para o processo)
         ou o instante, no relogio do fetcher, em que uma falha deixa de valer."""
-        rp, status, inacessivel, tentativas = RobotFileParser(), None, True, 0
+        rp, status, inacessivel, tentativas, falha = RobotFileParser(), None, True, 0, None
         for i in range(ROBOTS_TENTATIVAS):
             if i:
                 self._esperar(ROBOTS_ESPERAS_S[min(i - 1, len(ROBOTS_ESPERAS_S) - 1)])
             tentativas += 1
             try:
                 t = requests.get(base + "/robots.txt", timeout=10, headers={"User-Agent": self._ua})
-            except requests.RequestException:
+            except requests.RequestException as e:
                 status = None
+                falha = type(e).__name__
                 continue
             status = t.status_code
             if status >= 500:
+                falha = f"HTTP {status}"
                 continue
             inacessivel = False
+            falha = None
             rp.parse(t.text.splitlines() if t.ok else [])           # 4xx: sem robots.txt, tudo permitido
             break
         if inacessivel:
             rp.parse([])
             if self._politica == "bloquear":
                 rp.disallow_all = True                               # RFC 9309: robots.txt inacessivel = assuma proibido
-        return {"rp": rp, "status": status, "inacessivel": inacessivel, "tentativas": tentativas,
+        return {"rp": rp, "status": status, "inacessivel": inacessivel, "tentativas": tentativas, "falha": falha,
                 "expira": self._agora_s() + ROBOTS_TTL_FALHA_S if inacessivel else None}
 
     def _permitido(self, url):
@@ -135,6 +138,7 @@ class FetcherRequests:
                 reg.extras[f"{chave}_status"] = info["status"]
                 reg.extras[f"{chave}_inacessivel"] = info["inacessivel"]
                 reg.extras[f"{chave}_tentativas"] = info["tentativas"]
+                reg.extras[f"{chave}_falha"] = info["falha"]
                 if not permitido:
                     # "bloqueado_por_robots": o robots.txt foi lido e proibe; "robots_inacessivel": nao foi possivel le-lo
                     # e a politica manda bloquear (nao e uma proibicao do site)

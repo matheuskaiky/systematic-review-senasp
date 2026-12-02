@@ -166,7 +166,8 @@ def test_robots_bloqueia_e_a_pagina_nem_e_requisitada(robots, monkeypatch):
     assert a.chamada.erro == "bloqueado_por_robots" and not a.chamada.sucesso
     assert (a.conteudo, a.http_status, a.truncado) == (b"", None, False) and visto == {}
     # alteracao deliberada: os extras ganharam `robots_inacessivel` e `robots_tentativas` (leitura 2xx = uma tentativa)
-    assert a.chamada.extras == {"robots_permitido": False, "robots_status": 200, "robots_inacessivel": False, "robots_tentativas": 1}
+    assert a.chamada.extras == {"robots_permitido": False, "robots_status": 200, "robots_inacessivel": False, "robots_tentativas": 1,
+                                "robots_falha": None}
 
 
 def test_robots_permite_outros_caminhos_e_consulta_uma_vez_por_host(robots, monkeypatch):

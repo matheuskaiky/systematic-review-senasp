@@ -413,7 +413,7 @@ main { --pad-x: max(clamp(var(--esp-4), 2.6vw, 2.25rem), calc((100% - var(--larg
 
 /* telas estreitas: a marca no topo e três grupos recolhíveis; só o da página atual vem aberto e seus links viram uma fileira que quebra linha */
 @media (max-width: 900px) {
-  .layout { grid-template-columns: minmax(0, 1fr); background: none; }
+  .layout { grid-template-columns: minmax(0, 1fr); align-content: start; background: none; }
   .banner-detalhe { display: none; }
   .menu { position: static; max-height: none; flex-direction: row; align-items: center; overflow-x: auto; scrollbar-width: none; padding: var(--esp-2) var(--esp-3); gap: var(--esp-1); background: var(--menu-fundo); border-bottom: 1px solid var(--menu-borda); }
   .menu::after { display: none; }
@@ -767,6 +767,7 @@ details.vg-definicoes > dl { padding: var(--esp-3) var(--esp-4); margin: 0; }
 .matriz-mostrar a:hover, .an-abas a:hover, .abas a:hover, .nesta-pagina a:hover { color: var(--texto); }
 .matriz-mostrar a[aria-current="page"], .an-abas a[aria-current="page"], .abas a[aria-current="page"], .abas a[aria-current="true"], .nesta-pagina a[aria-current="page"] {
   background: var(--superficie); color: var(--texto); font-weight: 600; }
+.abas.vistas { margin-bottom: var(--esp-3); }
 .nesta-pagina { margin: var(--esp-3) 0 var(--esp-4); }
 .nesta-pagina ul { display: flex; flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; list-style: none; gap: 2px; padding: 0; margin: 0; }
 

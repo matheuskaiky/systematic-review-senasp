@@ -295,6 +295,7 @@ details.vg-definicoes > dl { padding: var(--esp-3) var(--esp-4); margin: 0; }
 .matriz-mostrar a:hover, .an-abas a:hover, .abas a:hover, .nesta-pagina a:hover { color: var(--texto); }
 .matriz-mostrar a[aria-current="page"], .an-abas a[aria-current="page"], .abas a[aria-current="page"], .abas a[aria-current="true"], .nesta-pagina a[aria-current="page"] {
   background: var(--superficie); color: var(--texto); font-weight: 600; }
+.abas.vistas { margin-bottom: var(--esp-3); }
 .nesta-pagina { margin: var(--esp-3) 0 var(--esp-4); }
 .nesta-pagina ul { display: flex; flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; list-style: none; gap: 2px; padding: 0; margin: 0; }
 

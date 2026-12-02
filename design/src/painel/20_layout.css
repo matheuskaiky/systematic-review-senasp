@@ -104,7 +104,7 @@ main { --pad-x: max(clamp(var(--esp-4), 2.6vw, 2.25rem), calc((100% - var(--larg
 
 /* telas estreitas: a marca no topo e três grupos recolhíveis; só o da página atual vem aberto e seus links viram uma fileira que quebra linha */
 @media (max-width: 900px) {
-  .layout { grid-template-columns: minmax(0, 1fr); background: none; }
+  .layout { grid-template-columns: minmax(0, 1fr); align-content: start; background: none; }
   .banner-detalhe { display: none; }
   .menu { position: static; max-height: none; flex-direction: row; align-items: center; overflow-x: auto; scrollbar-width: none; padding: var(--esp-2) var(--esp-3); gap: var(--esp-1); background: var(--menu-fundo); border-bottom: 1px solid var(--menu-borda); }
   .menu::after { display: none; }

@@ -199,3 +199,8 @@ class FonteMetadados(Protocol):
 
 class ExecutorColeta(Protocol):
     def disparar(self, argumentos: list[str]) -> str: ...
+
+
+class FonteTextoAbertoPorDoi(Protocol):
+    nome: str
+    def buscar_por_doi(self, doi: str) -> tuple[Optional[dict], Optional[RegistroChamada]]: ...

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Andamento da execução paga{% endblock %}
+{% block conteudo %}
+<h1>Andamento da execução paga</h1>
+<p class="sub">Pedido nº {{ pedido_id }}.</p>
+<div class="kpis ep-numeros" id="andamento" data-andamento-url="/execucoes-pagas/pedidos/{{ pedido_id }}/andamento" data-proxima-em-s="{{ proxima_em_s if proxima_em_s is not none else '' }}">
+<div class="kpi"><span class="kpi-valor" id="andamento-estado">{{ estado_rotulo }}</span><span class="kpi-rotulo">Situação</span></div>
+<div class="kpi"><span class="kpi-valor" id="andamento-chamadas">{{ chamadas }}</span><span class="kpi-rotulo">Chamadas feitas</span></div>
+<div class="kpi"><span class="kpi-valor" id="andamento-com-erro">{{ com_erro }}</span><span class="kpi-rotulo">Chamadas com erro</span></div>
+{% if ver_custos_do_pedido %}<div class="kpi"><span class="kpi-valor" id="andamento-custo">{{ fmt.moeda_usd(custo_usd) }}</span><span class="kpi-rotulo">Custo até agora</span></div>{% endif %}
+<div class="kpi"><span class="kpi-valor" id="andamento-ultima">{{ fmt.data_hora(ultima_chamada_em) }}</span><span class="kpi-rotulo">Última chamada</span></div>
+</div>
+{% endblock %}

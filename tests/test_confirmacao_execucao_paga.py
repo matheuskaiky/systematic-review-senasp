@@ -19,7 +19,7 @@ from test_pagina_execucao_paga_nova import _conceder, _entrar, _montar, _nunca_a
 URL = "/execucoes-pagas/confirmar"
 CODIGO = "ABCD2345"
 T_TITULO = "Confirmação da execução paga"
-T_INICIADA = "A execução começou. Acompanhe o andamento na página Execuções."
+T_INICIADA = "A execução começou."
 T_DE_NOVO = "Digite de novo o código mostrado na prévia."
 T_NOVA_PREVIA = "Gerar uma nova prévia"
 T_INVALIDO = "Formulário de confirmação inválido: gere uma nova prévia."
@@ -168,8 +168,9 @@ def test_codigo_certo_dispara_o_executar_pedido(conf):
     assert _pedido(conf.copia, pid)[0] == "confirmado"
     t = _texto(r)
     assert "<title>Confirmação da execução paga" in r.text and f"<h1>{T_TITULO}</h1>" in r.text
-    assert re.search(r'<p class="aviso ok" id="execucao-iniciada">A execução começou\. Acompanhe o andamento na página Execuções\.</p>', r.text)
-    assert re.search(r'<p class="ep-acoes"><a href="/execucoes" class="botao">Ver as execuções</a></p>', r.text)
+    assert '<p class="aviso ok" id="execucao-iniciada">A execução começou.</p>' in r.text
+    assert (f'<p class="ep-acoes"><a href="/execucoes-pagas/pedidos/{pid}" class="botao">Acompanhar o andamento</a>'
+            '<a href="/execucoes" class="botao secundario">Ver as execuções</a></p>') in r.text
     assert _motivos(r) is None and _forms(r) == [] and "operacao-1" not in r.text and T_NOVA_PREVIA not in t
 
 
@@ -177,6 +178,7 @@ def test_sem_ver_chamadas_nao_ha_link_para_execucoes(conf):
     pid = _previa(conf)
     r = _confirmar(conf.cli, [("pedido", str(pid)), ("codigo", CODIGO)])
     assert r.status_code == 200 and "execucao-iniciada" in r.text and 'href="/execucoes"' not in r.text
+    assert (f'<p class="ep-acoes"><a href="/execucoes-pagas/pedidos/{pid}" class="botao">Acompanhar o andamento</a></p>') in r.text
 
 
 @pytest.mark.parametrize("digitado", ["abcd2345", " ABCD-2345 ", "abcd 2345"])
@@ -397,7 +399,8 @@ def test_disparo_incerto(demo, tmp_path, monkeypatch):
     r = _confirmar(cli, [("pedido", str(pid)), ("codigo", CODIGO)])
     assert r.status_code == 200 and _motivos(r) == [EP.M_DISPARO_INCERTO] and _pedido(copia, pid)[0] == "confirmado"
     assert executor.chamadas == [["executar-pedido", "--pedido", str(pid)]]             # uma vez só, sem nova tentativa
-    assert re.search(r'<p class="ep-acoes"><a href="/execucoes" class="botao secundario">Ver as execuções</a></p>', r.text)
+    assert (f'<p class="ep-acoes"><a href="/execucoes-pagas/pedidos/{pid}" class="botao secundario">Acompanhar o andamento</a>'
+            '<a href="/execucoes" class="botao secundario">Ver as execuções</a></p>') in r.text
     assert T_NOVA_PREVIA not in _texto(r)
 
 

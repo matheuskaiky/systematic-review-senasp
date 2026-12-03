@@ -185,6 +185,8 @@ REGRAS_ROTAS = (
     ("GET", "/execucoes-pagas/nova", LOGADO),
     ("POST", "/execucoes-pagas/nova", LOGADO),
     ("POST", "/execucoes-pagas/confirmar", LOGADO),
+    ("GET", "/execucoes-pagas/pedidos/{pedido_id}", LOGADO),
+    ("GET", "/execucoes-pagas/pedidos/{pedido_id}/andamento", LOGADO),
     ("GET", "/admin", SO_ADMIN),
     ("GET", "/admin/usuarios", SO_ADMIN),
     ("GET", "/admin/usuarios/{usuario_id}", SO_ADMIN),

@@ -1026,3 +1026,24 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
         paginas.sort(key=lambda p: (p["documento_id"], p["numero"]))
         return paginas
 
+    def andamento_da_execucao(self, run_id) -> dict:
+        """Agregado leve das chamadas de uma execução para a página de andamento."""
+        if not run_id:
+            return {"chamadas": 0, "com_erro": 0, "custo_usd": 0.0, "ultima_chamada_em": None}
+        linha = self._um(
+            "SELECT COUNT(*) AS chamadas, "
+            "SUM(CASE WHEN sucesso = 0 THEN 1 ELSE 0 END) AS com_erro, "
+            "SUM(custo_usd) AS custo_usd, "
+            "MAX(requisitado_em) AS ultima_chamada_em "
+            "FROM chamadas WHERE run_id = ?",
+            (run_id,),
+        )
+        if not linha:
+            return {"chamadas": 0, "com_erro": 0, "custo_usd": 0.0, "ultima_chamada_em": None}
+        return {
+            "chamadas": int(linha["chamadas"] or 0),
+            "com_erro": int(linha["com_erro"] or 0),
+            "custo_usd": round(float(linha["custo_usd"] or 0), 6),
+            "ultima_chamada_em": linha["ultima_chamada_em"],
+        }
+

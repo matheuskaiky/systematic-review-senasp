@@ -15,7 +15,7 @@
 {% if previa and uso_usuario_texto %}
 <p>Seu uso no mês: {{ uso_usuario_texto }}{% if limite_usuario_texto %} de {{ limite_usuario_texto }}{% endif %}.</p>
 {% endif %}
-{% if previa and uso_pesquisa_texto %}
+{% if previa and uso_pesquisa_texto and ver_custos %}
 <p>Uso da pesquisa no mês: {{ uso_pesquisa_texto }}{% if teto_pesquisa_texto %} de {{ teto_pesquisa_texto }}{% endif %}.</p>
 {% endif %}
 {% if motivos %}

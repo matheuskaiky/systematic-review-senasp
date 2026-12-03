@@ -99,7 +99,7 @@ def _pronto(p, monkeypatch, login="maria"):
 # ---------------------------------------------------------------- regra, disponibilidade, segurança
 
 def test_regra_da_rota():
-    assert A.regra_explicita("POST", URL) == ("POST", URL, "ver_custos")
+    assert A.regra_explicita("POST", URL) == ("POST", URL, A.LOGADO)
 
 
 @pytest.mark.parametrize("banco", ["real", "simulado"])
@@ -134,11 +134,28 @@ def test_sem_csrf_e_recusado_sem_gravar(previa, monkeypatch):
     assert r.status_code == 403 and "Formulário recusado" in r.text
 
 
-def test_sem_ver_custos_e_recusada(previa, monkeypatch):
-    _pronto(previa, monkeypatch)
+def test_sem_ver_custos_a_previa_sai_sem_o_uso_da_pesquisa(previa, monkeypatch):
+    """Quem não vê os custos do projeto vê a própria estimativa e o próprio uso, nunca o uso da pesquisa inteira."""
+    _conceder(previa.contas, previa.ids["rui"])
+    _ligar_estimativa(previa, monkeypatch)
     _entrar(previa.cli, "rui")
-    r = previa.cli.post(URL, data={"comando": "academico", "csrf": "x"}, follow_redirects=False)
-    assert r.status_code == 403 and "US$" not in r.text and _pedidos(previa.copia) == []
+    antes = _pedidos(previa.copia)
+    r = _postar(previa.cli, [("comando", "academico"), ("termos", "LA1")])
+    t = _texto(r)
+    assert r.status_code == 200 and "Custo máximo desta execução: US$ 0,0400." in t
+    assert "Seu uso no mês: US$ 0,0000 de US$ 4,0000." in t
+    assert "Uso da pesquisa no mês" not in t and "US$ 50,0000" not in t
+    assert f'<p id="codigo-de-confirmacao">Código de confirmação: <strong>{CODIGO}</strong></p>' in r.text
+    novos = _pedidos(previa.copia)[len(antes):]
+    assert [(n[1], n[2]) for n in novos] == [(previa.ids["rui"], "aguardando_codigo")]
+
+
+def test_com_ver_custos_a_mesma_previa_mostra_o_uso_da_pesquisa(previa, monkeypatch):
+    _pronto(previa, monkeypatch)
+    uso_pesquisa = _uso_da_pesquisa(previa.copia, previa.ids["maria"])
+    r = _postar(previa.cli, [("comando", "academico"), ("termos", "LA1")])
+    assert r.status_code == 200
+    assert f"Uso da pesquisa no mês: {EP.formatar_usd(uso_pesquisa)} de US$ 50,0000." in _texto(r)
 
 
 # ---------------------------------------------------------------- caminho feliz

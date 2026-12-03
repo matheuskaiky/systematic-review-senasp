@@ -110,7 +110,7 @@ def _link_nova_previa(r):
 # ---------------------------------------------------------------- regra, disponibilidade, segurança
 
 def test_regra_da_rota():
-    assert A.regra_explicita("POST", URL) == ("POST", URL, "ver_custos")
+    assert A.regra_explicita("POST", URL) == ("POST", URL, A.LOGADO)
 
 
 @pytest.mark.parametrize("banco", ["real", "simulado"])
@@ -146,12 +146,15 @@ def test_sem_csrf_nada_acontece(conf):
     assert r.status_code == 403 and "Formulário recusado" in r.text
 
 
-def test_sem_ver_custos_e_recusada(conf):
-    pid = _previa(conf)
+def test_sem_ver_custos_com_concessao_confirma_e_dispara(conf):
+    _conceder(conf.contas, conf.ids["rui"])
     _entrar(conf.cli, "rui")
-    r = conf.cli.post(URL, data={"csrf": "x", "pedido": str(pid), "codigo": CODIGO}, follow_redirects=False)
-    assert r.status_code == 403 and "US$" not in r.text
-    assert conf.executor.chamadas == [] and _pedido(conf.copia, pid) == ("aguardando_codigo", 0)
+    r = conf.cli.post("/execucoes-pagas/nova", data={"csrf": _csrf(conf.cli), "comando": "academico"}, follow_redirects=False)
+    assert r.status_code == 200, r.text[:300]
+    pid = int(re.search(r'name="pedido" value="([0-9]+)"', r.text).group(1))
+    r = _confirmar(conf.cli, [("pedido", str(pid)), ("codigo", CODIGO)])
+    assert r.status_code == 200 and "execucao-iniciada" in r.text and 'href="/execucoes"' not in r.text
+    assert conf.executor.chamadas == [["executar-pedido", "--pedido", str(pid)]] and _pedido(conf.copia, pid)[0] == "confirmado"
 
 
 # ---------------------------------------------------------------- caminho feliz

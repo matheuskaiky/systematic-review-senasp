@@ -1,4 +1,4 @@
-"""Página "Nova execução paga" (só no painel do banco `vies`, com sessão e `ver_custos`, porque mostra valores em dólar): o formulário da busca acadêmica e o da busca de
+"""Página "Nova execução paga" (só no painel do banco `vies`, aberta a qualquer pessoa com sessão; quem executa é a concessão individual): o formulário da busca acadêmica e o da busca de
 literatura na web, com os termos e conjuntos da configuração; quando a chave geral está desligada ou a pessoa não tem
 concessão válida, a página mostra o motivo e o formulário fica visível e desativado. Nada aqui grava ou executa."""
 import html
@@ -84,6 +84,9 @@ def _montar(demo, tmp_path, banco="vies", config=CFG, autenticacao=True, termos=
         contas.definir_permissoes(executa, {"ver_painel", "ver_custos"})
         ids["maria"] = contas.criar_usuario("maria", "Maria", executa, A.hash_senha(SENHA), agora)
         ids["rui"] = contas.criar_usuario("rui", "Rui", gid, A.hash_senha(SENHA), agora)   # sem ver_custos
+        vazio = contas.criar_grupo("Sem permissões", agora)
+        contas.definir_permissoes(vazio, set())
+        ids["zeca"] = contas.criar_usuario("zeca", "Zeca", vazio, A.hash_senha(SENHA), agora)   # nenhuma permissão
     return cli, contas, ids, copia
 
 
@@ -139,17 +142,28 @@ def test_avaliar_pedido_usa_o_motivo_unico(monkeypatch):
 # ---------------------------------------------------------------- permissões e disponibilidade
 
 def test_regras_das_rotas():
-    assert A.regra_explicita("GET", URL) == ("GET", URL, "ver_custos")
+    assert A.regra_explicita("GET", URL) == ("GET", URL, A.LOGADO)
 
 
-def test_sem_ver_custos_e_recusada(painel):
+def test_sem_ver_custos_com_concessao_ve_a_pagina_e_os_formularios_ativos(painel):
     cli, contas, ids, _ = painel
     _conceder(contas, ids["rui"])
-    _entrar(cli, "maria")
-    assert cli.get(URL).status_code == 200
     _entrar(cli, "rui")
     r = cli.get(URL, follow_redirects=False)
-    assert r.status_code == 403 and "US$" not in r.text
+    t = _texto(r)
+    assert r.status_code == 200 and f"<h1>{T_TITULO}</h1>" in r.text and r.headers["cache-control"] == "no-store"
+    assert T_TETOS in t and T_SEU_LIMITE.format(v="4,0000") in t and 'id="execucao-bloqueada"' not in r.text
+    assert f'<button type="submit" class="botao">{T_BOTAO_ACAD}</button>' in r.text
+    assert f'<button type="submit" class="botao">{T_BOTAO_LIT}</button>' in r.text
+
+
+def test_sem_nenhuma_permissao_e_sem_concessao_ve_o_motivo(painel):
+    cli, *_ = painel
+    _entrar(cli, "zeca")
+    r = cli.get(URL, follow_redirects=False)
+    assert r.status_code == 200 and f"<h1>{T_TITULO}</h1>" in r.text
+    assert re.search(rf'<p class="aviso" id="execucao-bloqueada">{re.escape(html.escape(EP.M_AUSENTE))}</p>', r.text)
+    assert f'<button type="submit" disabled>{T_BOTAO_ACAD}</button>' in r.text
 
 
 def test_sem_sessao_vai_para_a_entrada(painel):

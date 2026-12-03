@@ -33,6 +33,14 @@ def normalizar_doi(texto):
     return s if _RE_DOI_VALIDO.fullmatch(s) else None
 
 
+def doi_seguro(doi):
+    """Normaliza o DOI e recusa caracteres ou segmentos que alterariam o caminho da URL."""
+    doi_norm = normalizar_doi(doi)
+    if doi_norm is None or "?" in doi_norm or "#" in doi_norm or any(s in (".", "..") for s in doi_norm.split("/")):
+        return None
+    return doi_norm
+
+
 def extrair_doi(texto):
     """Extrai e normaliza o primeiro DOI encontrado em `texto`. Devolve `None` se não houver."""
     if not isinstance(texto, str):

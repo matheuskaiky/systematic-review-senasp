@@ -2,7 +2,7 @@
 import json
 from urllib.parse import urlsplit
 
-from dominio.documentos import normalizar_doi
+from dominio.documentos import doi_seguro, normalizar_doi
 
 
 def url_http(valor):
@@ -26,14 +26,6 @@ def texto_aparado(valor):
         return None
     s = valor.strip()
     return s if s else None
-
-
-def doi_seguro(doi):
-    """Normaliza o DOI e recusa caracteres ou segmentos que alterariam o caminho da URL."""
-    doi_norm = normalizar_doi(doi)
-    if doi_norm is None or "?" in doi_norm or "#" in doi_norm or any(s in (".", "..") for s in doi_norm.split("/")):
-        return None
-    return doi_norm
 
 
 def mascarar_registro(reg, segredo, resp=None):

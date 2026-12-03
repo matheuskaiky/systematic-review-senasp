@@ -6,7 +6,7 @@ import time
 from urllib.parse import urlsplit
 
 from aplicacao.comum import item_gravado
-from dominio.documentos import extrair_doi
+from dominio.documentos import doi_seguro, extrair_doi
 from dominio.documentos_crawler import (
     doi_para_seguir,
     e_endereco_local,
@@ -413,13 +413,9 @@ def _buscar_pdf_core(repo, bruto, fetcher, extrator_pdf, texto_aberto, artigo_id
     if escolhida is None:
         return situacao_atual, None, True, True
 
-    def _tratar_core(arq, cid):
-        if arq.conteudo.startswith(b"%PDF-"):
-            return _tratar_pdf(
-                repo, bruto, extrator_pdf, artigo_id, arq.conteudo, arq.url_final,
-                cid, escolhida.get("doi") or meta_doi or doi_link, run_id, max_bytes,
-                leitor_api, fracao_minima_texto)
-        return None, None
+    _tratar_core = _manipulador_pdf(
+        repo, bruto, extrator_pdf, artigo_id, escolhida.get("doi") or meta_doi or doi_link,
+        run_id, max_bytes, leitor_api, fracao_minima_texto)
 
     _, situacao_pdf, pdf_para_api = _baixar_registrado(
         repo, bruto, fetcher, run_id, artigo_id, escolhida["download_url"], segredos, ao_sucesso=_tratar_core)
@@ -430,14 +426,96 @@ def _buscar_pdf_core(repo, bruto, fetcher, extrator_pdf, texto_aberto, artigo_id
     return situacao_atual, None, True, True
 
 
+def _manipulador_pdf(repo, bruto, extrator_pdf, artigo_id, doi, run_id, max_bytes, leitor_api, fracao_minima_texto):
+    def _tratar(arq, cid):
+        if arq.conteudo.startswith(b"%PDF-"):
+            return _tratar_pdf(
+                repo, bruto, extrator_pdf, artigo_id, arq.conteudo, arq.url_final,
+                cid, doi, run_id, max_bytes, leitor_api, fracao_minima_texto)
+        return None, None
+    return _tratar
+
+
+def _escolher_doi_rotas(repo, artigo_id, meta_doi, doi_link):
+    for candidato in (meta_doi, doi_link):
+        if isinstance(candidato, str):
+            norm = doi_seguro(candidato)
+            if norm is not None:
+                return norm
+    for m in repo.metadados_do_artigo(artigo_id):
+        candidato = m.get("doi") if isinstance(m, dict) else None
+        if isinstance(candidato, str):
+            norm = doi_seguro(candidato)
+            if norm is not None:
+                return norm
+    return None
+
+
+def _url_rota_valida(pdf_url):
+    if not _url_http_valida(pdf_url):
+        return False
+    try:
+        host = urlsplit(pdf_url).hostname
+    except ValueError:
+        return False
+    return bool(host) and not e_endereco_local(pdf_url)
+
+
+def _buscar_pdf_rotas_doi(repo, bruto, fetcher, extrator_pdf, rotas_doi, rotas_desligadas, artigo_id,
+                          situacao_atual, meta_doi, doi_link, run_id, max_bytes, leitor_api,
+                          fracao_minima_texto, segredos):
+    """Consulta as rotas abertas por DOI em ordem e baixa o primeiro PDF utilizável."""
+    doi = _escolher_doi_rotas(repo, artigo_id, meta_doi, doi_link)
+    if doi is None:
+        return situacao_atual, None, False, False
+
+    fez_chamada = False
+    urls_tentadas = set()
+    tratar_pdf = _manipulador_pdf(
+        repo, bruto, extrator_pdf, artigo_id, doi, run_id, max_bytes, leitor_api, fracao_minima_texto)
+
+    for idx, rota in enumerate(rotas_doi):
+        if idx in rotas_desligadas:
+            continue
+        chave = hash_chave(ETAPA_DOCUMENTO, rota.nome, artigo_id, f"doi:{doi}")
+        if repo.ja_feito(run_id, chave):
+            continue
+        local, reg = rota.buscar_por_doi(doi)
+        if reg is None:
+            continue
+        fez_chamada = True
+        with item_gravado(repo, bruto, run_id, ETAPA_DOCUMENTO, "artigo", str(artigo_id), chave, reg, segredos):
+            pass
+        if reg.extras.get("cota_esgotada"):
+            rotas_desligadas.add(idx)
+            continue
+        if reg.erro is not None:
+            continue
+        if not isinstance(local, dict):
+            continue
+        pdf_url = local.get("pdf_url")
+        if not _url_rota_valida(pdf_url) or pdf_url in urls_tentadas:
+            continue
+        urls_tentadas.add(pdf_url)
+        _, situacao_pdf, pdf_para_api = _baixar_registrado(
+            repo, bruto, fetcher, run_id, artigo_id, pdf_url, segredos, ao_sucesso=tratar_pdf)
+        if situacao_pdf in ("pdf", "reaproveitado_conteudo"):
+            return f"{rota.nome}_{situacao_pdf}", None, True, fez_chamada
+        if pdf_para_api is not None:
+            return situacao_atual, pdf_para_api, True, fez_chamada
+
+    return situacao_atual, None, False, fez_chamada
+
+
 def obter_documentos(repo, bruto, fetcher, extrator_pdf, extrator_html, run_id, artigos,
                      leitor_api=None, segredos=(), pausa=0.0, dormir=time.sleep, max_bytes=20_000_000,
                      min_caracteres_html=8000, fracao_minima_texto=0.5, max_custo_usd=None,
-                     texto_aberto=None):
-    """Obtém o texto completo de cada artigo (reaproveitando DOI/hash, HTML completo, PDF local, CORE ou leitura por API)."""
+                     texto_aberto=None, rotas_doi=()):
+    """Obtém o texto completo de cada artigo (reaproveitando DOI/hash, HTML completo, PDF local, rotas DOI, CORE ou API)."""
     resultados = []
     parou_por_custo = False
     core_ativa = texto_aberto is not None
+    rotas_desligadas = set()
     for item in artigos:
         artigo_id = item["artigo_id"]
         if parou_por_custo or (max_custo_usd is not None and repo.custo_execucao(run_id) >= max_custo_usd):
@@ -545,8 +623,20 @@ def obter_documentos(repo, bruto, fetcher, extrator_pdf, extrator_html, run_id, 
                                     if sit_doi is not None:
                                         situacao, pdf_para_api = sit_doi, pdf_doi
 
+        resolvido_por_rota = False
+        if (
+            rotas_doi
+            and pdf_para_api is None
+            and situacao not in ("pdf", "html", "pdf_api", "reaproveitado_doi", "reaproveitado_conteudo", "ja_tentado", "parou_por_custo")
+        ):
+            situacao, pdf_para_api, resolvido_por_rota, fez_rotas = _buscar_pdf_rotas_doi(
+                repo, bruto, fetcher, extrator_pdf, rotas_doi, rotas_desligadas, artigo_id,
+                situacao, meta_doi, doi_link, run_id, max_bytes, leitor_api, fracao_minima_texto, segredos)
+            fez_chamada = fez_chamada or fez_rotas
+
         if (
             core_ativa
+            and not resolvido_por_rota
             and pdf_para_api is None
             and situacao not in ("pdf", "html", "pdf_api", "reaproveitado_doi", "reaproveitado_conteudo", "ja_tentado", "parou_por_custo")
         ):

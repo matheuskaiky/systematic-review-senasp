@@ -1,7 +1,7 @@
 /* Relevância (Brasil + tema): usa os tokens de painel.css (claro e escuro). O nível nunca é só cor: tem ícone e texto. */
-.selo.rel-alta { color: var(--ok); background: var(--ok-fundo); border-color: var(--inclusao-borda); }
-.selo.rel-media { color: var(--alerta); background: var(--alerta-fundo); border-color: var(--duvida-borda); }
-.selo.rel-baixa { color: var(--neutro); background: var(--neutro-fundo); border-color: var(--borda); }
+.selo.rel-alta { color: var(--texto-botao); background: var(--acento-solido); border-color: var(--acento-solido); }
+.selo.rel-media { color: var(--acento); background: var(--acento-fundo); border-color: var(--acento-borda); }
+.selo.rel-baixa { color: var(--acento); background: var(--superficie); border-color: var(--acento-borda); }
 
 /* "como a relevância é calculada": gaveta com ladrilho de ícone, igual ao acordeão metodológico dos cockpits */
 details.regra-relevancia { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); box-shadow: var(--sombra); margin-bottom: var(--esp-4); }

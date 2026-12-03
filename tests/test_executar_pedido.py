@@ -779,3 +779,29 @@ def test_variavel_do_job_em_branco_e_como_ausente(cli, monkeypatch, valor):
     monkeypatch.setenv("CLOUD_RUN_EXECUTION", valor)
     _rodar_cli(monkeypatch, "academico", "--banco", "vies", "--termos", "T01", "--paginas", "1")
     assert vistos == ["academico"]
+
+
+def test_executar_pedido_segue_a_validacao_unica_dos_argumentos(cli, monkeypatch):
+    vistos, rodados = [], []
+
+    def falso(argumentos):
+        vistos.append(list(argumentos))
+        raise ValueError("recusado pela regra única")
+    monkeypatch.setattr(main, "validar_argumentos_do_pedido", falso)
+    monkeypatch.setattr(main, "rodar", lambda *a: rodados.append(a))
+    pid = _novo_pedido(ARGS)
+    with pytest.raises(SystemExit) as e:
+        _rodar_cli(monkeypatch, "executar-pedido", "--pedido", str(pid))
+    assert str(e.value) == "recusado pela regra única" and vistos == [ARGS] and rodados == []
+    (estado, _, _, _), hist = _ver(pid)
+    assert estado == "falhou" and hist[-1] == ("em_execucao", "falhou", "recusado pela regra única")
+
+
+def test_executar_pedido_roda_o_que_a_validacao_unica_devolve(cli, monkeypatch):
+    vistos = []
+    ns = main.construir_parser().parse_args(LIT)
+    monkeypatch.setattr(main, "validar_argumentos_do_pedido", lambda argumentos: ns)
+    monkeypatch.setattr(main, "rodar", _rodar_falso(vistos))
+    pid = _novo_pedido(ARGS)
+    _rodar_cli(monkeypatch, "executar-pedido", "--pedido", str(pid))
+    assert [v[0] for v in vistos] == ["buscar-literatura"] and vistos[0][4] == pid

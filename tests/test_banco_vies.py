@@ -168,12 +168,16 @@ def _subcomandos(monkeypatch):
     return sub.choices
 
 
+PADRAO_VIES = {"executar-pedido"}   # pedidos pagos só existem no banco vies: o padrão do comando é o vies
+
+
 def test_todo_comando_que_abre_o_banco_aceita_banco_e_o_padrao_e_o_real(monkeypatch):
     for nome, s in _subcomandos(monkeypatch).items():
         acoes = [a for a in s._actions if "--banco" in a.option_strings]
         assert bool(acoes) == (nome not in SEM_BANCO), nome
         if acoes:
-            assert (acoes[0].default, tuple(acoes[0].choices)) == ("real", ("real", "vies")), nome
+            padrao = "vies" if nome in PADRAO_VIES else "real"
+            assert (acoes[0].default, tuple(acoes[0].choices)) == (padrao, ("real", "vies")), nome
 
 
 @pytest.mark.parametrize("args", [("exportar", "--banco", "outro"), ("painel-demo", "--banco", "vies"),

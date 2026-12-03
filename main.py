@@ -33,6 +33,7 @@ from dominio.execucao_paga import (
     M_PEDIDO_INDISPONIVEL,
     M_PEDIDO_INVALIDO,
     M_SEM_EXECUCAO,
+    valor_usd_valido,
 )
 from dominio.entrada import separar_runs, descricao_motivos_falha_download
 from dominio.parametros_coleta import M_ESTRATIFICAR_REFERENCIAS, M_LIMITE_ACADEMICO, M_LISTAR_RETOMAR
@@ -42,7 +43,7 @@ from dominio.documentos import artigo_do_nome_de_arquivo
 from dominio.rotulagem import FOLGA_PADRAO as FOLGA_PADRAO_ROTULAGEM
 from dominio.servicos import gerar_consultas_web, palavras_chave_tecnologia, dominio_de
 from dominio.triagem_escopo import atomo_do_modelo_de_consulta, estimar_custo
-from aplicacao import busca_academica, busca_literatura, busca_web, download, classificacao, manual, exportacao, rotulagem, triagem_escopo, catalogo, matriz as matriz_app, metadados as metadados_app
+from aplicacao import busca_academica, busca_literatura, busca_web, classificacao, download, estimativa_coleta, exportacao, manual, rotulagem, triagem_escopo, catalogo, matriz as matriz_app, metadados as metadados_app
 from aplicacao.planejamento import planejar_download, planejar_classificacao
 from infra.log import iniciar_log
 from infra.util import coletar_ambiente
@@ -296,11 +297,7 @@ def rodar(args, etapas):
                                        snap["hash"], snap["json"], _commit_git(), args.retomar, run_origem=de,
                                        ambiente_json=_ambiente(args))
         iniciar_log(run_id, S.LOG_DIR)
-        if args.termos:
-            todos_termos = S.termos_do_banco(getattr(args, "banco", "real"))
-            termos = [t for t in todos_termos if t.id in args.termos]
-        else:
-            termos = _termos_padrao(getattr(args, "banco", "real"))
+        termos = _termos_da_execucao(args)
         # where each stage reads from: from the run itself if the previous stage runs together; otherwise from --de
         origem_dl = run_id if "busca_web" in etapas else de
         origem_cl = run_id if "download" in etapas else de
@@ -313,13 +310,12 @@ def rodar(args, etapas):
             if "academico" in etapas:
                 saldo = getattr(fab.academico, "saldo", lambda: None)
                 repo.registrar_saldo(run_id, fab.academico.nome, "inicio", saldo())
-                filtros_acad = (dataclasses.replace(C.FILTROS_ACADEMICOS, idioma_resultados=args.idioma_resultados)
-                                if getattr(args, "idioma_resultados", None) else C.FILTROS_ACADEMICOS)
+                filtros_acad = _filtros_academicos(args)
                 busca_academica.executar(repo, fab.bruto, fab.academico, run_id, termos, filtros_acad,
                                          args.paginas or C.MAX_PAGINAS_ACADEMICO, fab.segredos, S.PAUSAS["busca_academica"])
                 repo.registrar_saldo(run_id, fab.academico.nome, "fim", saldo())
             if "literatura" in etapas:
-                conjuntos = [(k, C.CONJUNTOS_LITERATURA[k]) for k in dict.fromkeys(args.conjunto)]
+                conjuntos = _conjuntos_da_execucao(args)
                 busca_literatura.executar(repo, fab.bruto, fab.busca_web, run_id, conjuntos, C.FILTROS_LITERATURA_WEB,
                                           fab.segredos, S.PAUSAS["busca_web"], args.limite)
             if "busca_web" in etapas:
@@ -363,6 +359,71 @@ def _termos_padrao(banco):
     """Os termos academicos que rodam sem --termos: no banco real, os da Tarefa 2 sem os compostos (desligados por
     padrao); no de vies, as consultas dos conjuntos A e B."""
     return list(C.TERMOS) if banco == "real" else S.termos_do_banco(banco)
+
+
+def _termos_da_execucao(args):
+    """Resolve os termos da coleta a partir de `args`, usando o padrão do banco quando `--termos` não é dado."""
+    banco = getattr(args, "banco", "real")
+    if getattr(args, "termos", None):
+        todos_termos = S.termos_do_banco(banco)
+        return [t for t in todos_termos if t.id in args.termos]
+    return _termos_padrao(banco)
+
+
+def _filtros_academicos(args):
+    """Monta os filtros acadêmicos da coleta aplicando `--idioma-resultados` quando informado."""
+    idioma = getattr(args, "idioma_resultados", None)
+    return dataclasses.replace(C.FILTROS_ACADEMICOS, idioma_resultados=idioma) if idioma else C.FILTROS_ACADEMICOS
+
+
+def _conjuntos_da_execucao(args):
+    """Resolve os conjuntos da busca de literatura na ordem informada, sem repetições."""
+    return [(k, C.CONJUNTOS_LITERATURA[k]) for k in dict.fromkeys(args.conjunto)]
+
+
+def validar_argumentos_do_pedido(argumentos) -> argparse.Namespace:
+    """Valida a lista de argumentos de um pedido pago e devolve o namespace da CLI."""
+    if not isinstance(argumentos, list) or not argumentos or not all(isinstance(x, str) for x in argumentos):
+        raise ValueError(M_ARGUMENTOS_RECUSADOS)
+    if argumentos[0] not in COMANDOS_EXECUTAVEIS_POR_PEDIDO:
+        raise ValueError(M_COMANDO_NAO_EXECUTADO.format(comando=argumentos[0]))
+    try:
+        ns = construir_parser().parse_args(list(argumentos))
+    except SystemExit:
+        raise ValueError(M_ARGUMENTOS_RECUSADOS) from None
+    if getattr(ns, "simulado", False) or getattr(ns, "retomar", None):
+        raise ValueError(M_ARGUMENTOS_RECUSADOS)
+    if ns.cmd == "academico" and ns.paginas is not None and not (1 <= ns.paginas <= C.MAX_PAGINAS_ACADEMICO):
+        raise ValueError(M_ARGUMENTOS_RECUSADOS)
+    if getattr(ns, "banco", "real") != "vies":
+        raise ValueError(M_BANCO)
+    return ns
+
+
+def estimativa_do_pedido(argumentos) -> estimativa_coleta.Estimativa:
+    """Calcula o custo máximo estimado de um pedido pago a partir dos argumentos, sem abrir banco nem rede."""
+    ns = validar_argumentos_do_pedido(argumentos)
+    chave_provedor = "academico" if ns.cmd == "academico" else "busca_web"
+    provedor = S.PROVEDORES[chave_provedor]
+    preco_bruto = S.OPCOES.get(provedor, {}).get("preco_por_requisicao_usd")
+    preco = preco_bruto if valor_usd_valido(preco_bruto) else None
+    if ns.cmd == "academico":
+        return estimativa_coleta.estimar_academico(
+            None,
+            provedor,
+            _termos_da_execucao(ns),
+            _filtros_academicos(ns),
+            ns.paginas or C.MAX_PAGINAS_ACADEMICO,
+            preco_por_chamada_usd=preco,
+        )
+    return estimativa_coleta.estimar_literatura(
+        None,
+        provedor,
+        _conjuntos_da_execucao(ns),
+        C.FILTROS_LITERATURA_WEB,
+        limite=ns.limite,
+        preco_por_chamada_usd=preco,
+    )
 
 
 def _sufixo_banco(a):
@@ -1509,17 +1570,10 @@ def executar_pedido(a):
         _terminar(False, msg)
         raise SystemExit(msg)
 
-    argumentos = r["argumentos"]
-    if argumentos[0] not in COMANDOS_EXECUTAVEIS_POR_PEDIDO:
-        _falhar_e_sair(M_COMANDO_NAO_EXECUTADO.format(comando=argumentos[0]))
     try:
-        ns = construir_parser().parse_args(argumentos)
-    except SystemExit:
-        _falhar_e_sair(M_ARGUMENTOS_RECUSADOS)
-    if getattr(ns, "simulado", False) or getattr(ns, "retomar", None):
-        _falhar_e_sair(M_ARGUMENTOS_RECUSADOS)
-    if getattr(ns, "banco", "real") != "vies":
-        _falhar_e_sair(M_BANCO)
+        ns = validar_argumentos_do_pedido(r["argumentos"])
+    except ValueError as e:
+        _falhar_e_sair(str(e))
 
     ns.pedido = n
     try:

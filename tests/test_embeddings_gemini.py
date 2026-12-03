@@ -60,7 +60,7 @@ def test_porta_e_registro():
     assert list(sig.parameters) == ["self", "entradas", "tarefa"]
     assert (sig.parameters["entradas"].annotation, sig.parameters["tarefa"].annotation) == (list, str)
     assert str(sig.return_annotation) == "tuple[typing.Optional[list], typing.Optional[dominio.modelos.RegistroChamada]]"
-    assert REGISTROS["embeddings"] == {"gemini": EmbeddingsGemini}
+    assert REGISTROS["embeddings"] == {"gemini_embeddings": EmbeddingsGemini}
     portas_reg = list(REGISTROS)
     assert portas_reg.index("embeddings") == portas_reg.index("armazenamento") - 1
     assert list(inspect.signature(EmbeddingsGemini).parameters) == [

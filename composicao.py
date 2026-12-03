@@ -338,6 +338,7 @@ class Fabrica:
                 opcoes["chave"] = (os.environ.get("SEMANTIC_SCHOLAR_API_KEY") or "").strip() or None
             rotas.append(cls(**opcoes))
         return tuple(rotas)
+    embeddings = cached_property(lambda self: self._criar("embeddings"))
     extrator_pdf = cached_property(lambda self: ExtratorPaginas())
     extrator_html = cached_property(lambda self: ExtratorHtmlSecoes())
     exportador = cached_property(lambda self: self._criar("exportador"))

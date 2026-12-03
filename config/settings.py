@@ -20,6 +20,7 @@ PROVEDORES = {
     "exportador": "excel",
     "texto_aberto": "core",                 # texto completo aberto por titulo (rota CORE, RB45)
     "executor": "processo_local",           # disparo de coleta pelo painel (processo_local ou cloud_run)
+    "embeddings": "gemini_embeddings",
 }
 
 # Perplexity Search API: US$ 5,00 por 1.000 requisicoes, cobradas por requisicao bem-sucedida e sem custo por token
@@ -98,6 +99,9 @@ OPCOES = {
     "core": {"base_url": "https://api.core.ac.uk/v3", "limite": 5, "timeout": 30},
     "crossref": {"user_agent": "AcademicResearch-AIPublicSecurity/1.0 (contact: {email})"},
     "openalex": {"user_agent": "AcademicResearch-AIPublicSecurity/1.0 (contact: {email})"},
+    # Embeddings (D183): gemini-embedding-2, 768 dimensões; US$ 0,20 por 1M tokens de entrada (preço da documentação oficial, consultada em 02/12/2026)
+    # TODO(verificar): preço do gemini-embedding-2 na página de preços (a leitura de 02/12/2026 veio de um resumo do trecho)
+    "gemini_embeddings": {"modelo": "gemini-embedding-2", "dimensao": 768, "preco_entrada_por_m": 0.2},
     "unpaywall": {"user_agent": "AcademicResearch-AIPublicSecurity/1.0 (contact: {email})"},
     "semantic_scholar": {"user_agent": "AcademicResearch-AIPublicSecurity/1.0 (contact: {email})"},
     # Execucao da coleta pelo painel: processo em segundo plano no computador (`processo_local` nao colide
@@ -117,6 +121,7 @@ SEGREDOS = {
     "core": "CORE_API_KEY",
     "openalex": "OPENALEX_API_KEY",
     "semantic_scholar": "SEMANTIC_SCHOLAR_API_KEY",
+    "gemini_embeddings": "GEMINI_API_KEY",
 }
 
 FONTES_METADADOS = ("crossref", "openalex")

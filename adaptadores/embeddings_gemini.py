@@ -3,6 +3,7 @@ import hashlib
 import json
 import math
 
+from dominio import embeddings as DE
 from dominio.modelos import RegistroChamada
 from infra.http import chamar, cota_diaria_esgotada, extras_http
 from infra.util import agora
@@ -26,7 +27,7 @@ class EmbeddingsGemini:
     ):
         self._chave = chave
         self.modelo = modelo
-        self.dimensao = dimensao
+        self.dimensao = DE.conferir_dimensao(dimensao)
         self._preco = preco_entrada_por_m
         self._timeout = timeout
         self._base = base_url

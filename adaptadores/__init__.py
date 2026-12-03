@@ -42,7 +42,7 @@ REGISTROS = {
         "unpaywall": TextoAbertoUnpaywall,
         "semantic_scholar": TextoAbertoSemanticScholar,
     },
-    "embeddings": {"gemini": EmbeddingsGemini},
+    "embeddings": {"gemini_embeddings": EmbeddingsGemini},
     "armazenamento": {"sqlite": RepositorioSQLite},
     "bruto": {"local": BrutoLocal, "gcs": BrutoGCS},
     "exportador": {"excel": ExportadorExcel},

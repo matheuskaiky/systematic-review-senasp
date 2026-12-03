@@ -1,5 +1,6 @@
 import hashlib
 import json
+from dominio import embeddings as DE
 from dominio.modelos import (RegistroChamada, ResultadoWeb, RespostaBusca, ArtigoAcademico, PaginaAcademica,
                              ArquivoBaixado, TextoExtraido, Achado, ResultadoClassificacao, ResultadoTriagemLote)
 from dominio.triagem_escopo import chave_item
@@ -242,9 +243,7 @@ class EmbeddingsSimulado:
     modelo = "simulado"
 
     def __init__(self, dimensao=768):
-        if isinstance(dimensao, bool) or not isinstance(dimensao, int) or dimensao < 1:
-            raise ValueError(f"dimensão inválida: {dimensao!r} (use um inteiro positivo)")
-        self.dimensao = dimensao
+        self.dimensao = DE.conferir_dimensao(dimensao)
 
     def gerar(self, entradas, tarefa):
         if not entradas:
@@ -281,4 +280,5 @@ class EmbeddingsSimulado:
 POR_PORTA = {"busca_web": BuscaSimulada, "academico": AcademicoSimulado, "fetcher": FetcherSimulado,
              "extrator": ExtratorSimulado, "classificador": ClassificadorSimulado,
              "triador": TriadorSimulado, "preenchedor_matriz": PreenchedorMatrizSimulado,
-             "leitor_pdf": LeitorPdfSimulado, "texto_aberto": FonteTextoAbertoSimulada}
+             "leitor_pdf": LeitorPdfSimulado, "texto_aberto": FonteTextoAbertoSimulada,
+             "embeddings": EmbeddingsSimulado}

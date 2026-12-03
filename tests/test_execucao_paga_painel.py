@@ -198,9 +198,8 @@ def test_previa_mostra_o_uso_do_mes_com_a_reserva(repo):
     assert (p.uso_usuario_usd, p.uso_pesquisa_usd) == (1.25, 0.0) and p.motivos == ()
 
 
+@pytest.mark.parametrize("repo", ["sqlite"], indirect=True)
 def test_previa_com_custo_ilegivel_no_banco_recusa(repo):
-    if repo.tipo != "sqlite":
-        pytest.skip("o PostgreSQL recusa o tipo errado na própria coluna")
     primeira = _previa(repo)
     _confirmar(repo, Executor(), primeira.pedido_id)
     repo.conn.execute("UPDATE pedidos_execucao_paga SET estado = 'concluido', estimativa_usd = 'x' WHERE pedido_id = ?",
@@ -497,10 +496,9 @@ def test_falhar_desfaz_tudo_se_o_historico_falha(repo, monkeypatch):
 
 # ---------------------------------------------------------------- repositório: execução paga em andamento
 
+@pytest.mark.parametrize("repo", ["sqlite"], indirect=True)
 def test_falhar_com_transacao_aberta_do_chamador_confirma_junto(repo):
     """Como nos outros métodos dos pedidos: quem chama com uma transação aberta a vê confirmada junto."""
-    if repo.tipo != "sqlite":
-        pytest.skip("a transação explícita do chamador é do SQLite")
     p = _previa(repo)
     _confirmar(repo, Executor(erro=ErroDisparo("x", True)), p.pedido_id)
     repo.conn.execute("BEGIN IMMEDIATE")
@@ -513,9 +511,8 @@ def test_falhar_com_transacao_aberta_do_chamador_confirma_junto(repo):
     assert (ped["login"], ped["estado"]) == ("outro", "falhou")
 
 
+@pytest.mark.parametrize("repo", ["sqlite"], indirect=True)
 def test_falhar_que_quebra_desfaz_tambem_a_transacao_do_chamador(repo, monkeypatch):
-    if repo.tipo != "sqlite":
-        pytest.skip("a transação explícita do chamador é do SQLite")
     p = _previa(repo)
     _confirmar(repo, Executor(erro=ErroDisparo("x", True)), p.pedido_id)
     repo.conn.execute("BEGIN IMMEDIATE")
@@ -529,9 +526,8 @@ def test_falhar_que_quebra_desfaz_tambem_a_transacao_do_chamador(repo, monkeypat
     assert (ped["login"], ped["estado"]) == ("u7", "confirmado")
 
 
+@pytest.mark.parametrize("repo", ["sqlite"], indirect=True)
 def test_consulta_de_andamento_nao_abre_transacao_e_faz_uma_leitura(repo):
-    if repo.tipo != "sqlite":
-        pytest.skip("o rastreio de comandos é do SQLite")
     _previa(repo)
     comandos = []
     repo.conn.set_trace_callback(comandos.append)

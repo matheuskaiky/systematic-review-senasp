@@ -91,11 +91,6 @@ def repo(fabrica):
     return r
 
 
-def _so_sqlite(repo):
-    if repo.tipo != "sqlite":
-        pytest.skip("o PostgreSQL recusa o tipo errado na própria coluna")
-
-
 def _confirmado(repo, argumentos=None, usuario_id=7):
     pid = repo.criar_pedido_execucao_paga(usuario_id=usuario_id, login=f"u{usuario_id}", banco="vies",
                                           argumentos=list(argumentos or ARGS), estimativa_usd=0.5, codigo="ABCD2345",
@@ -204,9 +199,9 @@ def test_iniciar_com_comando_alterado_falha(repo, guardado):
     assert not repo.conn.in_transaction
 
 
+@pytest.mark.parametrize("fabrica", ["sqlite"], indirect=True)
 @pytest.mark.parametrize("guardado", [7, 1.5, b"[\"academico\"]"])
 def test_iniciar_com_argumentos_guardados_sem_ser_texto_falha(repo, guardado):
-    _so_sqlite(repo)
     pid = _confirmado(repo)
     repo.conn.execute("UPDATE pedidos_execucao_paga SET argumentos_json = ? WHERE pedido_id = ?", (guardado, pid))
     repo.conn.commit()
@@ -263,10 +258,9 @@ def test_dois_inicios_ao_mesmo_tempo_so_um_inicia(fabrica):
     assert sorted(resultados) == ["indisponivel", "iniciado"]
 
 
+@pytest.mark.parametrize("fabrica", ["sqlite"], indirect=True)
 def test_transacao_aberta_do_chamador_e_confirmada_junto(fabrica):
     """Como nos outros métodos dos pedidos: quem chama com uma transação aberta a vê confirmada junto."""
-    if fabrica.tipo != "sqlite":
-        pytest.skip("a transação explícita do chamador é do SQLite")
     repo = fabrica()
     pid = _confirmado(repo)
     repo.conn.execute("BEGIN IMMEDIATE")
@@ -276,9 +270,8 @@ def test_transacao_aberta_do_chamador_e_confirmada_junto(fabrica):
     assert fabrica().pedido_execucao_paga(pid)["login"] == "outro"
 
 
+@pytest.mark.parametrize("fabrica", ["sqlite"], indirect=True)
 def test_transacao_do_chamador_e_desfeita_junto_quando_falha(fabrica, monkeypatch):
-    if fabrica.tipo != "sqlite":
-        pytest.skip("a transação explícita do chamador é do SQLite")
     repo = fabrica()
     pid = _confirmado(repo)
 
@@ -366,9 +359,9 @@ def test_custo_ilegivel_junta_se_ao_detalhe(repo):
     assert _historico(repo, pid)[-1] == ("em_execucao", "falhou", "RuntimeError " + T_CUSTO)
 
 
+@pytest.mark.parametrize("fabrica", ["sqlite"], indirect=True)
 @pytest.mark.parametrize("valor", ["abc", b"\x00"])
 def test_custo_de_tipo_errado_no_sqlite(repo, valor):
-    _so_sqlite(repo)
     pid, _ = _em_execucao_com(repo, [0.1, valor])
     repo.terminar_pedido_execucao_paga(pedido_id=pid, sucesso=True, detalhe=None, agora=FIM)
     assert _estado(repo, pid)[2] is None and _historico(repo, pid)[-1][2] == T_CUSTO

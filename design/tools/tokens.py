@@ -80,6 +80,13 @@ SEM_CLARO = {
     "--marca": "amarelo-100", "--marca-borda": "amarelo-500", "--marca-aprox": "cobalto-100",
     "--st-anunciado": "indigo-700", "--st-anunciado-fundo": "indigo-50",
     "--st-em_estudo": "ciano-700", "--st-em_estudo-fundo": "ciano-50",
+    # selos de estágio: seis tons do acento, do cheio ao contorno (o tracejado de "apenas citado" fica na regra do selo)
+    "--selo-em_uso": "tinta-0", "--selo-em_uso-fundo": "azul-800", "--selo-em_uso-borda": "azul-800",
+    "--selo-piloto": "tinta-0", "--selo-piloto-fundo": "azul-600", "--selo-piloto-borda": "azul-600",
+    "--selo-licitacao": "azul-800", "--selo-licitacao-fundo": "azul-200", "--selo-licitacao-borda": "azul-200",
+    "--selo-anunciado": "azul-700", "--selo-anunciado-fundo": "azul-50", "--selo-anunciado-borda": "azul-200",
+    "--selo-em_estudo": "azul-700", "--selo-em_estudo-fundo": "tinta-0", "--selo-em_estudo-borda": "azul-200",
+    "--selo-apenas_citado": "azul-600", "--selo-apenas_citado-fundo": "tinta-0", "--selo-apenas_citado-borda": "azul-200",
     # solido da inclusão (botão "Incluir" quando escolhido)
     "--inclusao-solido": "esmeralda-700", "--inclusao-solido-hover": "esmeralda-800", "--inclusao-solido-borda": "esmeralda-800", "--inclusao-solido-texto": "esmeralda-25",
     # tons de página (todos convergem para o acento; os nomes dos tokens permanecem)
@@ -108,6 +115,12 @@ SEM_ESCURO = {
     "--borda": "escuro-700", "--borda-forte": "escuro-600", "--borda-controle": "escuro-400",
     "--acento": "azul-400", "--acento-fundo": "azul-950", "--acento-borda": "azul-900",
     "--acento-solido": "azul-500", "--acento-solido-hover": "azul-650", "--acento-solido-ativo": "azul-750",
+    "--selo-em_uso": "azul-950", "--selo-em_uso-fundo": "azul-400", "--selo-em_uso-borda": "azul-400",
+    "--selo-piloto": "tinta-0", "--selo-piloto-fundo": "azul-500", "--selo-piloto-borda": "azul-500",
+    "--selo-licitacao": "azul-50", "--selo-licitacao-fundo": "azul-900", "--selo-licitacao-borda": "azul-900",
+    "--selo-anunciado": "azul-400", "--selo-anunciado-fundo": "azul-950", "--selo-anunciado-borda": "azul-900",
+    "--selo-em_estudo": "azul-400", "--selo-em_estudo-fundo": "escuro-850", "--selo-em_estudo-borda": "azul-900",
+    "--selo-apenas_citado": "azul-400", "--selo-apenas_citado-fundo": "escuro-850", "--selo-apenas_citado-borda": "azul-900",
     "--fill": "escuro-750", "--fill-2": "escuro-650",
     "--inclusao": "verde-400", "--inclusao-fundo": "verde-950", "--inclusao-borda": "verde-850",
     "--exclusao": "laranja-400", "--exclusao-fundo": "laranja-950", "--exclusao-borda": "laranja-850",

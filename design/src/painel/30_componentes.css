@@ -64,12 +64,12 @@ p.vazio { margin: 0 0 var(--esp-3); }
 .selo.ok { color: var(--ok); background: var(--ok-fundo); border-color: var(--inclusao-borda); }
 .selo.alerta { color: var(--alerta); background: var(--alerta-fundo); border-color: var(--duvida-borda); }
 .selo.neutro { color: var(--neutro); }
-.st-em_uso { color: var(--ok); background: var(--ok-fundo); border-color: var(--inclusao-borda); }
-.st-piloto { color: var(--alerta); background: var(--alerta-fundo); border-color: var(--duvida-borda); }
-.st-licitacao { color: var(--acento); background: var(--acento-fundo); border-color: var(--acento-borda); }
-.st-anunciado { color: var(--st-anunciado); background: var(--st-anunciado-fundo); border-color: var(--tom-violeta-borda); }
-.st-em_estudo { color: var(--st-em_estudo); background: var(--st-em_estudo-fundo); border-color: var(--tom-petroleo-borda); }
-.st-apenas_citado { color: var(--neutro); }
+.st-em_uso { color: var(--selo-em_uso); background: var(--selo-em_uso-fundo); border-color: var(--selo-em_uso-borda); }
+.st-piloto { color: var(--selo-piloto); background: var(--selo-piloto-fundo); border-color: var(--selo-piloto-borda); }
+.st-licitacao { color: var(--selo-licitacao); background: var(--selo-licitacao-fundo); border-color: var(--selo-licitacao-borda); }
+.st-anunciado { color: var(--selo-anunciado); background: var(--selo-anunciado-fundo); border-color: var(--selo-anunciado-borda); }
+.st-em_estudo { color: var(--selo-em_estudo); background: var(--selo-em_estudo-fundo); border-color: var(--selo-em_estudo-borda); }
+.st-apenas_citado { color: var(--selo-apenas_citado); background: var(--selo-apenas_citado-fundo); border-color: var(--selo-apenas_citado-borda); border-style: dashed; }
 .st-descartado { color: var(--perigo); background: var(--perigo-fundo); border-color: var(--perigo); }
 .cf-alta { color: var(--ok); } .cf-media { color: var(--alerta); } .cf-baixa { color: var(--perigo); }
 /* destaques: solução nomeada, origem do texto e as duas razões de bloqueio pelo robots.txt. Só tokens; cor nunca é a única pista (glifo + texto + traço do contorno). */

@@ -59,10 +59,6 @@ def test_tema_escuro_nao_redefine_os_estagios():
             assert f"--an-{estagio}:" not in bloco and f"--an-{estagio}-" not in bloco, (estagio, bloco[:80])
 
 
-def test_selos_continuam_com_as_mesmas_cores():
-    # a grade passa a seguir os selos; os selos nao mudam nesta entrega
-    for estagio, (fundo, _, texto) in ESTAGIOS.items():
-        if estagio in ("apenas_citado",):
-            continue
-        corpo = _regras(PAINEL, f".st-{estagio}")
-        assert corpo and f"color: var({texto});" in corpo[0] and f"background: var({fundo});" in corpo[0], estagio
+def test_grade_dos_graficos_nao_le_as_cores_dos_selos_de_estagio():
+    # os selos de estagio passaram a tons de azul; a grade dos graficos continua nas cores proprias
+    assert "--selo-" not in ANALISES

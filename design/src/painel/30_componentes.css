@@ -109,7 +109,7 @@ td .selo { border-radius: var(--raio-xs); }
 td.valor-usd { white-space: nowrap; }
 
 /* ---- botões e ligações com cara de botão ---- */
-.botao { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: var(--altura-controle); padding: .35rem 1.05rem; border-radius: var(--raio-md); border: 1px solid var(--acento-solido); background-color: var(--acento-solido);
+.botao { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: var(--altura-controle); padding: .35rem 1.05rem; border-radius: var(--raio-pilula); border: 1px solid var(--acento-solido); background-color: var(--acento-solido);
   color: var(--texto-botao); text-decoration: none; font: inherit; font-weight: 600; line-height: 1.2; cursor: pointer;
   box-shadow: var(--sombra-botao), var(--realce-solido); }
 .botao:hover { background-color: var(--acento-solido-hover); border-color: var(--acento-solido-hover); }
@@ -121,7 +121,7 @@ td.valor-usd { white-space: nowrap; }
 .form-admin .botao { justify-self: start; margin-top: var(--esp-2); }
 .botao.perigo { background-color: var(--superficie); background-image: none; color: var(--perigo); border-color: var(--perigo); box-shadow: none; }
 .botao.perigo:hover { background-color: var(--perigo-fundo); color: var(--perigo); filter: none; }
-.botao.pequeno { min-height: var(--altura-compacta); padding: .2rem .75rem; font-size: var(--fs-sm); border-radius: var(--raio-sm); }
+.botao.pequeno { min-height: var(--altura-compacta); padding: .2rem .75rem; font-size: var(--fs-sm); border-radius: var(--raio-pilula); }
 html.icones-ok .botao[data-ic]::before, html.icones-ok a[data-ic]::before, html.icones-ok button[data-ic]::before { content: var(--ic); font-family: var(--fonte-icones); font-weight: 400; font-size: 1.2em; line-height: 1; }
 html.icones-ok .selo[data-ic]::before { content: var(--ic-f); font-family: var(--fonte-icones); font-weight: 400; line-height: 1; }
 button.link { background: none; border: 0; color: var(--acento); text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
@@ -224,7 +224,7 @@ tbody th[scope="row"] { text-transform: none; letter-spacing: 0; font-size: var(
 .historico .desfeita { color: var(--texto-suave); text-decoration: line-through; }
 .decisao label { display: block; font-size: var(--fs-sm); color: var(--texto-suave); margin: var(--esp-3) 0 var(--esp-1); }
 .botoes-status { display: grid; gap: .4rem; margin-bottom: var(--esp-2); }
-.btn-status { text-align: left; padding: .55rem var(--esp-3); border-radius: var(--raio-md); border: 1px solid var(--borda-controle); background: var(--superficie); color: var(--texto);
+.btn-status { text-align: left; padding: .55rem var(--esp-3); border-radius: var(--raio-pilula); border: 1px solid var(--borda-controle); background: var(--superficie); color: var(--texto);
   font: inherit; cursor: pointer; display: flex; align-items: center; gap: var(--esp-2); width: 100%; box-shadow: var(--sombra-botao); }
 .btn-status:hover { border-color: var(--acento); background: var(--acento-fundo); }
 /* .sugerido fica idêntico ao botão comum: o status apontado pelo modelo NÃO pode ser destacado (cegueira metodológica) */

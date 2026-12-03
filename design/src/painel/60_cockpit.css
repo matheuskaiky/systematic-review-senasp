@@ -7,7 +7,7 @@
 .cabecalho-pagina { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--esp-3) var(--esp-6); margin: 0 0 var(--esp-5); }
 .cabecalho-pagina .sub { margin: 0; }
 .acoes-pagina { display: flex; flex-wrap: wrap; gap: var(--esp-2) var(--esp-3); }
-.botao.grande { display: inline-flex; align-items: center; justify-content: center; gap: var(--esp-2); min-height: var(--tap); padding: var(--esp-2) var(--esp-6); border-radius: var(--raio-md); font-size: var(--fs-base); touch-action: manipulation; }
+.botao.grande { display: inline-flex; align-items: center; justify-content: center; gap: var(--esp-2); min-height: var(--tap); padding: var(--esp-2) var(--esp-6); border-radius: var(--raio-pilula); font-size: var(--fs-base); touch-action: manipulation; }
 .botao.cheio { display: flex; width: 100%; }
 .botao.ok { background-color: var(--inclusao-solido); border-color: var(--inclusao-solido-borda); color: var(--inclusao-solido-texto); }
 .botao.ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--acento); text-decoration: underline; }
@@ -130,7 +130,7 @@ html.icones-ok .citado-grande::before { content: %icf(quotes)%; font-family: var
 /* ---- botões de decisão: ferramentas táteis e NEUTRAS. Incluir, Excluir e Pular têm o mesmo peso e a mesma cor em repouso (nada pré-destaca uma resposta:
    o destaque de uma sugestão do modelo contaminaria o julgamento humano). A cor só aparece ao apontar, como confirmação da ação escolhida pela pessoa. ---- */
 .btn-decisao { display: flex; align-items: center; gap: var(--esp-3); width: 100%; min-height: var(--altura-linha); padding: var(--esp-1) var(--esp-3);
-  border: 1px solid var(--borda-forte); border-radius: var(--raio-md); background: var(--superficie-elevada); color: var(--texto);
+  border: 1px solid var(--borda-forte); border-radius: var(--raio-pilula); background: var(--superficie-elevada); color: var(--texto);
   font: inherit; font-size: var(--fs-md); font-weight: 600; line-height: var(--lh-tight); text-align: left; text-decoration: none; cursor: pointer; touch-action: manipulation;
   box-shadow: var(--sombra-botao), var(--realce); }
 .btn-decisao .btn-texto { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 2px; }
@@ -154,7 +154,7 @@ html.icones-ok .btn-pular::before { content: %ic(skip-forward)%; }
 .btn-decisao:active, .btn-pular:active { box-shadow: none; }
 /* Pular: mesmo corpo dos outros; o âmbar só aparece ao apontar */
 .btn-pular { display: flex; align-items: center; gap: var(--esp-3); min-height: var(--altura-linha); padding: var(--esp-1) var(--esp-3); font-size: var(--fs-md);
-  border: 1px solid var(--borda-forte); border-radius: var(--raio-md); background: var(--superficie-elevada); color: var(--texto); font-weight: 600; text-decoration: none;
+  border: 1px solid var(--borda-forte); border-radius: var(--raio-pilula); background: var(--superficie-elevada); color: var(--texto); font-weight: 600; text-decoration: none;
   box-shadow: var(--sombra-botao), var(--realce); }
 .btn-pular .btn-texto { flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; }
 .btn-pular .btn-texto small { font-size: var(--fs-xs); font-weight: 400; color: var(--texto-suave); }

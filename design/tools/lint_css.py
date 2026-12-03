@@ -562,6 +562,34 @@ def checar_barras(nome, raw):
                     falha("V5", f"{nome}: '{sel}' é uma tira horizontal colada na borda (barra de destaque)")
 
 
+BOTOES_SEM_PILULA = ("button.ordenar", "button.link")
+_RE_SUJEITO_BOTAO = re.compile(r'^(?:button(?![\w-])|input\[type=["\']?submit["\']?\])|\.botao(?![\w-])|\.btn-')
+
+
+def checar_pilulas(nome, raw):
+    """Confere que toda regra de botão com border-radius usa var(--raio-pilula) (família PL)."""
+    css = sem_coment(raw)
+    for _, sel, corpo in achatar(css):
+        if sel.startswith("@"):
+            continue
+        valor = decl_de(corpo, "border-radius")
+        if valor is None:
+            continue
+        for s in seletores(sel):
+            s_limpo = " ".join(s.split())
+            if "::" in s_limpo:
+                continue
+            sujeito = re.split(r"[\s>+~]+(?![^\[]*\])", s_limpo)[-1]
+            if not _RE_SUJEITO_BOTAO.search(sujeito) or sujeito.startswith(BOTOES_SEM_PILULA):
+                continue
+            exige(
+                valor == "var(--raio-pilula)",
+                "PL",
+                f"botão sem pílula: '{s_limpo}' tem border-radius: {valor} "
+                "(use var(--raio-pilula); exceções: button.ordenar, button.link)",
+            )
+
+
 # ------------------------------------------------------------------------------------------------------------- cobertura contra o CSS original
 def classes_de_seletores(css):
     css = sem_coment(css)
@@ -605,6 +633,7 @@ def main():
         elif nome != "painel.css":
             checar_satelite(nome, raw, painel)
         checar_barras(nome, raw)
+        checar_pilulas(nome, raw)
     cobertura()
     for f in FALHAS:
         print("FALHA", f)

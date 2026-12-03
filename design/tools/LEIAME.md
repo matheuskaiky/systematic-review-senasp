@@ -24,7 +24,7 @@ Depois de gerar, copie os sete `design/build/css/*.css` para `painel/static/` an
 | `tools/tokens.py` | **Fonte única das cores de `painel.css`**: escalas (`PRIM`), nomes semânticos por tema (`SEM_CLARO`, `SEM_ESCURO`), espelhos (`ESPELHOS`), os treze tokens literais (`LITERAIS`), valores fixos da impressão (`FIXOS_IMPRESSAO`) e do banner (`FIXOS`). Rodar o arquivo imprime o relatório de contraste |
 | `tools/tokens_analises.py` | Tokens `--an-*` de `analises.css` (cores de **dados** dos gráficos: Okabe-Ito, estágios, kappa, calor) |
 | `tools/gerar_painel_css.py` | O gerador. Tabelas internas: `MENU` (ícone e matiz de cada item do menu), `GRUPOS`, `TOM_DOS_ICONES` (matiz de partida de cada ícone) |
-| `tools/lint_css.py` | Linter: refaz, sobre os arquivos, as leituras de CSS do contrato dos testes (famílias `NA`, `AC`, `SV`, `IN`, `DS`, `GA`, `RL`), as regras de desenho da v5 (`V5`) e a cobertura contra o CSS original (`COB`, só com `--original`) |
+| `tools/lint_css.py` | Linter: refaz, sobre os arquivos, as leituras de CSS do contrato dos testes (famílias `NA`, `AC`, `SV`, `IN`, `DS`, `GA`, `RL`, `PL` — botões em pílula), as regras de desenho da v5 (`V5`) e a cobertura contra o CSS original (`COB`, só com `--original`) |
 | `tools/construir_fonte_icones.py` | Constrói a fonte de ícones a partir do Phosphor Icons 2.1.1 (MIT) mais a marca do projeto |
 | `icons/lista.txt` | Os ícones da fonte (157 nomes do Phosphor, separados por espaço ou quebra de linha; a marca do projeto é desenhada no próprio construtor). **Só se acrescenta ao fim** |
 | `build/icones.json` | Mapa nome do ícone → códigos dos glifos (gerado pelo construtor; lido pelo gerador de CSS) |

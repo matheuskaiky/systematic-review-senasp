@@ -605,7 +605,7 @@ td .selo { border-radius: var(--raio-xs); }
 td.valor-usd { white-space: nowrap; }
 
 /* ---- botões e ligações com cara de botão ---- */
-.botao { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: var(--altura-controle); padding: .35rem 1.05rem; border-radius: var(--raio-md); border: 1px solid var(--acento-solido); background-color: var(--acento-solido);
+.botao { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: var(--altura-controle); padding: .35rem 1.05rem; border-radius: var(--raio-pilula); border: 1px solid var(--acento-solido); background-color: var(--acento-solido);
   color: var(--texto-botao); text-decoration: none; font: inherit; font-weight: 600; line-height: 1.2; cursor: pointer;
   box-shadow: var(--sombra-botao), var(--realce-solido); }
 .botao:hover { background-color: var(--acento-solido-hover); border-color: var(--acento-solido-hover); }
@@ -617,7 +617,7 @@ td.valor-usd { white-space: nowrap; }
 .form-admin .botao { justify-self: start; margin-top: var(--esp-2); }
 .botao.perigo { background-color: var(--superficie); background-image: none; color: var(--perigo); border-color: var(--perigo); box-shadow: none; }
 .botao.perigo:hover { background-color: var(--perigo-fundo); color: var(--perigo); filter: none; }
-.botao.pequeno { min-height: var(--altura-compacta); padding: .2rem .75rem; font-size: var(--fs-sm); border-radius: var(--raio-sm); }
+.botao.pequeno { min-height: var(--altura-compacta); padding: .2rem .75rem; font-size: var(--fs-sm); border-radius: var(--raio-pilula); }
 html.icones-ok .botao[data-ic]::before, html.icones-ok a[data-ic]::before, html.icones-ok button[data-ic]::before { content: var(--ic); content: var(--ic) / ""; font-family: var(--fonte-icones); font-weight: 400; font-size: 1.2em; line-height: 1; }
 html.icones-ok .selo[data-ic]::before { content: var(--ic-f); content: var(--ic-f) / ""; font-family: var(--fonte-icones); font-weight: 400; line-height: 1; }
 button.link { background: none; border: 0; color: var(--acento); text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
@@ -720,7 +720,7 @@ tbody th[scope="row"] { text-transform: none; letter-spacing: 0; font-size: var(
 .historico .desfeita { color: var(--texto-suave); text-decoration: line-through; }
 .decisao label { display: block; font-size: var(--fs-sm); color: var(--texto-suave); margin: var(--esp-3) 0 var(--esp-1); }
 .botoes-status { display: grid; gap: .4rem; margin-bottom: var(--esp-2); }
-.btn-status { text-align: left; padding: .55rem var(--esp-3); border-radius: var(--raio-md); border: 1px solid var(--borda-controle); background: var(--superficie); color: var(--texto);
+.btn-status { text-align: left; padding: .55rem var(--esp-3); border-radius: var(--raio-pilula); border: 1px solid var(--borda-controle); background: var(--superficie); color: var(--texto);
   font: inherit; cursor: pointer; display: flex; align-items: center; gap: var(--esp-2); width: 100%; box-shadow: var(--sombra-botao); }
 .btn-status:hover { border-color: var(--acento); background: var(--acento-fundo); }
 /* .sugerido fica idêntico ao botão comum: o status apontado pelo modelo NÃO pode ser destacado (cegueira metodológica) */
@@ -1126,7 +1126,7 @@ td.col-grafias { min-width: 14rem; }
 .cabecalho-pagina { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--esp-3) var(--esp-6); margin: 0 0 var(--esp-5); }
 .cabecalho-pagina .sub { margin: 0; }
 .acoes-pagina { display: flex; flex-wrap: wrap; gap: var(--esp-2) var(--esp-3); }
-.botao.grande { display: inline-flex; align-items: center; justify-content: center; gap: var(--esp-2); min-height: var(--tap); padding: var(--esp-2) var(--esp-6); border-radius: var(--raio-md); font-size: var(--fs-base); touch-action: manipulation; }
+.botao.grande { display: inline-flex; align-items: center; justify-content: center; gap: var(--esp-2); min-height: var(--tap); padding: var(--esp-2) var(--esp-6); border-radius: var(--raio-pilula); font-size: var(--fs-base); touch-action: manipulation; }
 .botao.cheio { display: flex; width: 100%; }
 .botao.ok { background-color: var(--inclusao-solido); border-color: var(--inclusao-solido-borda); color: var(--inclusao-solido-texto); }
 .botao.ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--acento); text-decoration: underline; }
@@ -1249,7 +1249,7 @@ html.icones-ok .citado-grande::before { content: "\e0c3"; content: "\e0c3" / "";
 /* ---- botões de decisão: ferramentas táteis e NEUTRAS. Incluir, Excluir e Pular têm o mesmo peso e a mesma cor em repouso (nada pré-destaca uma resposta:
    o destaque de uma sugestão do modelo contaminaria o julgamento humano). A cor só aparece ao apontar, como confirmação da ação escolhida pela pessoa. ---- */
 .btn-decisao { display: flex; align-items: center; gap: var(--esp-3); width: 100%; min-height: var(--altura-linha); padding: var(--esp-1) var(--esp-3);
-  border: 1px solid var(--borda-forte); border-radius: var(--raio-md); background: var(--superficie-elevada); color: var(--texto);
+  border: 1px solid var(--borda-forte); border-radius: var(--raio-pilula); background: var(--superficie-elevada); color: var(--texto);
   font: inherit; font-size: var(--fs-md); font-weight: 600; line-height: var(--lh-tight); text-align: left; text-decoration: none; cursor: pointer; touch-action: manipulation;
   box-shadow: var(--sombra-botao), var(--realce); }
 .btn-decisao .btn-texto { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 2px; }
@@ -1273,7 +1273,7 @@ html.icones-ok .btn-pular::before { content: "\e179"; content: "\e179" / ""; }
 .btn-decisao:active, .btn-pular:active { box-shadow: none; }
 /* Pular: mesmo corpo dos outros; o âmbar só aparece ao apontar */
 .btn-pular { display: flex; align-items: center; gap: var(--esp-3); min-height: var(--altura-linha); padding: var(--esp-1) var(--esp-3); font-size: var(--fs-md);
-  border: 1px solid var(--borda-forte); border-radius: var(--raio-md); background: var(--superficie-elevada); color: var(--texto); font-weight: 600; text-decoration: none;
+  border: 1px solid var(--borda-forte); border-radius: var(--raio-pilula); background: var(--superficie-elevada); color: var(--texto); font-weight: 600; text-decoration: none;
   box-shadow: var(--sombra-botao), var(--realce); }
 .btn-pular .btn-texto { flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; }
 .btn-pular .btn-texto small { font-size: var(--fs-xs); font-weight: 400; color: var(--texto-suave); }

@@ -188,6 +188,7 @@ class Contexto:
     execucao_paga: object = None                                 # ConfigExecucaoPaga (chave geral e tetos de config/execucao_paga.py); None = a página não existe
     opcoes_busca_geral: object = None                            # OpcoesBuscaGeral dos formulários
     opcoes_triagem: object = None                                # OpcoesTriagem da triagem do vies (main.opcoes_triagem_do_pedido); None = a página não mostra o cartão da triagem
+    opcoes_estadual: object = None                               # OpcoesEstadual da busca estadual do vies (main.opcoes_estadual_do_pedido); None = a página não mostra o cartão da busca estadual
     estimar_pedido: object = None                                # função que estima um pedido pela lista de argumentos (main.estimativa_do_pedido)
 
 

@@ -1,4 +1,4 @@
-"""Estimativa sem custo da busca geral (`academico` e `buscar-literatura`)."""
+"""Estimativa sem custo da busca geral (`academico` e `buscar-literatura`) e da busca estadual (`busca-web`)."""
 
 from dataclasses import dataclass
 
@@ -79,5 +79,16 @@ def estimar_literatura(
     return Estimativa(
         chamadas_maximas=chamadas_maximas,
         ja_feitas=ja_feitas,
+        custo_maximo_usd=_custo_maximo(chamadas_maximas, preco_por_chamada_usd),
+    )
+
+
+def estimar_busca_web(consultas, limite=None, preco_por_chamada_usd=None) -> Estimativa:
+    """Estima as chamadas máximas e já feitas da etapa `busca-web` sem executar chamadas ou gravações."""
+    total = len(consultas)
+    chamadas_maximas = total if limite is None else min(total, limite)
+    return Estimativa(
+        chamadas_maximas=chamadas_maximas,
+        ja_feitas=0,
         custo_maximo_usd=_custo_maximo(chamadas_maximas, preco_por_chamada_usd),
     )

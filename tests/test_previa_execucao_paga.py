@@ -25,7 +25,8 @@ T_NADA = "Nada foi gravado nem executado."
 T_VOLTAR = "Voltar à nova execução paga"
 T_INSTRUCAO = ("Digite o código abaixo em até 10 minutos para executar. Depois de 5 tentativas erradas, a prévia deixa "
                "de valer.")
-T_FORMULARIO_INVALIDO = "Formulário inválido: escolha a busca acadêmica, a de literatura ou a triagem de escopo."
+T_FORMULARIO_INVALIDO = ("Formulário inválido: escolha a busca acadêmica, a de literatura, a estadual ou a triagem "
+                         "de escopo.")
 M_PAGINAS = "--paginas precisa ser um inteiro de 1 a 3"
 M_LIMITE = "--limite precisa ser um inteiro de 1 a 9223372036854775807"
 

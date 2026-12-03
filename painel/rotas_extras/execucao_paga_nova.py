@@ -9,12 +9,14 @@ from fastapi import Request
 from aplicacao import execucao_paga_painel
 from aplicacao.execucao_paga_painel import limite_mensal_efetivo
 from dominio import autenticacao, execucao_paga, parametros_coleta
+from painel import rotulos
 
-M_FORMULARIO = "Formulário inválido: escolha a busca acadêmica, a de literatura ou a triagem de escopo."
+M_FORMULARIO = "Formulário inválido: escolha a busca acadêmica, a de literatura, a estadual ou a triagem de escopo."
 M_CONFIRMACAO_INVALIDA = "Formulário de confirmação inválido: gere uma nova prévia."
 _CAMPOS_FORMULARIO = (
     "comando", "termos", "paginas", "conjunto", "limite",
     "fonte", "amostra", "semente", "lote", "max_custo", "estratificar", "refazer",
+    "ufs", "tecnologias", "perfil",
 )
 _MAX_TAMANHO_CAMPO = 100
 
@@ -88,20 +90,42 @@ def _confirmacao_do_formulario(form) -> tuple[int, str]:
     return pedido_id, valores["codigo"]
 
 
-def _valores_do_formulario(form, *, aceita_triagem: bool = False) -> tuple[str, dict]:
+def _valores_do_formulario(form, *, aceita_triagem: bool = False, aceita_estadual: bool = False) -> tuple[str, dict]:
     for campo in _CAMPOS_FORMULARIO:
         for v in form.getlist(campo):
             if not isinstance(v, str) or len(v) > _MAX_TAMANHO_CAMPO:
                 raise ValueError(M_FORMULARIO)
 
     cmds = form.getlist("comando")
-    permitidos = ("academico", "buscar-literatura", "triar-escopo") if aceita_triagem else ("academico", "buscar-literatura")
+    permitidos = ["academico", "buscar-literatura"]
+    if aceita_estadual:
+        permitidos.append("busca-web")
+    if aceita_triagem:
+        permitidos.append("triar-escopo")
     if len(cmds) != 1 or cmds[0].strip() not in permitidos:
         raise ValueError(M_FORMULARIO)
 
     cmd = cmds[0].strip()
+    if cmd == "busca-web":
+        valores: dict = {"banco": "vies"}
+        for campo in ("ufs", "tecnologias"):
+            vs = form.getlist(campo)
+            if vs:
+                valores[campo] = [v.strip() for v in vs]
+        perfis = form.getlist("perfil")
+        if len(perfis) == 1:
+            t = perfis[0].strip()
+            if t != "":
+                valores["perfil"] = t
+        elif len(perfis) > 1:
+            valores["perfil"] = [v.strip() for v in perfis]
+        val, informado = _numero_do_formulario(form, "limite")
+        if informado:
+            valores["limite"] = val
+        return cmd, valores
+
     if cmd == "triar-escopo":
-        valores: dict = {}
+        valores = {}
         for nome in ("fonte", "semente"):
             vs = form.getlist(nome)
             if len(vs) == 1:
@@ -250,6 +274,12 @@ def registrar(c) -> None:
         max_paginas = opcoes.max_paginas if opcoes is not None else 0
         triagem = c.contexto.opcoes_triagem
         teto_padrao_triagem_texto = _formatar_teto(triagem.max_custo_padrao_usd) if triagem is not None else None
+        estadual = c.contexto.opcoes_estadual
+        ufs_estadual = [(sigla, c.contexto.ufs.get(sigla, sigla)) for sigla in estadual.ufs] if estadual is not None else []
+        tecnologias_estadual = [
+            (chave, rotulos.rotulo(rotulos.TECNOLOGIAS, chave)) for chave in estadual.tecnologias
+        ] if estadual is not None else []
+        perfis_estadual = [(p, p[:1].upper() + p[1:]) for p in estadual.perfis] if estadual is not None else []
 
         return _sem_cache(
             c.pagina(
@@ -264,6 +294,10 @@ def registrar(c) -> None:
                 conjuntos=conjuntos,
                 triagem=triagem,
                 teto_padrao_triagem_texto=teto_padrao_triagem_texto,
+                estadual=estadual,
+                ufs_estadual=ufs_estadual,
+                tecnologias_estadual=tecnologias_estadual,
+                perfis_estadual=perfis_estadual,
             )
         )
 
@@ -278,9 +312,15 @@ def registrar(c) -> None:
             return _sem_cache(bloqueio)
 
         try:
-            cmd, valores = _valores_do_formulario(form, aceita_triagem=c.contexto.opcoes_triagem is not None)
+            cmd, valores = _valores_do_formulario(
+                form,
+                aceita_triagem=c.contexto.opcoes_triagem is not None,
+                aceita_estadual=c.contexto.opcoes_estadual is not None,
+            )
             if cmd == "triar-escopo":
                 argumentos = parametros_coleta.comando_triagem(valores, c.contexto.opcoes_triagem)
+            elif cmd == "busca-web":
+                argumentos = parametros_coleta.comando_estadual("busca-web", valores, c.contexto.opcoes_estadual)
             else:
                 argumentos = parametros_coleta.comando_equivalente(cmd, valores, c.contexto.opcoes_busca_geral)
         except ValueError as e:

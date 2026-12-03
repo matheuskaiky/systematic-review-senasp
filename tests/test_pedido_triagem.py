@@ -36,7 +36,7 @@ def _v(*resto):
 # ---------------------------------------------------------------- comando executável
 
 def test_triar_escopo_entra_na_lista_dos_comandos_executaveis():
-    assert EP.COMANDOS_EXECUTAVEIS_POR_PEDIDO == ("academico", "buscar-literatura", "triar-escopo")
+    assert EP.COMANDOS_EXECUTAVEIS_POR_PEDIDO == ("academico", "buscar-literatura", "triar-escopo", "busca-web")
 
 
 # ---------------------------------------------------------------- regra única: aceitos

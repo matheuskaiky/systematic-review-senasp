@@ -171,11 +171,11 @@ def test_segue_a_validacao_unica_dos_argumentos(monkeypatch):
     ([1], T_ARGS),
     (["academico", None], T_ARGS),
     (["academico", "--banco", b"vies"], T_ARGS),
-    (["busca-web", "--banco", "vies", "--ufs", "PI", "--limite", "1"], T_NAO_EXECUTADO.format(comando="busca-web")),
+    (["pipeline-uf", "--banco", "vies", "--ufs", "PI", "--limite", "1"], T_NAO_EXECUTADO.format(comando="pipeline-uf")),
     (["matriz-preencher", "--banco", "vies", "--limite", "1"], T_NAO_EXECUTADO.format(comando="matriz-preencher")),
     (["executar-pedido", "--pedido", "1"], T_NAO_EXECUTADO.format(comando="executar-pedido")),
     (["--banco", "vies", "academico"], T_NAO_EXECUTADO.format(comando="--banco")),
-    (["busca-web", "--simulado"], T_NAO_EXECUTADO.format(comando="busca-web")),       # comando antes de tudo
+    (["pipeline-uf", "--simulado"], T_NAO_EXECUTADO.format(comando="pipeline-uf")),   # comando antes de tudo
     (["academico", "--banco", "vies", "--paginas", "x"], T_ARGS),
     (["academico", "--banco", "vies", "--paginas", "0"], T_ARGS),                     # páginas: só de 1 ao máximo
     (["academico", "--banco", "vies", "--paginas", "-1"], T_ARGS),

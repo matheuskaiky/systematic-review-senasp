@@ -43,6 +43,36 @@
     <div class="ep-acoes"><button type="submit" class="botao"{% if motivo %} disabled{% endif %}>Ver a prévia da busca de literatura</button></div>
   </form>
 </section>
+{% if estadual %}
+<section class="cartao ep-cartao">
+  <h2>Busca estadual na web</h2>
+  <form method="post" action="/execucoes-pagas/nova">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="comando" value="busca-web">
+    <fieldset class="ep-opcoes">
+      <legend>UFs (marque ao menos uma; enquanto não houver protocolo final de busca, poucas por vez)</legend>
+      {% for sigla, nome in ufs_estadual %}
+      <label class="ep-opcao"><input type="checkbox" name="ufs" value="{{ sigla }}"{% if motivo %} disabled{% endif %}><span class="ep-termo">{{ sigla }}</span><span>{{ nome }}</span></label>
+      {% endfor %}
+    </fieldset>
+    <fieldset class="ep-opcoes">
+      <legend>Tecnologias (sem nenhuma marcada, valem todas)</legend>
+      {% for chave, nome in tecnologias_estadual %}
+      <label class="ep-opcao"><input type="checkbox" name="tecnologias" value="{{ chave }}"{% if motivo %} disabled{% endif %}><span>{{ nome }}</span></label>
+      {% endfor %}
+    </fieldset>
+    <fieldset class="ep-opcoes">
+      <legend>Perfil das consultas</legend>
+      <label class="ep-opcao"><input type="radio" name="perfil" value="" checked{% if motivo %} disabled{% endif %}><span>Os dois perfis</span></label>
+      {% for chave, nome in perfis_estadual %}
+      <label class="ep-opcao"><input type="radio" name="perfil" value="{{ chave }}"{% if motivo %} disabled{% endif %}><span>{{ nome }}</span></label>
+      {% endfor %}
+    </fieldset>
+    <label class="ep-campo-curto">No máximo N consultas (obrigatório) <input type="number" name="limite" min="1" required{% if motivo %} disabled{% endif %}></label>
+    <div class="ep-acoes"><button type="submit" class="botao"{% if motivo %} disabled{% endif %}>Ver a prévia da busca estadual</button></div>
+  </form>
+</section>
+{% endif %}
 {% if triagem %}
 <section class="cartao ep-cartao">
   <h2>Triagem de escopo</h2>

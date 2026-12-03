@@ -320,8 +320,7 @@ def rodar(args, etapas):
                 busca_literatura.executar(repo, fab.bruto, fab.busca_web, run_id, conjuntos, C.FILTROS_LITERATURA_WEB,
                                           fab.segredos, S.PAUSAS["busca_web"], args.limite)
             if "busca_web" in etapas:
-                consultas = [c for c in gerar_consultas_web(C.MODELOS_WEB, tecnologias, ufs, C.MUNICIPIOS, C.MODELOS_WEB_MUNICIPAIS)
-                             if not args.perfil or c.perfil == args.perfil]
+                consultas = _consultas_busca_web(args)
                 busca_web.executar(repo, fab.bruto, fab.busca_web, run_id, consultas, C.PERFIS_BUSCA_WEB,
                                    fab.segredos, S.PAUSAS["busca_web"], args.limite)
             if "download" in etapas:
@@ -382,6 +381,27 @@ def _conjuntos_da_execucao(args):
     return [(k, C.CONJUNTOS_LITERATURA[k]) for k in dict.fromkeys(args.conjunto)]
 
 
+def _consultas_busca_web(args) -> list:
+    """Lista de `ConsultaWeb` da etapa `busca-web` para execução e estimativa."""
+    tecnologias = _tecnologias_da_busca(args)
+    ufs = {k: v for k, v in C.UFS.items() if not args.ufs or k in args.ufs}
+    return [
+        c
+        for c in gerar_consultas_web(C.MODELOS_WEB, tecnologias, ufs, C.MUNICIPIOS, C.MODELOS_WEB_MUNICIPAIS)
+        if not args.perfil or c.perfil == args.perfil
+    ]
+
+
+def opcoes_estadual_do_pedido() -> PC.OpcoesEstadual:
+    """Opções da busca estadual na web do banco `vies` lidas da configuração."""
+    return PC.OpcoesEstadual(
+        bancos=("vies",),
+        ufs=tuple(C.UFS),
+        tecnologias=tuple(V.TECNOLOGIAS),
+        perfis=tuple(C.PERFIS_BUSCA_WEB),
+    )
+
+
 def opcoes_triagem_do_pedido() -> PC.OpcoesTriagem:
     """Opções de triagem de escopo do banco `vies` lidas da configuração."""
     return PC.OpcoesTriagem(
@@ -429,6 +449,17 @@ def validar_argumentos_do_pedido(argumentos) -> argparse.Namespace:
             PC.comando_triagem(valores, opcoes)
         except PC.ErroParametrosColeta:
             raise ValueError(M_ARGUMENTOS_RECUSADOS) from None
+    if ns.cmd == "busca-web":
+        valores = {}
+        for chave in ("banco", "ufs", "tecnologias", "perfil", "limite", "de", "termos", "paginas", "idioma_resultados", "auditoria"):
+            val = getattr(ns, chave, None)
+            if val is None or (chave == "auditoria" and val == 0):
+                continue
+            valores[chave] = val
+        try:
+            PC.comando_estadual("busca-web", valores, opcoes_estadual_do_pedido())
+        except PC.ErroParametrosColeta:
+            raise ValueError(M_ARGUMENTOS_RECUSADOS) from None
     if getattr(ns, "banco", "real") != "vies":
         raise ValueError(M_BANCO)
     return ns
@@ -451,6 +482,12 @@ def estimativa_do_pedido(argumentos) -> estimativa_coleta.Estimativa:
     provedor = S.PROVEDORES[chave_provedor]
     preco_bruto = S.OPCOES.get(provedor, {}).get("preco_por_requisicao_usd")
     preco = preco_bruto if valor_usd_valido(preco_bruto) else None
+    if ns.cmd == "busca-web":
+        return estimativa_coleta.estimar_busca_web(
+            _consultas_busca_web(ns),
+            ns.limite,
+            preco_por_chamada_usd=preco,
+        )
     if ns.cmd == "academico":
         return estimativa_coleta.estimar_academico(
             None,
@@ -1004,6 +1041,7 @@ def abrir_painel(a, fab):
             else None
         ),
         opcoes_triagem=opcoes_triagem_do_pedido() if painel_vies_pago else None,
+        opcoes_estadual=opcoes_estadual_do_pedido() if painel_vies_pago else None,
         estimar_pedido=estimativa_do_pedido if painel_vies_pago else None,
     )
     if servidor:

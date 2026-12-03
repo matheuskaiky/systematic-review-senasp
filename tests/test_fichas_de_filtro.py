@@ -71,7 +71,7 @@ def test_uma_ficha_por_filtro_com_rotulo_e_link_sem_ele(cli):
 
 
 def test_ultima_ficha_volta_a_lista_sem_filtro(cli):
-    assert _fichas(cli.get("/achados?evidencia=0").text) == [("Evidência: não localizada", "/achados", "Remover filtro Evidência")]
+    assert _fichas(cli.get("/achados?evidencia=0").text) == [("Evidência: Não localizada", "/achados", "Remover filtro Evidência")]
 
 
 def test_valor_da_ficha_e_escapado_e_desconhecido_vem_como_chegou(cli):

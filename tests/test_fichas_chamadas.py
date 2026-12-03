@@ -42,7 +42,7 @@ def test_fichas_com_rotulos_e_links(cli):
     h = cli.get("/chamadas?etapa=download&resultado=robots_inacessivel&uf=SP&p=3").text
     assert _fichas(h) == [
         ("Etapa: download", "/chamadas?uf=SP&amp;resultado=robots_inacessivel", "Remover filtro Etapa"),
-        ("Resultado: bloqueio preventivo (robots.txt indisponível)", "/chamadas?etapa=download&amp;uf=SP", "Remover filtro Resultado"),
+        ("Resultado: Bloqueio preventivo (robots.txt indisponível)", "/chamadas?etapa=download&amp;uf=SP", "Remover filtro Resultado"),
         ("UF: SP", "/chamadas?etapa=download&amp;resultado=robots_inacessivel", "Remover filtro UF"),
     ]
     assert '<a class="limpar-filtros" href="/chamadas">Limpar filtros</a>' in h and '<a href="/chamadas">Limpar</a>' not in h

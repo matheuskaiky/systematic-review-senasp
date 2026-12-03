@@ -55,7 +55,7 @@ def test_fichas_guardam_fonte_e_ancora(cli):
     assert _fichas(h) == [
         ("Status: todos, inclusive excluídos", "/triagem-escopo?fonte=artigo&amp;confianca=media&amp;valido=0#lista", "Remover filtro Status"),
         ("Confiança: Média", "/triagem-escopo?fonte=artigo&amp;status=todos&amp;valido=0#lista", "Remover filtro Confiança"),
-        ("Conferência automática: falhou", "/triagem-escopo?fonte=artigo&amp;status=todos&amp;confianca=media#lista",
+        ("Conferência automática: Falhou", "/triagem-escopo?fonte=artigo&amp;status=todos&amp;confianca=media#lista",
          "Remover filtro Conferência automática"),
     ]
     assert '<a class="limpar-filtros" href="/triagem-escopo?fonte=artigo#lista">Limpar filtros</a>' in h

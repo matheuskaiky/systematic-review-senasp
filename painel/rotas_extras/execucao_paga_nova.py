@@ -249,7 +249,7 @@ def registrar(c) -> None:
         termos_ids = opcoes.termos_por_banco.get("vies", ()) if opcoes is not None else ()
         max_paginas = opcoes.max_paginas if opcoes is not None else 0
         triagem = c.contexto.opcoes_triagem
-        max_custo_padrao_texto = _formatar_teto(triagem.max_custo_padrao_usd) if triagem is not None else None
+        teto_padrao_triagem_texto = _formatar_teto(triagem.max_custo_padrao_usd) if triagem is not None else None
 
         return _sem_cache(
             c.pagina(
@@ -263,7 +263,7 @@ def registrar(c) -> None:
                 max_paginas=max_paginas,
                 conjuntos=conjuntos,
                 triagem=triagem,
-                max_custo_padrao_texto=max_custo_padrao_texto,
+                teto_padrao_triagem_texto=teto_padrao_triagem_texto,
             )
         )
 

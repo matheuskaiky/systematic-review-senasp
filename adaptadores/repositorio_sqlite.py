@@ -2534,3 +2534,144 @@ class RepositorioSQLite:
             }
             for r in rows
         ]
+
+    def iniciar_pedido_execucao_paga(self, *, pedido_id, agora, chave_geral) -> dict:
+        """Passa um pedido confirmado para `em_execucao` uma única vez, conferindo chave geral e comando."""
+        if autenticacao.ler_instante(agora) is None:
+            raise ValueError("agora precisa ter fuso horário")
+        if not _id_inteiro_valido(pedido_id):
+            return {"resultado": "indisponivel"}
+
+        try:
+            if not self.conn.in_transaction:
+                self.conn.execute("BEGIN IMMEDIATE")
+
+            pedido = self.pedido_execucao_paga(pedido_id)
+            if pedido is None or pedido["banco"] != "vies" or pedido["estado"] != "confirmado":
+                self.conn.rollback()
+                return {"resultado": "indisponivel"}
+
+            if chave_geral is not True:
+                self.conn.execute(
+                    "UPDATE pedidos_execucao_paga SET estado = 'falhou', terminado_em = ? WHERE pedido_id = ?",
+                    (agora, pedido_id),
+                )
+                self._gravar_historico_pedido(pedido_id, agora, "confirmado", "falhou", execucao_paga.M_DESLIGADO)
+                self.conn.commit()
+                return {"resultado": "recusado", "motivo": execucao_paga.M_DESLIGADO}
+
+            bruto = pedido["argumentos_json"]
+            lista = None
+            valido = False
+            if isinstance(bruto, str):
+                try:
+                    lista = json.loads(bruto)
+                except ValueError:
+                    lista = None
+                if isinstance(lista, list) and lista and all(isinstance(x, str) for x in lista):
+                    try:
+                        sha = execucao_paga.comando_sha256(lista)
+                    except ValueError:
+                        sha = None
+                    valido = sha == pedido["comando_sha256"]
+
+            if not valido:
+                self.conn.execute(
+                    "UPDATE pedidos_execucao_paga SET estado = 'falhou', terminado_em = ? WHERE pedido_id = ?",
+                    (agora, pedido_id),
+                )
+                self._gravar_historico_pedido(pedido_id, agora, "confirmado", "falhou", execucao_paga.M_COMANDO_ALTERADO)
+                self.conn.commit()
+                return {"resultado": "recusado", "motivo": execucao_paga.M_COMANDO_ALTERADO}
+
+            self.conn.execute(
+                "UPDATE pedidos_execucao_paga SET estado = 'em_execucao' WHERE pedido_id = ?",
+                (pedido_id,),
+            )
+            self._gravar_historico_pedido(pedido_id, agora, "confirmado", "em_execucao", None)
+            self.conn.commit()
+            return {"resultado": "iniciado", "argumentos": lista}
+        except BaseException:
+            self.conn.rollback()
+            raise
+
+    def vincular_run_pedido_execucao_paga(self, *, pedido_id, run_id) -> None:
+        """Associa `run_id` ao pedido em execução (uma única vez)."""
+        if not _id_inteiro_valido(pedido_id):
+            raise ValueError("pedido_id inválido")
+        if not _texto_sql_valido(run_id):
+            raise ValueError("run_id inválido")
+
+        try:
+            if not self.conn.in_transaction:
+                self.conn.execute("BEGIN IMMEDIATE")
+            cur = self.conn.execute(
+                "UPDATE pedidos_execucao_paga SET run_id = ? "
+                "WHERE pedido_id = ? AND estado = 'em_execucao' AND run_id IS NULL",
+                (run_id, pedido_id),
+            )
+            if cur.rowcount != 1:
+                self.conn.rollback()
+                raise ValueError("O pedido não está em execução ou já tem uma execução ligada.")
+            self.conn.commit()
+        except BaseException:
+            self.conn.rollback()
+            raise
+
+    def terminar_pedido_execucao_paga(self, *, pedido_id, sucesso, detalhe, agora) -> bool:
+        """Encerra um pedido em execução com `concluido` ou `falhou` e registra o custo real."""
+        if autenticacao.ler_instante(agora) is None:
+            raise ValueError("agora precisa ter fuso horário")
+        if type(sucesso) is not bool:
+            raise ValueError("sucesso precisa ser booleano")
+        if detalhe is not None and not isinstance(detalhe, str):
+            raise ValueError("detalhe inválido")
+        if not _id_inteiro_valido(pedido_id):
+            return False
+
+        try:
+            if not self.conn.in_transaction:
+                self.conn.execute("BEGIN IMMEDIATE")
+
+            pedido = self.pedido_execucao_paga(pedido_id)
+            if pedido is None or pedido["estado"] != "em_execucao":
+                self.conn.rollback()
+                return False
+
+            run_id = pedido["run_id"]
+            detalhe_final = detalhe
+            if run_id is None:
+                custo_real_usd = None
+            else:
+                linhas = self.conn.execute(
+                    "SELECT custo_usd FROM chamadas WHERE run_id = ? AND custo_usd IS NOT NULL",
+                    (run_id,),
+                ).fetchall()
+                try:
+                    custo_real_usd = float(_somar_custos_banco(l[0] for l in linhas))
+                except ValueError:
+                    custo_real_usd = None
+                    detalhe_final = (
+                        execucao_paga.M_CUSTO_ILEGIVEL
+                        if detalhe is None
+                        else f"{detalhe} {execucao_paga.M_CUSTO_ILEGIVEL}"
+                    )
+
+            novo_estado = "concluido" if sucesso else "falhou"
+            self.conn.execute(
+                "UPDATE pedidos_execucao_paga SET estado = ?, terminado_em = ?, custo_real_usd = ? WHERE pedido_id = ?",
+                (novo_estado, agora, custo_real_usd, pedido_id),
+            )
+            self._gravar_historico_pedido(pedido_id, agora, "em_execucao", novo_estado, detalhe_final)
+            self.conn.commit()
+            return True
+        except BaseException:
+            self.conn.rollback()
+            raise
+
+    def status_execucao(self, run_id) -> str | None:
+        """Retorna `execucoes.status` para `run_id`, ou `None` se ausente ou inválido."""
+        if not _texto_sql_valido(run_id):
+            return None
+        linha = self.conn.execute("SELECT status FROM execucoes WHERE run_id = ?", (run_id,)).fetchone()
+        return linha[0] if linha is not None else None

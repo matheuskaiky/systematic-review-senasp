@@ -20,6 +20,16 @@ M_TETO_NAO_CONFIGURADO = "Teto de gasto não configurado: nenhuma execução pag
 M_SEM_ESTIMATIVA = "Não foi possível estimar o custo desta execução (preço não informado); nada foi executado."
 M_VALOR_INVALIDO = "Valor de custo inválido; nada foi executado."
 M_EM_ANDAMENTO = "Já há uma execução paga em andamento neste banco; espere ela terminar."
+M_PEDIDO_INVALIDO = "Pedido inválido: use o número do pedido."
+M_PEDIDO_INDISPONIVEL = "Este pedido não está confirmado para execução (ou já foi executado)."
+M_COMANDO_ALTERADO = "O comando guardado no pedido não confere com o que foi confirmado; nada foi executado."
+M_COMANDO_NAO_EXECUTADO = "O painel ainda não executa o comando {comando}; nada foi executado."
+M_ARGUMENTOS_RECUSADOS = "Os argumentos do pedido não são aceitos pela linha de comando; nada foi executado."
+M_NUVEM_SEM_PEDIDO = "No Job da nuvem só roda executar-pedido --pedido <n> (ou um comando com --simulado)."
+M_EXECUCAO_TERMINOU = "A execução terminou com o estado {estado}; o pedido foi marcado como falhou."
+M_SEM_EXECUCAO = "Nenhuma execução foi criada; o pedido foi marcado como falhou."
+M_CUSTO_ILEGIVEL = "Custo das chamadas ilegível no banco: vale a estimativa."
+COMANDOS_EXECUTAVEIS_POR_PEDIDO = ("academico", "buscar-literatura")
 
 ALFABETO_CODIGO = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
 TAMANHO_CODIGO = 8

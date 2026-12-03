@@ -15,7 +15,7 @@ NOVOS = ("triar-escopo", "matriz-buscar-documentos", "matriz-preencher")
 
 
 def test_lista_completa():
-    assert main.COMANDOS_COLETA_NO_POSTGRES == ("academico", "buscar-literatura") + NOVOS
+    assert main.COMANDOS_COLETA_NO_POSTGRES == ("academico", "buscar-literatura") + NOVOS + ("executar-pedido",)
 
 
 @pytest.mark.parametrize("argv, funcao", [

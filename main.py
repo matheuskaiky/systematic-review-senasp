@@ -8,10 +8,11 @@ import math
 import os
 import re
 import subprocess
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 import pandas as pd
 
+import config.execucao_paga as config_execucao_paga
 import config.settings as S
 from config import consultas as C, matriz as CM, prompts as P, vocabulario as V, triagem_escopo as TE
 from config.categorias_referencias import CATEGORIAS_REFERENCIAS
@@ -22,6 +23,17 @@ from dominio.esquemas import esquema_classificacao
 from dominio.modelos import ParametrosClassificacao
 from dominio.precos import preco_valido
 from dominio.erros import ColetaEmAndamento, CotaDiariaEsgotada
+from dominio.execucao_paga import (
+    COMANDOS_EXECUTAVEIS_POR_PEDIDO,
+    M_ARGUMENTOS_RECUSADOS,
+    M_BANCO,
+    M_COMANDO_NAO_EXECUTADO,
+    M_EXECUCAO_TERMINOU,
+    M_NUVEM_SEM_PEDIDO,
+    M_PEDIDO_INDISPONIVEL,
+    M_PEDIDO_INVALIDO,
+    M_SEM_EXECUCAO,
+)
 from dominio.entrada import separar_runs, descricao_motivos_falha_download
 from dominio.parametros_coleta import M_ESTRATIFICAR_REFERENCIAS, M_LIMITE_ACADEMICO, M_LISTAR_RETOMAR
 from dominio import auditoria_negativos as AN
@@ -296,6 +308,8 @@ def rodar(args, etapas):
 
         status = "concluida"
         try:
+            if getattr(args, "pedido", None) is not None:
+                repo.vincular_run_pedido_execucao_paga(pedido_id=args.pedido, run_id=run_id)
             if "academico" in etapas:
                 saldo = getattr(fab.academico, "saldo", lambda: None)
                 repo.registrar_saldo(run_id, fab.academico.nome, "inicio", saldo())
@@ -1229,7 +1243,7 @@ def enviar_execucoes(a, fab):
 
 # com DB_BACKEND=postgres (o painel na nuvem, D96) so estes comandos rodam; a coleta e o resto ficam no SQLite local
 COMANDOS_NO_POSTGRES = ("painel", "usuario-admin", "atribuir-permissoes", "divulgacao-inicial", "pg-migrar", "pg-demo", "pg-importar")
-COMANDOS_COLETA_NO_POSTGRES = ("academico", "buscar-literatura", "triar-escopo", "matriz-buscar-documentos", "matriz-preencher")
+COMANDOS_COLETA_NO_POSTGRES = ("academico", "buscar-literatura", "triar-escopo", "matriz-buscar-documentos", "matriz-preencher", "executar-pedido")
 M_COLETA_EM_ANDAMENTO = "Outra coleta está em andamento neste banco: tente de novo quando ela terminar."
 
 
@@ -1418,16 +1432,25 @@ def construir_parser():
     s.add_argument("--sem-contexto", action="store_true", help="desativa o cache explícito de contexto por artigo")
     s.add_argument("--simulado", action="store_true")
 
+    s = sub.add_parser(
+        "executar-pedido",
+        help="Roda um pedido de execução paga já confirmado no painel (o Job da nuvem só aceita este comando).",
+    )
+    s.add_argument("--pedido", required=True, help="número do pedido confirmado")
+
     # --banco em todo comando que abre o banco da pesquisa (D111) e nos do PostgreSQL que escolhem o esquema; a demonstracao tem banco proprio
     for nome, s in sub.choices.items():
         if nome not in ("pg-demo", "painel-demo"):
             s.add_argument("--banco", choices=S.BANCOS, default="real",
                            help="banco da pesquisa: real (data/, o padrão) ou vies (data/vies/, a busca de viés algorítmico)")
+    sub.choices["executar-pedido"].set_defaults(banco="vies")
     return p
 
 
 def main():
     a = construir_parser().parse_args()
+    if os.environ.get("CLOUD_RUN_EXECUTION", "").strip() and a.cmd != "executar-pedido" and not getattr(a, "simulado", False):
+        raise SystemExit(M_NUVEM_SEM_PEDIDO)
     if a.cmd not in COMANDOS_NO_POSTGRES and a.cmd not in COMANDOS_COLETA_NO_POSTGRES and banco_do_ambiente() == "postgres":
         raise SystemExit(f"O comando {a.cmd} roda só no SQLite local: tire DB_BACKEND=postgres do ambiente.")
     if a.cmd == "usuario-admin" and a.banco != "real" and banco_do_ambiente() == "postgres":
@@ -1447,11 +1470,90 @@ def main():
         _executar_comando(a)
 
 
+def executar_pedido(a):
+    """Executa um pedido pago já confirmado, vinculando a execução e gravando o estado e custo final."""
+    texto = a.pedido
+    t = texto.strip()
+    valido = (
+        texto == t
+        and bool(re.fullmatch(r"[0-9]+", t))
+        and len(t.lstrip("0")) <= 19
+        and int(t.lstrip("0") or "0") <= 9223372036854775807
+    )
+    n = int(t.lstrip("0") or "0") if valido else 0
+    if not valido or n < 1:
+        raise SystemExit(M_PEDIDO_INVALIDO)
+    if getattr(a, "banco", "real") != "vies":
+        raise SystemExit(M_BANCO)
+
+    repo = Fabrica().repo
+    r = repo.iniciar_pedido_execucao_paga(
+        pedido_id=n,
+        agora=datetime.now(timezone.utc).isoformat(),
+        chave_geral=config_execucao_paga.EXECUCAO_PAGA_PELO_PAINEL,
+    )
+    if r["resultado"] == "indisponivel":
+        raise SystemExit(M_PEDIDO_INDISPONIVEL)
+    if r["resultado"] == "recusado":
+        raise SystemExit(r["motivo"])
+
+    def _terminar(sucesso, detalhe):
+        repo.terminar_pedido_execucao_paga(
+            pedido_id=n,
+            sucesso=sucesso,
+            detalhe=detalhe,
+            agora=datetime.now(timezone.utc).isoformat(),
+        )
+
+    def _falhar_e_sair(msg):
+        _terminar(False, msg)
+        raise SystemExit(msg)
+
+    argumentos = r["argumentos"]
+    if argumentos[0] not in COMANDOS_EXECUTAVEIS_POR_PEDIDO:
+        _falhar_e_sair(M_COMANDO_NAO_EXECUTADO.format(comando=argumentos[0]))
+    try:
+        ns = construir_parser().parse_args(argumentos)
+    except SystemExit:
+        _falhar_e_sair(M_ARGUMENTOS_RECUSADOS)
+    if getattr(ns, "simulado", False) or getattr(ns, "retomar", None):
+        _falhar_e_sair(M_ARGUMENTOS_RECUSADOS)
+    if getattr(ns, "banco", "real") != "vies":
+        _falhar_e_sair(M_BANCO)
+
+    ns.pedido = n
+    try:
+        rodar(ns, ETAPAS[ns.cmd])
+    except BaseException as e:
+        detalhe = (
+            e.code if isinstance(e, SystemExit) and isinstance(e.code, str)
+            else "SystemExit" if isinstance(e, SystemExit)
+            else type(e).__name__
+        )
+        try:
+            _terminar(False, detalhe)
+        except BaseException:
+            pass
+        raise
+
+    pedido_atual = repo.pedido_execucao_paga(n)
+    run_id = pedido_atual["run_id"] if pedido_atual is not None else None
+    status_exec = repo.status_execucao(run_id)
+    if status_exec is None:
+        _falhar_e_sair(M_SEM_EXECUCAO)
+    if status_exec == "concluida":
+        _terminar(True, None)
+    else:
+        _falhar_e_sair(M_EXECUCAO_TERMINOU.format(estado=status_exec))
+
+
 def _executar_comando(a):
     """O comando escolhido, ja com as pastas do banco (D111)."""
     fab = Fabrica(simulado=getattr(a, "simulado", False), demo=getattr(a, "demo", False))
     if a.cmd == "estimar":
         estimar(a)
+    elif a.cmd == "executar-pedido":
+        executar_pedido(a)
     elif a.cmd in ETAPAS:
         rodar(a, ETAPAS[a.cmd])
     elif a.cmd == "triar-escopo":

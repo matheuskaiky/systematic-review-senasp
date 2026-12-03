@@ -22,7 +22,7 @@
       {% endfor %}
     </fieldset>
     <label>Páginas por termo (de 1 a {{ max_paginas }}; vazio vale {{ max_paginas }}) <input type="number" name="paginas" min="1" max="{{ max_paginas }}"{% if motivo %} disabled{% endif %}></label>
-    <button type="submit"{% if motivo %} disabled{% endif %}>Ver a prévia da busca acadêmica</button>
+    <button type="submit"{% if motivo %} disabled{% else %} class="botao"{% endif %}>Ver a prévia da busca acadêmica</button>
   </form>
 </section>
 <section class="cartao">
@@ -37,7 +37,7 @@
       {% endfor %}
     </fieldset>
     <label>No máximo N consultas (vazio vale todas) <input type="number" name="limite" min="1"{% if motivo %} disabled{% endif %}></label>
-    <button type="submit"{% if motivo %} disabled{% endif %}>Ver a prévia da busca de literatura</button>
+    <button type="submit"{% if motivo %} disabled{% else %} class="botao"{% endif %}>Ver a prévia da busca de literatura</button>
   </form>
 </section>
 {% endblock %}

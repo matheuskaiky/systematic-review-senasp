@@ -60,7 +60,7 @@ def _nunca_abre_o_data_real(monkeypatch):
     monkeypatch.setattr(sqlite3, "connect", conectar)
 
 
-def _montar(demo, tmp_path, banco="vies", config=CFG, autenticacao=True, termos=TERMOS, opcoes=OPCOES):
+def _montar(demo, tmp_path, banco="vies", config=CFG, autenticacao=True, termos=TERMOS, opcoes=OPCOES, estimar=None):
     db, raw = demo
     tmp_path.mkdir(parents=True, exist_ok=True)
     copia = tmp_path / "demo.db"
@@ -69,7 +69,7 @@ def _montar(demo, tmp_path, banco="vies", config=CFG, autenticacao=True, termos=
                    ufs=dict(C.UFS), status_permitidos=set(V.STATUS) | set(V.STATUS_FINAL_EXTRA),
                    status_definicoes=dict(V.STATUS), hosts_permitidos=("testserver",), autenticacao=autenticacao,
                    teto_mensal_por_pessoa_usd=10.0, termos=dict(termos), conjunto_da_consulta=dict(CONJ),
-                   execucao_paga=config, opcoes_busca_geral=opcoes, estimar_pedido=lambda argumentos: None)
+                   execucao_paga=config, opcoes_busca_geral=opcoes, estimar_pedido=estimar or (lambda argumentos: None))
     contas = ContasSQLite(tmp_path / "contas.db") if autenticacao else None
     app = criar_app(LeituraPainelSQLite(copia), lambda: RepositorioSQLite(copia), BrutoLocal(raw), ctx,
                     **({"contas": contas} if contas else {}), executor=object())
@@ -221,6 +221,7 @@ def test_formularios_com_termos_e_conjuntos(painel):
         assert re.findall(r'<input type="hidden" name="csrf" value="([^"]+)">', f) == csrf_da_sessao[:1]
         assert "disabled" not in f
         assert "checked" not in f                            # nada vem marcado
+        assert re.findall(r"<button\b[^>]*>", f) == ['<button type="submit" class="botao">']   # o botão do painel
     assert re.findall(r'<input type="checkbox" name="termos" value="([^"]+)"', acad) == ["LA1", "LA2", "LB1"]
     for i, texto in TERMOS.items():
         assert f"{i} — {texto}" in t, i
@@ -286,6 +287,7 @@ def _bloqueada(r, motivo):
         campos = re.findall(r"<(?:input|button)\b[^>]*>", f)
         visiveis = [c for c in campos if 'type="hidden"' not in c]
         assert visiveis and all(" disabled" in c for c in visiveis), visiveis
+        assert re.findall(r"<button\b[^>]*>", f) == ['<button type="submit" disabled>']   # desativado: o nativo, sem cor de ação
         assert "checked" not in f
     assert T_SEU_LIMITE.format(v="")[:18] not in t                          # sem limite mostrado
 

@@ -1,11 +1,18 @@
-"""Página "Nova execução paga": formulários da busca acadêmica e de literatura, tetos e motivo de bloqueio."""
+"""Página "Nova execução paga": formulários da busca acadêmica e de literatura, prévia e criação do pedido."""
 
 from datetime import datetime, timezone
+import re
+import secrets
 
 from fastapi import Request
 
+from aplicacao import execucao_paga_painel
 from aplicacao.execucao_paga_painel import limite_mensal_efetivo
-from dominio import autenticacao, execucao_paga
+from dominio import autenticacao, execucao_paga, parametros_coleta
+
+M_FORMULARIO = "Formulário inválido: escolha a busca acadêmica ou a de literatura."
+_CAMPOS_FORMULARIO = ("comando", "termos", "paginas", "conjunto", "limite")
+_MAX_TAMANHO_CAMPO = 100
 
 
 def _sem_cache(resposta):
@@ -15,6 +22,96 @@ def _sem_cache(resposta):
 
 def _formatar_teto(valor) -> str:
     return execucao_paga.formatar_usd(valor) if execucao_paga.valor_usd_valido(valor) else "não configurado"
+
+
+def _formatar_se_valido(valor) -> str | None:
+    return execucao_paga.formatar_usd(valor) if execucao_paga.valor_usd_valido(valor) else None
+
+
+def gerar_codigo() -> str:
+    """Gera um código aleatório de confirmação usando o alfabeto e tamanho configurados."""
+    return "".join(secrets.choice(execucao_paga.ALFABETO_CODIGO) for _ in range(execucao_paga.TAMANHO_CODIGO))
+
+
+def gerar_sal() -> str:
+    """Gera um sal hexadecimal aleatório de 16 bytes."""
+    return secrets.token_hex(16)
+
+
+def situacao_da_concessao(c, usuario_id, agora):
+    """Lê o estado da concessão de `usuario_id` ou retorna M_DESLIGADO se a chave geral estiver desligada."""
+    if c.contexto.execucao_paga.chave_geral is not True:
+        return None, None, execucao_paga.M_DESLIGADO
+    concessao = c.contas.concessao_execucao_paga(usuario_id, "vies")
+    estado = execucao_paga.estado_concessao(concessao, True, agora)
+    return concessao, estado, execucao_paga.motivo_da_concessao(estado)
+
+
+def _numero_do_formulario(form, nome):
+    vs = form.getlist(nome)
+    if not vs:
+        return None, False
+    if len(vs) > 1:
+        return vs, True
+    t = vs[0].strip()
+    if t == "":
+        return None, False
+    valido = bool(
+        re.fullmatch(r"[0-9]+", t)
+        and len(t.lstrip("0")) <= 19
+        and int(t.lstrip("0") or "0") <= 9223372036854775807
+    )
+    return (int(t.lstrip("0") or "0") if valido else vs[0]), True
+
+
+def _valores_do_formulario(form) -> tuple[str, dict]:
+    for campo in _CAMPOS_FORMULARIO:
+        for v in form.getlist(campo):
+            if not isinstance(v, str) or len(v) > _MAX_TAMANHO_CAMPO:
+                raise ValueError(M_FORMULARIO)
+
+    cmds = form.getlist("comando")
+    if len(cmds) != 1 or cmds[0].strip() not in ("academico", "buscar-literatura"):
+        raise ValueError(M_FORMULARIO)
+
+    cmd = cmds[0].strip()
+    valores: dict = {"banco": "vies"}
+    if cmd == "academico":
+        termos = [t.strip() for t in form.getlist("termos")]
+        if termos:
+            valores["termos"] = termos
+        val, informado = _numero_do_formulario(form, "paginas")
+        if informado:
+            valores["paginas"] = val
+    else:
+        conjunto = [k.strip() for k in form.getlist("conjunto")]
+        if conjunto:
+            valores["conjunto"] = conjunto
+        val, informado = _numero_do_formulario(form, "limite")
+        if informado:
+            valores["limite"] = val
+    return cmd, valores
+
+
+def _render_previa(c, request: Request, *, status: int, argumentos, previa, motivos):
+    teto_pesquisa = c.contexto.execucao_paga.teto_mensal_global_usd
+    return _sem_cache(
+        c.pagina(
+            request,
+            "execucao_paga_previa.html",
+            status=status,
+            argumentos=argumentos,
+            previa=previa,
+            motivos=tuple(motivos),
+            estimativa_texto=_formatar_se_valido(previa.estimativa_usd) if previa is not None else None,
+            uso_usuario_texto=_formatar_se_valido(previa.uso_usuario_usd) if previa is not None else None,
+            limite_usuario_texto=_formatar_se_valido(previa.limite_usuario_usd) if previa is not None else None,
+            uso_pesquisa_texto=_formatar_se_valido(previa.uso_pesquisa_usd) if previa is not None else None,
+            teto_pesquisa_texto=_formatar_se_valido(teto_pesquisa),
+            minutos_validade=execucao_paga.MINUTOS_VALIDADE_CODIGO,
+            max_tentativas=execucao_paga.MAX_TENTATIVAS_CODIGO,
+        )
+    )
 
 
 def registrar(c) -> None:
@@ -30,21 +127,16 @@ def registrar(c) -> None:
         usuario = request.state.usuario
         agora = datetime.now(timezone.utc)
 
-        if cfg.chave_geral is not True:
-            motivo = execucao_paga.M_DESLIGADO
-            limite = None
-        else:
-            try:
-                concessao = c.contas.concessao_execucao_paga(usuario["usuario_id"], "vies")
-            except autenticacao.ContasOcupadas:
-                return _sem_cache(c.contas_ocupadas(request))
-            estado = execucao_paga.estado_concessao(concessao, True, agora)
-            motivo = execucao_paga.motivo_da_concessao(estado)
-            limite = (
-                limite_mensal_efetivo(concessao["limite_mensal_usd"], cfg.teto_mensal_por_pessoa_usd)
-                if motivo is None
-                else None
-            )
+        try:
+            concessao, _, motivo = situacao_da_concessao(c, usuario["usuario_id"], agora)
+        except autenticacao.ContasOcupadas:
+            return _sem_cache(c.contas_ocupadas(request))
+
+        limite = (
+            limite_mensal_efetivo(concessao["limite_mensal_usd"], cfg.teto_mensal_por_pessoa_usd)
+            if motivo is None
+            else None
+        )
 
         opcoes = c.contexto.opcoes_busca_geral
         contagem_conj: dict[str, int] = {}
@@ -70,3 +162,50 @@ def registrar(c) -> None:
                 conjuntos=conjuntos,
             )
         )
+
+    @c.app.post("/execucoes-pagas/nova")
+    async def execucao_paga_previa_view(request: Request):
+        if c.contexto.banco != "vies" or c.contexto.execucao_paga is None:
+            return _sem_cache(c.erro(request, 404, "Página não encontrada", "O endereço não existe neste painel."))
+
+        form = await request.form()
+        bloqueio = c.checar_escrita(request, form.get("csrf", ""))
+        if bloqueio:
+            return _sem_cache(bloqueio)
+
+        try:
+            cmd, valores = _valores_do_formulario(form)
+            argumentos = parametros_coleta.comando_equivalente(cmd, valores, c.contexto.opcoes_busca_geral)
+        except ValueError as e:
+            motivos = e.erros if isinstance(e, parametros_coleta.ErroParametrosColeta) else (str(e),)
+            return _render_previa(c, request, status=400, argumentos=None, previa=None, motivos=motivos)
+
+        usuario = request.state.usuario
+        agora_dt = datetime.now(timezone.utc)
+        try:
+            concessao, estado, motivo = situacao_da_concessao(c, usuario["usuario_id"], agora_dt)
+        except autenticacao.ContasOcupadas:
+            return _sem_cache(c.contas_ocupadas(request))
+
+        if motivo is not None:
+            return _render_previa(c, request, status=403, argumentos=argumentos, previa=None, motivos=(motivo,))
+
+        repo = c.novo_repositorio()
+        try:
+            previa = execucao_paga_painel.preparar_previa(
+                repo,
+                argumentos=argumentos,
+                estimar=c.contexto.estimar_pedido,
+                config=c.contexto.execucao_paga,
+                usuario_id=usuario["usuario_id"],
+                login=usuario["login"],
+                estado_concessao=estado,
+                limite_concessao_usd=concessao["limite_mensal_usd"],
+                agora=agora_dt.isoformat(),
+                gerar_codigo=gerar_codigo,
+                gerar_sal=gerar_sal,
+            )
+        finally:
+            repo.fechar()
+
+        return _render_previa(c, request, status=200, argumentos=argumentos, previa=previa, motivos=previa.motivos)

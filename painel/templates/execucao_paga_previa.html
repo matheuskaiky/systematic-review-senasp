@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block titulo %}Prévia da execução paga{% endblock %}
+{% block conteudo %}
+<h1>Prévia da execução paga</h1>
+{% if argumentos %}
+<p>Comando equivalente na linha de comando:</p>
+<pre class="comando"><code id="comando-equivalente">python main.py {{ argumentos|join(" ") }}</code></pre>
+{% endif %}
+{% if previa and previa.chamadas_maximas is not none %}
+<p>Chamadas pagas no máximo: {{ previa.chamadas_maximas }}.</p>
+{% endif %}
+{% if previa and estimativa_texto %}
+<p>Custo máximo desta execução: {{ estimativa_texto }}.</p>
+{% endif %}
+{% if previa and uso_usuario_texto %}
+<p>Seu uso no mês: {{ uso_usuario_texto }}{% if limite_usuario_texto %} de {{ limite_usuario_texto }}{% endif %}.</p>
+{% endif %}
+{% if previa and uso_pesquisa_texto %}
+<p>Uso da pesquisa no mês: {{ uso_pesquisa_texto }}{% if teto_pesquisa_texto %} de {{ teto_pesquisa_texto }}{% endif %}.</p>
+{% endif %}
+{% if motivos %}
+<ul class="aviso" id="motivos-da-previa">
+  {% for motivo in motivos %}<li>{{ motivo }}</li>{% endfor %}
+</ul>
+<p>Nada foi gravado nem executado.</p>
+{% elif previa and previa.codigo %}
+<p id="codigo-de-confirmacao">Código de confirmação: <strong>{{ previa.codigo }}</strong></p>
+<p>Digite o código abaixo em até {{ minutos_validade }} minutos para executar. Depois de {{ max_tentativas }} tentativas erradas, a prévia deixa de valer.</p>
+<form method="post" action="/execucoes-pagas/confirmar">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="pedido" value="{{ previa.pedido_id }}">
+  <label>Código digitado <input type="text" name="codigo" autocomplete="off" required></label>
+  <button type="submit" class="botao">Confirmar e executar</button>
+</form>
+{% endif %}
+{% if pode_seguir("/execucoes-pagas/nova") %}<p><a href="/execucoes-pagas/nova">Voltar à nova execução paga</a></p>{% endif %}
+{% endblock %}

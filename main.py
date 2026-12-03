@@ -36,7 +36,7 @@ from dominio.execucao_paga import (
     valor_usd_valido,
 )
 from dominio.entrada import separar_runs, descricao_motivos_falha_download
-from dominio.parametros_coleta import M_ESTRATIFICAR_REFERENCIAS, M_LIMITE_ACADEMICO, M_LISTAR_RETOMAR
+from dominio.parametros_coleta import M_ESTRATIFICAR_REFERENCIAS, M_LIMITE_ACADEMICO, M_LISTAR_RETOMAR, OpcoesBuscaGeral
 from dominio import auditoria_negativos as AN
 from dominio import casos_estaduais
 from dominio.documentos import artigo_do_nome_de_arquivo
@@ -908,6 +908,7 @@ def abrir_painel(a, fab):
     from adaptadores.extrator_paginas import ExtratorPaginas
     from adaptadores.repositorio_sqlite import RepositorioSQLite
     from adaptadores.contas_sqlite import ContasSQLite
+    from aplicacao.execucao_paga_painel import ConfigExecucaoPaga
     from config import apresentacao as config_apresentacao, execucao_paga as config_execucao_paga
     from painel.app import Contexto, criar_app
     banco = "demo" if a.demo else "simulado" if a.simulado else getattr(a, "banco", "real")
@@ -917,6 +918,7 @@ def abrir_painel(a, fab):
         from config.solucoes_conhecidas import SOLUCOES_CONHECIDAS
     autenticacao = servidor or (not a.demo and not a.somente_leitura)   # no servidor o login vale ate na demonstracao
     contas = fab.contas(_caminho_contas(fab, a.simulado, a.demo)) if autenticacao else None
+    painel_vies_pago = getattr(a, "banco", "real") == "vies" and not a.simulado and not a.demo and autenticacao
     contexto = Contexto(
         banco=banco, nome_banco=fab.caminho_banco.name, somente_leitura=a.somente_leitura,
         pasta_backup=S.DATA_DIR / "backups", ufs=dict(C.UFS), status_permitidos=set(V.STATUS) | set(V.STATUS_FINAL_EXTRA),
@@ -933,7 +935,30 @@ def abrir_painel(a, fab):
         versoes_triagem_vies=TE.VERSOES_TRIAGEM_VIES, recortes_vies=dict(TE.RECORTES_VIES),
         consultas_literatura={t.id: t.query for ts in C.CONJUNTOS_LITERATURA.values() for t in ts},
         apresentacao=dict(config_apresentacao.APRESENTACAO.get(banco, {})),
-        teto_mensal_por_pessoa_usd=config_execucao_paga.TETO_MENSAL_POR_PESSOA_USD)
+        teto_mensal_por_pessoa_usd=config_execucao_paga.TETO_MENSAL_POR_PESSOA_USD,
+        execucao_paga=(
+            ConfigExecucaoPaga(
+                config_execucao_paga.EXECUCAO_PAGA_PELO_PAINEL,
+                config_execucao_paga.TETO_EXECUCAO_USD,
+                config_execucao_paga.TETO_MENSAL_PESQUISA_USD,
+                config_execucao_paga.TETO_MENSAL_POR_PESSOA_USD,
+            )
+            if painel_vies_pago
+            else None
+        ),
+        opcoes_busca_geral=(
+            OpcoesBuscaGeral(
+                bancos=("vies",),
+                termos_por_banco={"vies": tuple(t.id for t in S.termos_do_banco("vies"))},
+                conjuntos=tuple(C.CONJUNTOS_LITERATURA),
+                max_paginas=C.MAX_PAGINAS_ACADEMICO,
+                idiomas=(),
+            )
+            if painel_vies_pago
+            else None
+        ),
+        estimar_pedido=estimativa_do_pedido if painel_vies_pago else None,
+    )
     if servidor:
         contexto.hosts_permitidos = dominios + ("127.0.0.1", "localhost")   # o dominio publico e o acesso de dentro da VM
         contexto.origens_publicas, contexto.exige_https = origens, True
@@ -963,7 +988,10 @@ def abrir_painel(a, fab):
                              "Abra o painel sem essa opção (ou rode qualquer comando de coleta) uma vez para atualizá-lo.")
     contexto.colunas_matriz_fixas = tuple(CM.COLUNAS_FIXAS)
     if contas is not None:
-        app = criar_app(fab.leitura_painel(), fab.novo_repositorio, fab.bruto, contexto, contas=contas, extrator_pdf=ExtratorPaginas())
+        extras_app = {"contas": contas, "extrator_pdf": ExtratorPaginas()}
+        if painel_vies_pago:
+            extras_app["executor"] = fab.executor
+        app = criar_app(fab.leitura_painel(), fab.novo_repositorio, fab.bruto, contexto, **extras_app)
     else:
         app = criar_app(fab.leitura_painel(), fab.novo_repositorio, fab.bruto, contexto, extrator_pdf=ExtratorPaginas())
     if servidor:

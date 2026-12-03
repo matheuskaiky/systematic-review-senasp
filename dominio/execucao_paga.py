@@ -111,6 +111,15 @@ def concessao_permite(estado) -> bool:
     return isinstance(estado, str) and estado in _ESTADOS_PERMITIDOS
 
 
+def motivo_da_concessao(estado) -> str | None:
+    """Devolve o motivo da recusa da concessão ou `None` quando ela autoriza execuções pagas."""
+    if type(estado) is not str:
+        return M_AUSENTE
+    if concessao_permite(estado):
+        return None
+    return _MENSAGEM_POR_ESTADO.get(estado, M_AUSENTE)
+
+
 def formatar_usd(valor) -> str:
     """Formata um valor numérico em dólares com quatro casas decimais e vírgula."""
     if not valor_usd_valido(valor):
@@ -136,8 +145,8 @@ def avaliar_pedido(
         return Avaliacao(False, (M_DESLIGADO,))
     if banco != _BANCO_PERMITIDO:
         return Avaliacao(False, (M_BANCO,))
-    if not concessao_permite(estado):
-        motivo = _MENSAGEM_POR_ESTADO.get(estado, M_AUSENTE) if isinstance(estado, str) else M_AUSENTE
+    motivo = motivo_da_concessao(estado)
+    if motivo is not None:
         return Avaliacao(False, (motivo,))
     if (
         teto_execucao_usd is None

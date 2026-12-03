@@ -185,6 +185,9 @@ class Contexto:
     apresentacao: dict = field(default_factory=dict)             # textos da apresentação pública (config/apresentacao.py), pela pesquisa aberta
     colunas_matriz_fixas: tuple = ()                             # colunas fixas da matriz de revisão (config/matriz.py)
     teto_mensal_por_pessoa_usd: float | None = None              # teto mensal por pessoa para execuções pagas (config/execucao_paga.py)
+    execucao_paga: object = None                                 # ConfigExecucaoPaga (chave geral e tetos de config/execucao_paga.py); None = a página não existe
+    opcoes_busca_geral: object = None                            # OpcoesBuscaGeral dos formulários
+    estimar_pedido: object = None                                # função que estima um pedido pela lista de argumentos (main.estimativa_do_pedido)
 
 
 def _filtros(params):
@@ -203,7 +206,7 @@ PRISMA_DO_MODELO = frozenset({"removidos por ferramenta automatica (triagem de e
                               "artigos unicos para triagem", "pendentes de titulo e resumo"})
 
 
-def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrator_pdf=None):
+def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrator_pdf=None, executor=None):
     if contexto.autenticacao and contas is None:
         raise ValueError("criar_app: contas é obrigatório com autenticação")
     if contexto.autenticacao:
@@ -1406,5 +1409,5 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
                                                  pagina=pagina, erro=erro, sem_banco=sem_banco, checar_escrita=checar_escrita, contas=contas,
                                                  contas_ocupadas=contas_ocupadas, novo_repositorio=repositorio_fabrica, escrever=_escrever,
                                                  pode_seguir=_pode_seguir, perms=_perms, anonimo=_anonimo, extrator_pdf=extrator_pdf,
-                                                 query_triagem=_query_triagem))
+                                                 query_triagem=_query_triagem, executor=executor))
     return app

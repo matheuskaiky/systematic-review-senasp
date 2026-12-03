@@ -182,6 +182,7 @@ REGRAS_ROTAS = (
     ("GET", "/estatisticas-usuarios", "ver_estatisticas_usuarios"),
     ("GET", "/conta", LOGADO),
     ("GET", "/execucoes-pagas/custos", "ver_custos"),
+    ("GET", "/execucoes-pagas/nova", "ver_custos"),
     ("GET", "/admin", SO_ADMIN),
     ("GET", "/admin/usuarios", SO_ADMIN),
     ("GET", "/admin/usuarios/{usuario_id}", SO_ADMIN),

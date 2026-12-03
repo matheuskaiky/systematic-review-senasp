@@ -25,6 +25,7 @@ COMANDOS_DISPARAVEIS = (
     "classificar",
     "pipeline-uf",
     "triar-escopo",
+    "executar-pedido",
 )
 _CAMPOS_POR_COMANDO = {
     "academico": ("banco", "termos", "paginas", "idioma_resultados", "retomar"),

@@ -2396,16 +2396,7 @@ class RepositorioSQLite:
                 return {"resultado": status, "motivos": (execucao_paga.MENSAGENS_CODIGO[status],)}
 
             uso = self.uso_mensal_execucao_paga(banco="vies", usuario_id=usuario_id, agora=agora)
-            estados_reserva = execucao_paga.ESTADOS_COM_RESERVA
-            marcas_reserva = ", ".join("?" for _ in estados_reserva)
-            em_andamento = (
-                self.conn.execute(
-                    f"SELECT 1 FROM pedidos_execucao_paga "
-                    f"WHERE pedido_id != ? AND banco = 'vies' AND estado IN ({marcas_reserva}) LIMIT 1",
-                    (pedido_id, *estados_reserva),
-                ).fetchone()
-                is not None
-            )
+            em_andamento = self.execucao_paga_em_andamento(banco="vies", exceto_pedido_id=pedido_id)
             av = execucao_paga.avaliar_pedido(
                 chave_geral=chave_geral,
                 banco="vies",
@@ -2675,3 +2666,54 @@ class RepositorioSQLite:
             return None
         linha = self.conn.execute("SELECT status FROM execucoes WHERE run_id = ?", (run_id,)).fetchone()
         return linha[0] if linha is not None else None
+
+    def execucao_paga_em_andamento(self, *, banco, exceto_pedido_id=None) -> bool:
+        """Indica se há outro pedido com reserva ativa em `banco` (uma leitura, sem abrir transação)."""
+        if banco != "vies":
+            raise ValueError(execucao_paga.M_BANCO)
+        if exceto_pedido_id is not None and not _id_inteiro_valido(exceto_pedido_id):
+            raise ValueError("exceto_pedido_id inválido")
+        estados = execucao_paga.ESTADOS_COM_RESERVA
+        marcas = ", ".join("?" for _ in estados)
+        if exceto_pedido_id is None:
+            sql = f"SELECT 1 FROM pedidos_execucao_paga WHERE banco = 'vies' AND estado IN ({marcas}) LIMIT 1"
+            params = estados
+        else:
+            sql = (
+                f"SELECT 1 FROM pedidos_execucao_paga "
+                f"WHERE pedido_id != ? AND banco = 'vies' AND estado IN ({marcas}) LIMIT 1"
+            )
+            params = (exceto_pedido_id, *estados)
+        return self.conn.execute(sql, params).fetchone() is not None
+
+    def falhar_pedido_confirmado_execucao_paga(self, *, pedido_id, detalhe, agora) -> bool:
+        """Marca como `falhou` um pedido confirmado sem execução vinculada cujo disparo não começou."""
+        if not _id_inteiro_valido(pedido_id):
+            return False
+        if autenticacao.ler_instante(agora) is None:
+            raise ValueError("agora precisa ter fuso horário")
+        if not _texto_sql_valido(detalhe):
+            raise ValueError("detalhe inválido")
+
+        try:
+            if not self.conn.in_transaction:
+                self.conn.execute("BEGIN IMMEDIATE")
+            pedido = self.pedido_execucao_paga(pedido_id)
+            if (
+                pedido is None
+                or pedido["banco"] != "vies"
+                or pedido["estado"] != "confirmado"
+                or pedido["run_id"] is not None
+            ):
+                self.conn.rollback()
+                return False
+            self.conn.execute(
+                "UPDATE pedidos_execucao_paga SET estado = 'falhou', terminado_em = ? WHERE pedido_id = ?",
+                (agora, pedido_id),
+            )
+            self._gravar_historico_pedido(pedido_id, agora, "confirmado", "falhou", detalhe)
+            self.conn.commit()
+            return True
+        except BaseException:
+            self.conn.rollback()
+            raise

@@ -29,6 +29,8 @@ M_NUVEM_SEM_PEDIDO = "No Job da nuvem só roda executar-pedido --pedido <n> (ou 
 M_EXECUCAO_TERMINOU = "A execução terminou com o estado {estado}; o pedido foi marcado como falhou."
 M_SEM_EXECUCAO = "Nenhuma execução foi criada; o pedido foi marcado como falhou."
 M_CUSTO_ILEGIVEL = "Custo das chamadas ilegível no banco: vale a estimativa."
+M_DISPARO_FALHOU = "Não foi possível iniciar a execução; o pedido foi marcado como falhou e nada foi executado."
+M_DISPARO_INCERTO = "Não deu para saber se a execução começou; confira a página Execuções antes de fazer outro pedido."
 COMANDOS_EXECUTAVEIS_POR_PEDIDO = ("academico", "buscar-literatura")
 
 ALFABETO_CODIGO = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"

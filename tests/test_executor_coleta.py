@@ -222,7 +222,7 @@ def test_fabrica_monta_o_executor_local():
 def test_so_comandos_de_coleta_sao_disparaveis():
     from dominio.parametros_coleta import COMANDOS_DISPARAVEIS
     assert COMANDOS_DISPARAVEIS == ("academico", "buscar-literatura", "busca-web", "baixar", "classificar", "pipeline-uf",
-                                    "triar-escopo")
+                                    "triar-escopo", "executar-pedido")
 
 
 def test_validacao_dos_argumentos_reusa_o_resumo_do_pedido(monkeypatch):
@@ -263,7 +263,7 @@ def test_limites_dos_identificadores(campo, valor, valido):
 
 
 @pytest.mark.parametrize("comando", ["academico", "buscar-literatura", "busca-web", "baixar", "classificar", "pipeline-uf",
-                                     "triar-escopo"])
+                                     "triar-escopo", "executar-pedido"])
 def test_todos_os_comandos_disparaveis_disparam(monkeypatch, tmp_path, comando):
     vistos = []
     monkeypatch.setattr(ML.subprocess, "Popen", lambda cmd, **kw: vistos.append(cmd) or Processo())

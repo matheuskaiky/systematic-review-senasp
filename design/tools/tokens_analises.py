@@ -1,6 +1,6 @@
 """Tokens --an-* de analises.css (cores de DADOS dos gráficos). Fonte única: o gerador monta os quatro blocos a partir daqui.
 
-Paleta fixa para daltônicos (Okabe-Ito nas séries; estágios de maturidade em azul-escuro → cinza; semáforos em verde/âmbar/vermelho). Os valores abaixo são os do
+Paleta fixa para daltônicos (Okabe-Ito nas séries; estágios de maturidade com as cores dos selos de estágio do painel (fundo, borda e texto de cada selo); semáforos em verde/âmbar/vermelho). Os valores abaixo são os do
 analises.css original do projeto, sem mudança: o que a v5 muda nesta folha é a moldura da página, não as cores dos dados. A exceção é o mapa de calor, que
 acompanha --calor-1..4 de painel.css (exigência de tests/test_painel_navegacao.py): sai calculado em calor() com o texto de cada nível escolhido por contraste.
 """
@@ -14,31 +14,18 @@ import tokens as T
 VARS = {
     "texto": "--texto", "suave": "--texto-suave", "borda": "--borda", "fundo": "--superficie", "acento": "--acento", "perigo": "--perigo", "ok": "--ok",
     "ok-fundo": "--ok-fundo", "perigo-fundo": "--perigo-fundo", "alerta": "--alerta", "alerta-fundo": "--alerta-fundo",
-    "descartado-ln": "--perigo", "k-quase": "--ok", "cal-alta": "--ok",
+    "em_uso": "--ok-fundo", "em_uso-ln": "--inclusao-borda", "em_uso-tx": "--ok",
+    "piloto": "--alerta-fundo", "piloto-ln": "--duvida-borda", "piloto-tx": "--alerta",
+    "licitacao": "--acento-fundo", "licitacao-ln": "--acento-borda", "licitacao-tx": "--acento",
+    "anunciado": "--st-anunciado-fundo", "anunciado-ln": "--tom-violeta-borda", "anunciado-tx": "--st-anunciado",
+    "em_estudo": "--st-em_estudo-fundo", "em_estudo-ln": "--tom-petroleo-borda", "em_estudo-tx": "--st-em_estudo",
+    "apenas_citado": "--superficie-subtil", "apenas_citado-ln": "--borda-forte", "apenas_citado-tx": "--neutro",
+    "descartado": "--perigo-fundo", "descartado-ln": "--perigo", "descartado-tx": "--perigo",
+    "k-quase": "--ok", "cal-alta": "--ok",
 }
 
 # tema claro: literais (nome sem o prefixo --an-)
 CLARO = {
-    "em_uso": "#12306b",
-    "em_uso-ln": "#2f5aa8",
-    "em_uso-tx": "#ffffff",
-    "piloto": "#9cc7ee",
-    "piloto-ln": "#4f86c0",
-    "piloto-tx": "#0b2540",
-    "licitacao": "#237a4b",
-    "licitacao-ln": "#5fb88a",
-    "licitacao-tx": "#ffffff",
-    "anunciado": "#f2c14e",
-    "anunciado-ln": "#b8860b",
-    "anunciado-tx": "#3b2a00",
-    "em_estudo": "#b5bcc6",
-    "em_estudo-ln": "#7d8795",
-    "em_estudo-tx": "#1c2430",
-    "apenas_citado": "#eceff3",
-    "apenas_citado-ln": "#6b7686",
-    "apenas_citado-tx": "#3d4756",
-    "descartado": "#f6d5d6",
-    "descartado-tx": "#7a1a1d",
     "s0": "#0072B2",
     "s1": "#D55E00",
     "s2": "#009E73",
@@ -88,26 +75,6 @@ CLARO = {
 
 # tema escuro: só o que muda (todos os literais do claro, menos o que não troca)
 ESCURO = {
-    "em_uso": "#a9d1fa",
-    "em_uso-ln": "#7fb0e6",
-    "em_uso-tx": "#0a1f38",
-    "piloto": "#6fa8dc",
-    "piloto-ln": "#3f78b4",
-    "piloto-tx": "#0a1f38",
-    "licitacao": "#3f9f6e",
-    "licitacao-ln": "#1d6b43",
-    "licitacao-tx": "#04170d",
-    "anunciado": "#d9a73a",
-    "anunciado-ln": "#8a6410",
-    "anunciado-tx": "#2b1f00",
-    "em_estudo": "#5f6a78",
-    "em_estudo-ln": "#8a96a6",
-    "em_estudo-tx": "#ffffff",
-    "apenas_citado": "#222a35",
-    "apenas_citado-ln": "#7b8594",
-    "apenas_citado-tx": "#c3cbd6",
-    "descartado": "#4a2326",
-    "descartado-tx": "#f5b5b8",
     "s0": "#56a8e0",
     "s1": "#f08a4b",
     "s2": "#3fc79a",

@@ -634,6 +634,26 @@ def _temas():
     return base, {**base, **_tokens(escuro)}, _tokens(impressao)
 
 
+def _temas_painel():
+    """Tokens claro e escuro de painel.css, onde ficam as cores dos selos que analises.css referencia."""
+    css = re.sub(r"/\*.*?\*/", "", (RAIZ / "painel" / "static" / "painel.css").read_text(encoding="utf-8"), flags=re.S)
+    claro = re.search(r"^:root \{(.*?)^\}", css, re.S | re.M).group(1)
+    escuro = re.search(r"@media \(prefers-color-scheme: dark\) \{\s*:root \{(.*?)\}\s*\}", css, re.S).group(1)
+    base = _tokens(claro)
+    return base, {**base, **_tokens(escuro)}
+
+
+def _resolver(t, chave):
+    """Segue `var(--x)` até um valor literal (no máximo 10 saltos)."""
+    v = t[chave]
+    for _ in range(10):
+        m = re.fullmatch(r"var\(--([\w-]+)\)", v)
+        if not m:
+            return v
+        v = t[m.group(1)]
+    raise AssertionError(f"referência circular em --{chave}")
+
+
 def _rgb(h):
     h = h.lstrip("#")
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
@@ -654,7 +674,8 @@ def _contraste(a, b):
 
 @pytest.mark.parametrize("indice,nome", [(0, "claro"), (1, "escuro")])
 def test_contraste_do_texto_sobre_cada_estagio_e_cada_nivel_do_mapa_de_calor(indice, nome):
-    t = _temas()[indice]
+    tokens = {**_temas_painel()[indice], **_temas()[indice]}
+    t = {k: _resolver(tokens, k) for k in tokens if k.startswith("an-")}
     pares = [(f"an-{s}-tx", f"an-{s}") for s in ga.STATUS_ORDEM] + [(f"an-calor-tx{i}", f"an-calor{i}") for i in range(5)]
     ruins = [f"{a} sobre {b}: {_contraste(t[a], t[b]):.2f}" for a, b in pares if _contraste(t[a], t[b]) < 4.5]
     assert not ruins, f"tema {nome}: {ruins}"

@@ -1,6 +1,7 @@
 import hashlib
 import json
 import logging
+import math
 import re
 import sqlite3
 import uuid
@@ -1802,6 +1803,117 @@ class RepositorioSQLite:
             (artigo_id,),
         ).fetchall()
         return [dict(r) for r in rows]
+
+    @staticmethod
+    def _modelo_embedding_valido(modelo):
+        if not isinstance(modelo, str) or not modelo or modelo != modelo.strip() or "\x00" in modelo or len(modelo) > 200:
+            return False
+        try:
+            modelo.encode("utf-8")
+        except UnicodeEncodeError:
+            return False
+        return True
+
+    @staticmethod
+    def _agora_embedding_valida(agora):
+        if not isinstance(agora, str) or "\x00" in agora or not agora.strip():
+            return False
+        try:
+            agora.encode("utf-8")
+        except UnicodeEncodeError:
+            return False
+        return True
+
+    @staticmethod
+    def _floats_embedding(seq, dimensao, msg):
+        if len(seq) != dimensao:
+            raise ValueError(msg)
+        out = []
+        for x in seq:
+            if isinstance(x, bool) or not isinstance(x, (int, float)):
+                raise ValueError(msg)
+            try:
+                f = float(x)
+            except OverflowError:
+                raise ValueError(msg) from None
+            if not math.isfinite(f):
+                raise ValueError(msg)
+            out.append(f)
+        return out
+
+    def salvar_embedding(self, artigo_id, modelo, dimensao, texto_sha256, vetor, chamada_id, agora):
+        """Salva o vetor de embedding de um artigo, preservando a primeira gravação."""
+        max_id = 9223372036854775807
+        if isinstance(artigo_id, bool) or not isinstance(artigo_id, int) or not (1 <= artigo_id <= max_id):
+            raise ValueError(f"artigo inexistente: {artigo_id!r}")
+
+        em_transacao = self.conn.in_transaction
+        try:
+            if self.conn.execute("SELECT 1 FROM artigos WHERE artigo_id = ?", (artigo_id,)).fetchone() is None:
+                raise ValueError(f"artigo inexistente: {artigo_id!r}")
+            if not self._modelo_embedding_valido(modelo):
+                raise ValueError("modelo inválido")
+            if isinstance(dimensao, bool) or not isinstance(dimensao, int) or not (1 <= dimensao <= 8192):
+                raise ValueError("dimensão inválida")
+            if not isinstance(texto_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", texto_sha256):
+                raise ValueError("sha256 do texto inválido")
+            if not isinstance(vetor, (list, tuple)):
+                raise ValueError("vetor inválido")
+            floats = self._floats_embedding(vetor, dimensao, "vetor inválido")
+            if chamada_id is not None and (
+                isinstance(chamada_id, bool) or not isinstance(chamada_id, int) or not (1 <= chamada_id <= max_id)
+            ):
+                raise ValueError(f"chamada inválida: {chamada_id!r}")
+            if not self._agora_embedding_valida(agora):
+                raise ValueError("data inválida")
+
+            vetor_json = json.dumps(floats, separators=(",", ":"))
+            if not em_transacao and not self.conn.in_transaction:
+                self.conn.execute("BEGIN IMMEDIATE")
+            cur = self.conn.execute(
+                """INSERT INTO embeddings
+                   (artigo_id, modelo, dimensao, texto_sha256, vetor, chamada_id, criado_em)
+                   VALUES (?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT (artigo_id, modelo, dimensao, texto_sha256) DO NOTHING""",
+                (artigo_id, modelo, dimensao, texto_sha256, vetor_json, chamada_id, agora),
+            )
+            inserido = cur.rowcount == 1
+            if not em_transacao:
+                self.conn.commit()
+            return inserido
+        except BaseException:
+            if not em_transacao:
+                self.conn.rollback()
+            raise
+
+    def embedding_do_artigo(self, artigo_id, modelo, dimensao, texto_sha256):
+        """Devolve o vetor gravado como tupla de floats, ou `None` se inexistente ou chave inválida."""
+        if isinstance(artigo_id, bool) or not isinstance(artigo_id, int) or not (1 <= artigo_id <= 9223372036854775807):
+            return None
+        if not self._modelo_embedding_valido(modelo):
+            return None
+        if isinstance(dimensao, bool) or not isinstance(dimensao, int) or not (1 <= dimensao <= 8192):
+            return None
+        if not isinstance(texto_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", texto_sha256):
+            return None
+        row = self.conn.execute(
+            """SELECT vetor FROM embeddings
+               WHERE artigo_id = ? AND modelo = ? AND dimensao = ? AND texto_sha256 = ?""",
+            (artigo_id, modelo, dimensao, texto_sha256),
+        ).fetchone()
+        if row is None:
+            return None
+
+        def _recusar_constante(c):
+            raise ValueError(c)
+
+        try:
+            obj = json.loads(row["vetor"], parse_constant=_recusar_constante)
+        except (ValueError, TypeError, RecursionError):
+            raise ValueError("vetor gravado inválido") from None
+        if not isinstance(obj, list):
+            raise ValueError("vetor gravado inválido")
+        return tuple(self._floats_embedding(obj, dimensao, "vetor gravado inválido"))
 
     def salvar_celulas_matriz(self, artigo_id, documento_id, celulas, chamada_id, prompt_versao):
         """Grava células da matriz para um artigo, preservando decisões humanas e evitando regravar `ia` idênticas."""

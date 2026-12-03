@@ -1426,3 +1426,15 @@ CREATE TABLE IF NOT EXISTS artigo_metadados (
     criado_em    TEXT NOT NULL,
     UNIQUE (artigo_id, fonte)
 );
+
+CREATE TABLE IF NOT EXISTS embeddings (
+    embedding_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    artigo_id    INTEGER NOT NULL REFERENCES artigos(artigo_id),
+    modelo       TEXT NOT NULL,
+    dimensao     INTEGER NOT NULL CHECK (dimensao BETWEEN 1 AND 8192),
+    texto_sha256 TEXT NOT NULL CHECK (length(texto_sha256) = 64),
+    vetor        TEXT NOT NULL,
+    chamada_id   INTEGER,
+    criado_em    TEXT NOT NULL,
+    UNIQUE (artigo_id, modelo, dimensao, texto_sha256)
+);

@@ -87,7 +87,7 @@ def _motivos(r):
 
 
 def _forms(r):
-    return re.findall(r'<form method="post" action="/execucoes-pagas/confirmar">(.*?)</form>', r.text, re.S)
+    return re.findall(r'<form method="post" action="/execucoes-pagas/confirmar" class="ep-form-codigo">(.*?)</form>', r.text, re.S)
 
 
 def _sem_execucao(p, r, pid, estado=("aguardando_codigo", 0)):
@@ -104,7 +104,7 @@ def _ver_chamadas(contas):
 
 
 def _link_nova_previa(r):
-    assert re.search(r'<a href="/execucoes-pagas/nova">Gerar uma nova prévia</a>', r.text)
+    assert re.search(r'<p class="ep-acoes"><a href="/execucoes-pagas/nova" class="botao secundario">Gerar uma nova prévia</a></p>', r.text)
 
 
 # ---------------------------------------------------------------- regra, disponibilidade, segurança
@@ -168,8 +168,8 @@ def test_codigo_certo_dispara_o_executar_pedido(conf):
     assert _pedido(conf.copia, pid)[0] == "confirmado"
     t = _texto(r)
     assert "<title>Confirmação da execução paga" in r.text and f"<h1>{T_TITULO}</h1>" in r.text
-    assert re.search(r'<p id="execucao-iniciada">A execução começou\. Acompanhe o andamento na página Execuções\.</p>', r.text)
-    assert re.search(r'<a href="/execucoes">Ver as execuções</a>', r.text)
+    assert re.search(r'<p class="aviso ok" id="execucao-iniciada">A execução começou\. Acompanhe o andamento na página Execuções\.</p>', r.text)
+    assert re.search(r'<p class="ep-acoes"><a href="/execucoes" class="botao">Ver as execuções</a></p>', r.text)
     assert _motivos(r) is None and _forms(r) == [] and "operacao-1" not in r.text and T_NOVA_PREVIA not in t
 
 
@@ -203,6 +203,7 @@ def test_codigo_errado_mostra_o_formulario_de_novo(conf):
     assert r.status_code == 200 and _motivos(r) == [EP.MENSAGENS_CODIGO["invalido"]]
     _sem_execucao(conf, r, pid, ("aguardando_codigo", 1))
     assert T_DE_NOVO in _texto(r) and T_NOVA_PREVIA not in _texto(r)
+    assert f'<section class="cartao ep-cartao-codigo">\n  <p class="ep-dica">{T_DE_NOVO}</p>' in r.text
     [f] = _forms(r)
     assert re.findall(r"<(?:input|button)\b[^>]*>", f) == [
         '<input type="hidden" name="csrf" value="' + _csrf(conf.cli) + '">',
@@ -396,7 +397,8 @@ def test_disparo_incerto(demo, tmp_path, monkeypatch):
     r = _confirmar(cli, [("pedido", str(pid)), ("codigo", CODIGO)])
     assert r.status_code == 200 and _motivos(r) == [EP.M_DISPARO_INCERTO] and _pedido(copia, pid)[0] == "confirmado"
     assert executor.chamadas == [["executar-pedido", "--pedido", str(pid)]]             # uma vez só, sem nova tentativa
-    assert re.search(r'<a href="/execucoes">Ver as execuções</a>', r.text) and T_NOVA_PREVIA not in _texto(r)
+    assert re.search(r'<p class="ep-acoes"><a href="/execucoes" class="botao secundario">Ver as execuções</a></p>', r.text)
+    assert T_NOVA_PREVIA not in _texto(r)
 
 
 def test_disparo_incerto_sem_ver_chamadas_nao_tem_link(demo, tmp_path, monkeypatch):

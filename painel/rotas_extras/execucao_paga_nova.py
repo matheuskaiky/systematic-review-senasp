@@ -114,6 +114,32 @@ def _valores_do_formulario(form) -> tuple[str, dict]:
     return cmd, valores
 
 
+def legenda_da_execucao(argumentos, termos, conjunto_da_consulta) -> list[tuple[str, str]]:
+    """Lista `(codigo, texto)` das consultas explicitadas em `argumentos`, sem repetir."""
+    por_conjunto: dict[str, list[str]] = {}
+    for tid, conj in conjunto_da_consulta.items():
+        por_conjunto.setdefault(conj, []).append(tid)
+
+    saida: list[tuple[str, str]] = []
+    vistos: set[str] = set()
+    opcao = None
+    for item in argumentos:
+        if item.startswith("--"):
+            opcao = item
+            continue
+        if opcao == "--termos":
+            codigos = (item,)
+        elif opcao == "--conjunto":
+            codigos = por_conjunto.get(item, ())
+        else:
+            continue
+        for cod in codigos:
+            if cod not in vistos:
+                vistos.add(cod)
+                saida.append((cod, termos.get(cod, "")))
+    return saida
+
+
 def _render_previa(c, request: Request, *, status: int, argumentos, previa, motivos):
     teto_pesquisa = c.contexto.execucao_paga.teto_mensal_global_usd
     return _sem_cache(
@@ -122,6 +148,7 @@ def _render_previa(c, request: Request, *, status: int, argumentos, previa, moti
             "execucao_paga_previa.html",
             status=status,
             argumentos=argumentos,
+            legenda=legenda_da_execucao(argumentos or (), c.contexto.termos, c.contexto.conjunto_da_consulta),
             previa=previa,
             motivos=tuple(motivos),
             estimativa_texto=_formatar_se_valido(previa.estimativa_usd) if previa is not None else None,
@@ -173,11 +200,11 @@ def registrar(c) -> None:
         )
 
         opcoes = c.contexto.opcoes_busca_geral
-        contagem_conj: dict[str, int] = {}
-        for k_conj in c.contexto.conjunto_da_consulta.values():
-            contagem_conj[k_conj] = contagem_conj.get(k_conj, 0) + 1
+        consultas_conj: dict[str, list[tuple[str, str]]] = {}
+        for tid, k_conj in c.contexto.conjunto_da_consulta.items():
+            consultas_conj.setdefault(k_conj, []).append((tid, c.contexto.termos.get(tid, "")))
         conjuntos = [
-            {"codigo": k, "n": contagem_conj.get(k, 0)}
+            {"codigo": k, "n": len(consultas_conj.get(k, ())), "consultas": consultas_conj.get(k, [])}
             for k in (opcoes.conjuntos if opcoes is not None else ())
         ]
         termos_ids = opcoes.termos_por_banco.get("vies", ()) if opcoes is not None else ()

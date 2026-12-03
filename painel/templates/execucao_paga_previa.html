@@ -3,20 +3,22 @@
 {% block conteudo %}
 <h1>Prévia da execução paga</h1>
 {% if argumentos %}
-<p>Comando equivalente na linha de comando:</p>
+<p class="ep-rotulo">Comando equivalente na linha de comando</p>
 <pre class="comando"><code id="comando-equivalente">python main.py {{ argumentos|join(" ") }}</code></pre>
+{% if legenda %}
+<p class="ep-rotulo">Consultas desta execução</p>
+<dl class="ep-legenda-previa">
+  {% for codigo, texto in legenda %}<div><dt class="ep-termo">{{ codigo }}</dt><dd>{{ texto }}</dd></div>{% endfor %}
+</dl>
 {% endif %}
-{% if previa and previa.chamadas_maximas is not none %}
-<p>Chamadas pagas no máximo: {{ previa.chamadas_maximas }}.</p>
 {% endif %}
-{% if previa and estimativa_texto %}
-<p>Custo máximo desta execução: {{ estimativa_texto }}.</p>
-{% endif %}
-{% if previa and uso_usuario_texto %}
-<p>Seu uso no mês: {{ uso_usuario_texto }}{% if limite_usuario_texto %} de {{ limite_usuario_texto }}{% endif %}.</p>
-{% endif %}
-{% if previa and uso_pesquisa_texto and ver_custos %}
-<p>Uso da pesquisa no mês: {{ uso_pesquisa_texto }}{% if teto_pesquisa_texto %} de {{ teto_pesquisa_texto }}{% endif %}.</p>
+{% if previa %}
+<div class="kpis ep-numeros">
+  {% if previa.chamadas_maximas is not none %}<div class="kpi"><span class="kpi-valor">{{ previa.chamadas_maximas }}</span><span class="kpi-rotulo">Chamadas pagas no máximo</span></div>{% endif %}
+  {% if estimativa_texto %}<div class="kpi"><span class="kpi-valor">{{ estimativa_texto }}</span><span class="kpi-rotulo">Custo máximo desta execução</span></div>{% endif %}
+  {% if uso_usuario_texto %}<div class="kpi"><span class="kpi-valor">{{ uso_usuario_texto }}{% if limite_usuario_texto %} <small>de {{ limite_usuario_texto }}</small>{% endif %}</span><span class="kpi-rotulo">Seu uso no mês</span></div>{% endif %}
+  {% if uso_pesquisa_texto and ver_custos %}<div class="kpi"><span class="kpi-valor">{{ uso_pesquisa_texto }}{% if teto_pesquisa_texto %} <small>de {{ teto_pesquisa_texto }}</small>{% endif %}</span><span class="kpi-rotulo">Uso da pesquisa no mês</span></div>{% endif %}
+</div>
 {% endif %}
 {% if motivos %}
 <ul class="aviso" id="motivos-da-previa">
@@ -24,14 +26,17 @@
 </ul>
 <p>Nada foi gravado nem executado.</p>
 {% elif previa and previa.codigo %}
-<p id="codigo-de-confirmacao">Código de confirmação: <strong>{{ previa.codigo }}</strong></p>
-<p>Digite o código abaixo em até {{ minutos_validade }} minutos para executar. Depois de {{ max_tentativas }} tentativas erradas, a prévia deixa de valer.</p>
-<form method="post" action="/execucoes-pagas/confirmar">
-  <input type="hidden" name="csrf" value="{{ csrf }}">
-  <input type="hidden" name="pedido" value="{{ previa.pedido_id }}">
-  <label>Código digitado <input type="text" name="codigo" autocomplete="off" required></label>
-  <button type="submit" class="botao">Confirmar e executar</button>
-</form>
+<section class="cartao ep-cartao-codigo">
+  <p class="ep-rotulo">Código de confirmação</p>
+  <p id="codigo-de-confirmacao" class="ep-codigo"><strong>{{ previa.codigo }}</strong></p>
+  <p class="ep-dica">Digite o código abaixo em até {{ minutos_validade }} minutos para executar. Depois de {{ max_tentativas }} tentativas erradas, a prévia deixa de valer.</p>
+  <form method="post" action="/execucoes-pagas/confirmar" class="ep-form-codigo">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="pedido" value="{{ previa.pedido_id }}">
+    <label>Código digitado <input type="text" name="codigo" autocomplete="off" required></label>
+    <button type="submit" class="botao">Confirmar e executar</button>
+  </form>
+</section>
 {% endif %}
-{% if pode_seguir("/execucoes-pagas/nova") %}<p><a href="/execucoes-pagas/nova">Voltar à nova execução paga</a></p>{% endif %}
+{% if pode_seguir("/execucoes-pagas/nova") %}<p class="ep-acoes"><a href="/execucoes-pagas/nova" class="botao secundario">Voltar à nova execução paga</a></p>{% endif %}
 {% endblock %}

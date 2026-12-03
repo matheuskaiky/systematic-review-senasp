@@ -84,6 +84,19 @@ def _motivos(r):
     return [html.unescape(re.sub(r"\s+", " ", x)).strip() for x in re.findall(r"<li>(.*?)</li>", m.group(1), re.S)]
 
 
+def _kpis(t):
+    """Os cartões de número da prévia, na ordem: [(rótulo, valor)], com o texto sem marcação e sem espaços repetidos."""
+    limpo = lambda x: html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", x))).strip()
+    return [(limpo(rot), limpo(val)) for val, rot in
+            re.findall(r'<div class="kpi"><span class="kpi-valor">(.*?)</span><span class="kpi-rotulo">(.*?)</span></div>', t, re.S)]
+
+
+def _codigo(r):
+    """O bloco do código de confirmação, exatamente como o painel o mostra."""
+    return (f'<p class="ep-rotulo">Código de confirmação</p>\n  <p id="codigo-de-confirmacao" class="ep-codigo"><strong>{CODIGO}</strong></p>'
+            in r.text)
+
+
 def _sem_confirmacao(r):
     """Uma página com motivos: nada gravado, sem código e sem formulário de confirmação."""
     assert T_NADA in _texto(r) and "/execucoes-pagas/confirmar" not in r.text and CODIGO not in r.text
@@ -142,10 +155,11 @@ def test_sem_ver_custos_a_previa_sai_sem_o_uso_da_pesquisa(previa, monkeypatch):
     antes = _pedidos(previa.copia)
     r = _postar(previa.cli, [("comando", "academico"), ("termos", "LA1")])
     t = _texto(r)
-    assert r.status_code == 200 and "Custo máximo desta execução: US$ 0,0400." in t
-    assert "Seu uso no mês: US$ 0,0000 de US$ 4,0000." in t
+    assert r.status_code == 200
+    assert _kpis(r.text) == [("Chamadas pagas no máximo", "4"), ("Custo máximo desta execução", "US$ 0,0400"),
+                             ("Seu uso no mês", "US$ 0,0000 de US$ 4,0000")]
     assert "Uso da pesquisa no mês" not in t and "US$ 50,0000" not in t
-    assert f'<p id="codigo-de-confirmacao">Código de confirmação: <strong>{CODIGO}</strong></p>' in r.text
+    assert _codigo(r)
     novos = _pedidos(previa.copia)[len(antes):]
     assert [(n[1], n[2]) for n in novos] == [(previa.ids["rui"], "aguardando_codigo")]
 
@@ -155,7 +169,7 @@ def test_com_ver_custos_a_mesma_previa_mostra_o_uso_da_pesquisa(previa, monkeypa
     uso_pesquisa = _uso_da_pesquisa(previa.copia, previa.ids["maria"])
     r = _postar(previa.cli, [("comando", "academico"), ("termos", "LA1")])
     assert r.status_code == 200
-    assert f"Uso da pesquisa no mês: {EP.formatar_usd(uso_pesquisa)} de US$ 50,0000." in _texto(r)
+    assert _kpis(r.text)[-1:] == [("Uso da pesquisa no mês", f"{EP.formatar_usd(uso_pesquisa)} de US$ 50,0000")]
 
 
 # ---------------------------------------------------------------- caminho feliz
@@ -180,25 +194,28 @@ def test_previa_academica_grava_o_pedido_e_mostra_o_codigo(previa, monkeypatch):
     args = ["academico", "--banco", "vies", "--termos", "LA1", "LB1", "--paginas", "2"]
     assert previa.vistos == [args]
     t = _texto(r)
-    for texto in (T_TITULO, "python main.py academico --banco vies --termos LA1 LB1 --paginas 2",
-                  "Chamadas pagas no máximo: 4.", "Custo máximo desta execução: US$ 0,0400.",
-                  "Seu uso no mês: US$ 0,0000 de US$ 4,0000.",
-                  f"Uso da pesquisa no mês: {EP.formatar_usd(uso_pesquisa)} de US$ 50,0000.",
-                  T_INSTRUCAO, T_VOLTAR):
+    for texto in (T_TITULO, "python main.py academico --banco vies --termos LA1 LB1 --paginas 2", T_INSTRUCAO, T_VOLTAR):
         assert texto in t, texto
-    assert f'<p id="codigo-de-confirmacao">Código de confirmação: <strong>{CODIGO}</strong></p>' in r.text
+    assert '<p class="ep-rotulo">Comando equivalente na linha de comando</p>' in r.text
+    assert re.search(r'<div class="kpis ep-numeros">\s*<div class="kpi">', r.text)
+    assert _kpis(r.text) == [("Chamadas pagas no máximo", "4"), ("Custo máximo desta execução", "US$ 0,0400"),
+                             ("Seu uso no mês", "US$ 0,0000 de US$ 4,0000"),
+                             ("Uso da pesquisa no mês", f"{EP.formatar_usd(uso_pesquisa)} de US$ 50,0000")]
+    assert '<span class="kpi-valor">US$ 0,0000 <small>de US$ 4,0000</small></span>' in r.text
+    assert '<section class="cartao ep-cartao-codigo">' in r.text and _codigo(r)
+    assert f'<p class="ep-dica">{T_INSTRUCAO}</p>' in r.text
     assert "<title>Prévia da execução paga" in r.text
     assert re.search(r'<pre class="comando"><code id="comando-equivalente">python main.py academico --banco vies --termos LA1 LB1 '
                      r"--paginas 2</code></pre>", r.text)       # a classe do painel que quebra a linha no celular
     assert _motivos(r) is None and T_NADA not in t
     ordem = ["<h1>Prévia da execução paga</h1>", 'id="comando-equivalente"', "Chamadas pagas no máximo",
              "Custo máximo desta execução", "Seu uso no mês", "Uso da pesquisa no mês", 'id="codigo-de-confirmacao"',
-             "Digite o código abaixo", 'action="/execucoes-pagas/confirmar"', 'href="/execucoes-pagas/nova">Voltar']
+             "Digite o código abaixo", 'action="/execucoes-pagas/confirmar"', 'href="/execucoes-pagas/nova" class="botao secundario">Voltar']
     posicoes = [r.text.find(x) for x in ordem]
     assert -1 not in posicoes and posicoes == sorted(posicoes), list(zip(ordem, posicoes))
     [(pid, uid, estado, argumentos, estimativa)] = _pedidos(previa.copia)
     assert (uid, estado, json.loads(argumentos), estimativa) == (previa.ids["maria"], "aguardando_codigo", args, 0.04)
-    forms = re.findall(r'<form method="post" action="/execucoes-pagas/confirmar">(.*?)</form>', r.text, re.S)
+    forms = re.findall(r'<form method="post" action="/execucoes-pagas/confirmar" class="ep-form-codigo">(.*?)</form>', r.text, re.S)
     assert len(forms) == 1
     f = forms[0]
     assert re.findall(r'<input type="hidden" name="csrf" value="([^"]+)">', f) == [_csrf(previa.cli)]
@@ -210,7 +227,8 @@ def test_previa_academica_grava_o_pedido_e_mostra_o_codigo(previa, monkeypatch):
                       '<button type="submit" class="botao">']
     assert re.search(r"<label>Código digitado\s*<input", f)
     assert re.search(r'<button type="submit" class="botao">Confirmar e executar</button>', f)
-    assert re.search(r'<a href="/execucoes-pagas/nova">Voltar à nova execução paga</a>', r.text)
+    assert re.search(r'<p class="ep-acoes"><a href="/execucoes-pagas/nova" class="botao secundario">Voltar à nova execução paga</a></p>',
+                     r.text)
 
 
 def test_previa_de_literatura(previa, monkeypatch):
@@ -430,7 +448,7 @@ def test_acima_do_teto_por_execucao(previa, monkeypatch):
                                       execucao_em_andamento=False).motivos)
     assert len(esperado) == 2 and _motivos(r) == esperado
     t = _texto(r)
-    assert T_NADA in t and "Custo máximo desta execução: US$ 6,0000." in t and "python main.py academico --banco vies" in t
+    assert T_NADA in t and ("Custo máximo desta execução", "US$ 6,0000") in _kpis(r.text) and "python main.py academico --banco vies" in t
     assert "/execucoes-pagas/confirmar" not in r.text and CODIGO not in r.text and _pedidos(previa.copia) == []
 
 
@@ -456,7 +474,7 @@ def test_sem_preco_a_estimativa_nao_tem_custo(previa, monkeypatch):
     assert r.status_code == 200 and _motivos(r) == [EP.M_SEM_ESTIMATIVA]
     _sem_confirmacao(r)
     assert _pedidos(previa.copia) == []
-    assert "Chamadas pagas no máximo: 4." in t and "Custo máximo desta execução" not in t
+    assert _kpis(r.text)[:1] == [("Chamadas pagas no máximo", "4")] and "Custo máximo desta execução" not in t
 
 
 # ---------------------------------------------------------------- âncoras
@@ -551,3 +569,51 @@ def test_o_repositorio_e_fechado_quando_a_previa_falha(previa, monkeypatch):
     with pytest.raises(RuntimeError, match="falha da prévia"):
         previa.cli.post(URL, data={"csrf": csrf, "comando": "academico"}, follow_redirects=False)
     assert contagem["abertos"] >= 1 and contagem["fechados"] == contagem["abertos"]
+
+
+# ---------------------------------------------------------------- legenda dos códigos
+
+LEG_TERMOS = {"LA1": "consulta um", "LA2": "consulta dois", "LB1": "consulta tres"}
+LEG_CONJ = {"LA1": "A", "LA2": "A", "LB1": "B"}
+
+
+@pytest.mark.parametrize("argumentos, esperado", [
+    (["academico", "--banco", "vies"], []),                                                     # todos os termos: nada a explicar
+    (["academico", "--banco", "vies", "--termos", "LB1", "LA1", "--paginas", "2"], [("LB1", "consulta tres"), ("LA1", "consulta um")]),
+    (["buscar-literatura", "--banco", "vies", "--conjunto", "B", "A"],
+     [("LB1", "consulta tres"), ("LA1", "consulta um"), ("LA2", "consulta dois")]),            # na ordem dos conjuntos pedidos
+    (["buscar-literatura", "--banco", "vies", "--conjunto", "A", "A"], [("LA1", "consulta um"), ("LA2", "consulta dois")]),
+    (["academico", "--termos", "LA1", "LA1"], [("LA1", "consulta um")]),                        # sem repetir
+    (["academico", "--termos", "XX9"], [("XX9", "")]),                                          # id fora da configuração: texto vazio
+    (["buscar-literatura", "--conjunto", "Z"], []),                                             # conjunto sem consultas
+    (["buscar-literatura", "--banco", "A", "--limite", "LA1"], []),                             # valores de outras opções não entram
+    ([], []),
+])
+def test_legenda_da_execucao(argumentos, esperado):
+    assert ROTA.legenda_da_execucao(argumentos, LEG_TERMOS, LEG_CONJ) == esperado
+
+
+def test_previa_mostra_a_legenda_das_consultas(previa, monkeypatch):
+    _pronto(previa, monkeypatch)
+    r = _postar(previa.cli, [("comando", "buscar-literatura"), ("conjunto", "A")])
+    assert r.status_code == 200
+    assert ('<p class="ep-rotulo">Consultas desta execução</p>\n<dl class="ep-legenda-previa">\n  '
+            '<div><dt class="ep-termo">LA1</dt><dd>consulta um</dd></div>'
+            '<div><dt class="ep-termo">LA2</dt><dd>consulta dois</dd></div>\n</dl>') in r.text
+    ordem = ['id="comando-equivalente"', "Consultas desta execução", 'class="kpis ep-numeros"']
+    posicoes = [r.text.find(x) for x in ordem]
+    assert -1 not in posicoes and posicoes == sorted(posicoes)
+
+
+def test_previa_sem_codigos_nao_tem_legenda(previa, monkeypatch):
+    _pronto(previa, monkeypatch)
+    assert "ep-legenda-previa" in _postar(previa.cli, [("comando", "academico"), ("termos", "LA1")]).text
+    r = _postar(previa.cli, [("comando", "academico")])
+    assert r.status_code == 200 and "ep-legenda-previa" not in r.text and "Consultas desta execução" not in r.text
+
+
+def test_legenda_usa_a_funcao_do_modulo(previa, monkeypatch):
+    _pronto(previa, monkeypatch)
+    monkeypatch.setattr(ROTA, "legenda_da_execucao", lambda argumentos, termos, conj: [("QQ1", "texto trocado")])
+    r = _postar(previa.cli, [("comando", "academico")])
+    assert '<dt class="ep-termo">QQ1</dt><dd>texto trocado</dd>' in r.text

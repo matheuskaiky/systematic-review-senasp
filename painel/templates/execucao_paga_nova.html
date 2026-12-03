@@ -2,42 +2,45 @@
 {% block titulo %}Nova execução paga{% endblock %}
 {% block conteudo %}
 <h1>Nova execução paga</h1>
-<p>Monte a busca, confira o comando equivalente da linha de comando e o custo máximo antes de qualquer gasto; nada é executado sem o código de confirmação.</p>
+<p class="sub">Monte a busca, confira o comando equivalente da linha de comando e o custo máximo antes de qualquer gasto; nada é executado sem o código de confirmação.</p>
 {% if motivo %}
 <p class="aviso" id="execucao-bloqueada">{{ motivo }}</p>
 {% endif %}
-<p>Teto por execução: {{ teto_execucao }}. Teto mensal da pesquisa: {{ teto_mensal }}.</p>
-{% if not motivo and limite_texto %}
-<p>Seu limite mensal: {{ limite_texto }}.</p>
-{% endif %}
-<section class="cartao">
+<div class="kpis ep-tetos">
+  <div class="kpi"><span class="kpi-valor">{{ teto_execucao }}</span><span class="kpi-rotulo">Teto por execução</span></div>
+  <div class="kpi"><span class="kpi-valor">{{ teto_mensal }}</span><span class="kpi-rotulo">Teto mensal da pesquisa</span></div>
+  {% if not motivo and limite_texto %}
+  <div class="kpi"><span class="kpi-valor">{{ limite_texto }}</span><span class="kpi-rotulo">Seu limite mensal</span></div>
+  {% endif %}
+</div>
+<section class="cartao ep-cartao">
   <h2>Busca acadêmica (Google Scholar)</h2>
   <form method="post" action="/execucoes-pagas/nova">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <input type="hidden" name="comando" value="academico">
-    <fieldset>
+    <fieldset class="ep-opcoes">
       <legend>Termos (sem nenhum marcado, valem todos os termos do banco)</legend>
       {% for tid in termos_ids %}
-      <label><input type="checkbox" name="termos" value="{{ tid }}"{% if motivo %} disabled{% endif %}> {{ tid }} — {{ ctx.termos.get(tid, '') }}</label>
+      <label class="ep-opcao"><input type="checkbox" name="termos" value="{{ tid }}"{% if motivo %} disabled{% endif %}><span class="ep-termo">{{ tid }}</span><span>{{ ctx.termos.get(tid, '') }}</span></label>
       {% endfor %}
     </fieldset>
-    <label>Páginas por termo (de 1 a {{ max_paginas }}; vazio vale {{ max_paginas }}) <input type="number" name="paginas" min="1" max="{{ max_paginas }}"{% if motivo %} disabled{% endif %}></label>
-    <button type="submit"{% if motivo %} disabled{% else %} class="botao"{% endif %}>Ver a prévia da busca acadêmica</button>
+    <label class="ep-campo-curto">Páginas por termo (de 1 a {{ max_paginas }}; vazio vale {{ max_paginas }}) <input type="number" name="paginas" min="1" max="{{ max_paginas }}"{% if motivo %} disabled{% endif %}></label>
+    <div class="ep-acoes"><button type="submit" class="botao"{% if motivo %} disabled{% endif %}>Ver a prévia da busca acadêmica</button></div>
   </form>
 </section>
-<section class="cartao">
+<section class="cartao ep-cartao">
   <h2>Busca de literatura na web</h2>
   <form method="post" action="/execucoes-pagas/nova">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <input type="hidden" name="comando" value="buscar-literatura">
-    <fieldset>
+    <fieldset class="ep-opcoes">
       <legend>Conjuntos de consultas</legend>
       {% for cj in conjuntos %}
-      <label><input type="checkbox" name="conjunto" value="{{ cj.codigo }}"{% if motivo %} disabled{% endif %}> Conjunto {{ cj.codigo }} ({{ cj.n }} {{ 'consulta' if cj.n == 1 else 'consultas' }})</label>
+      <label class="ep-opcao"><input type="checkbox" name="conjunto" value="{{ cj.codigo }}"{% if motivo %} disabled{% endif %}><span class="ep-opcao-corpo"><span>Conjunto {{ cj.codigo }} ({{ cj.n }} {{ 'consulta' if cj.n == 1 else 'consultas' }})</span><span class="ep-legenda">{% for tid, texto in cj.consultas %}<span class="ep-legenda-item"><span class="ep-termo">{{ tid }}</span> {{ texto }}</span>{% endfor %}</span></span></label>
       {% endfor %}
     </fieldset>
-    <label>No máximo N consultas (vazio vale todas) <input type="number" name="limite" min="1"{% if motivo %} disabled{% endif %}></label>
-    <button type="submit"{% if motivo %} disabled{% else %} class="botao"{% endif %}>Ver a prévia da busca de literatura</button>
+    <label class="ep-campo-curto">No máximo N consultas (vazio vale todas) <input type="number" name="limite" min="1"{% if motivo %} disabled{% endif %}></label>
+    <div class="ep-acoes"><button type="submit" class="botao"{% if motivo %} disabled{% endif %}>Ver a prévia da busca de literatura</button></div>
   </form>
 </section>
 {% endblock %}

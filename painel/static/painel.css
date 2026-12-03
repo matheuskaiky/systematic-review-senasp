@@ -1000,6 +1000,37 @@ main:has(.perm-resumo) h1,
   overflow-wrap: anywhere;
 }
 
+/* Páginas de execução paga (Nova, Prévia e Confirmação) */
+.ep-tetos .kpi, .ep-numeros .kpi { background: var(--superficie); border: 1px solid var(--borda); }
+.ep-numeros .kpi-valor small { display: block; margin-top: var(--esp-1); }
+.ep-cartao { padding: var(--esp-6); }
+.ep-cartao h2 { font-size: var(--fs-lg); }
+.ep-cartao form { display: grid; gap: var(--esp-5); }
+.ep-opcoes { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: var(--esp-2); }
+.ep-opcoes legend { font-size: var(--fs-sm); font-weight: 600; color: var(--texto-suave); margin-bottom: var(--esp-2); }
+label.ep-opcao:has(> input[type="checkbox"]) { display: flex; align-items: flex-start; gap: var(--esp-3); min-height: var(--tap); padding: .65rem .9rem; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--superficie-subtil); cursor: pointer; overflow-wrap: anywhere; }
+.ep-opcao:hover { border-color: var(--acento); }
+.ep-opcao:has(input:checked) { border-color: var(--acento); background: var(--acento-fundo); }
+.ep-opcao:has(input:disabled) { cursor: not-allowed; opacity: .55; }
+.ep-termo { font-family: var(--fonte-mono); font-size: var(--fs-sm); font-weight: 600; color: var(--acento); flex-shrink: 0; }
+.ep-campo-curto { display: grid; gap: var(--esp-2); font-size: var(--fs-sm); font-weight: 600; color: var(--texto-suave); }
+.ep-campo-curto input { max-width: 9rem; }
+.ep-acoes { display: flex; flex-wrap: wrap; gap: var(--esp-3); margin: 0; }
+.ep-cartao .botao:disabled, .ep-form-codigo .botao:disabled { cursor: not-allowed; opacity: .45; box-shadow: none; }
+.ep-rotulo { font-size: var(--fs-sm); font-weight: 600; color: var(--texto-suave); margin: 0 0 var(--esp-2); }
+.ep-cartao-codigo { padding: var(--esp-6); text-align: center; }
+.ep-codigo { font-family: var(--fonte-mono); font-size: var(--fs-3xl); overflow-wrap: anywhere; margin: 0 0 var(--esp-3); }
+.ep-dica { color: var(--texto-suave); font-size: var(--fs-sm); max-width: 34rem; margin: 0 auto var(--esp-4); }
+.ep-form-codigo { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: var(--esp-3); }
+.ep-form-codigo label { display: grid; gap: var(--esp-2); text-align: left; font-size: var(--fs-sm); font-weight: 600; color: var(--texto-suave); }
+.ep-form-codigo input[name="codigo"] { width: 13rem; max-width: 100%; font-family: var(--fonte-mono); font-size: var(--fs-lg); text-align: center; }
+.ep-opcao-corpo { display: grid; gap: var(--esp-2); min-width: 0; }
+.ep-legenda { display: grid; gap: .2rem; font-size: var(--fs-sm); color: var(--texto-suave); }
+.ep-legenda-item { display: flex; align-items: baseline; gap: .35rem; }
+.ep-legenda-previa { display: grid; gap: var(--esp-1); margin: 0 0 var(--esp-5); padding: var(--esp-3) var(--esp-4); border: 1px solid var(--borda); border-radius: var(--raio); background: var(--superficie); }
+.ep-legenda-previa div { display: flex; align-items: baseline; gap: var(--esp-3); min-width: 0; }
+.ep-legenda-previa dd { margin: 0; overflow-wrap: anywhere; }
+
 /* ===== Gráficos, mapa, prontidão, PRISMA, árvore, glossário, entidades ===== */
 svg.grafico, svg.mapa, svg.barra-empilhada { width: 100%; height: auto; display: block; }
 svg.grafico { max-width: 820px; }   /* em cartão largo o gráfico não passa de 820px (senão o texto do SVG cresce junto) */

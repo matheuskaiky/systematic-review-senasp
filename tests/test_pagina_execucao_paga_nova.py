@@ -43,8 +43,10 @@ T_LEG_CONJ = "Conjuntos de consultas"
 T_LIMITE = "No máximo N consultas (vazio vale todas)"
 T_BOTAO_ACAD = "Ver a prévia da busca acadêmica"
 T_BOTAO_LIT = "Ver a prévia da busca de literatura"
-T_TETOS = "Teto por execução: US$ 5,0000. Teto mensal da pesquisa: US$ 50,0000."
-T_SEU_LIMITE = "Seu limite mensal: US$ {v}."
+TETOS = [("Teto por execução", "US$ 5,0000"), ("Teto mensal da pesquisa", "US$ 50,0000")]
+R_LIMITE = "Seu limite mensal"
+B_ATIVO = '<button type="submit" class="botao">'
+B_DESATIVADO = '<button type="submit" class="botao" disabled>'
 T_NAO_CONF = "não configurado"
 
 
@@ -111,6 +113,13 @@ def _texto(r):
     return html.unescape(re.sub(r"\s+", " ", r.text))
 
 
+def _kpis(t):
+    """Os cartões de número da página, na ordem: [(rótulo, valor)], com o texto sem marcação e sem espaços repetidos."""
+    limpo = lambda x: html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", x))).strip()
+    return [(limpo(rot), limpo(val)) for val, rot in
+            re.findall(r'<div class="kpi"><span class="kpi-valor">(.*?)</span><span class="kpi-rotulo">(.*?)</span></div>', t, re.S)]
+
+
 def _forms(t):
     return re.findall(r'<form method="post" action="/execucoes-pagas/nova">(.*?)</form>', t, re.S)
 
@@ -152,9 +161,9 @@ def test_sem_ver_custos_com_concessao_ve_a_pagina_e_os_formularios_ativos(painel
     r = cli.get(URL, follow_redirects=False)
     t = _texto(r)
     assert r.status_code == 200 and f"<h1>{T_TITULO}</h1>" in r.text and r.headers["cache-control"] == "no-store"
-    assert T_TETOS in t and T_SEU_LIMITE.format(v="4,0000") in t and 'id="execucao-bloqueada"' not in r.text
-    assert f'<button type="submit" class="botao">{T_BOTAO_ACAD}</button>' in r.text
-    assert f'<button type="submit" class="botao">{T_BOTAO_LIT}</button>' in r.text
+    assert _kpis(r.text) == TETOS + [(R_LIMITE, "US$ 4,0000")] and 'id="execucao-bloqueada"' not in r.text
+    assert f'<div class="ep-acoes">{B_ATIVO}{T_BOTAO_ACAD}</button></div>' in r.text
+    assert f'<div class="ep-acoes">{B_ATIVO}{T_BOTAO_LIT}</button></div>' in r.text
 
 
 def test_sem_nenhuma_permissao_e_sem_concessao_ve_o_motivo(painel):
@@ -163,7 +172,7 @@ def test_sem_nenhuma_permissao_e_sem_concessao_ve_o_motivo(painel):
     r = cli.get(URL, follow_redirects=False)
     assert r.status_code == 200 and f"<h1>{T_TITULO}</h1>" in r.text
     assert re.search(rf'<p class="aviso" id="execucao-bloqueada">{re.escape(html.escape(EP.M_AUSENTE))}</p>', r.text)
-    assert f'<button type="submit" disabled>{T_BOTAO_ACAD}</button>' in r.text
+    assert f'<div class="ep-acoes">{B_DESATIVADO}{T_BOTAO_ACAD}</button></div>' in r.text
 
 
 def test_sem_sessao_vai_para_a_entrada(painel):
@@ -221,9 +230,17 @@ def test_formularios_com_termos_e_conjuntos(painel):
     assert r.status_code == 200
     t = _texto(r)
     for texto in (T_TITULO, T_INTRO, T_ACAD, T_LIT, T_LEG_TERMOS, T_PAGINAS, T_LEG_CONJ, T_LIMITE, T_BOTAO_ACAD,
-                  T_BOTAO_LIT, T_TETOS, T_SEU_LIMITE.format(v="4,0000")):
+                  T_BOTAO_LIT):
         assert texto in t, texto
     assert "<title>Nova execução paga" in r.text
+    assert f'<p class="sub">{html.escape(T_INTRO)}</p>' in r.text
+    assert re.search(r'<div class="kpis ep-tetos">\s*<div class="kpi">', r.text)
+    assert _kpis(r.text) == TETOS + [(R_LIMITE, "US$ 4,0000")]
+    assert r.text.count('<section class="cartao ep-cartao">') == 2
+    assert r.text.count('<fieldset class="ep-opcoes">') == 2
+    assert r.text.count('<label class="ep-campo-curto">') == 2
+    ordem = ["<h1>Nova execução paga</h1>", '<p class="sub">', 'class="kpis ep-tetos"', T_ACAD, T_LIT]
+    assert [r.text.find(x) for x in ordem] == sorted(r.text.find(x) for x in ordem) and -1 not in [r.text.find(x) for x in ordem]
     forms = _forms(r.text)
     assert len(forms) == 2
     acad, lit = forms
@@ -235,14 +252,22 @@ def test_formularios_com_termos_e_conjuntos(painel):
         assert re.findall(r'<input type="hidden" name="csrf" value="([^"]+)">', f) == csrf_da_sessao[:1]
         assert "disabled" not in f
         assert "checked" not in f                            # nada vem marcado
-        assert re.findall(r"<button\b[^>]*>", f) == ['<button type="submit" class="botao">']   # o botão do painel
+        assert re.findall(r"<button\b[^>]*>", f) == [B_ATIVO]   # o botão do painel
+        assert re.search(r'<div class="ep-acoes"><button\b[^>]*>[^<]*</button></div>', f)
     assert re.findall(r'<input type="checkbox" name="termos" value="([^"]+)"', acad) == ["LA1", "LA2", "LB1"]
     for i, texto in TERMOS.items():
-        assert f"{i} — {texto}" in t, i
+        assert (f'<label class="ep-opcao"><input type="checkbox" name="termos" value="{i}"><span class="ep-termo">{i}</span>'
+                f'<span>{texto}</span></label>') in r.text, i
     paginas = re.findall(r'<input type="number" name="paginas" min="1" max="3"[^>]*>', acad)
     assert len(paginas) == 1 and "value" not in paginas[0]   # começa vazio
     assert re.findall(r'<input type="checkbox" name="conjunto" value="([^"]+)"', lit) == ["A", "B"]
-    assert "Conjunto A (2 consultas)" in t and "Conjunto B (1 consulta)" in t
+    assert ('<label class="ep-opcao"><input type="checkbox" name="conjunto" value="A"><span class="ep-opcao-corpo">'
+            '<span>Conjunto A (2 consultas)</span><span class="ep-legenda">'
+            '<span class="ep-legenda-item"><span class="ep-termo">LA1</span> consulta um</span>'
+            '<span class="ep-legenda-item"><span class="ep-termo">LA2</span> consulta dois</span></span></span></label>') in r.text
+    assert ('<label class="ep-opcao"><input type="checkbox" name="conjunto" value="B"><span class="ep-opcao-corpo">'
+            '<span>Conjunto B (1 consulta)</span><span class="ep-legenda">'
+            '<span class="ep-legenda-item"><span class="ep-termo">LB1</span> consulta tres</span></span></span></label>') in r.text
     limite = re.findall(r'<input type="number" name="limite" min="1"[^>]*>', lit)
     assert len(limite) == 1 and "value" not in limite[0]     # começa vazio
     assert "execucao-bloqueada" not in r.text
@@ -260,14 +285,15 @@ def test_textos_dos_termos_sao_escapados(demo, tmp_path):
     assert '<b id="x">' not in r.text and 'L<1>"' not in r.text
     acad = _forms(r.text)[0]
     assert [html.unescape(v) for v in re.findall(r'<input type="checkbox" name="termos" value="([^"]+)"', acad)] == [hostil_id]
-    assert f"{hostil_id} — {hostil_texto}" in _texto(r)
+    from markupsafe import escape
+    assert f'<span class="ep-termo">{escape(hostil_id)}</span><span>{escape(hostil_texto)}</span>' in r.text
 
 
 def test_o_limite_mostrado_e_o_efetivo(painel):
     cli, contas, ids, _ = painel
     _conceder(contas, ids["maria"], limite=12.0)            # acima do teto por pessoa (10): vale o teto
     _entrar(cli, "maria")
-    assert T_SEU_LIMITE.format(v="10,0000") in _texto(cli.get(URL))
+    assert _kpis(cli.get(URL).text)[-1:] == [(R_LIMITE, "US$ 10,0000")]
 
 
 @pytest.mark.parametrize("teto", [None, True, -1.0, float("nan"), float("inf"), "5"], ids=repr)
@@ -275,8 +301,7 @@ def test_teto_nao_configurado(demo, tmp_path, teto):
     cli, contas, ids, _ = _montar(demo, tmp_path, config=ConfigExecucaoPaga(True, teto, teto, 10.0))
     _conceder(contas, ids["maria"])
     _entrar(cli, "maria")
-    t = _texto(cli.get(URL))
-    assert f"Teto por execução: {T_NAO_CONF}. Teto mensal da pesquisa: {T_NAO_CONF}." in t
+    assert _kpis(cli.get(URL).text)[:2] == [("Teto por execução", T_NAO_CONF), ("Teto mensal da pesquisa", T_NAO_CONF)]
 
 
 @pytest.mark.parametrize("teto", [None, True, -1.0, float("nan"), float("inf"), "5"], ids=repr)
@@ -284,11 +309,11 @@ def test_cada_teto_e_conferido_sozinho(demo, tmp_path, teto):
     cli, contas, ids, _ = _montar(demo, tmp_path / "a", config=ConfigExecucaoPaga(True, teto, 50.0, 10.0))
     _conceder(contas, ids["maria"])
     _entrar(cli, "maria")
-    assert f"Teto por execução: {T_NAO_CONF}. Teto mensal da pesquisa: US$ 50,0000." in _texto(cli.get(URL))
+    assert _kpis(cli.get(URL).text)[:2] == [("Teto por execução", T_NAO_CONF), ("Teto mensal da pesquisa", "US$ 50,0000")]
     cli, contas, ids, _ = _montar(demo, tmp_path / "b", config=ConfigExecucaoPaga(True, 5.0, teto, 10.0))
     _conceder(contas, ids["maria"])
     _entrar(cli, "maria")
-    assert f"Teto por execução: US$ 5,0000. Teto mensal da pesquisa: {T_NAO_CONF}." in _texto(cli.get(URL))
+    assert _kpis(cli.get(URL).text)[:2] == [("Teto por execução", "US$ 5,0000"), ("Teto mensal da pesquisa", T_NAO_CONF)]
 
 
 def _bloqueada(r, motivo):
@@ -301,9 +326,9 @@ def _bloqueada(r, motivo):
         campos = re.findall(r"<(?:input|button)\b[^>]*>", f)
         visiveis = [c for c in campos if 'type="hidden"' not in c]
         assert visiveis and all(" disabled" in c for c in visiveis), visiveis
-        assert re.findall(r"<button\b[^>]*>", f) == ['<button type="submit" disabled>']   # desativado: o nativo, sem cor de ação
+        assert re.findall(r"<button\b[^>]*>", f) == [B_DESATIVADO]   # desativado: a mesma pílula, apagada pela folha de estilo
         assert "checked" not in f
-    assert T_SEU_LIMITE.format(v="")[:18] not in t                          # sem limite mostrado
+    assert R_LIMITE not in t and _kpis(r.text) == TETOS                     # sem limite mostrado
 
 
 @pytest.mark.parametrize("ajuste, motivo", [("sem", EP.M_AUSENTE), ("revogada", EP.M_REVOGADA)])

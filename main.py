@@ -36,6 +36,7 @@ from dominio.execucao_paga import (
     valor_usd_valido,
 )
 from dominio.entrada import separar_runs, descricao_motivos_falha_download
+from dominio import parametros_coleta as PC
 from dominio.parametros_coleta import M_ESTRATIFICAR_REFERENCIAS, M_LIMITE_ACADEMICO, M_LISTAR_RETOMAR, OpcoesBuscaGeral
 from dominio import auditoria_negativos as AN
 from dominio import casos_estaduais
@@ -395,6 +396,29 @@ def validar_argumentos_do_pedido(argumentos) -> argparse.Namespace:
         raise ValueError(M_ARGUMENTOS_RECUSADOS)
     if ns.cmd == "academico" and ns.paginas is not None and not (1 <= ns.paginas <= C.MAX_PAGINAS_ACADEMICO):
         raise ValueError(M_ARGUMENTOS_RECUSADOS)
+    if ns.cmd == "triar-escopo":
+        if ns.tudo or ns.estimar or ns.curta:
+            raise ValueError(M_ARGUMENTOS_RECUSADOS)
+        if ns.amostra is not None and not (1 <= ns.amostra <= 100000):
+            raise ValueError(M_ARGUMENTOS_RECUSADOS)
+        if ns.limite is not None and not (1 <= ns.limite <= 100000):
+            raise ValueError(M_ARGUMENTOS_RECUSADOS)
+        valores = {
+            "fonte": ns.fonte,
+            "amostra": ns.amostra,
+            "estratificar": ns.estratificar,
+            "semente": ns.semente,
+            "lote": ns.lote,
+            "limite": ns.limite,
+            "max_custo": ns.max_custo,
+            "refazer": ns.refazer,
+            "tudo": ns.tudo,
+        }
+        opcoes = PC.OpcoesTriagem(fontes=("artigos", "referencias"), lote_maximo=TE.LOTE_MAXIMO_VIES)
+        try:
+            PC.comando_triagem(valores, opcoes)
+        except PC.ErroParametrosColeta:
+            raise ValueError(M_ARGUMENTOS_RECUSADOS) from None
     if getattr(ns, "banco", "real") != "vies":
         raise ValueError(M_BANCO)
     return ns
@@ -403,6 +427,16 @@ def validar_argumentos_do_pedido(argumentos) -> argparse.Namespace:
 def estimativa_do_pedido(argumentos) -> estimativa_coleta.Estimativa:
     """Calcula o custo máximo estimado de um pedido pago a partir dos argumentos, sem abrir banco nem rede."""
     ns = validar_argumentos_do_pedido(argumentos)
+    if ns.cmd == "triar-escopo":
+        n = min(x for x in (ns.amostra, ns.limite) if x is not None)
+        lote = ns.lote if ns.lote is not None else TE.LOTE_PADRAO_VIES
+        chamadas_maximas = -(-n // lote)
+        custo = (
+            float(ns.max_custo if ns.max_custo is not None else TE.MAX_CUSTO_PADRAO_VIES_USD)
+            if _precos_triagem() is not None
+            else None
+        )
+        return estimativa_coleta.Estimativa(chamadas_maximas, 0, custo)
     chave_provedor = "academico" if ns.cmd == "academico" else "busca_web"
     provedor = S.PROVEDORES[chave_provedor]
     preco_bruto = S.OPCOES.get(provedor, {}).get("preco_por_requisicao_usd")
@@ -553,6 +587,8 @@ def triar_escopo(a):
         logging.info("run_id=%s | triar-escopo fonte=%s | teto US$ %.2f | simulated=%s", run_id, a.fonte, teto, a.simulado)
         status = "concluida"
         try:
+            if getattr(a, "pedido", None) is not None:
+                repo.vincular_run_pedido_execucao_paga(pedido_id=a.pedido, run_id=run_id)
             r = triagem_escopo.executar(repo, fab.bruto, fab.triador, run_id, fonte, mapas, cfg, precos, fab.segredos,
                                         0 if a.simulado else TE.PAUSA_SEGUNDOS, lote, a.amostra, a.estratificar, a.semente,
                                         a.limite, teto, a.refazer, TE.MAX_FALHAS_POR_LOTE)
@@ -1605,7 +1641,10 @@ def executar_pedido(a):
 
     ns.pedido = n
     try:
-        rodar(ns, ETAPAS[ns.cmd])
+        if ns.cmd == "triar-escopo":
+            triar_escopo(ns)
+        else:
+            rodar(ns, ETAPAS[ns.cmd])
     except BaseException as e:
         detalhe = (
             e.code if isinstance(e, SystemExit) and isinstance(e.code, str)

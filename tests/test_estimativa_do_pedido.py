@@ -172,8 +172,7 @@ def test_segue_a_validacao_unica_dos_argumentos(monkeypatch):
     (["academico", None], T_ARGS),
     (["academico", "--banco", b"vies"], T_ARGS),
     (["busca-web", "--banco", "vies", "--ufs", "PI", "--limite", "1"], T_NAO_EXECUTADO.format(comando="busca-web")),
-    (["triar-escopo", "--banco", "vies", "--fonte", "artigos", "--amostra", "1"],
-     T_NAO_EXECUTADO.format(comando="triar-escopo")),
+    (["matriz-preencher", "--banco", "vies", "--limite", "1"], T_NAO_EXECUTADO.format(comando="matriz-preencher")),
     (["executar-pedido", "--pedido", "1"], T_NAO_EXECUTADO.format(comando="executar-pedido")),
     (["--banco", "vies", "academico"], T_NAO_EXECUTADO.format(comando="--banco")),
     (["busca-web", "--simulado"], T_NAO_EXECUTADO.format(comando="busca-web")),       # comando antes de tudo

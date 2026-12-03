@@ -31,7 +31,7 @@ M_SEM_EXECUCAO = "Nenhuma execução foi criada; o pedido foi marcado como falho
 M_CUSTO_ILEGIVEL = "Custo das chamadas ilegível no banco: vale a estimativa."
 M_DISPARO_FALHOU = "Não foi possível iniciar a execução; o pedido foi marcado como falhou e nada foi executado."
 M_DISPARO_INCERTO = "Não deu para saber se a execução começou; confira a página Execuções antes de fazer outro pedido."
-COMANDOS_EXECUTAVEIS_POR_PEDIDO = ("academico", "buscar-literatura")
+COMANDOS_EXECUTAVEIS_POR_PEDIDO = ("academico", "buscar-literatura", "triar-escopo")
 
 ALFABETO_CODIGO = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
 TAMANHO_CODIGO = 8

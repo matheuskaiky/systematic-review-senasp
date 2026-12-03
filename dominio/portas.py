@@ -204,3 +204,10 @@ class ExecutorColeta(Protocol):
 class FonteTextoAbertoPorDoi(Protocol):
     nome: str
     def buscar_por_doi(self, doi: str) -> tuple[Optional[dict], Optional[RegistroChamada]]: ...
+
+
+class GeradorEmbeddings(Protocol):
+    nome: str
+    modelo: str
+    dimensao: int
+    def gerar(self, entradas: list, tarefa: str) -> tuple[Optional[list], Optional[RegistroChamada]]: ...

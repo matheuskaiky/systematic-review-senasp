@@ -235,6 +235,49 @@ class TextoAbertoDoiSimulado:
         return None, reg
 
 
+class EmbeddingsSimulado:
+    """Gerador simulado e determinístico de embeddings unitários (sem rede)."""
+
+    nome = "simulado"
+    modelo = "simulado"
+
+    def __init__(self, dimensao=768):
+        if isinstance(dimensao, bool) or not isinstance(dimensao, int) or dimensao < 1:
+            raise ValueError(f"dimensão inválida: {dimensao!r} (use um inteiro positivo)")
+        self.dimensao = dimensao
+
+    def gerar(self, entradas, tarefa):
+        if not entradas:
+            return [], None
+        import hashlib
+        import json
+        import math
+
+        vetores = []
+        for titulo, texto in entradas:
+            h = hashlib.sha256(json.dumps([tarefa, titulo, texto], ensure_ascii=False).encode("utf-8")).digest()
+            bruto = [hashlib.sha256(h + i.to_bytes(4, "big")).digest()[0] - 127.5 for i in range(self.dimensao)]
+            norma = math.sqrt(sum(x * x for x in bruto))
+            vetores.append([x / norma for x in bruto])
+        reg = RegistroChamada(
+            provedor="simulado",
+            operacao="embeddings",
+            parametros={
+                "modelo": "simulado",
+                "dimensao": self.dimensao,
+                "tarefa": tarefa,
+                "quantidade": len(entradas),
+            },
+            requisitado_em=agora(),
+            http_status=200,
+            latencia_ms=1,
+            custo_usd=0.0,
+            raw=b"{}",
+            raw_ext="json",
+        )
+        return vetores, reg
+
+
 POR_PORTA = {"busca_web": BuscaSimulada, "academico": AcademicoSimulado, "fetcher": FetcherSimulado,
              "extrator": ExtratorSimulado, "classificador": ClassificadorSimulado,
              "triador": TriadorSimulado, "preenchedor_matriz": PreenchedorMatrizSimulado,

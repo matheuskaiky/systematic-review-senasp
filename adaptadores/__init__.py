@@ -12,6 +12,7 @@ from adaptadores.classificador_anthropic import ClassificadorAnthropic
 from adaptadores.triador_anthropic import TriadorEscopoAnthropic
 from adaptadores.preenchedor_matriz_anthropic import PreenchedorMatrizAnthropic
 from adaptadores.leitor_pdf_anthropic import LeitorPdfAnthropic
+from adaptadores.embeddings_gemini import EmbeddingsGemini
 from adaptadores.fonte_core import FonteCore
 from adaptadores.metadados_crossref import MetadadosCrossref
 from adaptadores.metadados_openalex import MetadadosOpenAlex
@@ -41,6 +42,7 @@ REGISTROS = {
         "unpaywall": TextoAbertoUnpaywall,
         "semantic_scholar": TextoAbertoSemanticScholar,
     },
+    "embeddings": {"gemini": EmbeddingsGemini},
     "armazenamento": {"sqlite": RepositorioSQLite},
     "bruto": {"local": BrutoLocal, "gcs": BrutoGCS},
     "exportador": {"excel": ExportadorExcel},

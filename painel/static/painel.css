@@ -1008,7 +1008,7 @@ main:has(.perm-resumo) h1,
 .ep-cartao form { display: grid; gap: var(--esp-5); }
 .ep-opcoes { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: var(--esp-2); }
 .ep-opcoes legend { font-size: var(--fs-sm); font-weight: 600; color: var(--texto-suave); margin-bottom: var(--esp-2); }
-label.ep-opcao:has(> input[type="checkbox"]) { display: flex; align-items: flex-start; gap: var(--esp-3); min-height: var(--tap); padding: .65rem .9rem; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--superficie-subtil); cursor: pointer; overflow-wrap: anywhere; }
+label.ep-opcao:has(> input[type="checkbox"]), label.ep-opcao:has(> input[type="radio"]) { display: flex; align-items: flex-start; gap: var(--esp-3); min-height: var(--tap); padding: .65rem .9rem; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--superficie-subtil); cursor: pointer; overflow-wrap: anywhere; }
 .ep-opcao:hover { border-color: var(--acento); }
 .ep-opcao:has(input:checked) { border-color: var(--acento); background: var(--acento-fundo); }
 .ep-opcao:has(input:disabled) { cursor: not-allowed; opacity: .55; }

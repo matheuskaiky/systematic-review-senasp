@@ -187,6 +187,7 @@ class Contexto:
     teto_mensal_por_pessoa_usd: float | None = None              # teto mensal por pessoa para execuções pagas (config/execucao_paga.py)
     execucao_paga: object = None                                 # ConfigExecucaoPaga (chave geral e tetos de config/execucao_paga.py); None = a página não existe
     opcoes_busca_geral: object = None                            # OpcoesBuscaGeral dos formulários
+    opcoes_triagem: object = None                                # OpcoesTriagem da triagem do vies (main.opcoes_triagem_do_pedido); None = a página não mostra o cartão da triagem
     estimar_pedido: object = None                                # função que estima um pedido pela lista de argumentos (main.estimativa_do_pedido)
 
 

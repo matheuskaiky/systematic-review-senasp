@@ -10,7 +10,7 @@ from config import triagem_escopo as TE
 from dominio.parametros_coleta import (ErroParametrosColeta, M_AMOSTRA_OBRIGATORIA, M_ESTRATIFICAR_REFERENCIAS,
                                        OpcoesTriagem, comando_triagem)
 
-OP = OpcoesTriagem(fontes=("artigos", "referencias"), lote_maximo=25)
+OP = OpcoesTriagem(fontes=("artigos", "referencias"), lote_maximo=25, lote_padrao=10, max_custo_padrao_usd=0.5)
 MAXI = 9223372036854775807
 RUN = "20261201_101500_a1b2c3"
 TR = ["triar-escopo", "--banco", "vies"]
@@ -125,7 +125,7 @@ def test_lote(lote):
 
 
 def test_lote_maximo_vem_das_opcoes():
-    assert _erros({"fonte": "artigos", "amostra": 1, "lote": 6}, OpcoesTriagem(("artigos",), 5)) == [
+    assert _erros({"fonte": "artigos", "amostra": 1, "lote": 6}, OpcoesTriagem(("artigos",), 5, 1, 0.5)) == [
         "--lote precisa ser um inteiro de 1 a 5"]
 
 
@@ -192,7 +192,8 @@ def test_regras_entre_campos(valores, erros):
 # ---------------------------------------------------------------- paridade com o parser de main.py
 
 def _opcoes_reais():
-    return OpcoesTriagem(fontes=("artigos", "referencias"), lote_maximo=TE.config_vies(main.EIXOS_EXPLORACAO).lote_maximo)
+    return OpcoesTriagem(fontes=("artigos", "referencias"), lote_maximo=TE.config_vies(main.EIXOS_EXPLORACAO).lote_maximo,
+                         lote_padrao=TE.LOTE_PADRAO_VIES, max_custo_padrao_usd=TE.MAX_CUSTO_PADRAO_VIES_USD)
 
 
 @pytest.mark.parametrize("valores", [

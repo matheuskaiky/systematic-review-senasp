@@ -62,7 +62,8 @@ def _nunca_abre_o_data_real(monkeypatch):
     monkeypatch.setattr(sqlite3, "connect", conectar)
 
 
-def _montar(demo, tmp_path, banco="vies", config=CFG, autenticacao=True, termos=TERMOS, opcoes=OPCOES, estimar=None, executor=None):
+def _montar(demo, tmp_path, banco="vies", config=CFG, autenticacao=True, termos=TERMOS, opcoes=OPCOES, estimar=None, executor=None,
+            triagem=None):
     db, raw = demo
     tmp_path.mkdir(parents=True, exist_ok=True)
     copia = tmp_path / "demo.db"
@@ -71,7 +72,8 @@ def _montar(demo, tmp_path, banco="vies", config=CFG, autenticacao=True, termos=
                    ufs=dict(C.UFS), status_permitidos=set(V.STATUS) | set(V.STATUS_FINAL_EXTRA),
                    status_definicoes=dict(V.STATUS), hosts_permitidos=("testserver",), autenticacao=autenticacao,
                    teto_mensal_por_pessoa_usd=10.0, termos=dict(termos), conjunto_da_consulta=dict(CONJ),
-                   execucao_paga=config, opcoes_busca_geral=opcoes, estimar_pedido=estimar or (lambda argumentos: None))
+                   execucao_paga=config, opcoes_busca_geral=opcoes, estimar_pedido=estimar or (lambda argumentos: None),
+                   opcoes_triagem=triagem)
     contas = ContasSQLite(tmp_path / "contas.db") if autenticacao else None
     app = criar_app(LeituraPainelSQLite(copia), lambda: RepositorioSQLite(copia), BrutoLocal(raw), ctx,
                     **({"contas": contas} if contas else {}), executor=executor or object())
@@ -432,9 +434,10 @@ def test_main_liga_a_pagina_so_no_vies_com_login(ambiente_cli, monkeypatch, args
             bancos=("vies",), termos_por_banco={"vies": tuple(t.id for t in S.termos_do_banco("vies"))},
             conjuntos=tuple(CC.CONJUNTOS_LITERATURA), max_paginas=CC.MAX_PAGINAS_ACADEMICO, idiomas=())
         assert ctx.estimar_pedido is main.estimativa_do_pedido
+        assert ctx.opcoes_triagem == main.opcoes_triagem_do_pedido()
         assert kw.get("executor") == "EXECUTOR" and acessos == [1]
     else:
-        assert (ctx.execucao_paga, ctx.opcoes_busca_geral, ctx.estimar_pedido) == (None, None, None)
+        assert (ctx.execucao_paga, ctx.opcoes_busca_geral, ctx.estimar_pedido, ctx.opcoes_triagem) == (None,) * 4
         assert kw.get("executor") is None and acessos == []
 
 
@@ -458,5 +461,5 @@ def test_main_nao_liga_a_pagina_na_demonstracao_do_servidor(ambiente_cli, monkey
     main.abrir_painel(a, Fabrica(demo=True))
     ctx, kw = capturado["contexto"], capturado["kw"]
     assert ctx.autenticacao is True and ctx.banco == "demo"
-    assert (ctx.execucao_paga, ctx.opcoes_busca_geral, ctx.estimar_pedido) == (None, None, None)
+    assert (ctx.execucao_paga, ctx.opcoes_busca_geral, ctx.estimar_pedido, ctx.opcoes_triagem) == (None,) * 4
     assert kw.get("executor") is None and acessos == []

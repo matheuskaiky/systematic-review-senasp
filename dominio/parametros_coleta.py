@@ -220,6 +220,8 @@ class OpcoesTriagem:
 
     fontes: tuple[str, ...]
     lote_maximo: int
+    lote_padrao: int
+    max_custo_padrao_usd: float
 
 
 def comando_triagem(valores, opcoes: OpcoesTriagem) -> list[str]:

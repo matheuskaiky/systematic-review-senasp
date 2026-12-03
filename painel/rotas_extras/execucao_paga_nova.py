@@ -10,9 +10,12 @@ from aplicacao import execucao_paga_painel
 from aplicacao.execucao_paga_painel import limite_mensal_efetivo
 from dominio import autenticacao, execucao_paga, parametros_coleta
 
-M_FORMULARIO = "Formulário inválido: escolha a busca acadêmica ou a de literatura."
+M_FORMULARIO = "Formulário inválido: escolha a busca acadêmica, a de literatura ou a triagem de escopo."
 M_CONFIRMACAO_INVALIDA = "Formulário de confirmação inválido: gere uma nova prévia."
-_CAMPOS_FORMULARIO = ("comando", "termos", "paginas", "conjunto", "limite")
+_CAMPOS_FORMULARIO = (
+    "comando", "termos", "paginas", "conjunto", "limite",
+    "fonte", "amostra", "semente", "lote", "max_custo", "estratificar", "refazer",
+)
 _MAX_TAMANHO_CAMPO = 100
 
 
@@ -85,18 +88,54 @@ def _confirmacao_do_formulario(form) -> tuple[int, str]:
     return pedido_id, valores["codigo"]
 
 
-def _valores_do_formulario(form) -> tuple[str, dict]:
+def _valores_do_formulario(form, *, aceita_triagem: bool = False) -> tuple[str, dict]:
     for campo in _CAMPOS_FORMULARIO:
         for v in form.getlist(campo):
             if not isinstance(v, str) or len(v) > _MAX_TAMANHO_CAMPO:
                 raise ValueError(M_FORMULARIO)
 
     cmds = form.getlist("comando")
-    if len(cmds) != 1 or cmds[0].strip() not in ("academico", "buscar-literatura"):
+    permitidos = ("academico", "buscar-literatura", "triar-escopo") if aceita_triagem else ("academico", "buscar-literatura")
+    if len(cmds) != 1 or cmds[0].strip() not in permitidos:
         raise ValueError(M_FORMULARIO)
 
     cmd = cmds[0].strip()
-    valores: dict = {"banco": "vies"}
+    if cmd == "triar-escopo":
+        valores: dict = {}
+        for nome in ("fonte", "semente"):
+            vs = form.getlist(nome)
+            if len(vs) == 1:
+                t = vs[0].strip()
+                if t != "":
+                    valores[nome] = t
+            elif len(vs) > 1:
+                valores[nome] = [v.strip() for v in vs]
+        for nome in ("amostra", "lote"):
+            val, informado = _numero_do_formulario(form, nome)
+            if informado:
+                valores[nome] = val
+        vs = form.getlist("max_custo")
+        if len(vs) == 1:
+            t = vs[0].strip()
+            if t != "":
+                valores["max_custo"] = (
+                    float(t.replace(",", "."))
+                    if re.fullmatch(r"[0-9]{1,10}([.,][0-9]{1,6})?", t)
+                    else vs[0]
+                )
+        elif len(vs) > 1:
+            valores["max_custo"] = vs
+        for nome in ("estratificar", "refazer"):
+            vs = form.getlist(nome)
+            if len(vs) == 1:
+                t = vs[0].strip()
+                if t != "":
+                    valores[nome] = True if t == "1" else t
+            elif len(vs) > 1:
+                valores[nome] = [v.strip() for v in vs]
+        return cmd, valores
+
+    valores = {"banco": "vies"}
     if cmd == "academico":
         termos = [t.strip() for t in form.getlist("termos")]
         if termos:
@@ -209,6 +248,8 @@ def registrar(c) -> None:
         ]
         termos_ids = opcoes.termos_por_banco.get("vies", ()) if opcoes is not None else ()
         max_paginas = opcoes.max_paginas if opcoes is not None else 0
+        triagem = c.contexto.opcoes_triagem
+        max_custo_padrao_texto = _formatar_teto(triagem.max_custo_padrao_usd) if triagem is not None else None
 
         return _sem_cache(
             c.pagina(
@@ -221,6 +262,8 @@ def registrar(c) -> None:
                 termos_ids=termos_ids,
                 max_paginas=max_paginas,
                 conjuntos=conjuntos,
+                triagem=triagem,
+                max_custo_padrao_texto=max_custo_padrao_texto,
             )
         )
 
@@ -235,8 +278,11 @@ def registrar(c) -> None:
             return _sem_cache(bloqueio)
 
         try:
-            cmd, valores = _valores_do_formulario(form)
-            argumentos = parametros_coleta.comando_equivalente(cmd, valores, c.contexto.opcoes_busca_geral)
+            cmd, valores = _valores_do_formulario(form, aceita_triagem=c.contexto.opcoes_triagem is not None)
+            if cmd == "triar-escopo":
+                argumentos = parametros_coleta.comando_triagem(valores, c.contexto.opcoes_triagem)
+            else:
+                argumentos = parametros_coleta.comando_equivalente(cmd, valores, c.contexto.opcoes_busca_geral)
         except ValueError as e:
             motivos = e.erros if isinstance(e, parametros_coleta.ErroParametrosColeta) else (str(e),)
             return _render_previa(c, request, status=400, argumentos=None, previa=None, motivos=motivos)

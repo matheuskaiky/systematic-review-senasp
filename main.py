@@ -382,6 +382,16 @@ def _conjuntos_da_execucao(args):
     return [(k, C.CONJUNTOS_LITERATURA[k]) for k in dict.fromkeys(args.conjunto)]
 
 
+def opcoes_triagem_do_pedido() -> PC.OpcoesTriagem:
+    """Opções de triagem de escopo do banco `vies` lidas da configuração."""
+    return PC.OpcoesTriagem(
+        fontes=("artigos", "referencias"),
+        lote_maximo=TE.LOTE_MAXIMO_VIES,
+        lote_padrao=TE.LOTE_PADRAO_VIES,
+        max_custo_padrao_usd=TE.MAX_CUSTO_PADRAO_VIES_USD,
+    )
+
+
 def validar_argumentos_do_pedido(argumentos) -> argparse.Namespace:
     """Valida a lista de argumentos de um pedido pago e devolve o namespace da CLI."""
     if not isinstance(argumentos, list) or not argumentos or not all(isinstance(x, str) for x in argumentos):
@@ -414,7 +424,7 @@ def validar_argumentos_do_pedido(argumentos) -> argparse.Namespace:
             "refazer": ns.refazer,
             "tudo": ns.tudo,
         }
-        opcoes = PC.OpcoesTriagem(fontes=("artigos", "referencias"), lote_maximo=TE.LOTE_MAXIMO_VIES)
+        opcoes = opcoes_triagem_do_pedido()
         try:
             PC.comando_triagem(valores, opcoes)
         except PC.ErroParametrosColeta:
@@ -993,6 +1003,7 @@ def abrir_painel(a, fab):
             if painel_vies_pago
             else None
         ),
+        opcoes_triagem=opcoes_triagem_do_pedido() if painel_vies_pago else None,
         estimar_pedido=estimativa_do_pedido if painel_vies_pago else None,
     )
     if servidor:

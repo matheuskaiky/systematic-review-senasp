@@ -43,4 +43,28 @@
     <div class="ep-acoes"><button type="submit" class="botao"{% if motivo %} disabled{% endif %}>Ver a prévia da busca de literatura</button></div>
   </form>
 </section>
+{% if triagem %}
+<section class="cartao ep-cartao">
+  <h2>Triagem de escopo</h2>
+  <form method="post" action="/execucoes-pagas/nova">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="comando" value="triar-escopo">
+    <fieldset class="ep-opcoes">
+      <legend>Fonte</legend>
+      <label class="ep-opcao"><input type="radio" name="fonte" value="artigos" checked{% if motivo %} disabled{% endif %}><span>Artigos</span></label>
+      <label class="ep-opcao"><input type="radio" name="fonte" value="referencias"{% if motivo %} disabled{% endif %}><span>Referências da busca na web</span></label>
+    </fieldset>
+    <label class="ep-campo-curto">Tamanho da amostra (obrigatório) <input type="number" name="amostra" min="1" required{% if motivo %} disabled{% endif %}></label>
+    <label class="ep-campo-curto">Semente da amostra (vazio usa a semente padrão; a mesma semente repete a mesma amostra) <input type="text" name="semente" maxlength="64"{% if motivo %} disabled{% endif %}></label>
+    <label class="ep-campo-curto">Itens por chamada (de 1 a {{ triagem.lote_maximo }}; vazio vale {{ triagem.lote_padrao }}) <input type="number" name="lote" min="1" max="{{ triagem.lote_maximo }}"{% if motivo %} disabled{% endif %}></label>
+    <label class="ep-campo-curto">Custo máximo em US$ (vazio vale {{ max_custo_padrao_texto }}) <input type="text" name="max_custo" inputmode="decimal"{% if motivo %} disabled{% endif %}></label>
+    <fieldset class="ep-opcoes">
+      <legend>Opções</legend>
+      <label class="ep-opcao"><input type="checkbox" name="estratificar" value="1"{% if motivo %} disabled{% endif %}><span>Estratificar a amostra por relevância e termo (só com artigos)</span></label>
+      <label class="ep-opcao"><input type="checkbox" name="refazer" value="1"{% if motivo %} disabled{% endif %}><span>Triar de novo os itens que já têm triagem com este prompt</span></label>
+    </fieldset>
+    <div class="ep-acoes"><button type="submit" class="botao"{% if motivo %} disabled{% endif %}>Ver a prévia da triagem</button></div>
+  </form>
+</section>
+{% endif %}
 {% endblock %}

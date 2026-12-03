@@ -214,6 +214,27 @@ class MetadadosSimulado:
         return [], reg
 
 
+class TextoAbertoDoiSimulado:
+    """Rota simulada de texto aberto pelo DOI (nunca acha PDF)."""
+
+    def __init__(self, nome):
+        self.nome = nome
+
+    def buscar_por_doi(self, doi):
+        reg = RegistroChamada(
+            provedor=self.nome,
+            operacao="buscar_texto_aberto",
+            parametros={"doi": doi},
+            requisitado_em=agora(),
+            http_status=200,
+            latencia_ms=1,
+            custo_usd=0.0,
+            raw=b"{}",
+            raw_ext="json",
+        )
+        return None, reg
+
+
 POR_PORTA = {"busca_web": BuscaSimulada, "academico": AcademicoSimulado, "fetcher": FetcherSimulado,
              "extrator": ExtratorSimulado, "classificador": ClassificadorSimulado,
              "triador": TriadorSimulado, "preenchedor_matriz": PreenchedorMatrizSimulado,

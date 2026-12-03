@@ -98,6 +98,8 @@ OPCOES = {
     "core": {"base_url": "https://api.core.ac.uk/v3", "limite": 5, "timeout": 30},
     "crossref": {"user_agent": "AcademicResearch-AIPublicSecurity/1.0 (contact: {email})"},
     "openalex": {"user_agent": "AcademicResearch-AIPublicSecurity/1.0 (contact: {email})"},
+    "unpaywall": {"user_agent": "AcademicResearch-AIPublicSecurity/1.0 (contact: {email})"},
+    "semantic_scholar": {"user_agent": "AcademicResearch-AIPublicSecurity/1.0 (contact: {email})"},
     # Execucao da coleta pelo painel: processo em segundo plano no computador (`processo_local` nao colide
     # com `local` do bruto) ou Job no Cloud Run (preenchido na implantacao).
     "cloud_run": {"projeto": "", "regiao": "", "job": ""},
@@ -114,9 +116,11 @@ SEGREDOS = {
     "anthropic": "ANTHROPIC_API_KEY",
     "core": "CORE_API_KEY",
     "openalex": "OPENALEX_API_KEY",
+    "semantic_scholar": "SEMANTIC_SCHOLAR_API_KEY",
 }
 
 FONTES_METADADOS = ("crossref", "openalex")
+FONTES_TEXTO_ABERTO_DOI = ("openalex", "unpaywall", "semantic_scholar")
 
 # modelos autorizados pelo pesquisador por provedor (26/11/2026: so o Haiku 5.5); provedor ausente aqui nao e conferido
 MODELOS_AUTORIZADOS = {"anthropic": ("claude-haiku-5-5",)}

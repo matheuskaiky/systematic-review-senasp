@@ -299,6 +299,7 @@ def test_registro_de_adaptadores_e_o_da_especificacao():
         "busca_web": {"perplexity_search", "serpapi_google"}, "academico": {"serpapi_scholar"}, "fetcher": {"requests"},
         "extrator": {"padrao"}, "classificador": {"gemini", "openai_compat", "anthropic"}, "triador": {"gemini", "anthropic"}, "preenchedor_matriz": {"gemini", "anthropic"}, "leitor_pdf": {"gemini", "anthropic"},
         "armazenamento": {"sqlite"}, "texto_aberto": {"core"}, "metadados": {"crossref", "openalex"},
+        "texto_aberto_doi": {"openalex", "unpaywall", "semantic_scholar"},
         "bruto": {"local", "gcs"}, "exportador": {"excel"}, "executor": {"cloud_run", "processo_local"}}
 
 

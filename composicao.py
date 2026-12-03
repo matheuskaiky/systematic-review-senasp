@@ -310,6 +310,34 @@ class Fabrica:
                 opcoes["chave"] = (os.environ.get("OPENALEX_API_KEY") or "").strip() or None
             fontes.append(cls(**opcoes))
         return tuple(fontes)
+
+    @cached_property
+    def rotas_doi(self):
+        """Rotas abertas de texto pelo DOI, na ordem configurada."""
+        nomes = S.FONTES_TEXTO_ABERTO_DOI
+        if self.simulado:
+            return tuple(simulados.TextoAbertoDoiSimulado(n) for n in nomes)
+        email = (os.environ.get(S.EMAIL_PESQUISADOR_ENV) or "").strip()
+        if not email:
+            raise SystemExit(f"Set {S.EMAIL_PESQUISADOR_ENV} in .env to use '{nomes[0]}'")
+        registro = REGISTROS["texto_aberto_doi"]
+        rotas = []
+        for nome in nomes:
+            try:
+                cls = registro[nome]
+            except KeyError:
+                raise SystemExit(f"Adapter '{nome}' is not registered for port 'texto_aberto_doi'")
+            opcoes = dict(S.OPCOES.get(nome, {}))
+            if "{email}" in opcoes.get("user_agent", ""):
+                opcoes["user_agent"] = opcoes["user_agent"].replace("{email}", email)
+            if nome == "unpaywall":
+                opcoes["email"] = email
+            elif nome == "openalex":
+                opcoes["chave"] = (os.environ.get("OPENALEX_API_KEY") or "").strip() or None
+            elif nome == "semantic_scholar":
+                opcoes["chave"] = (os.environ.get("SEMANTIC_SCHOLAR_API_KEY") or "").strip() or None
+            rotas.append(cls(**opcoes))
+        return tuple(rotas)
     extrator_pdf = cached_property(lambda self: ExtratorPaginas())
     extrator_html = cached_property(lambda self: ExtratorHtmlSecoes())
     exportador = cached_property(lambda self: self._criar("exportador"))

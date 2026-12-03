@@ -24,7 +24,7 @@ from fastapi.templating import Jinja2Templates
 
 from aplicacao import catalogo as catalogo_uc, exportacao, revisao, sugestoes as sugestoes_uc
 from dominio.sugestoes import CAMPOS_ACHADO, chave_autor, ficha_da_decisao
-from dominio import apresentacao, autenticacao, divulgacao, referencias_busca, relevancia as relev
+from dominio import apresentacao, autenticacao, divulgacao, escopo_execucao, referencias_busca, relevancia as relev
 from dominio.erros import BancoIndisponivel
 from dominio.servicos_painel import diff_config, localizar_evidencia, mascarar_segredos, trecho_mais_parecido
 from painel import (
@@ -682,7 +682,23 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
     def execucoes(request: Request):
         if not leitura.existe():
             return sem_banco(request)
-        return pagina(request, "execucoes.html", itens=leitura.execucoes())
+        itens = leitura.execucoes()
+        escopo = str(request.query_params.get("escopo") or "")[:MAX_BUSCA]
+        visiveis = (
+            [e for e in itens if escopo_execucao.escopo_do_comando(e["comando"]) == escopo]
+            if escopo
+            else itens
+        )
+        filtros = {"escopo": escopo} if escopo else {}
+        return pagina(
+            request,
+            "execucoes.html",
+            itens=itens,
+            visiveis=visiveis,
+            escopo=escopo,
+            escopos=escopo_execucao.ESCOPOS_EXECUCAO,
+            filtros=filtros,
+        )
 
     uma_planilha_por_vez = threading.Lock()          # a planilha completa cabe na memoria uma vez; duas ao mesmo tempo, talvez nao
 

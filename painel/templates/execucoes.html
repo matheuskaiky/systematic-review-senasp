@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "_fichas.html" as f with context %}
 {% block titulo %}Execuções{% endblock %}
 {% block conteudo %}
 <h1>Execuções</h1>
@@ -11,9 +12,17 @@
 {% if not itens %}
 <p class="vazio">Nenhuma execução registrada. Rode <code>python main.py pipeline-uf --ufs PI --limite 5</code>.</p>
 {% else %}
+<form class="filtros" method="get" action="/execucoes">
+  <label>Escopo <select name="escopo"><option value="">Todos</option>{% for k, r in escopos.items() %}<option value="{{ k }}"{% if escopo == k %} selected{% endif %}>{{ r }}</option>{% endfor %}</select></label>
+  <button class="botao" type="submit">Filtrar</button>
+</form>
+{{ f.fichas("/execucoes", filtros, [("escopo", "Escopo", escopos)]) }}
+{% if not visiveis %}
+<p class="vazio">Nenhuma execução neste escopo. <a href="/execucoes">Ver todas</a>.</p>
+{% else %}
 <div class="tabela-rolavel"><table>
   <thead><tr><th>Execução</th><th>Comando</th><th>Situação</th><th>Início</th><th>Duração</th><th class="num">Chamadas</th><th class="num">Falhas</th>{% if ver_custos %}<th class="num">Custo</th>{% endif %}<th>Relatório</th></tr></thead>
-  <tbody>{% for e in itens %}
+  <tbody>{% for e in visiveis %}
     <tr><td><a href="/execucoes/{{ e.run_id }}"><code>{{ e.run_id }}</code></a>{% if e.runs_origem %}<br><small>entrada: {% for r in e.runs_origem %}<code>{{ r }}</code>{{ ", " if not loop.last }}{% endfor %}</small>{% endif %}</td>
       <td>{{ e.comando }}</td>
       <td>{% if e.status == "concluida" %}<span class="selo ok">Concluída</span>{% elif e.status == "em_andamento" %}<span class="selo alerta">Em andamento</span>{% elif e.status == "falhou" %}<span class="selo st-descartado">Falhou</span>{% elif e.status == "interrompida" %}<span class="selo st-descartado">Interrompida</span>{% else %}<span class="selo st-descartado">{{ e.status }}</span>{% endif %}</td>
@@ -21,5 +30,6 @@
       <td class="num">{{ fmt.numero(e.n_chamadas) }}</td><td class="num">{{ fmt.numero(e.n_falhas) }}</td>{% if ver_custos %}<td class="num">{{ fmt.moeda_usd(e.custo_usd) }}</td>{% endif %}
       <td>{% if e.no_relatorio %}Dentro{% else %}<span class="selo neutro" title="{{ e.motivo_exclusao or '' }}">Fora</span>{% endif %}</td></tr>
   {% endfor %}</tbody></table></div>
+{% endif %}
 {% endif %}
 {% endblock %}

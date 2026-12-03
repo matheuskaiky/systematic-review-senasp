@@ -1,6 +1,6 @@
-# Painel no Google Cloud Run com PostgreSQL no Neon (D96): sem disco e sem volume (decisões e contas ficam no PostgreSQL),
-# sem Caddy (o HTTPS é do Cloud Run, que é o único caminho até o contêiner). Só o painel roda aqui: a coleta e as chaves de
-# API ficam no computador do pesquisador. DATABASE_URL e PAINEL_HOSTS chegam na implantação (a URL como segredo).
+# Painel e coleta no Google Cloud Run com PostgreSQL no Neon (D96): sem disco e sem volume (decisões, contas e dados da
+# coleta ficam no PostgreSQL; os arquivos brutos, no Cloud Storage), sem Caddy (o HTTPS é do Cloud Run). A mesma imagem
+# roda o painel (serviço) e a coleta (Job). DATABASE_URL, PAINEL_HOSTS e as chaves chegam na implantação, como segredos.
 FROM python:3.12.15-slim
 
 # Commit da árvore que originou a imagem (lido quando não há .git no contêiner).
@@ -18,7 +18,7 @@ COPY requirements.lock.txt ./
 RUN pip install --no-cache-dir -r requirements.lock.txt
 
 COPY . .
-RUN useradd --create-home painel && mkdir -p /app/data && chown -R painel /app/data
+RUN useradd --create-home painel && mkdir -p /app/data /app/logs /app/outputs && chown -R painel /app/data /app/logs /app/outputs
 USER painel
 
 # O Cloud Run informa a porta em PORT (8080 por padrão).

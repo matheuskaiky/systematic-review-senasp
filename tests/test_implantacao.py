@@ -107,11 +107,21 @@ def test_dockerfile_do_cloud_run():
     for trecho in ("FROM python:3.12.15-slim", "PYTHONDONTWRITEBYTECODE=1", "PYTHONUNBUFFERED=1", "PYTHON_DOTENV_DISABLED=1",
                    "DB_BACKEND=postgres", 'PAINEL_PROXY_IPS="*"', "WORKDIR /app", "COPY requirements.lock.txt ./",
                    "RUN pip install --no-cache-dir -r requirements.lock.txt",
-                   "RUN useradd --create-home painel && mkdir -p /app/data && chown -R painel /app/data", "USER painel",
+                   "RUN useradd --create-home painel && mkdir -p /app/data /app/logs /app/outputs && chown -R painel /app/data /app/logs /app/outputs", "USER painel",
                    'CMD ["sh", "-c", "exec python main.py painel --servidor --porta \\"${PORT:-8080}\\""]'):
         assert trecho in d, trecho
     assert not any(c in d for c in CHAVES + ("DATABASE_URL=", "postgresql://"))
     assert "--demo" not in d and "VOLUME" not in d and "painel-demo" not in d
+
+
+def test_cabecalho_do_dockerfile_do_cloud_run_inclui_a_coleta():
+    d = _ler("Dockerfile.cloudrun")
+    assert d.startswith(
+        "# Painel e coleta no Google Cloud Run com PostgreSQL no Neon (D96): sem disco e sem volume (decisões, contas e dados da\n"
+        "# coleta ficam no PostgreSQL; os arquivos brutos, no Cloud Storage), sem Caddy (o HTTPS é do Cloud Run). A mesma imagem\n"
+        "# roda o painel (serviço) e a coleta (Job). DATABASE_URL, PAINEL_HOSTS e as chaves chegam na implantação, como segredos.\n"
+        "FROM python:3.12.15-slim\n")
+    assert "Só o painel roda aqui" not in d
 
 
 def test_env_example_tem_as_variaveis_do_postgres_vazias():

@@ -60,7 +60,7 @@ def _nunca_abre_o_data_real(monkeypatch):
     monkeypatch.setattr(sqlite3, "connect", conectar)
 
 
-def _montar(demo, tmp_path, banco="vies", config=CFG, autenticacao=True, termos=TERMOS, opcoes=OPCOES, estimar=None):
+def _montar(demo, tmp_path, banco="vies", config=CFG, autenticacao=True, termos=TERMOS, opcoes=OPCOES, estimar=None, executor=None):
     db, raw = demo
     tmp_path.mkdir(parents=True, exist_ok=True)
     copia = tmp_path / "demo.db"
@@ -72,7 +72,7 @@ def _montar(demo, tmp_path, banco="vies", config=CFG, autenticacao=True, termos=
                    execucao_paga=config, opcoes_busca_geral=opcoes, estimar_pedido=estimar or (lambda argumentos: None))
     contas = ContasSQLite(tmp_path / "contas.db") if autenticacao else None
     app = criar_app(LeituraPainelSQLite(copia), lambda: RepositorioSQLite(copia), BrutoLocal(raw), ctx,
-                    **({"contas": contas} if contas else {}), executor=object())
+                    **({"contas": contas} if contas else {}), executor=executor or object())
     cli = TestClient(app)
     ids = {}
     if contas:

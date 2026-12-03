@@ -11,6 +11,7 @@ from aplicacao.execucao_paga_painel import limite_mensal_efetivo
 from dominio import autenticacao, execucao_paga, parametros_coleta
 
 M_FORMULARIO = "Formulário inválido: escolha a busca acadêmica ou a de literatura."
+M_CONFIRMACAO_INVALIDA = "Formulário de confirmação inválido: gere uma nova prévia."
 _CAMPOS_FORMULARIO = ("comando", "termos", "paginas", "conjunto", "limite")
 _MAX_TAMANHO_CAMPO = 100
 
@@ -47,6 +48,16 @@ def situacao_da_concessao(c, usuario_id, agora):
     return concessao, estado, execucao_paga.motivo_da_concessao(estado)
 
 
+def _inteiro_canonico(t: str) -> int | None:
+    if not (
+        re.fullmatch(r"[0-9]+", t)
+        and len(t.lstrip("0")) <= 19
+        and int(t.lstrip("0") or "0") <= 9223372036854775807
+    ):
+        return None
+    return int(t.lstrip("0") or "0")
+
+
 def _numero_do_formulario(form, nome):
     vs = form.getlist(nome)
     if not vs:
@@ -56,12 +67,22 @@ def _numero_do_formulario(form, nome):
     t = vs[0].strip()
     if t == "":
         return None, False
-    valido = bool(
-        re.fullmatch(r"[0-9]+", t)
-        and len(t.lstrip("0")) <= 19
-        and int(t.lstrip("0") or "0") <= 9223372036854775807
-    )
-    return (int(t.lstrip("0") or "0") if valido else vs[0]), True
+    val = _inteiro_canonico(t)
+    return (val if val is not None else vs[0]), True
+
+
+def _confirmacao_do_formulario(form) -> tuple[int, str]:
+    valores = {}
+    for campo in ("pedido", "codigo"):
+        vs = form.getlist(campo)
+        if len(vs) != 1 or not isinstance(vs[0], str) or len(vs[0]) > _MAX_TAMANHO_CAMPO:
+            raise ValueError(M_CONFIRMACAO_INVALIDA)
+        valores[campo] = vs[0]
+
+    pedido_id = _inteiro_canonico(valores["pedido"].strip())
+    if pedido_id is None or valores["codigo"].strip() == "":
+        raise ValueError(M_CONFIRMACAO_INVALIDA)
+    return pedido_id, valores["codigo"]
 
 
 def _valores_do_formulario(form) -> tuple[str, dict]:
@@ -110,6 +131,19 @@ def _render_previa(c, request: Request, *, status: int, argumentos, previa, moti
             teto_pesquisa_texto=_formatar_se_valido(teto_pesquisa),
             minutos_validade=execucao_paga.MINUTOS_VALIDADE_CODIGO,
             max_tentativas=execucao_paga.MAX_TENTATIVAS_CODIGO,
+        )
+    )
+
+
+def _render_confirmacao(c, request: Request, *, status: int, resultado, motivos, pedido_id):
+    return _sem_cache(
+        c.pagina(
+            request,
+            "execucao_paga_confirmacao.html",
+            status=status,
+            resultado=resultado,
+            motivos=tuple(motivos),
+            pedido_id=pedido_id,
         )
     )
 
@@ -209,3 +243,67 @@ def registrar(c) -> None:
             repo.fechar()
 
         return _render_previa(c, request, status=200, argumentos=argumentos, previa=previa, motivos=previa.motivos)
+
+    @c.app.post("/execucoes-pagas/confirmar")
+    async def execucao_paga_confirmacao_view(request: Request):
+        if c.contexto.banco != "vies" or c.contexto.execucao_paga is None:
+            return _sem_cache(c.erro(request, 404, "Página não encontrada", "O endereço não existe neste painel."))
+
+        form = await request.form()
+        bloqueio = c.checar_escrita(request, form.get("csrf", ""))
+        if bloqueio:
+            return _sem_cache(bloqueio)
+
+        try:
+            pedido_id, codigo_digitado = _confirmacao_do_formulario(form)
+        except ValueError:
+            return _render_confirmacao(
+                c,
+                request,
+                status=400,
+                resultado=None,
+                motivos=(M_CONFIRMACAO_INVALIDA,),
+                pedido_id=None,
+            )
+
+        usuario = request.state.usuario
+        agora_dt = datetime.now(timezone.utc)
+        try:
+            concessao, estado, motivo = situacao_da_concessao(c, usuario["usuario_id"], agora_dt)
+        except autenticacao.ContasOcupadas:
+            return _sem_cache(c.contas_ocupadas(request))
+
+        if motivo is not None:
+            return _render_confirmacao(
+                c,
+                request,
+                status=403,
+                resultado=None,
+                motivos=(motivo,),
+                pedido_id=pedido_id,
+            )
+
+        repo = c.novo_repositorio()
+        try:
+            conf = execucao_paga_painel.confirmar_e_disparar(
+                repo,
+                c.executor,
+                pedido_id=pedido_id,
+                usuario_id=usuario["usuario_id"],
+                digitado=codigo_digitado,
+                agora=agora_dt.isoformat(),
+                config=c.contexto.execucao_paga,
+                estado_concessao=estado,
+                limite_concessao_usd=concessao["limite_mensal_usd"],
+            )
+        finally:
+            repo.fechar()
+
+        return _render_confirmacao(
+            c,
+            request,
+            status=200,
+            resultado=conf.resultado,
+            motivos=conf.motivos,
+            pedido_id=pedido_id,
+        )

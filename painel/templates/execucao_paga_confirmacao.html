@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titulo %}Confirmação da execução paga{% endblock %}
+{% block conteudo %}
+<h1>Confirmação da execução paga</h1>
+{% if resultado == "disparado" %}
+<p id="execucao-iniciada">A execução começou. Acompanhe o andamento na página Execuções.</p>
+{% if pode_seguir("/execucoes") %}<p><a href="/execucoes">Ver as execuções</a></p>{% endif %}
+{% else %}
+<ul class="aviso" id="motivos-da-confirmacao">
+  {% for motivo in motivos %}<li>{{ motivo }}</li>{% endfor %}
+</ul>
+{% if resultado == "invalido" %}
+<p>Digite de novo o código mostrado na prévia.</p>
+<form method="post" action="/execucoes-pagas/confirmar">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="pedido" value="{{ pedido_id }}">
+  <label>Código digitado <input type="text" name="codigo" autocomplete="off" required></label>
+  <button type="submit" class="botao">Confirmar e executar</button>
+</form>
+{% elif resultado == "incerto" %}
+{% if pode_seguir("/execucoes") %}<p><a href="/execucoes">Ver as execuções</a></p>{% endif %}
+{% else %}
+{% if pode_seguir("/execucoes-pagas/nova") %}<p><a href="/execucoes-pagas/nova">Gerar uma nova prévia</a></p>{% endif %}
+{% endif %}
+{% endif %}
+{% endblock %}

@@ -23,7 +23,8 @@ ROTULOS = {"aguardando_codigo": "Aguardando o código de confirmação", "confir
            "em_execucao": "Em execução", "concluido": "Concluída", "falhou": "Falhou", "expirado": "Expirada",
            "recusado": "Recusada"}
 TERMINADOS = {"concluido", "falhou", "expirado", "recusado"}
-CHAVES = ["estado", "estado_rotulo", "terminado", "chamadas", "com_erro", "custo_usd", "ultima_chamada_em", "proxima_em_s"]
+CHAVES = ["estado", "estado_rotulo", "terminado", "chamadas", "com_erro", "custo_usd", "ultima_chamada_em", "proxima_em_s",
+          "custo_texto", "ultima_chamada_texto"]
 
 
 def _pagina(pid):
@@ -188,7 +189,8 @@ def test_json_do_dono(p):
     j = r.json()
     assert list(j) == CHAVES
     assert j == {"estado": "em_execucao", "estado_rotulo": "Em execução", "terminado": False, "chamadas": 3, "com_erro": 1,
-                 "custo_usd": 0.03, "ultima_chamada_em": "2026-12-03T10:05:30+00:00", "proxima_em_s": 5}
+                 "custo_usd": 0.03, "ultima_chamada_em": "2026-12-03T10:05:30+00:00", "proxima_em_s": 5,
+                 "custo_texto": "US$ 0,03", "ultima_chamada_texto": "03/12/2026 10:05"}
 
 
 def test_so_conta_as_chamadas_da_execucao_do_pedido(p):
@@ -232,7 +234,8 @@ def test_antes_de_comecar_nao_ha_chamadas(p, estado):
     _entrar(cli, "maria")
     j = cli.get(_json(pid)).json()
     assert j == {"estado": estado, "estado_rotulo": ROTULOS[estado], "terminado": False, "chamadas": 0, "com_erro": 0,
-                 "custo_usd": 0.0, "ultima_chamada_em": None, "proxima_em_s": 5}
+                 "custo_usd": 0.0, "ultima_chamada_em": None, "proxima_em_s": 5, "custo_texto": "US$ 0,00",
+                 "ultima_chamada_texto": "—"}
     url, proxima, valores, _ = _kpis(cli.get(_pagina(pid)))
     assert proxima == "5" and valores["andamento-ultima"] == "—" and valores["andamento-chamadas"] == "0"
     assert valores["andamento-estado"] == ROTULOS[estado]

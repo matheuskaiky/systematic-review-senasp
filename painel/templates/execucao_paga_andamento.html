@@ -10,4 +10,5 @@
 {% if ver_custos_do_pedido %}<div class="kpi"><span class="kpi-valor" id="andamento-custo">{{ fmt.moeda_usd(custo_usd) }}</span><span class="kpi-rotulo">Custo até agora</span></div>{% endif %}
 <div class="kpi"><span class="kpi-valor" id="andamento-ultima">{{ fmt.data_hora(ultima_chamada_em) }}</span><span class="kpi-rotulo">Última chamada</span></div>
 </div>
+<script src="/static/andamento.js" defer></script>
 {% endblock %}

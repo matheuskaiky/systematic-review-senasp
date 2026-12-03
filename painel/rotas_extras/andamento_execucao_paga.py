@@ -3,6 +3,7 @@
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
+from painel import formatacao
 from painel.rotas_extras import execucao_paga_nova
 
 ROTULOS_ESTADO = {
@@ -61,6 +62,8 @@ def _carregar_andamento(c, request: Request, pedido_id: str):
         "custo_usd": agregado["custo_usd"] if ver_custo else None,
         "ultima_chamada_em": agregado["ultima_chamada_em"],
         "proxima_em_s": None if terminado else _INTERVALO_POLL_S,
+        "custo_texto": formatacao.moeda_usd(agregado["custo_usd"]) if ver_custo else None,
+        "ultima_chamada_texto": formatacao.data_hora(agregado["ultima_chamada_em"]),
     }
     return (pid, dados), None
 

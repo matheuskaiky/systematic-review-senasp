@@ -168,7 +168,7 @@ def test_prontidao_com_a_situacao_curta_e_o_detalhe_ao_lado():
     h2, h5 = P.prontidao_h2(160, 40), P.prontidao_h5(10, 40)
     perdida = b.bloco_prontidao({"h2": h2, "h5": h5, "auditoria": P.prontidao_auditoria(80, 316, n_perdidas=1)})
     c = perdida["cartoes"][2]
-    assert (c["status"], c["classe"], c["detalhe"]) == ("meta não provada", "alerta", "mínimo atingido, mas há aplicação perdida")
+    assert (c["status"], c["classe"], c["detalhe"]) == ("Meta não provada", "alerta", "mínimo atingido, mas há aplicação perdida")
     ok = b.bloco_prontidao({"h2": h2, "h5": h5, "auditoria": P.prontidao_auditoria(59, 316)})
     assert [k["detalhe"] for k in ok["cartoes"]] == ["", "", ""]
     assert all(k["detalhe"] == "" for k in b.bloco_prontidao({}).get("cartoes", []))
@@ -179,7 +179,7 @@ def test_prontidao_com_a_situacao_curta_e_o_detalhe_ao_lado():
 
 def test_motivo_de_exclusao_da_execucao_fora_do_selo():
     modelo = (TEMPLATES / "execucao.html").read_text(encoding="utf-8")
-    assert ('{% else %}<span class="selo alerta">fora do relatório</span>{% if e.motivo_exclusao %} '
+    assert ('{% else %}<span class="selo alerta">Fora do relatório</span>{% if e.motivo_exclusao %} '
             '<span class="apoio livre">{{ e.motivo_exclusao }}</span>{% endif %}{% endif %}') in modelo
 
 

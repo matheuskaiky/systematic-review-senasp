@@ -3,7 +3,7 @@
 <div class="cartao sugestoes" id="sugestoes"><h2>Sugestões</h2>
   {% for sg in sugestoes %}
   <div class="sugestao">
-    <p><strong>{{ sg.rotulo }}</strong> — sugerido por {{ (sg.autor if ver_nomes else "Revisor") }} em {{ fmt.data_hora(sg.criado_em) }}{% if sg.vencida %} <span class="selo neutro">feita sobre uma decisão anterior</span>{% endif %}</p>
+    <p><strong>{{ sg.rotulo }}</strong> — sugerido por {{ (sg.autor if ver_nomes else "Revisor") }} em {{ fmt.data_hora(sg.criado_em) }}{% if sg.vencida %} <span class="selo neutro">Feita sobre uma decisão anterior</span>{% endif %}</p>
     {% if sg.motivo and sg.motivo|trim %}<p><small>{{ sg.motivo }}</small></p>{% endif %}
     {% if not ctx.somente_leitura and (pode_resolver or sg.minha) %}<div class="acoes-sugestao">
       {% if pode_resolver and not sg.vencida and not sg.minha %}<form method="post" action="{{ base_sugestoes }}/sugestoes/{{ sg.sugestao_id }}/aceitar{% if query %}?{{ query }}{% endif %}" class="em-linha"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="botao">Aceitar</button></form>{% endif %}

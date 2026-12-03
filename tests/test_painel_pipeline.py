@@ -28,7 +28,7 @@ def test_lista_de_execucoes_mostra_todas_com_situacao_e_relatorio(ctx):
     h = cli.get("/execucoes").text
     n = _um(copia, "SELECT COUNT(*) FROM execucoes")
     assert len(re.findall(r'<a href="/execucoes/\d{8}_', h)) == n
-    assert "concluída" in h and "interrompida" in h and "falhou" in h and ">fora<" in h.replace("\n", "")
+    assert "Concluída" in h and "Interrompida" in h and "Falhou" in h and ">Fora<" in h.replace("\n", "")
 
 
 def test_detalhe_da_execucao_traz_funil_custos_falhas_config_e_nao_mostra_json_cru(ctx):
@@ -123,7 +123,7 @@ def test_detalhe_da_chamada_de_download_e_de_falha(ctx):
     assert "Página baixada" in cli.get(f"/chamadas/{cid}").text
     falha = _um(copia, "SELECT chamada_id FROM chamadas WHERE sucesso=0 AND etapa='classificacao' LIMIT 1")
     h = cli.get(f"/chamadas/{falha}").text
-    assert "falhou" in h and "Erro:" in h and "modelo indisponível" in h
+    assert "Falhou" in h and "Erro:" in h and "modelo indisponível" in h
 
 
 def test_segredos_sao_mascarados_na_tela_mas_nao_alterados_no_banco(ctx):

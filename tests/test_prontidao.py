@@ -149,7 +149,7 @@ def test_bloco_prontidao_textos_e_barras(tmp_path):
     assert por["h2"]["condicao"].startswith("20 achados verificados de 200 necessários; classe minoritária 5 de 40 necessários")
     assert por["h5"]["condicao"].startswith("8 artigos com decisão de triagem de 50; 3 incluídos e 5 excluídos (mínimo 10 de cada)")
     assert por["auditoria"]["condicao"] == "0 páginas negativas auditadas de 59, do universo de 70."
-    assert por["h2"]["status"] == "faltam 180" and por["h2"]["href"] == "/revisao/achados"
+    assert por["h2"]["status"] == "Faltam 180" and por["h2"]["href"] == "/revisao/achados"
     assert por["h5"]["href"] == "/literatura/triagem" and "auditoria-negativos-modelo" in por["auditoria"]["comando"]
     barra = str(por["h2"]["condicoes"][0]["barra"])
     assert 'class="barra-progresso"' in barra and 'role="img"' in barra and "<desc>" in barra and "20 / 200" in barra and "style=" not in barra
@@ -159,10 +159,10 @@ def test_bloco_prontidao_textos_e_barras(tmp_path):
 def test_bloco_destravado_e_aviso_de_aplicacao_perdida():
     h2, h5 = P.prontidao_h2(160, 40), P.prontidao_h5(10, 40)
     ok = b.bloco_prontidao({"h2": h2, "h5": h5, "auditoria": P.prontidao_auditoria(59, 316)})
-    assert ok["titulo"].startswith("Os três mínimos") and all(c["status"] == "destravado" for c in ok["cartoes"])
+    assert ok["titulo"].startswith("Os três mínimos") and all(c["status"] == "Destravado" for c in ok["cartoes"])
     assert 'class="be-conf"' in str(ok["cartoes"][0]["condicoes"][0]["barra"])
     perdida = b.bloco_prontidao({"h2": h2, "h5": h5, "auditoria": P.prontidao_auditoria(80, 316, n_perdidas=1)})
-    assert "meta não provada" in perdida["cartoes"][2]["status"]
+    assert "Meta não provada" in perdida["cartoes"][2]["status"]
     vazio = b.bloco_prontidao({})            # nunca levanta
     assert len(vazio["cartoes"]) == 3
 

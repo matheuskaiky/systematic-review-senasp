@@ -50,10 +50,10 @@ def test_so_a_ordenacao_nao_vira_ficha(cli):
 def test_fichas_com_rotulos_e_links_que_guardam_a_ordenacao(cli):
     h = cli.get("/literatura/artigos?decisao=pendente&rel=alta&brasil=certo&ordem=relevancia&llm=todos&p=2").text
     assert _fichas(h) == [
-        ("Decisão: pendente", "/literatura/artigos?rel=alta&amp;brasil=certo&amp;ordem=relevancia&amp;llm=todos", "Remover filtro Decisão"),
-        ("Relevância: alta", "/literatura/artigos?decisao=pendente&amp;brasil=certo&amp;ordem=relevancia&amp;llm=todos", "Remover filtro Relevância"),
+        ("Decisão: Pendente", "/literatura/artigos?rel=alta&amp;brasil=certo&amp;ordem=relevancia&amp;llm=todos", "Remover filtro Decisão"),
+        ("Relevância: Alta", "/literatura/artigos?decisao=pendente&amp;brasil=certo&amp;ordem=relevancia&amp;llm=todos", "Remover filtro Relevância"),
         ("Brasil: Brasil com certeza", "/literatura/artigos?decisao=pendente&amp;rel=alta&amp;ordem=relevancia&amp;llm=todos", "Remover filtro Brasil"),
-        ("Triagem LLM: todos (inclui excluídos)", "/literatura/artigos?decisao=pendente&amp;rel=alta&amp;brasil=certo&amp;ordem=relevancia",
+        ("Triagem LLM: Todos (inclui excluídos)", "/literatura/artigos?decisao=pendente&amp;rel=alta&amp;brasil=certo&amp;ordem=relevancia",
          "Remover filtro Triagem LLM"),
     ]
     assert '<a class="limpar-filtros" href="/literatura/artigos">Limpar filtros</a>' in h

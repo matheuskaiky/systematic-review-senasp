@@ -8,13 +8,13 @@
 
 <form class="filtros" method="get" action="/admin/auditoria">
   <label>Ação <select name="acao">
-    <option value="">todas</option>
+    <option value="">Todas</option>
     {% for a in acoes_auditoria %}
     <option value="{{ a }}"{% if acao_ativa == a %} selected{% endif %}>{{ rotulos.rotulo(rotulos.ACOES_AUDITORIA, a) }}</option>
     {% endfor %}
   </select></label>
   <label>Alvo <select name="alvo">
-    <option value="">todos</option>
+    <option value="">Todos</option>
     {% for a in alvos %}
     <option value="{{ a }}"{% if alvo_ativo == a %} selected{% endif %}>{{ a }}</option>
     {% endfor %}

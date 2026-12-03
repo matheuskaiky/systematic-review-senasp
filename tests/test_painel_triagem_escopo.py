@@ -335,7 +335,7 @@ def test_linha_de_contagem_e_alternancia_da_triagem_llm(cenario):
     h = cli.get("/literatura/artigos").text
     assert re.search(r"<strong class=\"em-linha\">3</strong> artigos excluídos pelo modelo estão ocultos desta lista", h)
     assert 'href="/literatura/artigos?llm=todos">Mostrar</a>' in h and "llm=excluido" in h
-    assert '<select name="llm">' in h and "padrão (sem os excluídos pelo modelo)" in h and "apenas excluídos pelo modelo" in h
+    assert '<select name="llm">' in h and "Padrão (sem os excluídos pelo modelo)" in h and "Apenas excluídos pelo modelo" in h
     # a linha respeita os outros filtros e some quando o filtro ja mostra os excluidos
     assert "estão ocultos" not in cli.get("/literatura/artigos?llm=todos").text
     assert "estão ocultos" not in cli.get("/literatura/artigos?llm=excluido").text

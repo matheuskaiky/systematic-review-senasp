@@ -483,9 +483,9 @@ def bloco_prontidao(d):
         if situacao:
             status, classe, detalhe = situacao
         elif trava.get("destravado"):
-            status, classe, detalhe = "destravado", "ok", ""
+            status, classe, detalhe = "Destravado", "ok", ""
         else:
-            status, classe, detalhe = f"faltam {fmt.numero(trava.get('faltam'))}", "neutro", ""
+            status, classe, detalhe = f"Faltam {fmt.numero(trava.get('faltam'))}", "neutro", ""
         return {"id": id_, "titulo": titulo, "condicao": condicao, "condicoes": condicoes, "status": status, "classe": classe,
                 "detalhe": detalhe, "destravado": bool(trava.get("destravado")), "faltam": trava.get("faltam", 0), "href": href,
                 "rotulo_link": rotulo_link, "comando": comando, "nota": nota}
@@ -508,7 +508,7 @@ def bloco_prontidao(d):
                f"do universo de {fmt.numero(au.get('n_universo'))}.",
                None, None, comando="python main.py auditoria-negativos-modelo --amostra %d" % (ca[0].get("minimo") or 0),
                nota=("O mínimo vale se nenhuma aplicação perdida for encontrada; achando alguma, a meta de 5% exige mais páginas."),
-               situacao=(("meta não provada", "alerta", "mínimo atingido, mas há aplicação perdida")
+               situacao=(("Meta não provada", "alerta", "mínimo atingido, mas há aplicação perdida")
                          if ca[0].get("destravado") and au.get("n_perdidas") else None)),
     ]
     abertas = [c for c in cartoes if not c["destravado"]]

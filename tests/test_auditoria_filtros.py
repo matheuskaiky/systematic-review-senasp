@@ -334,9 +334,9 @@ def test_formulario_de_filtros(adm):
     form = h[i:h.index("</form>", i)]
     assert 'name="alvo"' in form
     opcoes_acao = re.findall(r'<option value="([^"]*)"[^>]*>([^<]*)</option>', form[:form.index('name="alvo"')])
-    assert opcoes_acao == [("", "todas")] + [(a, R.ACOES_AUDITORIA[a]) for a in A.ACOES_AUDITORIA]
+    assert opcoes_acao == [("", "Todas")] + [(a, R.ACOES_AUDITORIA[a]) for a in A.ACOES_AUDITORIA]
     opcoes_alvo = re.findall(r'<option value="([^"]*)"[^>]*>([^<]*)</option>', form[form.index('name="alvo"'):])
-    assert opcoes_alvo == [("", "todos"), ("&lt;b&gt;&amp;", "&lt;b&gt;&amp;"), ("Ágata", "Ágata"), ("bia", "bia")]
+    assert opcoes_alvo == [("", "Todos"), ("&lt;b&gt;&amp;", "&lt;b&gt;&amp;"), ("Ágata", "Ágata"), ("bia", "bia")]
     assert '<label>Ação <select name="acao">' in form and '<label>Alvo <select name="alvo">' in form
     assert '<button class="botao" type="submit">Filtrar</button>' in form
     assert "Limpar" not in form and " selected" not in form

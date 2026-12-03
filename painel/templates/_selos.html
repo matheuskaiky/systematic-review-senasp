@@ -24,9 +24,9 @@
 {# Uma grafia bruta reunida a uma entidade: o texto como o modelo escreveu, quantos achados e QUAL camada a reuniu (nunca só por cor: glifo e texto). #}
 {% macro grafia(v, motivo=true) -%}
 <code>{{ v.bruto }}</code> <small class="fornecedor">×{{ v.n }}</small>
-{%- if v.camada == 1 %} <span class="selo ok camada" title="{{ v.motivo }}">pelo cadastro</span>
-{%- elif v.camada == 2 %} <span class="selo neutro camada" title="{{ v.motivo }}">sigla e nome por extenso</span>
-{%- elif v.camada == 3 %} <span class="selo alerta camada" title="{{ v.motivo }}">unificado por semelhança</span>{% endif %}
+{%- if v.camada == 1 %} <span class="selo ok camada" title="{{ v.motivo }}">Pelo cadastro</span>
+{%- elif v.camada == 2 %} <span class="selo neutro camada" title="{{ v.motivo }}">Sigla e nome por extenso</span>
+{%- elif v.camada == 3 %} <span class="selo alerta camada" title="{{ v.motivo }}">Unificado por semelhança</span>{% endif %}
 {%- if motivo and v.motivo %}<br><small class="inclui">{{ v.motivo }}</small>{% endif %}
 {%- endmacro %}
 {# Dica discreta para achado sem nome de solução (o modelo não citou um nome próprio). #}

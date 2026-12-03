@@ -502,7 +502,7 @@ def test_entidades_nome_com_html_e_escapado_nas_opcoes_no_resumo_e_na_dica(model
 def test_entidades_seletor_de_solucao_lista_os_nomes_canonicos(modelo_entidades):
     cli, *_ = modelo_entidades
     h = cli.get("/achados?solucao=Delta+Bot&uf=PI").text
-    assert '<option value="Delta Bot" selected>Delta Bot</option>' in h and '<option value="nomeada">só as nomeadas</option>' in h
+    assert '<option value="Delta Bot" selected>Delta Bot</option>' in h and '<option value="nomeada">Só as nomeadas</option>' in h
     assert h.count('<option value="Delta Bot"') == 1                                 # duas entidades com o mesmo nome: uma opcao so
     assert '<option value="DB Bot"' not in h                                         # grafia bruta nao e opcao
 
@@ -511,11 +511,11 @@ def test_entidades_solucoes_cartoes_somam_as_variantes_ao_cadastro(modelo_entida
     cli, ids, banco, ctx = modelo_entidades
     h = cli.get("/solucoes").text
     delta = cartao(h, "Delta Bot")
-    assert "<code>DB Bot</code>" in delta and "<code>Delta-Bot</code>" in delta and "pelo cadastro" in delta
-    assert "unificado por semelhança" not in delta
+    assert "<code>DB Bot</code>" in delta and "<code>Delta-Bot</code>" in delta and "Pelo cadastro" in delta
+    assert "Unificado por semelhança" not in delta
     assert linha_do_resumo(h, "Delta Bot")[4] == "3"                                    # os tres achados do PI; o "Delta Bot" do SP e de outra entidade
     poli = cartao(h, "Policiamento Preditivo Inteligente")
-    assert "<code>Policiamnto Preditivo Inteligente</code>" in poli and "unificado por semelhança" in poli
+    assert "<code>Policiamnto Preditivo Inteligente</code>" in poli and "Unificado por semelhança" in poli
     assert "semelhança lexical" in poli and "Ver os 2 achados da entidade" in texto(poli)
     assert linha_do_resumo(h, "Policiamento Preditivo Inteligente")[4] == "2"           # o typo entra na conta mesmo sem citar o nome exato
     assert "pela grafia «Policiamnto Preditivo Inteligente», unificada a este nome" in texto(poli)
@@ -526,7 +526,7 @@ def test_entidades_solucoes_tabela_de_todas_as_nomeadas_marca_as_camadas(modelo_
     cli, *_ = modelo_entidades
     h = cli.get("/solucoes").text
     secao = re.search(r'<section class="cartao" aria-labelledby="todas-nomeadas-h".*?</section>', h, re.S).group(0)
-    assert "pelo cadastro" in secao and "sigla e nome por extenso" in secao and "unificado por semelhança" in secao
+    assert "Pelo cadastro" in secao and "Sigla e nome por extenso" in secao and "Unificado por semelhança" in secao
     assert "<code>Sistema Sigma Nacional Aberto</code>" in secao and "<code>SNA</code>" in secao
     assert "fora da lista" in secao and "solução conhecida" in secao
     assert ">Operação Zeta I</a>" in secao and ">Operação Zeta II</a>" in secao                     # nada escondido: sao entidades diferentes

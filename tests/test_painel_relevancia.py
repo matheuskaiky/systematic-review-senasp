@@ -82,7 +82,7 @@ def test_lista_traz_selects_e_a_regra_com_as_listas_de_marcadores(ctx):
     h = cli.get("/literatura/artigos?rel=media&ordem=relevancia").text
     assert '<select name="rel">' in h and '<select name="ordem">' in h
     assert re.search(r'<option value="media" selected>', h) and re.search(r'<option value="relevancia" selected>', h)
-    assert "mais relevantes primeiro" in h and "padrão da triagem" in h
+    assert "Mais relevantes primeiro" in h and "Padrão da triagem" in h
     assert '<details class="ajuda-filtros"><summary>Como os filtros decidem</summary>' in h
     assert '<h2 class="subtitulo-ajuda" id="como-a-relevancia-e-calculada">Relevância</h2>' in h
     for esperado in ("polícia militar", "segurança pública", "brasileir*", "law enforcement", "unesc.net"):

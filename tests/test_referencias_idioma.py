@@ -123,7 +123,7 @@ def test_idioma_invalido_e_404(banco, tmp_path, idioma):
 
 def test_select_do_filtro_na_ordem(banco, tmp_path):
     form = re.search(r'<form class="filtros".*?</form>', _cli(banco, tmp_path).get("/literatura/referencias").text, re.S).group(0)
-    assert ('<label>Idioma da busca <select name="idioma"><option value="">todos</option><option value="so_portugues">Só português'
+    assert ('<label>Idioma da busca <select name="idioma"><option value="">Todos</option><option value="so_portugues">Só português'
             '</option><option value="sem_filtro">Sem filtro</option><option value="as_duas">As duas</option></select></label>') in form
     assert form.index('name="recorte"') < form.index('name="idioma"') < form.index('name="q"')
 

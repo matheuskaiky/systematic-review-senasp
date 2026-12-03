@@ -6,7 +6,7 @@
 <p class="trilha"><a href="/chamadas">Chamadas</a> › nº {{ c.chamada_id }}</p>
 <h1>{{ c.etapa }} <small>{{ c.provedor }} · {{ c.operacao or "" }}</small></h1>
 {% set mr = rotulos.motivo_robots(c.erro) if not c.sucesso else none %}
-<p class="selos">{% if c.sucesso %}<span class="selo ok">com sucesso</span>{% elif mr %}{{ s.robots(c.erro) }}{% else %}<span class="selo st-descartado">falhou</span>{% endif %}
+<p class="selos">{% if c.sucesso %}<span class="selo ok">Com sucesso</span>{% elif mr %}{{ s.robots(c.erro) }}{% else %}<span class="selo st-descartado">Falhou</span>{% endif %}
   {% if c.http_status %}<span class="selo neutro">HTTP {{ c.http_status }}</span>{% endif %}
   {% if c.tentativas and c.tentativas > 1 %}<span class="selo alerta">{{ c.tentativas }} tentativas</span>{% endif %}</p>
 {% if mr %}<div class="aviso {{ 'robots-proibido' if mr.chave == 'bloqueado_por_robots' else 'robots-preventivo' }}" role="note">
@@ -42,7 +42,7 @@
 </section>{% endif %}
 {% if c.pagina_baixada %}<section class="cartao"><h2>Página baixada</h2>
   <dl class="ficha"><dt>Endereço final</dt><dd>{{ c.pagina_baixada.url_final }}</dd><dt>Tipo</dt><dd>{{ c.pagina_baixada.content_type }}</dd><dt>Tamanho</dt><dd>{{ fmt.numero(c.pagina_baixada.n_bytes) }} bytes{% if c.pagina_baixada.truncado %} (cortado no limite){% endif %}</dd>
-    <dt>Texto extraído</dt><dd>{% if c.pagina_baixada.extracao_ok %}{{ fmt.numero(c.pagina_baixada.n_chars) }} caracteres ({{ c.pagina_baixada.extrator }}){% else %}<span class="selo alerta">falhou</span> {{ rotulos.motivo_falha(c.pagina_baixada.motivo_falha) }}{% endif %}</dd></dl></section>{% endif %}
+    <dt>Texto extraído</dt><dd>{% if c.pagina_baixada.extracao_ok %}{{ fmt.numero(c.pagina_baixada.n_chars) }} caracteres ({{ c.pagina_baixada.extrator }}){% else %}<span class="selo alerta">Falhou</span> {{ rotulos.motivo_falha(c.pagina_baixada.motivo_falha) }}{% endif %}</dd></dl></section>{% endif %}
 
 <section class="cartao"><h2>Resposta bruta</h2>
   {% if not bruto.existe %}<p class="vazio">{{ bruto.aviso or "Esta chamada não guardou resposta (falha antes de haver resposta)." }}</p>

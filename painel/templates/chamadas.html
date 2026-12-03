@@ -7,17 +7,17 @@
 <p class="sub">Cada chamada externa (busca, download, classificação): o que foi enviado, o que voltou{% if ver_custos %}, quanto custou{% endif %} e quanto demorou.</p>
 <form class="filtros" method="get" action="/chamadas">
   <label class="larga">Buscar <input type="search" name="q" value="{{ filtros.q or '' }}" placeholder="mensagem de erro ou alvo" aria-keyshortcuts="/" data-atalho-busca></label>
-  <label>Execução <select name="run"><option value="">todas</option>{% for r in opcoes.runs %}<option value="{{ r }}"{% if filtros.run == r %} selected{% endif %}>{{ r }}</option>{% endfor %}</select></label>
-  <label>Etapa <select name="etapa"><option value="">todas</option>{% for r in opcoes.etapas %}<option value="{{ r }}"{% if filtros.etapa == r %} selected{% endif %}>{{ r }}</option>{% endfor %}</select></label>
-  <label>Resultado <select name="resultado"><option value="">todos</option><option value="ok"{% if filtros.resultado == "ok" %} selected{% endif %}>com sucesso</option><option value="falha"{% if filtros.resultado == "falha" %} selected{% endif %}>com falha</option>
-    <optgroup label="Bloqueios pelo robots.txt"><option value="robots_proibido"{% if filtros.resultado == "robots_proibido" %} selected{% endif %}>proibido pelo site (Disallow)</option><option value="robots_inacessivel"{% if filtros.resultado == "robots_inacessivel" %} selected{% endif %}>bloqueio preventivo (robots.txt indisponível)</option></optgroup></select></label>
+  <label>Execução <select name="run"><option value="">Todas</option>{% for r in opcoes.runs %}<option value="{{ r }}"{% if filtros.run == r %} selected{% endif %}>{{ r }}</option>{% endfor %}</select></label>
+  <label>Etapa <select name="etapa"><option value="">Todas</option>{% for r in opcoes.etapas %}<option value="{{ r }}"{% if filtros.etapa == r %} selected{% endif %}>{{ r }}</option>{% endfor %}</select></label>
+  <label>Resultado <select name="resultado"><option value="">Todos</option><option value="ok"{% if filtros.resultado == "ok" %} selected{% endif %}>Com sucesso</option><option value="falha"{% if filtros.resultado == "falha" %} selected{% endif %}>Com falha</option>
+    <optgroup label="Bloqueios pelo robots.txt"><option value="robots_proibido"{% if filtros.resultado == "robots_proibido" %} selected{% endif %}>Proibido pelo site (Disallow)</option><option value="robots_inacessivel"{% if filtros.resultado == "robots_inacessivel" %} selected{% endif %}>Bloqueio preventivo (robots.txt indisponível)</option></optgroup></select></label>
   <button class="botao" type="submit">Filtrar</button>
   <details class="mais-filtros"{% if filtros.provedor or filtros.uf %} open{% endif %}><summary>Mais filtros</summary><div class="mais-filtros-campos">
-  <label>Provedor <select name="provedor"><option value="">todos</option>{% for r in opcoes.provedores %}<option value="{{ r }}"{% if filtros.provedor == r %} selected{% endif %}>{{ r }}</option>{% endfor %}</select></label>
-  <label>UF <select name="uf"><option value="">todas</option>{% for sigla in ctx.ufs %}<option value="{{ sigla }}"{% if filtros.uf == sigla %} selected{% endif %}>{{ sigla }}</option>{% endfor %}</select></label>
+  <label>Provedor <select name="provedor"><option value="">Todos</option>{% for r in opcoes.provedores %}<option value="{{ r }}"{% if filtros.provedor == r %} selected{% endif %}>{{ r }}</option>{% endfor %}</select></label>
+  <label>UF <select name="uf"><option value="">Todas</option>{% for sigla in ctx.ufs %}<option value="{{ sigla }}"{% if filtros.uf == sigla %} selected{% endif %}>{{ sigla }}</option>{% endfor %}</select></label>
   </div></details>
 </form>
-{{ f.fichas("/chamadas", filtros, [("q", "Busca", none), ("run", "Execução", none), ("etapa", "Etapa", none), ("resultado", "Resultado", {"ok": "com sucesso", "falha": "com falha", "robots_proibido": "proibido pelo site (Disallow)", "robots_inacessivel": "bloqueio preventivo (robots.txt indisponível)"}), ("provedor", "Provedor", none), ("uf", "UF", none)]) }}
+{{ f.fichas("/chamadas", filtros, [("q", "Busca", none), ("run", "Execução", none), ("etapa", "Etapa", none), ("resultado", "Resultado", {"ok": "Com sucesso", "falha": "Com falha", "robots_proibido": "Proibido pelo site (Disallow)", "robots_inacessivel": "Bloqueio preventivo (robots.txt indisponível)"}), ("provedor", "Provedor", none), ("uf", "UF", none)]) }}
 <p class="contagem"><strong>{{ fmt.numero(res.total) }}</strong> {{ fmt.pl(res.total, "chamada", "chamadas") }}</p>
 <p class="legenda-robots">Bloqueios pelo robots.txt:
   {% set p_curto, p_det = rotulos.dividir_rotulo(rotulos.MOTIVOS_DOWNLOAD.bloqueado_por_robots) %}{% set i_curto, i_det = rotulos.dividir_rotulo(rotulos.MOTIVOS_DOWNLOAD.robots_inacessivel) %}<a class="selo robots-proibido" href="/chamadas?{{ {'etapa': 'download', 'resultado': 'robots_proibido'}|urlencode }}" title="{{ rotulos.EXPLICACAO_MOTIVOS_DOWNLOAD.bloqueado_por_robots }}">{{ p_curto }}</a>{% if p_det %} <span class="apoio livre">{{ p_det }}</span>{% endif %}
@@ -34,7 +34,7 @@
     <tr><td><a href="/chamadas/{{ c.chamada_id }}">{{ c.chamada_id }}</a></td><td data-valor="{{ c.requisitado_em or '' }}">{{ fmt.data_hora(c.requisitado_em) }}</td><td>{{ c.etapa }}</td><td>{{ c.provedor }}</td>
       <td>{{ c.alvo_id or "—" }}{% if c.uf %} <small>({{ c.uf }})</small>{% endif %}</td>
       {% set mr = rotulos.motivo_robots(c.erro) if not c.sucesso else none %}
-      <td>{% if c.sucesso %}<span class="selo ok">ok</span>{% elif mr %}{{ s.robots(c.erro) }}{% if mr.apos_redirecionamento %}<br><small>{{ (c.erro or "")[:100] }}</small>{% endif %}{% else %}<span class="selo st-descartado">falha</span><br><small>{{ (c.erro or "")[:80] }}</small>{% endif %}
+      <td>{% if c.sucesso %}<span class="selo ok">OK</span>{% elif mr %}{{ s.robots(c.erro) }}{% if mr.apos_redirecionamento %}<br><small>{{ (c.erro or "")[:100] }}</small>{% endif %}{% else %}<span class="selo st-descartado">Falha</span><br><small>{{ (c.erro or "")[:80] }}</small>{% endif %}
         {% if c.tentativas and c.tentativas > 1 %}<br><small>{{ c.tentativas }} tentativas</small>{% endif %}</td>
       <td class="num" data-valor="{{ c.latencia_ms if c.latencia_ms is not none else '' }}">{{ fmt.numero(c.latencia_ms) }} ms</td>{% if ver_custos %}<td class="num" data-valor="{{ c.custo_usd if c.custo_usd is not none else '' }}">{{ fmt.moeda_usd(c.custo_usd) if c.custo_usd is not none else "—" }}</td>{% endif %}</tr>
   {% endfor %}</tbody></table></div>

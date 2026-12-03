@@ -95,9 +95,9 @@
   {% if not entidades %}<p class="vazio">Nenhum achado vigente tem nome de solução.</p>
   {% else %}
   <p class="explica">{{ entidades|length }} {{ fmt.pl(entidades|length, "entidade", "entidades") }} e {{ n_achados_nomeados }} {{ fmt.pl(n_achados_nomeados, "achado", "achados") }}. O modelo escreve o mesmo sistema de várias formas; o painel as reúne em uma entidade, por três regras em ordem de confiança:
-    <span class="selo ok camada">pelo cadastro</span> (nome ou apelido de uma solução conhecida, na mesma UF),
-    <span class="selo neutro camada">sigla e nome por extenso</span> (as iniciais do nome formam a sigla, ou o formato “Nome (SIGLA)”) e
-    <span class="selo alerta camada">unificado por semelhança</span> (grafia equivalente ou muito parecida, sempre com os mesmos números e na mesma UF), a mais fraca: confira-a. Nada é fundido entre UFs diferentes e nenhum valor do banco é alterado. Nomes sem par aparecem sozinhos.</p>
+    <span class="selo ok camada">Pelo cadastro</span> (nome ou apelido de uma solução conhecida, na mesma UF),
+    <span class="selo neutro camada">Sigla e nome por extenso</span> (as iniciais do nome formam a sigla, ou o formato “Nome (SIGLA)”) e
+    <span class="selo alerta camada">Unificado por semelhança</span> (grafia equivalente ou muito parecida, sempre com os mesmos números e na mesma UF), a mais fraca: confira-a. Nada é fundido entre UFs diferentes e nenhum valor do banco é alterado. Nomes sem par aparecem sozinhos.</p>
   <div class="tabela-rolavel"><table>
     <caption class="so-leitor">Entidades de nome de solução e as grafias reunidas em cada uma</caption>
     <thead><tr><th scope="col">Entidade</th><th scope="col">UF</th><th scope="col" class="num">Achados</th><th scope="col">Cadastro</th><th scope="col">Grafias reunidas</th></tr></thead>

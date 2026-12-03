@@ -137,7 +137,7 @@ def test_filtro_so_as_nomeadas_conta_e_pagina_guardando_o_parametro(cli, modelo)
     h2 = cli.get("/achados?solucao=nomeada&p=2").text
     assert 'href="/achados?solucao=nomeada&amp;p=1"' in h2
     # nenhuma linha anônima passa pelo filtro, e o seletor mostra a opção marcada
-    assert 'class="sem-nome"' not in h and '<option value="nomeada" selected>só as nomeadas</option>' in h
+    assert 'class="sem-nome"' not in h and '<option value="nomeada" selected>Só as nomeadas</option>' in h
     # combina com outros filtros e continua valendo na revisão
     so_sp = n_achados(cli.get("/achados?solucao=nomeada&uf=PI").text)
     assert 0 < so_sp <= esperado
@@ -331,7 +331,7 @@ def test_chamadas_distingue_as_duas_razoes_no_filtro_e_na_coluna(cli, modelo):
     assert f"<strong>{n_proib}</strong> {'chamada' if n_proib == 1 else 'chamadas'}" in p
     corpo = p.split("<tbody>")[1]
     assert "robots-proibido" in corpo and "robots-preventivo" not in corpo
-    assert "Proibido pelo site</span> <span class=\"apoio livre\">(diretiva Disallow do robots.txt)</span>" in corpo and '<span class="selo st-descartado">falha</span>' not in corpo
+    assert "Proibido pelo site</span> <span class=\"apoio livre\">(diretiva Disallow do robots.txt)</span>" in corpo and '<span class="selo st-descartado">Falha</span>' not in corpo
     i = cli.get("/chamadas?resultado=robots_inacessivel").text
     assert f"<strong>{n_inac}</strong> {'chamada' if n_inac == 1 else 'chamadas'}" in i
     corpo = i.split("<tbody>")[1]
@@ -345,7 +345,7 @@ def test_chamadas_distingue_as_duas_razoes_no_filtro_e_na_coluna(cli, modelo):
         assert 'class="selo robots-preventivo" href="/chamadas?etapa=download&amp;resultado=robots_inacessivel"' in h
         assert verificar(h) == []
     # falha comum continua com o selo de falha
-    assert '<span class="selo st-descartado">falha</span>' in cli.get("/chamadas?resultado=falha&etapa=download").text
+    assert '<span class="selo st-descartado">Falha</span>' in cli.get("/chamadas?resultado=falha&etapa=download").text
     # os dois valores novos guardam os outros filtros na paginação
     assert "resultado=robots_inacessivel" in cli.get("/chamadas?resultado=robots_inacessivel&etapa=download").text
 

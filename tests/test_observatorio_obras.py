@@ -360,14 +360,14 @@ def test_formulario_completo_e_padroes(sintetico):
     op = {n: o for _, n, o in s}
     assert op["perspectiva"] == [(k, k == "integrada", t) for k, t in OV.PERSPECTIVAS]
     assert op["universo"] == [(k, k == "elegiveis", t) for k, t in OV.UNIVERSOS]
-    assert op["combinacao"] == [("", False, "qualquer")] + [(k, False, t) for k, t in OV.combinacoes(NOMES)]
-    assert op["conjunto"] == [("", False, "qualquer")] + [(n, False, n) for n in NOMES]
-    assert op["fonte"] == [("", False, "qualquer")] + [(k, False, t) for k, t in OV.FONTES]
-    assert op["angulo"] == [("", False, "qualquer"), ("vies_algoritmico", False, "Viés algorítmico"),
+    assert op["combinacao"] == [("", False, "Qualquer")] + [(k, False, t) for k, t in OV.combinacoes(NOMES)]
+    assert op["conjunto"] == [("", False, "Qualquer")] + [(n, False, n) for n in NOMES]
+    assert op["fonte"] == [("", False, "Qualquer")] + [(k, False, t) for k, t in OV.FONTES]
+    assert op["angulo"] == [("", False, "Qualquer"), ("vies_algoritmico", False, "Viés algorítmico"),
                             ("aplicacoes_tecnologicas", False, "Aplicações tecnológicas"), ("sem_angulo", False, "Sem ângulo")]
-    assert op["eixo"] == [("", False, "qualquer"), ("E1", False, "E1"), ("E2", False, "E2"), ("E3", False, "E3"),
+    assert op["eixo"] == [("", False, "Qualquer"), ("E1", False, "E1"), ("E2", False, "E2"), ("E3", False, "E3"),
                           ("sem_eixo", False, "Sem eixo")]
-    assert op["divergencia"] == [("", False, "qualquer"), ("com", False, "Com divergência entre os itens"),
+    assert op["divergencia"] == [("", False, "Qualquer"), ("com", False, "Com divergência entre os itens"),
                                  ("sem", False, "Sem divergência entre os itens")]
     assert '<button class="botao" type="submit">Filtrar</button>' in cli.get("/observatorio/obras").text
     assert 'href="/observatorio/obras">Limpar</a>' not in cli.get("/observatorio/obras").text

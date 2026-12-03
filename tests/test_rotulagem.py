@@ -348,7 +348,7 @@ def test_ciclo_completo_gerar_preencher_importar_e_a_trava_abre(ambiente, monkey
     _rodar(monkeypatch, "rotulagem-modelo", "--listar")
     assert "Nada a gerar" in capsys.readouterr().out
     cartoes = blocos.bloco_prontidao(LeituraPainelSQLite(banco).analise_prontidao())["cartoes"]
-    assert all(c["status"] == "destravado" for c in cartoes)
+    assert all(c["status"] == "Destravado" for c in cartoes)
 
 
 def test_importacao_independente_nao_abre_a_trava(ambiente, monkeypatch):

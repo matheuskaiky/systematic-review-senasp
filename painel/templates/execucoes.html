@@ -16,10 +16,10 @@
   <tbody>{% for e in itens %}
     <tr><td><a href="/execucoes/{{ e.run_id }}"><code>{{ e.run_id }}</code></a>{% if e.runs_origem %}<br><small>entrada: {% for r in e.runs_origem %}<code>{{ r }}</code>{{ ", " if not loop.last }}{% endfor %}</small>{% endif %}</td>
       <td>{{ e.comando }}</td>
-      <td>{% if e.status == "concluida" %}<span class="selo ok">concluída</span>{% elif e.status == "em_andamento" %}<span class="selo alerta">em andamento</span>{% else %}<span class="selo st-descartado">{{ e.status }}</span>{% endif %}</td>
+      <td>{% if e.status == "concluida" %}<span class="selo ok">Concluída</span>{% elif e.status == "em_andamento" %}<span class="selo alerta">Em andamento</span>{% elif e.status == "falhou" %}<span class="selo st-descartado">Falhou</span>{% elif e.status == "interrompida" %}<span class="selo st-descartado">Interrompida</span>{% else %}<span class="selo st-descartado">{{ e.status }}</span>{% endif %}</td>
       <td>{{ fmt.data_hora(e.iniciado_em) }}</td><td>{{ fmt.duracao(e.iniciado_em, e.finalizado_em) }}</td>
       <td class="num">{{ fmt.numero(e.n_chamadas) }}</td><td class="num">{{ fmt.numero(e.n_falhas) }}</td>{% if ver_custos %}<td class="num">{{ fmt.moeda_usd(e.custo_usd) }}</td>{% endif %}
-      <td>{% if e.no_relatorio %}dentro{% else %}<span class="selo neutro" title="{{ e.motivo_exclusao or '' }}">fora</span>{% endif %}</td></tr>
+      <td>{% if e.no_relatorio %}Dentro{% else %}<span class="selo neutro" title="{{ e.motivo_exclusao or '' }}">Fora</span>{% endif %}</td></tr>
   {% endfor %}</tbody></table></div>
 {% endif %}
 {% endblock %}

@@ -6,13 +6,13 @@
 <p class="trilha"><a href="/execucoes">Execuções</a> › {{ e.run_id }}</p>
 <h1>{{ e.comando }} <small><code>{{ e.run_id }}</code></small></h1>
 <p class="selos">
-  {% if e.status == "concluida" %}<span class="selo ok">concluída</span>{% elif e.status == "em_andamento" %}<span class="selo alerta">em andamento (a página se atualiza sozinha a cada 5 s)</span>{% else %}<span class="selo st-descartado">{{ e.status }}</span>{% endif %}
-  {% if e.no_relatorio %}<span class="selo ok">dentro do relatório</span>{% else %}<span class="selo alerta">fora do relatório</span>{% if e.motivo_exclusao %} <span class="apoio livre">{{ e.motivo_exclusao }}</span>{% endif %}{% endif %}
+  {% if e.status == "concluida" %}<span class="selo ok">Concluída</span>{% elif e.status == "em_andamento" %}<span class="selo alerta">Em andamento (a página se atualiza sozinha a cada 5 s)</span>{% elif e.status == "falhou" %}<span class="selo st-descartado">Falhou</span>{% elif e.status == "interrompida" %}<span class="selo st-descartado">Interrompida</span>{% else %}<span class="selo st-descartado">{{ e.status }}</span>{% endif %}
+  {% if e.no_relatorio %}<span class="selo ok">Dentro do relatório</span>{% else %}<span class="selo alerta">Fora do relatório</span>{% if e.motivo_exclusao %} <span class="apoio livre">{{ e.motivo_exclusao }}</span>{% endif %}{% endif %}
 </p>
 <dl class="ficha">
   <dt>Início</dt><dd>{{ fmt.data_hora(e.iniciado_em) }}{% if e.finalizado_em %} · duração {{ fmt.duracao(e.iniciado_em, e.finalizado_em) }}{% endif %}</dd>
   <dt>Configuração</dt><dd><code>{{ e.config_hash }}</code> · veja a configuração completa no fim da página</dd>
-  <dt>Código</dt><dd><code>{{ e.commit_git or "—" }}</code>{% if e.commit_git and "+sujo" in e.commit_git %} <span class="selo alerta">código com alterações não commitadas</span>{% endif %}</dd>
+  <dt>Código</dt><dd><code>{{ e.commit_git or "—" }}</code>{% if e.commit_git and "+sujo" in e.commit_git %} <span class="selo alerta">Código com alterações não commitadas</span>{% endif %}</dd>
   {% if e.runs_origem %}<dt>Entrada</dt><dd>{% for r in e.runs_origem %}<a href="/execucoes/{{ r }}"><code>{{ r }}</code></a>{{ ", " if not loop.last }}{% endfor %} (<code>--de</code>)</dd>{% endif %}
   {% if e.run_destino %}<dt>Alimentou</dt><dd>{% for r in e.run_destino %}<a href="/execucoes/{{ r }}"><code>{{ r }}</code></a>{{ ", " if not loop.last }}{% endfor %}</dd>{% endif %}
   {% if ver_custos %}<dt>Custo registrado</dt><dd>{{ fmt.moeda_usd(custo_total) }}</dd>{% endif %}

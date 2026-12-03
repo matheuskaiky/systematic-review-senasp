@@ -229,6 +229,6 @@ def test_motivo_de_exclusao_da_execucao_quebra_linha():
     """Regressao (achada ao medir a copia do banco real a 1280, 1366 e 420 px): o motivo de exclusao e texto livre e longo; dentro de um
     selo sem quebra de linha ele alargava a pagina inteira (scrollWidth 1382 contra 1280). Ele fica fora do selo, em texto que quebra."""
     modelo = (PAINEL / "templates" / "execucao.html").read_text(encoding="utf-8")
-    assert '<span class="selo alerta">fora do relatório</span>{% if e.motivo_exclusao %} <span class="apoio livre">' in modelo
+    assert '<span class="selo alerta">Fora do relatório</span>{% if e.motivo_exclusao %} <span class="apoio livre">' in modelo
     css = _css("painel.css")
     assert re.search(r"\.apoio\.livre\s*\{[^}]*white-space:\s*normal", css)

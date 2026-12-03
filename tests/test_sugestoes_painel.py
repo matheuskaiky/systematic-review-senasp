@@ -13,7 +13,7 @@ from test_painel_acessibilidade import verificar
 from dominio import autenticacao as A
 
 CARTAO = '<div class="cartao sugestoes" id="sugestoes">'
-VENCIDA_SELO = '<span class="selo neutro">feita sobre uma decisão anterior</span>'
+VENCIDA_SELO = '<span class="selo neutro">Feita sobre uma decisão anterior</span>'
 
 
 def _um(copia, sql, *args):

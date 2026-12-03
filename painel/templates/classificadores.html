@@ -36,7 +36,7 @@
     <tbody>{% for e in execucoes %}
       <tr><td>{% if pode_seguir("/execucoes/" ~ e.run_id) %}<a href="/execucoes/{{ e.run_id }}"><code>{{ e.run_id }}</code></a>{% else %}<code>{{ e.run_id }}</code>{% endif %}</td><td>{{ e.classificador or "—" }}</td><td>{{ e.prompt_versao or "—" }}</td>
         <td class="num">{{ fmt.numero(e.n_classificacoes) }}</td><td>{{ fmt.data_hora(e.iniciado_em) }}</td>
-        <td>{% if e.no_relatorio %}dentro{% else %}<span class="selo neutro" title="{{ e.motivo_exclusao or '' }}">fora</span>{% endif %}</td></tr>
+        <td>{% if e.no_relatorio %}Dentro{% else %}<span class="selo neutro" title="{{ e.motivo_exclusao or '' }}">Fora</span>{% endif %}</td></tr>
     {% endfor %}</tbody></table></div></section>
   {% endif %}
 {% else %}
@@ -48,7 +48,7 @@
   <tbody>{% for lado, e in (("A", ea), ("B", eb)) %}
     <tr><th scope="row">{{ lado }}</th><td>{% if pode_seguir("/execucoes/" ~ e.run_id) %}<a href="/execucoes/{{ e.run_id }}"><code>{{ e.run_id }}</code></a>{% else %}<code>{{ e.run_id }}</code>{% endif %}</td><td>{{ e.classificador or "—" }}</td><td>{{ e.prompt_versao or "—" }}</td>
       <td class="num">{{ fmt.numero(e.n_classificacoes) }}</td><td>{{ fmt.data_hora(e.iniciado_em) }}</td>
-      <td>{% if e.no_relatorio %}dentro{% else %}<span class="selo neutro" title="{{ e.motivo_exclusao or '' }}">fora</span>{% endif %}</td></tr>
+      <td>{% if e.no_relatorio %}Dentro{% else %}<span class="selo neutro" title="{{ e.motivo_exclusao or '' }}">Fora</span>{% endif %}</td></tr>
   {% endfor %}</tbody></table></div>
 <div class="kpis kpis-pares">
   <div class="kpi"><span class="kpi-valor">{{ fmt.numero(r.pares.ambas) }}</span><span class="kpi-rotulo">páginas nas duas execuções</span></div>

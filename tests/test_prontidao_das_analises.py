@@ -72,7 +72,7 @@ def test_estado_da_h2_segue_a_mesma_trava_do_cartao_de_prontidao():
     """O quadro e o cartao leem a mesma trava: com 598 confirmados e 0 descartados, o cartao diz "faltam 40" e o quadro aguarda."""
     pr = {"h2": P.prontidao_h2(598, 0), "h5": {}, "auditoria": {}}
     cartao = next(c for c in b.bloco_prontidao(pr)["cartoes"] if c["id"] == "h2")
-    assert cartao["status"] == "faltam 40" and not cartao["destravado"]
+    assert cartao["status"] == "Faltam 40" and not cartao["destravado"]
     assert _situacao(True, True, pr)["H2"][1] == AGUARDA_H2
 
 

@@ -41,3 +41,7 @@ class ErroDisparo(Exception):
     def __init__(self, mensagem: str, talvez_iniciado: bool = False) -> None:
         self.talvez_iniciado = bool(talvez_iniciado)
         super().__init__(mensagem)
+
+
+class ErroCadastroTermos(Exception):
+    """Violação de regra do catálogo de termos ou de conjuntos informada à pessoa usuária."""

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titulo %}Enviar PDFs em lote{% endblock %}
+{% block conteudo %}
+<p class="trilha"><a href="/literatura/artigos">Literatura</a> › <a href="/literatura/matriz">Matriz de revisão</a> › Enviar PDFs em lote</p>
+<h1>Enviar PDFs em lote</h1>
+{% if resultado %}
+<p class="aviso" role="status">{{ resultado.resumo }}</p>
+<ul>{% for linha in resultado.linhas %}<li>{{ linha }}</li>{% endfor %}</ul>
+{% endif %}
+{% if motivo %}
+<p class="explica">{{ motivo }}</p>
+{% else %}
+<p class="sub">Cada arquivo deve se chamar &lt;número do artigo&gt;.pdf, por exemplo 123.pdf. No máximo 20 arquivos por envio e 20 MB por arquivo.</p>
+<form method="post" action="/literatura/matriz/pdfs" enctype="multipart/form-data">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="campo campo-espaco">
+    <label for="pdfs-lote">Arquivos PDF</label>
+    <input id="pdfs-lote" type="file" name="arquivos" accept="application/pdf" multiple required>
+  </div>
+  <button class="botao" type="submit">Enviar</button>
+</form>
+{% endif %}
+{% endblock %}

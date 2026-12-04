@@ -4,9 +4,10 @@ from urllib.parse import urlencode
 
 from fastapi import Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from aplicacao import exportacao
-from aplicacao.matriz import registrar_documento
+from aplicacao.matriz import registrar_documento, registrar_lote
 from dominio import autenticacao
 from dominio.matriz import validar_nova_coluna
 from dominio.matriz import localizar_evidencia_matriz
@@ -48,6 +49,19 @@ def _revisor_da_requisicao(request):
 
 
 LIMITE_CORPO_ENVIO = 21_000_000
+LIMITE_CORPO_LOTE = 420_000_000
+MAX_ARQUIVOS_LOTE = 20
+
+
+def _motivo_sem_envio_lote(c):
+    """Devolve a razão pela qual o envio em lote está indisponível neste painel, ou `None`."""
+    if c.contexto.somente_leitura:
+        return "O painel foi iniciado com --somente-leitura; nenhum arquivo é gravado."
+    if not c.contexto.brutos_aqui:
+        return "O envio de PDF só funciona no computador da coleta."
+    if c.extrator_pdf is None:
+        return "O envio de PDF não está configurado neste painel."
+    return None
 
 
 def _ultimo_param(request, nome, padrao=""):
@@ -283,3 +297,55 @@ def registrar(c):
         base = c.query_triagem(request)
         qs = f"{base}&documento={flag}" if base else f"documento={flag}"
         return RedirectResponse(f"/literatura/artigos/{artigo_id}?{qs}#matriz", status_code=303)
+
+    @app.get("/literatura/matriz/pdfs", response_class=HTMLResponse)
+    def pagina_enviar_pdfs_lote(request: Request):
+        if not leitura.existe():
+            return c.sem_banco(request)
+        return c.pagina(
+            request,
+            "matriz_pdfs.html",
+            motivo=_motivo_sem_envio_lote(c),
+            resultado=None,
+        )
+
+    @app.post("/literatura/matriz/pdfs")
+    async def enviar_pdfs_lote(request: Request):
+        tam = request.headers.get("content-length", "").strip()
+        if not re.fullmatch(r"[0-9]+", tam):
+            return c.erro(request, 400, "PDFs não registrados", "O envio precisa declarar o tamanho do arquivo.")
+        sem_zeros = tam.lstrip("0") or "0"
+        if len(sem_zeros) > len(str(LIMITE_CORPO_LOTE)) or int(sem_zeros) > LIMITE_CORPO_LOTE:
+            return c.erro(request, 400, "PDFs não registrados", "O lote passa de 400 MB; envie menos arquivos por vez.")
+        try:
+            form = await request.form(max_files=MAX_ARQUIVOS_LOTE, max_fields=5)
+        except StarletteHTTPException:
+            return c.erro(
+                request,
+                400,
+                "PDFs não registrados",
+                "Não foi possível ler o envio: confira os arquivos e envie no máximo 20 por vez.",
+            )
+        raw_csrf = form.get("csrf")
+        csrf = raw_csrf if isinstance(raw_csrf, str) else ""
+        bloqueio = c.checar_escrita(request, csrf)
+        if bloqueio:
+            return bloqueio
+        if not leitura.existe():
+            return c.sem_banco(request)
+        motivo = _motivo_sem_envio_lote(c)
+        if motivo:
+            return c.erro(request, 400, "PDFs não registrados", motivo)
+        arquivos = [v for v in form.getlist("arquivos") if not isinstance(v, str) and getattr(v, "filename", None)]
+        if not arquivos:
+            return c.erro(request, 400, "PDFs não registrados", "Escolha ao menos um arquivo PDF.")
+
+        revisor = _revisor_da_requisicao(request)
+        itens = [(arq.filename, arq.size, arq.file.read) for arq in arquivos]
+
+        def _gravar(repo):
+            repo.garantir_colunas_fixas(list(contexto.colunas_matriz_fixas))
+            return registrar_lote(repo, c.bruto, c.extrator_pdf, itens, revisor)
+
+        resultado = c.escrever(_gravar)
+        return c.pagina(request, "matriz_pdfs.html", motivo=None, resultado=resultado)

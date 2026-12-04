@@ -198,6 +198,8 @@ REGRAS_ROTAS = (
     ("GET", "/admin/auditoria", SO_ADMIN),
     ("GET", "/admin/divulgacao", SO_ADMIN),
     ("POST", "/literatura/artigos/{artigo_id}/pdf", "triar_artigos"),
+    ("GET", "/literatura/matriz/pdfs", "triar_artigos"),
+    ("POST", "/literatura/matriz/pdfs", "triar_artigos"),
     ("POST", "/literatura/matriz/celulas/{celula_id}", "triar_artigos"),
     ("POST", "/literatura/matriz/colunas", "triar_artigos"),
     ("POST", "/literatura/artigos/{artigo_id}/triar", "triar_artigos"),

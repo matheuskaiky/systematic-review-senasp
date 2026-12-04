@@ -531,6 +531,23 @@ def linha_com_corte(pontos, titulo, descricao, rotulo_x="", rotulo_y="", corte=N
 # ============================== 5. áreas empilhadas ==============================
 
 
+def _agrupar_outras_areas(dados, n):
+    """Mantém até 5 séries maiores (ordem recebida) e agrupa o restante em 'Outras (N)' em s7."""
+    if len(dados) <= 6:
+        return [(rotulo, vals, href, _serie(k)) for k, (rotulo, vals, href) in enumerate(dados)]
+    mantidos = set(sorted(range(len(dados)), key=lambda i: (-sum(dados[i][1]), i))[:5])
+    resultado = []
+    outras = []
+    for i, item in enumerate(dados):
+        if i in mantidos:
+            resultado.append((*item, _serie(len(resultado))))
+        else:
+            outras.append(item)
+    soma_outras = [sum(d[1][j] for d in outras) for j in range(n)]
+    resultado.append((f"Outras ({len(outras)})", soma_outras, None, _SERIES[7]))
+    return resultado
+
+
 def areas_empilhadas(anos, series, titulo, descricao):
     """Áreas empilhadas por ano x grupo (linha do tempo).
 
@@ -550,6 +567,7 @@ def areas_empilhadas(anos, series, titulo, descricao):
     totais = [sum(d[1][i] for d in dados) for i in range(n)]
     if not any(totais):
         return _vazio()
+    dados_com_cor = _agrupar_outras_areas(dados, n)
     uid = _uid("areas", titulo, descricao, anos, dados)
     X0, X1, Y0, Y1, LARG = 52, 620, 14, 236, 640
     ytopo, yticks, ypasso = _topo_y(max(totais))
@@ -568,8 +586,7 @@ def areas_empilhadas(anos, series, titulo, descricao):
             corpo.append(f'<text class="an-eixo-val" x="{_f(sx(i))}" y="{Y1 + 16}" text-anchor="middle">{_t(ano)}</text>')
     base = [0.0] * n
     padroes = []
-    for k, (rotulo, vals, href) in enumerate(dados):
-        var, tipo = _serie(k)
+    for rotulo, vals, href, (var, tipo) in dados_com_cor:
         padroes.append((var, tipo))
         topo = [base[i] + vals[i] for i in range(n)]
         if sum(vals):
@@ -584,14 +601,13 @@ def areas_empilhadas(anos, series, titulo, descricao):
         base = topo
     # legenda (mesma ordem da pilha)
     por_linha, y = 4, Y1 + 30
-    for k, (rotulo, vals, href) in enumerate(dados):
-        var, _ = _serie(k)
+    for k, (rotulo, vals, href, (var, _)) in enumerate(dados_com_cor):
         lx, ly = 4 + (k % por_linha) * 158, y + (k // por_linha) * 20
         item = (f'<g><title>{_t(rotulo)}: {_t(fmt.numero(sum(vals)))}</title>'
                 f'<rect class="an-area-s" x="{lx}" y="{ly}" width="18" height="12" rx="2" fill="{_fill(uid, var)}"/>'
                 f'<text class="an-leg" x="{lx + 24}" y="{ly + 10}">{_t(_cortar(rotulo, 21))}</text></g>')
         corpo.append(_link(href, rotulo, item))
-    altura = y + ((len(dados) - 1) // por_linha + 1) * 20 + 4
+    altura = y + ((len(dados_com_cor) - 1) // por_linha + 1) * 20 + 4
     return _svg("an-areas", LARG, altura, titulo, descricao, "".join(corpo), uid, _defs(uid, padroes))
 
 

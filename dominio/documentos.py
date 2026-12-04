@@ -117,3 +117,8 @@ def artigo_do_nome_de_arquivo(nome):
         return None
     n = int(m.group(1))
     return n if n <= _MAX_ID_ARQUIVO else None
+
+
+def nome_exibido(nome):
+    """Substitui caracteres de controle (< 32 ou 127) por `?` ao exibir o nome de arquivo."""
+    return "".join("?" if (ord(c) < 32 or ord(c) == 127) else c for c in nome)

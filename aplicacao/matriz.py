@@ -6,6 +6,7 @@ import time
 from urllib.parse import urlsplit
 
 from aplicacao.comum import item_gravado
+from dominio import documentos as _doc
 from dominio.documentos import doi_seguro, extrair_doi
 from dominio.documentos_crawler import (
     doi_para_seguir,
@@ -83,6 +84,50 @@ def registrar_documento(repo, bruto, extrator, artigo_id, conteudo, origem, envi
         "reaproveitado": False,
         "n_paginas": len(pags),
         "paginas_com_texto": pags_com_texto,
+    }
+
+
+def registrar_lote(repo, bruto, extrator, arquivos, enviado_por):
+    """Registra em lote PDFs `(nome, tamanho, ler)` na ordem recebida e devolve linhas e resumo."""
+    linhas = []
+    r = j = x = i = 0
+    for nome, tamanho, ler in arquivos:
+        mostrado = _doc.nome_exibido(nome)
+        artigo_id = _doc.artigo_do_nome_de_arquivo(nome)
+        if artigo_id is None:
+            linhas.append(f"{mostrado}: ignorado (o nome deve ser <número do artigo>.pdf)")
+            i += 1
+            continue
+        if tamanho > 20_000_000:
+            linhas.append(f"{mostrado}: recusado (O arquivo passa de 20 MB.)")
+            x += 1
+            continue
+        conteudo = ler()
+        try:
+            res = registrar_documento(
+                repo, bruto, extrator, artigo_id, conteudo, "envio", enviado_por=enviado_por
+            )
+        except ValueError as exc:
+            linhas.append(f"{mostrado}: recusado ({exc})")
+            x += 1
+        else:
+            if res["novo"]:
+                linhas.append(
+                    f"{mostrado}: registrado para o artigo {artigo_id}, "
+                    f"{res['n_paginas']} páginas ({res['paginas_com_texto']} com texto)."
+                )
+                r += 1
+            else:
+                linhas.append(f"{mostrado}: já estava registrado para o artigo {artigo_id}.")
+                j += 1
+    resumo = f"Registrados: {r}. Já registrados: {j}. Recusados: {x}. Ignorados: {i}."
+    return {
+        "linhas": linhas,
+        "resumo": resumo,
+        "registrados": r,
+        "ja_registrados": j,
+        "recusados": x,
+        "ignorados": i,
     }
 
 

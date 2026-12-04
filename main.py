@@ -40,7 +40,6 @@ from dominio import parametros_coleta as PC
 from dominio.parametros_coleta import M_ESTRATIFICAR_REFERENCIAS, M_LIMITE_ACADEMICO, M_LISTAR_RETOMAR, OpcoesBuscaGeral
 from dominio import auditoria_negativos as AN
 from dominio import casos_estaduais
-from dominio.documentos import artigo_do_nome_de_arquivo
 from dominio.rotulagem import FOLGA_PADRAO as FOLGA_PADRAO_ROTULAGEM
 from dominio.servicos import gerar_consultas_web, palavras_chave_tecnologia, dominio_de
 from dominio.triagem_escopo import atomo_do_modelo_de_consulta, estimar_custo
@@ -749,50 +748,22 @@ def matriz_enviar_pdf(a, fab):
         print(f"Este documento já estava registrado para o artigo {a.artigo}.")
 
 
-def _nome_exibido(nome):
-    return "".join("?" if (ord(c) < 32 or ord(c) == 127) else c for c in nome)
-
-
 def matriz_importar_pdfs(a, fab):
     """Registra em lote todos os PDFs `<artigo_id>.pdf` de uma pasta."""
     pasta = Path(a.pasta)
     if not pasta.is_dir():
         raise SystemExit(f"Pasta não encontrada: {a.pasta}")
     arquivos = sorted((p for p in pasta.iterdir() if p.is_file()), key=lambda p: p.name)
-    linhas = []
-    r = j = x = i = 0
-    for p in arquivos:
-        nome = _nome_exibido(p.name)
-        artigo_id = artigo_do_nome_de_arquivo(p.name)
-        if artigo_id is None:
-            linhas.append(f"{nome}: ignorado (o nome deve ser <número do artigo>.pdf)")
-            i += 1
-            continue
-        if p.stat().st_size > 20_000_000:
-            linhas.append(f"{nome}: recusado (O arquivo passa de 20 MB.)")
-            x += 1
-            continue
-        conteudo = p.read_bytes()
-        try:
-            res = matriz_app.registrar_documento(
-                fab.repo, fab.bruto, fab.extrator_pdf, artigo_id, conteudo,
-                "envio", enviado_por="linha-de-comando")
-        except ValueError as exc:
-            linhas.append(f"{nome}: recusado ({exc})")
-            x += 1
-        else:
-            if res["novo"]:
-                linhas.append(
-                    f"{nome}: registrado para o artigo {artigo_id}, "
-                    f"{res['n_paginas']} páginas ({res['paginas_com_texto']} com texto)."
-                )
-                r += 1
-            else:
-                linhas.append(f"{nome}: já estava registrado para o artigo {artigo_id}.")
-                j += 1
-    linhas.append(f"Registrados: {r}. Já registrados: {j}. Recusados: {x}. Ignorados: {i}.")
-    for linha in linhas:
+    resultado = matriz_app.registrar_lote(
+        fab.repo,
+        fab.bruto,
+        fab.extrator_pdf,
+        [(p.name, p.stat().st_size, p.read_bytes) for p in arquivos],
+        "linha-de-comando",
+    )
+    for linha in resultado["linhas"]:
         print(linha)
+    print(resultado["resumo"])
 
 
 def matriz_pendentes(a, fab):

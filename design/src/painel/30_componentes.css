@@ -184,7 +184,7 @@ label:has(> input[type="checkbox"]), label:has(> input[type="radio"]), label.rot
 summary { min-height: 1.5rem; }
 select:hover, input:hover, textarea:hover { border-color: var(--acento); }
 .filtros label:has(input[data-atalho-busca]) { position: relative; }
-html.icones-ok .filtros label:has(input[data-atalho-busca])::after { content: %ic(magnifying-glass)%; position: absolute; left: .75rem; bottom: .7rem; font-family: var(--fonte-icones); font-size: 1.1rem; line-height: 1; color: var(--texto-mutado); pointer-events: none; }
+html.icones-ok .filtros label:has(input[data-atalho-busca])::after { content: %ic(magnifying-glass)%; position: absolute; left: .75rem; bottom: calc((var(--altura-controle) - 1.1rem) / 2); font-family: var(--fonte-icones); font-size: 1.1rem; line-height: 1; color: var(--texto-mutado); pointer-events: none; }
 html.icones-ok .filtros label:has(input[data-atalho-busca]) input { padding-left: 2.4rem; }
 
 /* ---- listas, trechos citados, fichas ---- */
@@ -309,6 +309,7 @@ details.vg-definicoes > dl { padding: var(--esp-3) var(--esp-4); margin: 0; }
   .botao.pequeno { min-height: var(--altura-controle); }
   select, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]) { min-height: var(--tap); }
   .matriz-filtros select { min-height: var(--tap); }
+  html.icones-ok .filtros label:has(input[data-atalho-busca])::after { bottom: calc((var(--tap) - 1.1rem) / 2); }
 }
 .matriz-decisao { display: block; width: fit-content; margin-top: .3rem; padding: .08rem .5rem; border-radius: var(--raio-pilula); font-size: var(--fs-xs); font-weight: 500; color: var(--texto-suave); background: var(--superficie-subtil); border: 1px solid var(--borda); }
 .matriz-nova-coluna { max-width: 32rem; }

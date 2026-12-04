@@ -158,6 +158,7 @@ REGRAS_ROTAS = (
     ("GET", "/literatura/artigos", "ver_painel"),
     ("GET", "/literatura/buscar", "ver_painel"),
     ("GET", "/literatura/artigos/{artigo_id}", "ver_painel"),
+    ("GET", "/literatura/artigos/{artigo_id}/parecidas", "ver_painel"),
     ("GET", "/literatura/triagem", "ver_painel"),
     ("GET", "/literatura/prisma", "ver_painel"),
     ("GET", "/literatura/prisma.svg", "ver_painel"),

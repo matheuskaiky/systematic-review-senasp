@@ -1127,6 +1127,7 @@ def abrir_painel(a, fab):
         opcoes_triagem=opcoes_triagem_do_pedido() if painel_vies_pago else None,
         opcoes_estadual=opcoes_estadual_do_pedido() if painel_vies_pago else None,
         estimar_pedido=estimativa_do_pedido if painel_vies_pago else None,
+        embeddings_chave=(S.OPCOES[S.PROVEDORES["embeddings"]]["modelo"], S.OPCOES[S.PROVEDORES["embeddings"]]["dimensao"]),
     )
     if servidor:
         contexto.hosts_permitidos = dominios + ("127.0.0.1", "localhost")   # o dominio publico e o acesso de dentro da VM

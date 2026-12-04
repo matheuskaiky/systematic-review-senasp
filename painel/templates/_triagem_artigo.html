@@ -41,6 +41,7 @@
           <div class="evidencia-cabecalho"><h2>Resumo (como veio da fonte)</h2></div>
           <div class="texto-pagina cockpit-abstract-body" tabindex="0">{% if a.snippet and a.snippet|trim %}{{ a.snippet }}{% else %}<span class="resumo-vazio">A fonte não trouxe trecho nem resumo para este artigo. Decida pelo título.</span>{% endif %}</div>
         </div>
+        {% if ctx.embeddings_chave and pode_seguir("/literatura/artigos/" ~ a.artigo_id ~ "/parecidas") %}<p class="obras-parecidas-link"><a href="/literatura/artigos/{{ a.artigo_id }}/parecidas">Ver obras parecidas</a></p>{% endif %}
       </article>
 
       <article class="cartao"><h2>Onde foi encontrado</h2>

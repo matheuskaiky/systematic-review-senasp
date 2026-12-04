@@ -190,6 +190,7 @@ class Contexto:
     opcoes_triagem: object = None                                # OpcoesTriagem da triagem do vies (main.opcoes_triagem_do_pedido); None = a página não mostra o cartão da triagem
     opcoes_estadual: object = None                               # OpcoesEstadual da busca estadual do vies (main.opcoes_estadual_do_pedido); None = a página não mostra o cartão da busca estadual
     estimar_pedido: object = None                                # função que estima um pedido pela lista de argumentos (main.estimativa_do_pedido)
+    embeddings_chave: tuple = None                               # (modelo, dimensao) dos vetores de embeddings; None = sem "obras parecidas"
 
 
 def _filtros(params):
@@ -1019,6 +1020,37 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
                       posicao_fila=_posicao_fila(ids, artigo_id) if em_fila else None,
                       query=_query_triagem(request), ok=ok if 0 <= ok <= MAX_PAGINA * 1000 else 0, fila_itens=fila_itens,
                       matriz=leitura.matriz_do_artigo(artigo_id), documento=documento, **sug_ctx)
+
+    @app.get("/literatura/artigos/{artigo_id}/parecidas", response_class=HTMLResponse)
+    def obras_parecidas_artigo(request: Request, artigo_id: IdDoBanco):
+        if not leitura.existe():
+            return sem_banco(request)
+        a = leitura.artigo(artigo_id)
+        if a is None:
+            return erro(request, 404, "Artigo não encontrado", f"Não existe o artigo nº {artigo_id} nas buscas do relatório.")
+        titulo_alvo = fmt.titulo_artigo((a.get("titulo") or "").strip()) or f"Artigo nº {artigo_id}"
+        chave = contexto.embeddings_chave
+        itens = None
+        if chave is not None:
+            modelo, dimensao = chave
+            brutos = leitura.obras_parecidas(artigo_id, modelo, dimensao, 10)
+            if brutos is not None:
+                itens = [
+                    {
+                        "artigo_id": item["artigo_id"],
+                        "titulo": fmt.titulo_artigo((item.get("titulo") or "").strip()) or f"Artigo nº {item['artigo_id']}",
+                        "similaridade": fmt.decimal(item["similaridade"], 2),
+                    }
+                    for item in brutos
+                ]
+        return pagina(
+            request,
+            "obras_parecidas.html",
+            artigo_id=artigo_id,
+            titulo_alvo=titulo_alvo,
+            chave=chave,
+            itens=itens,
+        )
 
     @app.get("/literatura/triagem", response_class=HTMLResponse)
     def fila_triagem(request: Request):

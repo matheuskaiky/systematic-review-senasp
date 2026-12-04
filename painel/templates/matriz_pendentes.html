@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Documentos pendentes{% endblock %}
+{% block conteudo %}
+<p class="trilha"><a href="/literatura/artigos">Literatura</a> › <a href="/literatura/matriz">Matriz de revisão</a> › Documentos pendentes</p>
+<h1>Documentos pendentes</h1>
+{% if linhas %}
+<p class="sub">{{ linhas|length }} {{ "artigo" if linhas|length == 1 else "artigos" }} da matriz ainda sem documento. Baixe o PDF pelo link da fonte, salve com o nome indicado e envie em lote.</p>
+<p class="barra-acoes"><a class="botao" href="/literatura/matriz/pendentes.xlsx">Baixar a planilha</a>{% if pode_seguir("/literatura/matriz/pdfs") and motivo_envio is none %}<a class="botao secundario" href="/literatura/matriz/pdfs">Enviar PDFs em lote</a>{% endif %}</p>
+<div class="tabela-rolavel"><table class="pendentes"><thead><tr><th>Artigo</th><th>Fonte</th><th>Última tentativa</th><th>Resultado</th><th>Salvar como</th></tr></thead><tbody>{% for item in linhas %}<tr><td><a href="/literatura/artigos/{{ item.artigo_id }}">{{ item.titulo }}</a></td><td>{% if item.fonte %}<a href="{{ item.fonte }}" target="_blank" rel="noopener noreferrer">Abrir a fonte</a>{% else %}—{% endif %}</td><td>{{ item.data }}</td><td>{{ item.resultado }}</td><td><code>{{ item.artigo_id }}.pdf</code></td></tr>{% endfor %}</tbody></table></div>
+{% else %}
+<p class="explica">Nenhum artigo da matriz está sem documento.</p>
+{% endif %}
+{% endblock %}

@@ -25,6 +25,7 @@ BARRAS = [
     ("admin_grupo.html", ["Editar permissões", "Comparar com uma referência"]),
     ("execucao_paga_confirmacao.html", ["Acompanhar o andamento", "Ver as execuções"]),
     ("execucao_paga_confirmacao.html", ["Acompanhar o andamento", "Ver as execuções"]),
+    ("matriz_pendentes.html", ["Baixar a planilha", "Enviar PDFs em lote"]),
 ]
 _P = re.compile(r"<p\b([^>]*)>(.*?)</p>", re.S)
 _BOTAO = re.compile(r'<a\b[^>]*\bclass="(botao[^"]*)"[^>]*>([^<{]*)')

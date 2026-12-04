@@ -44,6 +44,9 @@
   {% if pode_seguir("/literatura/matriz/pdfs") and not ctx.somente_leitura %}
   <a class="botao secundario" href="/literatura/matriz/pdfs">Enviar PDFs em lote</a>
   {% endif %}
+  {% if pode_seguir("/literatura/matriz/pendentes") %}
+  <a class="botao secundario" href="/literatura/matriz/pendentes">Documentos pendentes</a>
+  {% endif %}
   {% if pode_seguir("/literatura/matriz.xlsx") %}
   <a class="botao secundario matriz-baixar" href="/literatura/matriz.xlsx{{ q }}">Baixar a planilha</a>
   {% endif %}

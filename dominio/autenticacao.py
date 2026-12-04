@@ -201,6 +201,8 @@ REGRAS_ROTAS = (
     ("POST", "/literatura/artigos/{artigo_id}/pdf", "triar_artigos"),
     ("GET", "/literatura/matriz/pdfs", "triar_artigos"),
     ("POST", "/literatura/matriz/pdfs", "triar_artigos"),
+    ("GET", "/literatura/matriz/pendentes", "triar_artigos"),
+    ("GET", "/literatura/matriz/pendentes.xlsx", "triar_artigos"),
     ("POST", "/literatura/matriz/celulas/{celula_id}", "triar_artigos"),
     ("POST", "/literatura/matriz/colunas", "triar_artigos"),
     ("POST", "/literatura/artigos/{artigo_id}/triar", "triar_artigos"),

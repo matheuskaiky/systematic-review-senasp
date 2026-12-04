@@ -6,11 +6,12 @@ from fastapi import Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from aplicacao import exportacao
+from aplicacao import exportacao, matriz as matriz_app
 from aplicacao.matriz import registrar_documento, registrar_lote
 from dominio import autenticacao
 from dominio.matriz import validar_nova_coluna
 from dominio.matriz import localizar_evidencia_matriz
+from painel import formatacao as fmt, rotulos
 from painel.app import IdDoBanco
 
 
@@ -349,3 +350,48 @@ def registrar(c):
 
         resultado = c.escrever(_gravar)
         return c.pagina(request, "matriz_pdfs.html", motivo=None, resultado=resultado)
+
+    @app.get("/literatura/matriz/pendentes", response_class=HTMLResponse)
+    def pagina_pendentes_matriz(request: Request):
+        if not leitura.existe():
+            return c.sem_banco(request)
+        brutos = matriz_app.pendentes_de_documento(leitura)
+        linhas = []
+        for item in brutos:
+            aid = item["artigo_id"]
+            titulo = item.get("titulo")
+            titulo_exibido = (
+                fmt.titulo_artigo(titulo.strip())
+                if isinstance(titulo, str) and titulo.strip() != ""
+                else f"Artigo nº {aid}"
+            ) or f"Artigo nº {aid}"
+            link = item.get("link")
+            fonte = link if isinstance(link, str) and link.lower().startswith(("http://", "https://")) else None
+            tentativa = item.get("tentativa")
+            data = fmt.data_hora(tentativa.get("requisitado_em")) if tentativa is not None else "—"
+            linhas.append({
+                "artigo_id": aid,
+                "titulo": titulo_exibido,
+                "fonte": fonte,
+                "data": data,
+                "resultado": rotulos.motivo_pendente(tentativa),
+            })
+        return c.pagina(
+            request,
+            "matriz_pendentes.html",
+            linhas=linhas,
+            motivo_envio=_motivo_sem_envio_lote(c),
+        )
+
+    @app.get("/literatura/matriz/pendentes.xlsx")
+    def matriz_pendentes_xlsx(request: Request):
+        if not leitura.existe():
+            return c.sem_banco(request)
+        conteudo = exportacao.planilha_pendentes(matriz_app.pendentes_de_documento(leitura))
+        prefixo = "" if contexto.banco == "real" else f"{contexto.banco}_"
+        nome = f"{prefixo}matriz_pendentes.xlsx"
+        return Response(
+            conteudo,
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": f'attachment; filename="{nome}"', "Cache-Control": "no-store"},
+        )

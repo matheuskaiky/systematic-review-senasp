@@ -1,4 +1,6 @@
 """Rotulos em portugues para toda chave que aparece na tela. As definicoes dos status enviadas ao modelo vem de config/vocabulario; as mostradas na tela, de DEFINICAO_STATUS."""
+import re
+
 NOMES_PESQUISA = {"real": "Secretarias Estaduais de Segurança Pública",
                   "vies": "Viés Algorítmico e Inteligência Artificial na Segurança Pública"}
 TECNOLOGIAS = {
@@ -163,3 +165,25 @@ def dividir_rotulo(rotulo):
     """Separa um rotulo em (parte_curta, detalhe) no primeiro ' ('; se nao houver, devolve (rotulo, '')."""
     antes, sep, depois = str(rotulo or "").partition(" (")
     return (antes, "(" + depois) if sep else (antes, "")
+
+
+def motivo_pendente(tentativa):
+    """Traduz a última tentativa de download de um artigo pendente para texto em português simples."""
+    if tentativa is None:
+        return "Ainda não tentado"
+    erro = tentativa.get("erro")
+    if erro is None or (isinstance(erro, str) and erro.strip() == ""):
+        return "A página abriu, mas não levou ao documento"
+    if not isinstance(erro, str):
+        return "Falha de conexão ou de leitura do site"
+    robots = motivo_robots(erro)
+    if robots is not None:
+        return robots["rotulo"]
+    m_http = re.fullmatch(r"HTTP (\d{3})(:.*)?", erro, re.S)
+    if m_http:
+        return f"O site respondeu com erro HTTP {m_http.group(1)}"
+    if erro == "tempo_excedido" or erro.startswith("ReadTimeout"):
+        return "O site demorou demais para responder"
+    if erro == "redirecionamentos_demais":
+        return "O site redirecionou demais"
+    return "Falha de conexão ou de leitura do site"

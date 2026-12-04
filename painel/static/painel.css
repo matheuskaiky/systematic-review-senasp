@@ -675,6 +675,8 @@ tbody tr:hover th[scope="row"] { background: transparent; }
 @media (min-width: 1100px) {
   .tabela-rolavel[data-cabe] { overflow: visible; }
   .tabela-rolavel[data-cabe] > table > thead th { position: sticky; top: 2.75rem; z-index: 1; }
+}
+@media (min-width: 1100px) {
   #vg-bloco-literatura .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 .fornecedor { color: var(--texto-suave); }

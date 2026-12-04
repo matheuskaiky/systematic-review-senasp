@@ -230,9 +230,11 @@ def test_literatura_e_triagem_usam_a_leitura_unica(demo, monkeypatch):  # noqa: 
 def test_grade_de_quatro_por_linha_no_css():
     from pathlib import Path
     css = (Path(__file__).resolve().parent.parent / "painel" / "static" / "painel.css").read_text(encoding="utf-8")
-    bloco = css[css.index("@media (min-width: 1100px) {"):]
-    bloco = bloco[:bloco.index("\n}")]
-    assert "#vg-bloco-literatura .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }" in bloco
+    regra = "#vg-bloco-literatura .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }"
+    assert css.count(regra) == 1
+    blocos = [b[:b.index("\n}")] for b in css.split("@media (min-width: 1100px) {")[1:]]
+    proprio = [b for b in blocos if regra in b]
+    assert len(proprio) == 1 and proprio[0].strip() == regra          # num @media próprio, sem mexer nos outros blocos
 
 
 @pytest.fixture(scope="module")

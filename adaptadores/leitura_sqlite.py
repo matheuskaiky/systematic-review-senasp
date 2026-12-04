@@ -6,7 +6,7 @@ import sqlite3
 from pathlib import Path
 
 from adaptadores import repositorio_sqlite
-from dominio import documentos, matriz
+from dominio import documentos, embeddings as E, matriz
 
 LIMITE_POR_PAGINA = 200
 FILTRO_BRASIL = ("sim", "certo", "talvez", "fora", "sem")   # opcoes do filtro `brasil` de /literatura/artigos
@@ -1046,4 +1046,54 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
             "custo_usd": round(float(linha["custo_usd"] or 0), 6),
             "ultima_chamada_em": linha["ultima_chamada_em"],
         }
+
+    def obras_parecidas(self, artigo_id, modelo, dimensao, k):
+        """Devolve até `k` artigos mais semelhantes a `artigo_id` pelo cosseno dos vetores mais recentes."""
+        if isinstance(k, bool) or not isinstance(k, int) or not (1 <= k <= 50):
+            raise ValueError("k inválido")
+        if isinstance(artigo_id, bool) or not isinstance(artigo_id, int) or not (1 <= artigo_id <= 9223372036854775807):
+            return None
+        if not E.modelo_embedding_valido(modelo):
+            return None
+        if isinstance(dimensao, bool) or not isinstance(dimensao, int) or not (1 <= dimensao <= 8192):
+            return None
+
+        rows = self._consulta(
+            "SELECT artigo_id, vetor FROM embeddings "
+            "WHERE embedding_id IN ("
+            "  SELECT MAX(embedding_id) FROM embeddings WHERE modelo = ? AND dimensao = ? GROUP BY artigo_id"
+            ")",
+            (modelo, dimensao),
+        )
+        alvo = None
+        candidatos = []
+        for row in rows:
+            aid = row["artigo_id"]
+            try:
+                vec = E.vetor_gravado(row["vetor"], dimensao)
+            except ValueError:
+                if aid == artigo_id:
+                    return None
+                continue
+            if aid == artigo_id:
+                alvo = vec
+            else:
+                candidatos.append((aid, vec))
+        if alvo is None:
+            return None
+
+        pares = E.vizinhos(artigo_id, alvo, candidatos, k)
+        if not pares:
+            return []
+
+        ids = [aid for aid, _ in pares]
+        marcas = ", ".join("?" for _ in ids)
+        titulos = {
+            r["artigo_id"]: r["titulo"]
+            for r in self._consulta(f"SELECT artigo_id, titulo FROM artigos WHERE artigo_id IN ({marcas})", tuple(ids))
+        }
+        return [
+            {"artigo_id": aid, "titulo": titulos.get(aid, ""), "similaridade": sim}
+            for aid, sim in pares
+        ]
 

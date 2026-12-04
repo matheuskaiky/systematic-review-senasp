@@ -45,3 +45,89 @@ def tokens_estimados(entradas, caracteres_por_token) -> int:
 def custo_estimado_usd(tokens: int, preco_por_m: float) -> float:
     """Calcula o custo estimado em dólares a partir do total de tokens e do preço por milhão."""
     return tokens * preco_por_m / 1_000_000
+
+
+def modelo_embedding_valido(modelo) -> bool:
+    """Confere se `modelo` é uma string não vazia, sem espaços nas pontas, sem NUL, <= 200 chars e UTF-8 válida."""
+    if not isinstance(modelo, str) or not modelo or modelo != modelo.strip() or "\x00" in modelo or len(modelo) > 200:
+        return False
+    try:
+        modelo.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
+def floats_do_vetor(seq, dimensao, msg) -> list[float]:
+    """Converte `seq` em lista de `dimensao` floats finitos (recusando booleanos) ou lança `ValueError(msg)`."""
+    if len(seq) != dimensao:
+        raise ValueError(msg)
+    out = []
+    for x in seq:
+        if isinstance(x, bool) or not isinstance(x, (int, float)):
+            raise ValueError(msg)
+        try:
+            f = float(x)
+        except OverflowError:
+            raise ValueError(msg) from None
+        if not math.isfinite(f):
+            raise ValueError(msg)
+        out.append(f)
+    return out
+
+
+def _recusar_constante(c):
+    raise ValueError(c)
+
+
+def vetor_gravado(texto, dimensao) -> tuple[float, ...]:
+    """Valida e decodifica o JSON de um vetor gravado no banco para tupla de `dimensao` floats."""
+    msg = "vetor gravado inválido"
+    if not isinstance(texto, str) or len(texto) > 32 * dimensao + 2:
+        raise ValueError(msg)
+    try:
+        obj = json.loads(texto, parse_constant=_recusar_constante)
+    except (ValueError, TypeError, RecursionError):
+        raise ValueError(msg) from None
+    if not isinstance(obj, list):
+        raise ValueError(msg)
+    return tuple(floats_do_vetor(obj, dimensao, msg))
+
+
+def similaridade_cosseno(a, b) -> float | None:
+    """Calcula a semelhança de cosseno entre `a` e `b`, escalando pelo máximo absoluto antes de somar."""
+    if len(a) != len(b) or not a:
+        return None
+    ma = max(abs(x) for x in a)
+    mb = max(abs(y) for y in b)
+    if ma == 0.0 or mb == 0.0:
+        return None
+    dot = 0.0
+    na = 0.0
+    nb = 0.0
+    for x, y in zip(a, b):
+        sx = x / ma
+        sy = y / mb
+        dot += sx * sy
+        na += sx * sx
+        nb += sy * sy
+    den = math.sqrt(na) * math.sqrt(nb)
+    if den == 0.0:
+        return None
+    cos = dot / den
+    return max(-1.0, min(1.0, cos))
+
+
+def vizinhos(alvo_id, alvo, candidatos, k) -> list[tuple[int, float]]:
+    """Seleciona até `k` vizinhos mais semelhantes a `alvo`, ordenados por cosseno decrescente e `artigo_id` crescente."""
+    if isinstance(k, bool) or not isinstance(k, int) or not (1 <= k <= 50):
+        raise ValueError("k inválido")
+    pares = []
+    for cid, vetor in candidatos:
+        if cid == alvo_id:
+            continue
+        sim = similaridade_cosseno(alvo, vetor)
+        if sim is not None:
+            pares.append((cid, sim))
+    pares.sort(key=lambda p: (-p[1], p[0]))
+    return pares[:k]

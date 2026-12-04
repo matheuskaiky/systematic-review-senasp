@@ -17,7 +17,7 @@ from dominio.servicos import (normalizar_url, dominio_de, eh_oficial, chave_dedu
                               evidencia_cita_termo, evidencia_cita_lgpd, normalizar_status_final)
 from dominio.casos_estaduais import ano_da_data
 from dominio.entrada import separar_runs, juntar_runs
-from dominio import autenticacao, documentos as DD, execucao_paga, matriz as DM
+from dominio import autenticacao, documentos as DD, embeddings as DE, execucao_paga, matriz as DM
 from infra.sqlite_wal import ligar_wal
 from infra.util import agora
 from adaptadores import pacote_coleta
@@ -1805,16 +1805,6 @@ class RepositorioSQLite:
         return [dict(r) for r in rows]
 
     @staticmethod
-    def _modelo_embedding_valido(modelo):
-        if not isinstance(modelo, str) or not modelo or modelo != modelo.strip() or "\x00" in modelo or len(modelo) > 200:
-            return False
-        try:
-            modelo.encode("utf-8")
-        except UnicodeEncodeError:
-            return False
-        return True
-
-    @staticmethod
     def _agora_embedding_valida(agora):
         if not isinstance(agora, str) or "\x00" in agora or not agora.strip():
             return False
@@ -1823,23 +1813,6 @@ class RepositorioSQLite:
         except UnicodeEncodeError:
             return False
         return True
-
-    @staticmethod
-    def _floats_embedding(seq, dimensao, msg):
-        if len(seq) != dimensao:
-            raise ValueError(msg)
-        out = []
-        for x in seq:
-            if isinstance(x, bool) or not isinstance(x, (int, float)):
-                raise ValueError(msg)
-            try:
-                f = float(x)
-            except OverflowError:
-                raise ValueError(msg) from None
-            if not math.isfinite(f):
-                raise ValueError(msg)
-            out.append(f)
-        return out
 
     def salvar_embedding(self, artigo_id, modelo, dimensao, texto_sha256, vetor, chamada_id, agora):
         """Salva o vetor de embedding de um artigo, preservando a primeira gravação."""
@@ -1851,7 +1824,7 @@ class RepositorioSQLite:
         try:
             if self.conn.execute("SELECT 1 FROM artigos WHERE artigo_id = ?", (artigo_id,)).fetchone() is None:
                 raise ValueError(f"artigo inexistente: {artigo_id!r}")
-            if not self._modelo_embedding_valido(modelo):
+            if not DE.modelo_embedding_valido(modelo):
                 raise ValueError("modelo inválido")
             if isinstance(dimensao, bool) or not isinstance(dimensao, int) or not (1 <= dimensao <= 8192):
                 raise ValueError("dimensão inválida")
@@ -1859,7 +1832,7 @@ class RepositorioSQLite:
                 raise ValueError("sha256 do texto inválido")
             if not isinstance(vetor, (list, tuple)):
                 raise ValueError("vetor inválido")
-            floats = self._floats_embedding(vetor, dimensao, "vetor inválido")
+            floats = DE.floats_do_vetor(vetor, dimensao, "vetor inválido")
             if chamada_id is not None and (
                 isinstance(chamada_id, bool) or not isinstance(chamada_id, int) or not (1 <= chamada_id <= max_id)
             ):
@@ -1890,7 +1863,7 @@ class RepositorioSQLite:
         """Devolve o vetor gravado como tupla de floats, ou `None` se inexistente ou chave inválida."""
         if isinstance(artigo_id, bool) or not isinstance(artigo_id, int) or not (1 <= artigo_id <= 9223372036854775807):
             return None
-        if not self._modelo_embedding_valido(modelo):
+        if not DE.modelo_embedding_valido(modelo):
             return None
         if isinstance(dimensao, bool) or not isinstance(dimensao, int) or not (1 <= dimensao <= 8192):
             return None
@@ -1903,21 +1876,11 @@ class RepositorioSQLite:
         ).fetchone()
         if row is None:
             return None
-
-        def _recusar_constante(c):
-            raise ValueError(c)
-
-        try:
-            obj = json.loads(row["vetor"], parse_constant=_recusar_constante)
-        except (ValueError, TypeError, RecursionError):
-            raise ValueError("vetor gravado inválido") from None
-        if not isinstance(obj, list):
-            raise ValueError("vetor gravado inválido")
-        return tuple(self._floats_embedding(obj, dimensao, "vetor gravado inválido"))
+        return DE.vetor_gravado(row["vetor"], dimensao)
 
     def chaves_de_embeddings(self, modelo, dimensao, artigo_ids) -> set[tuple[int, str]]:
         """Devolve o conjunto `(artigo_id, texto_sha256)` já gravado para `modelo` e `dimensao` dentre `artigo_ids`."""
-        if not self._modelo_embedding_valido(modelo):
+        if not DE.modelo_embedding_valido(modelo):
             return set()
         if isinstance(dimensao, bool) or not isinstance(dimensao, int) or not (1 <= dimensao <= 8192):
             return set()

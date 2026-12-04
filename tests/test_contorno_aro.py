@@ -19,11 +19,11 @@ TOKENS = {
         "rgba(255, 255, 255, 1) 100%)",
         "linear-gradient(150deg, rgba(255, 255, 255, .7) 0%, rgba(255, 255, 255, .16) 30%, rgba(255, 255, 255, .16) 70%, "
         "rgba(255, 255, 255, .34) 85%, rgba(255, 255, 255, .7) 100%)"),
-    "--realce-aro-botao": (
-        "linear-gradient(150deg, rgba(255, 255, 255, .85) 0%, rgba(255, 255, 255, .12) 35%, rgba(255, 255, 255, .12) 70%, "
-        "rgba(255, 255, 255, .85) 100%)",
-        "linear-gradient(150deg, rgba(255, 255, 255, .6) 0%, rgba(255, 255, 255, .08) 35%, rgba(255, 255, 255, .08) 70%, "
-        "rgba(255, 255, 255, .6) 100%)"),
+    "--realce-aro-botao": (                                    # UX-33: o aro do botão azul é azul (claro nos cantos, escuro nos lados)
+        "linear-gradient(150deg, rgba(41, 151, 255, 1) 0%, rgba(0, 80, 159, 1) 35%, rgba(0, 80, 159, 1) 70%, "
+        "rgba(41, 151, 255, 1) 100%)",
+        "linear-gradient(150deg, rgba(110, 185, 255, 1) 0%, rgba(0, 80, 159, 1) 35%, rgba(0, 80, 159, 1) 70%, "
+        "rgba(110, 185, 255, 1) 100%)"),
     "--sombra-aro-campo": (
         "inset 0 1px 0 rgba(255, 255, 255, .9), 0 1px 1px rgba(0, 0, 0, .04), 0 6px 14px -10px rgba(0, 0, 0, .35)",
         "inset 0 1px 0 rgba(255, 255, 255, .14), 0 1px 1px rgba(0, 0, 0, .04), 0 6px 14px -10px rgba(0, 0, 0, .35)"),
@@ -39,6 +39,11 @@ TOKENS = {
 def test_tokens_dos_dois_temas(nome):
     claro, escuro = TOKENS[nome]
     assert T.SEM_CLARO[nome] == claro and T.SEM_ESCURO[nome] == escuro
+
+
+def test_aro_do_botao_sem_branco():
+    for tema in (T.SEM_CLARO, T.SEM_ESCURO):
+        assert "255, 255, 255" not in tema["--realce-aro-botao"]
 
 
 def test_fonte_propria_sem_important_nem_media():

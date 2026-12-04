@@ -110,8 +110,8 @@ SEM_CLARO = {
         "rgba(255, 255, 255, 1) 100%)"
     ),
     "--realce-aro-botao": (
-        "linear-gradient(150deg, rgba(255, 255, 255, .85) 0%, rgba(255, 255, 255, .12) 35%, rgba(255, 255, 255, .12) 70%, "
-        "rgba(255, 255, 255, .85) 100%)"
+        "linear-gradient(150deg, rgba(41, 151, 255, 1) 0%, rgba(0, 80, 159, 1) 35%, rgba(0, 80, 159, 1) 70%, "
+        "rgba(41, 151, 255, 1) 100%)"
     ),
     "--sombra-aro-campo": "inset 0 1px 0 rgba(255, 255, 255, .9), 0 1px 1px rgba(0, 0, 0, .04), 0 6px 14px -10px rgba(0, 0, 0, .35)",
     "--sombra-aro-botao": "inset 0 1px 0 rgba(255, 255, 255, .35), 0 1px 2px rgba(0, 0, 0, .10), 0 8px 18px -10px rgba(0, 102, 204, .55)",
@@ -156,8 +156,8 @@ SEM_ESCURO = {
         "rgba(255, 255, 255, .34) 85%, rgba(255, 255, 255, .7) 100%)"
     ),
     "--realce-aro-botao": (
-        "linear-gradient(150deg, rgba(255, 255, 255, .6) 0%, rgba(255, 255, 255, .08) 35%, rgba(255, 255, 255, .08) 70%, "
-        "rgba(255, 255, 255, .6) 100%)"
+        "linear-gradient(150deg, rgba(110, 185, 255, 1) 0%, rgba(0, 80, 159, 1) 35%, rgba(0, 80, 159, 1) 70%, "
+        "rgba(110, 185, 255, 1) 100%)"
     ),
     "--sombra-aro-campo": "inset 0 1px 0 rgba(255, 255, 255, .14), 0 1px 1px rgba(0, 0, 0, .04), 0 6px 14px -10px rgba(0, 0, 0, .35)",
     "--sombra-aro-botao": "inset 0 1px 0 rgba(255, 255, 255, .35), 0 1px 2px rgba(0, 0, 0, .10), 0 8px 18px -10px rgba(0, 102, 204, .55)",

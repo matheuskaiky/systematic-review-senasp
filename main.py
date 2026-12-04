@@ -44,7 +44,8 @@ from dominio.documentos import artigo_do_nome_de_arquivo
 from dominio.rotulagem import FOLGA_PADRAO as FOLGA_PADRAO_ROTULAGEM
 from dominio.servicos import gerar_consultas_web, palavras_chave_tecnologia, dominio_de
 from dominio.triagem_escopo import atomo_do_modelo_de_consulta, estimar_custo
-from aplicacao import busca_academica, busca_literatura, busca_web, classificacao, download, estimativa_coleta, exportacao, manual, rotulagem, triagem_escopo, catalogo, matriz as matriz_app, metadados as metadados_app
+from dominio import embeddings as DE
+from aplicacao import busca_academica, busca_literatura, busca_web, classificacao, download, embeddings as embeddings_app, estimativa_coleta, exportacao, manual, rotulagem, triagem_escopo, catalogo, matriz as matriz_app, metadados as metadados_app
 from aplicacao.planejamento import planejar_download, planejar_classificacao
 from infra.log import iniciar_log
 from infra.util import coletar_ambiente
@@ -714,12 +715,20 @@ def _imprimir_resumo_matriz(resultados):
     print(f"Total: {len(resultados)} artigos.")
 
 
-def _config_run_matriz(a):
+def _config_run_com_extra(a, chave: str, valor: dict) -> tuple[str, str]:
     snap = S.snapshot_config(getattr(a, "banco", "real"))
     conteudo = json.loads(snap["json"])
-    conteudo["matriz"] = {"versao_matriz": CM.PROMPT_MATRIZ_VERSAO, "versao_leitura_pdf": CM.PROMPT_LEITURA_PDF_VERSAO}
+    conteudo[chave] = valor
     texto = json.dumps(conteudo, sort_keys=True, ensure_ascii=False, default=str)
     return hashlib.sha256(texto.encode()).hexdigest()[:12], texto
+
+
+def _config_run_matriz(a):
+    return _config_run_com_extra(
+        a,
+        "matriz",
+        {"versao_matriz": CM.PROMPT_MATRIZ_VERSAO, "versao_leitura_pdf": CM.PROMPT_LEITURA_PDF_VERSAO},
+    )
 
 
 def matriz_enviar_pdf(a, fab):
@@ -893,6 +902,110 @@ def matriz_metadados(a, fab):
     finally:
         repo.finalizar_execucao(run_id, status)
         logging.info("Run %s: %s", run_id, status)
+
+
+def indexar_embeddings(a, fab):
+    """Gera os vetores de embeddings (título e resumo) dos artigos selecionados, com teto de custo obrigatório."""
+    if isinstance(a.lote, bool) or not isinstance(a.lote, int) or not (1 <= a.lote <= 100):
+        raise SystemExit(f"--lote deve estar entre 1 e 100 (recebido: {a.lote}).")
+    if not a.estimar and a.limite is None and a.ids is None:
+        raise SystemExit(
+            "Recusado (regra 11 do projeto, busca amostral): informe --limite N ou --ids. "
+            "A indexação chama a API de embeddings, que é paga; veja o custo antes, sem chamada, com --estimar."
+        )
+    if not a.estimar and a.max_custo is None:
+        raise SystemExit("Informe --max-custo (teto em US$): a indexação chama a API de embeddings, que é paga.")
+    preco = S.OPCOES[S.PROVEDORES["embeddings"]].get("preco_entrada_por_m")
+    if isinstance(preco, bool) or not isinstance(preco, (int, float)) or not math.isfinite(preco) or preco <= 0:
+        raise SystemExit("Preço dos embeddings não configurado em config/settings.py: o custo não pode ser estimado nem limitado.")
+
+    repo = fab.repo
+    gerador = fab.embeddings
+    with _com_trava_de_coleta(repo):
+        artigos = repo.artigos_para_embeddings(a.limite, a.ids)
+        pendentes, resumo = embeddings_app.selecionar(repo, gerador, artigos)
+        pares = [(p["titulo"], p["texto"]) for p in pendentes]
+        tokens = DE.tokens_estimados(pares, TE.CARACTERES_POR_TOKEN)
+        custo = DE.custo_estimado_usd(tokens, preco)
+        print(
+            f"Artigos selecionados: {resumo['selecionados']} | já indexados com {gerador.modelo} "
+            f"({gerador.dimensao} dimensões): {resumo['ja_indexados']} | sem título: {resumo['sem_titulo']} | "
+            f"a indexar: {resumo['a_indexar']}"
+        )
+        print(
+            f"Chamadas: {math.ceil(resumo['a_indexar'] / a.lote)} (lote de {a.lote}) | "
+            f"tokens estimados: {tokens} | custo estimado: US$ {custo:.4f}"
+        )
+        print("Tokens estimados a 3,4 caracteres por token, sem o tokenizador oficial: ordem de grandeza, não valor exato.")
+        if a.estimar:
+            print("Nenhuma chamada foi feita e nada foi gravado.")
+            return
+        if not pendentes:
+            print("Nada a indexar na seleção (já indexados ou sem título).")
+            return
+
+        h, config_json = _config_run_com_extra(
+            a,
+            "embeddings",
+            {"modelo": gerador.modelo, "dimensao": gerador.dimensao, "lote": a.lote},
+        )
+        run_id = repo.iniciar_execucao(
+            a.cmd + (" [simulado]" if a.simulado else ""),
+            h,
+            config_json,
+            _commit_git(),
+            None,
+            run_origem=None,
+            ambiente_json=_ambiente(a),
+        )
+        iniciar_log(run_id, S.LOG_DIR)
+        status = "concluida"
+        try:
+            res = embeddings_app.indexar(
+                repo,
+                fab.bruto,
+                gerador,
+                run_id,
+                pendentes,
+                a.lote,
+                a.max_custo,
+                preco,
+                TE.CARACTERES_POR_TOKEN,
+                segredos=fab.segredos,
+                pausa=0.0 if a.simulado else a.pausa,
+                max_falhas_por_lote=embeddings_app.MAX_FALHAS_POR_LOTE,
+            )
+            print(
+                f"Execução {run_id}: {res['artigos_gravados']} artigos indexados em {res['chamadas']} chamadas "
+                f"({res['lotes_falhos']} lotes com falha) | custo US$ {res['custo_usd']:.4f} (teto US$ {a.max_custo:.2f})"
+            )
+            if res["parou_por_custo"]:
+                print(
+                    "PARADA pelo teto de custo antes de terminar; os artigos restantes seguem sem vetor "
+                    "(ver metricas_run)."
+                )
+        except KeyboardInterrupt:
+            repo.desfazer()
+            status = "interrompida"
+            logging.warning("Interrupted.")
+        except CotaDiariaEsgotada:
+            status = "interrompida"
+            logging.warning(
+                "Parada pela cota diária da API de embeddings. Rode de novo o mesmo comando depois que a cota "
+                "renovar: os artigos já indexados são pulados."
+            )
+        except SystemExit:
+            repo.desfazer()
+            status = "falhou"
+            raise
+        except Exception:
+            repo.desfazer()
+            status = "falhou"
+            logging.exception("Run failed")
+            raise
+        finally:
+            repo.finalizar_execucao(run_id, status)
+            logging.info("Run %s: %s", run_id, status)
 
 
 def matriz_preencher(a, fab):
@@ -1597,6 +1710,16 @@ def construir_parser():
     s.add_argument("--pausa", type=_pausa_nao_negativa, default=1.0, help="pausa em segundos após cada artigo com chamada (padrão 1.0)")
     s.add_argument("--simulado", action="store_true")
 
+    s = sub.add_parser("indexar-embeddings", help="gera os vetores de embeddings (título e resumo) dos artigos que ainda não os têm com o modelo configurado")
+    g = s.add_mutually_exclusive_group()
+    g.add_argument("--limite", type=_limite, help="máximo de artigos nesta execução")
+    g.add_argument("--ids", type=_ids, help="IDs de artigos separados por vírgula")
+    s.add_argument("--estimar", action="store_true", help="mostra artigos, chamadas e custo, sem nenhuma chamada e sem gravar nada")
+    s.add_argument("--lote", type=int, default=100, help="textos por chamada, de 1 a 100 (padrão 100)")
+    s.add_argument("--max-custo", type=_max_custo_positivo, help="teto de custo em US$ (obrigatório, salvo com --estimar)")
+    s.add_argument("--pausa", type=_pausa_nao_negativa, default=1.0, help="pausa em segundos após cada chamada (padrão 1.0)")
+    s.add_argument("--simulado", action="store_true")
+
     s = sub.add_parser("matriz-preencher", help="preenche a matriz de revisão uma coluna por chamada")
     g = s.add_mutually_exclusive_group()
     g.add_argument("--limite", type=_limite, help="máximo de artigos nesta execução")
@@ -1738,6 +1861,8 @@ def _executar_comando(a):
         matriz_buscar_documentos(a, fab)
     elif a.cmd == "matriz-metadados":
         matriz_metadados(a, fab)
+    elif a.cmd == "indexar-embeddings":
+        indexar_embeddings(a, fab)
     elif a.cmd == "matriz-preencher":
         matriz_preencher(a, fab)
     elif a.cmd == "exportar":

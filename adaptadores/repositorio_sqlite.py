@@ -1915,6 +1915,26 @@ class RepositorioSQLite:
             raise ValueError("vetor gravado inválido")
         return tuple(self._floats_embedding(obj, dimensao, "vetor gravado inválido"))
 
+    def chaves_de_embeddings(self, modelo, dimensao, artigo_ids) -> set[tuple[int, str]]:
+        """Devolve o conjunto `(artigo_id, texto_sha256)` já gravado para `modelo` e `dimensao` dentre `artigo_ids`."""
+        if not self._modelo_embedding_valido(modelo):
+            return set()
+        if isinstance(dimensao, bool) or not isinstance(dimensao, int) or not (1 <= dimensao <= 8192):
+            return set()
+        ids_validos = list(dict.fromkeys(
+            x for x in artigo_ids
+            if not isinstance(x, bool) and isinstance(x, int) and 1 <= x <= 9223372036854775807
+        ))
+        if not ids_validos:
+            return set()
+        marcas = ", ".join("?" for _ in ids_validos)
+        sql = (
+            f"SELECT artigo_id, texto_sha256 FROM embeddings "
+            f"WHERE modelo = ? AND dimensao = ? AND artigo_id IN ({marcas})"
+        )
+        rows = self.conn.execute(sql, (modelo, dimensao, *ids_validos)).fetchall()
+        return {(r["artigo_id"], r["texto_sha256"]) for r in rows}
+
     def salvar_celulas_matriz(self, artigo_id, documento_id, celulas, chamada_id, prompt_versao):
         """Grava células da matriz para um artigo, preservando decisões humanas e evitando regravar `ia` idênticas."""
         em_transacao = self.conn.in_transaction
@@ -2234,6 +2254,49 @@ class RepositorioSQLite:
             and not triagens[a["artigo_id"]]["excluido_por_pessoa"]
         ]
         return selecionados[:limite] if limite is not None else selecionados
+
+    def artigos_para_embeddings(self, limite=None, ids=None) -> list[dict]:
+        """Lista todos os artigos (sem filtro da matriz), ordenados por `artigo_id`, com o resumo bruto preferencial."""
+        self._validar_limite_positivo(limite)
+        if ids is not None:
+            ids_unicos = list(dict.fromkeys(ids))
+            if not ids_unicos:
+                return []
+            marcas = ", ".join("?" for _ in ids_unicos)
+            artigos = self.conn.execute(
+                f"SELECT artigo_id, titulo, snippet FROM artigos WHERE artigo_id IN ({marcas}) ORDER BY artigo_id",
+                tuple(ids_unicos),
+            ).fetchall()
+        else:
+            artigos = self.conn.execute(
+                "SELECT artigo_id, titulo, snippet FROM artigos ORDER BY artigo_id"
+            ).fetchall()
+        if limite is not None:
+            artigos = artigos[:limite]
+        if not artigos:
+            return []
+        artigo_ids = [a["artigo_id"] for a in artigos]
+        marcas = ", ".join("?" for _ in artigo_ids)
+        meta_rows = self.conn.execute(
+            f"SELECT artigo_id, resumo FROM artigo_metadados "
+            f"WHERE artigo_id IN ({marcas}) "
+            f"ORDER BY artigo_id, CASE fonte WHEN 'crossref' THEN 0 WHEN 'openalex' THEN 1 ELSE 2 END, fonte",
+            tuple(artigo_ids),
+        ).fetchall()
+        resumos: dict[int, str] = {}
+        for row in meta_rows:
+            aid = row["artigo_id"]
+            if aid not in resumos and isinstance(row["resumo"], str) and row["resumo"].strip() != "":
+                resumos[aid] = row["resumo"]
+        return [
+            {
+                "artigo_id": a["artigo_id"],
+                "titulo": a["titulo"],
+                "snippet": a["snippet"],
+                "resumo": resumos.get(a["artigo_id"]),
+            }
+            for a in artigos
+        ]
 
     def ultima_tentativa_documento(self, ids):
         """Última tentativa registrada em `chamadas` (`matriz_documento`) para cada artigo de `ids`."""

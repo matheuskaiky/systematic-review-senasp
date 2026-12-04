@@ -35,6 +35,8 @@ M_SEM_EXECUCAO = "Nenhuma execução foi criada; o pedido foi marcado como falho
 M_CUSTO_ILEGIVEL = "Custo das chamadas ilegível no banco: vale a estimativa."
 M_DISPARO_FALHOU = "Não foi possível iniciar a execução; o pedido foi marcado como falhou e nada foi executado."
 M_DISPARO_INCERTO = "Não deu para saber se a execução começou; confira a página Execuções antes de fazer outro pedido."
+M_TETO_PESQUISA = "A execução passaria do teto mensal da pesquisa."
+PREFIXO_TETO_PESQUISA = "A execução passaria do teto mensal da pesquisa:"
 COMANDOS_EXECUTAVEIS_POR_PEDIDO = ("academico", "buscar-literatura", "triar-escopo", "busca-web")
 
 ALFABETO_CODIGO = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
@@ -191,7 +193,7 @@ def avaliar_pedido(
         )
     if usado_global + est > teto_global:
         motivos.append(
-            f"A execução passaria do teto mensal da pesquisa: já usado {formatar_usd(usado_mes_global_usd)} "
+            f"{PREFIXO_TETO_PESQUISA} já usado {formatar_usd(usado_mes_global_usd)} "
             f"de {formatar_usd(teto_mensal_global_usd)}; esta execução pode custar até {formatar_usd(estimativa_usd)}."
         )
     if execucao_em_andamento is not False:
@@ -199,6 +201,14 @@ def avaliar_pedido(
 
     resultado = tuple(motivos)
     return Avaliacao(permitido=(resultado == ()), motivos=resultado)
+
+
+def motivos_para_quem_ve(motivos, ver_custos) -> tuple:
+    """Oculta os valores do teto mensal da pesquisa para quem não tem a permissão `ver_custos`."""
+    if ver_custos is True:
+        return tuple(motivos)
+    prefixo = PREFIXO_TETO_PESQUISA
+    return tuple(M_TETO_PESQUISA if isinstance(m, str) and m.startswith(prefixo) else m for m in motivos)
 
 
 def normalizar_codigo(texto) -> str | None:

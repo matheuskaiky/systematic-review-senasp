@@ -213,7 +213,7 @@ def _render_previa(c, request: Request, *, status: int, argumentos, previa, moti
             argumentos=argumentos,
             legenda=legenda_da_execucao(argumentos or (), c.contexto.termos, c.contexto.conjunto_da_consulta),
             previa=previa,
-            motivos=tuple(motivos),
+            motivos=execucao_paga.motivos_para_quem_ve(motivos, "ver_custos" in c.perms(request)),
             estimativa_texto=_formatar_se_valido(previa.estimativa_usd) if previa is not None else None,
             uso_usuario_texto=_formatar_se_valido(previa.uso_usuario_usd) if previa is not None else None,
             limite_usuario_texto=_formatar_se_valido(previa.limite_usuario_usd) if previa is not None else None,
@@ -232,7 +232,7 @@ def _render_confirmacao(c, request: Request, *, status: int, resultado, motivos,
             "execucao_paga_confirmacao.html",
             status=status,
             resultado=resultado,
-            motivos=tuple(motivos),
+            motivos=execucao_paga.motivos_para_quem_ve(motivos, "ver_custos" in c.perms(request)),
             pedido_id=pedido_id,
         )
     )

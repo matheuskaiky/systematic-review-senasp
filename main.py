@@ -770,22 +770,12 @@ def matriz_pendentes(a, fab):
     """Gera planilha .xlsx com os artigos admitidos na matriz ainda sem documento."""
     if a.saida is not None and not a.saida.strip():
         raise SystemExit("Informe um caminho de arquivo em --saida.")
-    sel = fab.repo.artigos_para_buscar_documento(repetir=True)
-    tent = fab.repo.ultima_tentativa_documento([x["artigo_id"] for x in sel])
-    linhas = [
-        {
-            "artigo_id": x["artigo_id"],
-            "titulo": x["titulo"],
-            "link": x["link"],
-            "tentativa": tent.get(x["artigo_id"]),
-        }
-        for x in sel
-    ]
+    linhas = matriz_app.pendentes_de_documento(fab.repo)
     dados = exportacao.planilha_pendentes(linhas)
     caminho = Path(a.saida) if a.saida is not None else S.OUT_DIR / f"matriz_pendentes_{a.banco}.xlsx"
     caminho.parent.mkdir(parents=True, exist_ok=True)
     caminho.write_bytes(dados)
-    print(f"Planilha com {len(sel)} artigos sem documento: {caminho}")
+    print(f"Planilha com {len(linhas)} artigos sem documento: {caminho}")
 
 
 def matriz_buscar_documentos(a, fab):

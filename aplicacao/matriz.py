@@ -131,6 +131,21 @@ def registrar_lote(repo, bruto, extrator, arquivos, enviado_por):
     }
 
 
+def pendentes_de_documento(fonte):
+    """Lista artigos da matriz sem documento com sua última tentativa de obtenção, na ordem da seleção."""
+    sel = fonte.artigos_para_buscar_documento(repetir=True)
+    tent = fonte.ultima_tentativa_documento([x["artigo_id"] for x in sel])
+    return [
+        {
+            "artigo_id": x["artigo_id"],
+            "titulo": x["titulo"],
+            "link": x["link"],
+            "tentativa": tent.get(x["artigo_id"]),
+        }
+        for x in sel
+    ]
+
+
 def _tratar_pdf(repo, bruto, extrator_pdf, artigo_id, conteudo, url, cid, doi, run_id, max_bytes,
                 leitor_api, fracao_minima_texto):
     sha = hashlib.sha256(conteudo).hexdigest()

@@ -63,6 +63,27 @@ def _validar_banco_e_agora_instante(banco, agora):
     return dt_agora
 
 
+def validar_limite_positivo(limite):
+    """Confere que `limite` é `None` ou inteiro positivo (não booleano)."""
+    if limite is not None and (isinstance(limite, bool) or not isinstance(limite, int) or limite < 1):
+        raise ValueError("O limite deve ser um inteiro positivo.")
+
+
+def validar_ids_artigos(ids) -> list[int]:
+    """Valida e deduplica `ids` na ordem recebida, recusando fora de 1..9223372036854775807."""
+    ids_unicos = []
+    vistos = set()
+    for x in ids:
+        if isinstance(x, bool) or not isinstance(x, int) or x < 1:
+            raise ValueError(f"ID de artigo inválido: {x!r}")
+        if x > _ID_BANCO_MAX:
+            raise ValueError(f"ID de artigo inválido: acima de {_ID_BANCO_MAX}")
+        if x not in vistos:
+            vistos.add(x)
+            ids_unicos.append(x)
+    return ids_unicos
+
+
 def triagem_da_matriz_em(conn, ids):
     """Tipo de fonte e exclusão pelo modelo da última triagem válida com tipo para cada artigo."""
     ids_unicos = list(dict.fromkeys(ids))
@@ -101,6 +122,82 @@ def triagem_da_matriz_em(conn, ids):
     if len(_ULTIMA_TRIAGEM) > 64:
         _ULTIMA_TRIAGEM.clear()
     _ULTIMA_TRIAGEM[id(conn)] = saida
+    return saida
+
+
+def artigos_para_buscar_documento_em(conn, limite=None, ids=None, repetir=False):
+    """Artigos admitidos na matriz sem documento gravado, ordenados por `artigo_id`."""
+    validar_limite_positivo(limite)
+    params = ()
+    if ids is not None:
+        ids_unicos = list(dict.fromkeys(ids))
+        if not ids_unicos:
+            return []
+        marcas = ", ".join("?" for _ in ids_unicos)
+        sql = (
+            f"SELECT a.artigo_id, a.titulo, a.link FROM artigos a "
+            f"WHERE a.artigo_id IN ({marcas}) AND NOT EXISTS "
+            f"(SELECT 1 FROM artigo_documentos d WHERE d.artigo_id = a.artigo_id) ORDER BY a.artigo_id"
+        )
+        params = tuple(ids_unicos)
+    else:
+        sql = (
+            "SELECT a.artigo_id, a.titulo, a.link FROM artigos a "
+            "WHERE NOT EXISTS (SELECT 1 FROM artigo_documentos d WHERE d.artigo_id = a.artigo_id) "
+            "ORDER BY a.artigo_id"
+        )
+    candidatos = [dict(r) for r in conn.execute(sql, params).fetchall()]
+    if not candidatos:
+        return []
+    triagens = triagem_da_matriz_em(conn, [a["artigo_id"] for a in candidatos])
+    selecionados = [
+        a for a in candidatos
+        if triagens[a["artigo_id"]]["tipo_fonte"] is not None
+        and not triagens[a["artigo_id"]]["excluido_pelo_modelo"]
+        and not triagens[a["artigo_id"]]["excluido_por_pessoa"]
+    ]
+    if not repetir and selecionados:
+        tentados = set()
+        ids_sel = [str(a["artigo_id"]) for a in selecionados]
+        for i in range(0, len(ids_sel), 500):
+            lote = ids_sel[i:i + 500]
+            marcas = ", ".join("?" for _ in lote)
+            for r in conn.execute(
+                f"SELECT DISTINCT alvo_id FROM chamadas WHERE etapa = 'matriz_documento' "
+                f"AND alvo_tipo = 'artigo' AND alvo_id IN ({marcas})",
+                tuple(lote),
+            ).fetchall():
+                tentados.add(r["alvo_id"])
+        selecionados = [a for a in selecionados if str(a["artigo_id"]) not in tentados]
+    return selecionados[:limite] if limite is not None else selecionados
+
+
+def ultima_tentativa_documento_em(conn, ids):
+    """Última tentativa registrada em `chamadas` (`matriz_documento`) para cada artigo de `ids`."""
+    ids_unicos = validar_ids_artigos(ids)
+    if not ids_unicos:
+        return {}
+    saida = {}
+    for i in range(0, len(ids_unicos), 500):
+        lote = [str(aid) for aid in ids_unicos[i:i + 500]]
+        marcas = ", ".join("?" for _ in lote)
+        sql = (
+            "SELECT alvo_id, requisitado_em, http_status, erro "
+            "FROM ("
+            "    SELECT alvo_id, requisitado_em, http_status, erro, "
+            "           ROW_NUMBER() OVER (PARTITION BY alvo_id ORDER BY chamada_id DESC) AS pos "
+            "    FROM chamadas "
+            "    WHERE etapa = 'matriz_documento' AND alvo_tipo = 'artigo' "
+            f"     AND alvo_id IN ({marcas})"
+            ") c "
+            "WHERE c.pos = 1"
+        )
+        for r in conn.execute(sql, tuple(lote)).fetchall():
+            saida[int(r["alvo_id"])] = {
+                "requisitado_em": r["requisitado_em"],
+                "http_status": r["http_status"],
+                "erro": r["erro"],
+            }
     return saida
 
 
@@ -2060,8 +2157,7 @@ class RepositorioSQLite:
 
     @staticmethod
     def _validar_limite_positivo(limite):
-        if limite is not None and (isinstance(limite, bool) or not isinstance(limite, int) or limite < 1):
-            raise ValueError("O limite deve ser um inteiro positivo.")
+        validar_limite_positivo(limite)
 
     def artigos_sem_documento(self, limite=None, ids=None):
         """Artigos sem documento gravado, ordenados por `artigo_id`."""
@@ -2160,31 +2256,7 @@ class RepositorioSQLite:
 
     def artigos_para_buscar_documento(self, limite=None, ids=None, repetir=False):
         """Artigos sem documento que possuem tipo de fonte, não excluídos pelo modelo e ainda não tentados."""
-        self._validar_limite_positivo(limite)
-        candidatos = self.artigos_sem_documento(ids=ids)
-        if not candidatos:
-            return []
-        triagens = self.triagem_da_matriz([a["artigo_id"] for a in candidatos])
-        selecionados = [
-            a for a in candidatos
-            if triagens[a["artigo_id"]]["tipo_fonte"] is not None
-            and not triagens[a["artigo_id"]]["excluido_pelo_modelo"]
-            and not triagens[a["artigo_id"]]["excluido_por_pessoa"]
-        ]
-        if not repetir and selecionados:
-            tentados = set()
-            ids_sel = [str(a["artigo_id"]) for a in selecionados]
-            for i in range(0, len(ids_sel), 500):
-                lote = ids_sel[i:i + 500]
-                marcas = ", ".join("?" for _ in lote)
-                for r in self.conn.execute(
-                    f"SELECT DISTINCT alvo_id FROM chamadas WHERE etapa = 'matriz_documento' "
-                    f"AND alvo_tipo = 'artigo' AND alvo_id IN ({marcas})",
-                    tuple(lote),
-                ).fetchall():
-                    tentados.add(r["alvo_id"])
-            selecionados = [a for a in selecionados if str(a["artigo_id"]) not in tentados]
-        return selecionados[:limite] if limite is not None else selecionados
+        return artigos_para_buscar_documento_em(self.conn, limite=limite, ids=ids, repetir=repetir)
 
     def artigos_para_metadados(self, limite=None, ids=None):
         """Artigos admitidos na matriz que ainda não possuem metadados em `artigo_metadados`."""
@@ -2263,38 +2335,7 @@ class RepositorioSQLite:
 
     def ultima_tentativa_documento(self, ids):
         """Última tentativa registrada em `chamadas` (`matriz_documento`) para cada artigo de `ids`."""
-        ids_unicos = []
-        vistos = set()
-        for x in ids:
-            if isinstance(x, bool) or not isinstance(x, int) or x < 1:
-                raise ValueError(f"ID de artigo inválido: {x!r}")
-            if x not in vistos:
-                vistos.add(x)
-                ids_unicos.append(x)
-        if not ids_unicos:
-            return {}
-        saida = {}
-        for i in range(0, len(ids_unicos), 500):
-            lote = [str(aid) for aid in ids_unicos[i:i + 500]]
-            marcas = ", ".join("?" for _ in lote)
-            sql = (
-                "SELECT alvo_id, requisitado_em, http_status, erro "
-                "FROM ("
-                "    SELECT alvo_id, requisitado_em, http_status, erro, "
-                "           ROW_NUMBER() OVER (PARTITION BY alvo_id ORDER BY chamada_id DESC) AS pos "
-                "    FROM chamadas "
-                "    WHERE etapa = 'matriz_documento' AND alvo_tipo = 'artigo' "
-                f"     AND alvo_id IN ({marcas})"
-                ") c "
-                "WHERE c.pos = 1"
-            )
-            for r in self.conn.execute(sql, tuple(lote)).fetchall():
-                saida[int(r["alvo_id"])] = {
-                    "requisitado_em": r["requisitado_em"],
-                    "http_status": r["http_status"],
-                    "erro": r["erro"],
-                }
-        return saida
+        return ultima_tentativa_documento_em(self.conn, ids)
 
     def criar_pedido_execucao_paga(
         self,

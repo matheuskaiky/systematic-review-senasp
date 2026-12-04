@@ -1097,3 +1097,27 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
             for aid, sim in pares
         ]
 
+    def artigos_para_buscar_documento(self, limite=None, ids=None, repetir=False):
+        """Artigos admitidos na matriz sem documento gravado (leitura do painel)."""
+        repositorio_sqlite.validar_limite_positivo(limite)
+        if not self.existe():
+            return []
+        with self._conexao_somente_leitura() as conn:
+            try:
+                return repositorio_sqlite.artigos_para_buscar_documento_em(
+                    conn, limite=limite, ids=ids, repetir=repetir
+                )
+            except sqlite3.OperationalError:
+                return []
+
+    def ultima_tentativa_documento(self, ids):
+        """Última tentativa registrada em `chamadas` (`matriz_documento`) para cada artigo de `ids`."""
+        ids_validos = repositorio_sqlite.validar_ids_artigos(ids)
+        if not self.existe():
+            return {}
+        with self._conexao_somente_leitura() as conn:
+            try:
+                return repositorio_sqlite.ultima_tentativa_documento_em(conn, ids_validos)
+            except sqlite3.OperationalError:
+                return {}
+

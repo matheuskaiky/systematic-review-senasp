@@ -17,7 +17,7 @@ PUBLICADO = RAIZ / "painel/static/painel.css"
 
 def test_regras_no_fonte_e_no_publicado():
     comp, layout, pub = (p.read_text(encoding="utf-8") for p in (FONTE_COMP, FONTE_LAYOUT, PUBLICADO))
-    regra = re.compile(r"\.abas\.vistas\s*\{\s*margin-bottom:\s*var\(--esp-3\);\s*\}")
+    regra = re.compile(r"\.abas\.vistas\s*\{[^}]*\bmargin-bottom:\s*var\(--esp-3\);[^}]*\}")
     assert len(regra.findall(comp)) == 1 and len(regra.findall(pub)) == 1
     celular = re.search(r"@media \(max-width: 900px\) \{\s*\.layout \{([^}]*)\}", layout).group(1)
     assert "align-content: start;" in celular

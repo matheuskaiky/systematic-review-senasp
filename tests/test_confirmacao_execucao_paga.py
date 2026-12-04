@@ -169,7 +169,7 @@ def test_codigo_certo_dispara_o_executar_pedido(conf):
     t = _texto(r)
     assert "<title>Confirmação da execução paga" in r.text and f"<h1>{T_TITULO}</h1>" in r.text
     assert '<p class="aviso ok" id="execucao-iniciada">A execução começou.</p>' in r.text
-    assert (f'<p class="ep-acoes"><a href="/execucoes-pagas/pedidos/{pid}" class="botao">Acompanhar o andamento</a>'
+    assert (f'<p class="barra-acoes"><a href="/execucoes-pagas/pedidos/{pid}" class="botao">Acompanhar o andamento</a>'
             '<a href="/execucoes" class="botao secundario">Ver as execuções</a></p>') in r.text
     assert _motivos(r) is None and _forms(r) == [] and "operacao-1" not in r.text and T_NOVA_PREVIA not in t
 
@@ -178,7 +178,7 @@ def test_sem_ver_chamadas_nao_ha_link_para_execucoes(conf):
     pid = _previa(conf)
     r = _confirmar(conf.cli, [("pedido", str(pid)), ("codigo", CODIGO)])
     assert r.status_code == 200 and "execucao-iniciada" in r.text and 'href="/execucoes"' not in r.text
-    assert (f'<p class="ep-acoes"><a href="/execucoes-pagas/pedidos/{pid}" class="botao">Acompanhar o andamento</a></p>') in r.text
+    assert (f'<p class="barra-acoes"><a href="/execucoes-pagas/pedidos/{pid}" class="botao">Acompanhar o andamento</a></p>') in r.text
 
 
 @pytest.mark.parametrize("digitado", ["abcd2345", " ABCD-2345 ", "abcd 2345"])
@@ -399,7 +399,7 @@ def test_disparo_incerto(demo, tmp_path, monkeypatch):
     r = _confirmar(cli, [("pedido", str(pid)), ("codigo", CODIGO)])
     assert r.status_code == 200 and _motivos(r) == [EP.M_DISPARO_INCERTO] and _pedido(copia, pid)[0] == "confirmado"
     assert executor.chamadas == [["executar-pedido", "--pedido", str(pid)]]             # uma vez só, sem nova tentativa
-    assert (f'<p class="ep-acoes"><a href="/execucoes-pagas/pedidos/{pid}" class="botao secundario">Acompanhar o andamento</a>'
+    assert (f'<p class="barra-acoes"><a href="/execucoes-pagas/pedidos/{pid}" class="botao">Acompanhar o andamento</a>'
             '<a href="/execucoes" class="botao secundario">Ver as execuções</a></p>') in r.text
     assert T_NOVA_PREVIA not in _texto(r)
 

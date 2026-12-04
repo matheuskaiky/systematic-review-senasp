@@ -31,6 +31,7 @@ from painel import (
     analises_blocos,
     formatacao as fmt,
     graficos,
+    literatura_secoes,
     mapa_ufs,
     navegacao,
     prisma_vies,
@@ -39,7 +40,7 @@ from painel import (
     visao_geral_vies,
 )
 from painel.entidades import Entidades, explicacao_da_entidade, link_entidade
-from painel.graficos import barra_empilhada, barras_horizontais, colunas, mapa_do_brasil, mapa_de_calor
+from painel.graficos import barra_empilhada, barras_horizontais, mapa_do_brasil
 
 AQUI = Path(__file__).parent
 AVISO_BRUTO = "O arquivo bruto não foi encontrado em data/raw."
@@ -843,16 +844,9 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
     def literatura_geral(request: Request):
         if not leitura.existe():
             return sem_banco(request)
-        d = leitura.literatura()
-        anos = [(str(l["ano"]), l["n_artigos"]) for l in d["por_ano"]]
-        grafico_anos = colunas(anos, "Artigos por ano", "Quantidade de artigos únicos encontrados, por ano de publicação", "ano", "artigos")
-        termos = [l["termo_id"] for l in d["por_termo"]]
-        valores = {(l["termo_a"], l["termo_b"]): l["n_em_comum"] for l in d["sobreposicao"]}
-        valores.update({(l["termo_id"], l["termo_id"]): l["n_artigos"] for l in d["por_termo"]})
-        calor = mapa_de_calor(termos, valores, "Artigos em comum entre termos", "Cada célula é o número de artigos encontrados pelos dois termos",
-                              {t: contexto.termos.get(t, "") for t in termos})
-        return pagina(request, "literatura.html", d=d, grafico_anos=grafico_anos, calor=calor, tri=leitura.contagem_triagem(),
-                      rel=leitura.contagem_relevancia())
+        s = literatura_secoes.montar(leitura, contexto.termos)
+        return pagina(request, "literatura.html", d=s["d"], grafico_anos=s["grafico_anos"], calor=s["calor"],
+                      tri=leitura.contagem_triagem(), rel=leitura.contagem_relevancia())
 
     @app.get("/literatura/catalogo.xlsx")
     def catalogo_xlsx(request: Request, modelo: str = ""):

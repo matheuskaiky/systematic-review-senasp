@@ -610,24 +610,39 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
         return self._consulta(SQL_CATALOGO)
 
     def literatura(self):
-        r = self.resumo_literatura()
-        return {
-            "por_ano": self._consulta("SELECT ano, n_artigos FROM v_artigos_por_ano WHERE ano IS NOT NULL ORDER BY ano"),
-            "sem_ano": (self._um("SELECT COALESCE(SUM(n_artigos), 0) AS n FROM v_artigos_por_ano WHERE ano IS NULL") or {}).get("n", 0),
-            "por_termo": self._consulta("""SELECT termo_id, COUNT(DISTINCT artigo_id) AS n_artigos FROM r_ocorrencias
-                                           GROUP BY termo_id ORDER BY termo_id"""),
-            "sobreposicao": self._consulta("SELECT termo_a, termo_b, n_em_comum FROM v_sobreposicao_termos"),
-            "mais_citados": self._consulta(f"""SELECT artigo_id, titulo, ano, citacoes FROM ({self._BASE_ARTIGOS})
-                                              WHERE llm_oculto = 0 AND citacoes IS NOT NULL
-                                              ORDER BY citacoes DESC, artigo_id LIMIT 10"""),
-            "manuais": self._consulta("SELECT * FROM v_manuais_resumo ORDER BY base"),
-            "n_artigos": r["n_artigos"],
-            # mesma regra do filtro `multi=1` da lista: termos distintos do Scholar + bases manuais distintas >= 2
-            "n_multi": r["n_multi"],
-            "n_ocultos_llm": r["n_ocultos_llm"],
-            "com_citacoes": self._um(f"SELECT COUNT(*) AS n FROM ({self._BASE_ARTIGOS}) WHERE llm_oculto = 0 AND citacoes IS NOT NULL")["n"],
-            "sem_citacoes": self._um(f"SELECT COUNT(*) AS n FROM ({self._BASE_ARTIGOS}) WHERE llm_oculto = 0 AND citacoes IS NULL")["n"],
-        }
+        try:
+            r = self.resumo_literatura()
+            return {
+                "por_ano": self._consulta("SELECT ano, n_artigos FROM v_artigos_por_ano WHERE ano IS NOT NULL ORDER BY ano"),
+                "sem_ano": (self._um("SELECT COALESCE(SUM(n_artigos), 0) AS n FROM v_artigos_por_ano WHERE ano IS NULL") or {}).get("n", 0),
+                "por_termo": self._consulta("""SELECT termo_id, COUNT(DISTINCT artigo_id) AS n_artigos FROM r_ocorrencias
+                                               GROUP BY termo_id ORDER BY termo_id"""),
+                "sobreposicao": self._consulta("SELECT termo_a, termo_b, n_em_comum FROM v_sobreposicao_termos"),
+                "mais_citados": self._consulta(f"""SELECT artigo_id, titulo, ano, citacoes FROM ({self._BASE_ARTIGOS})
+                                                  WHERE llm_oculto = 0 AND citacoes IS NOT NULL
+                                                  ORDER BY citacoes DESC, artigo_id LIMIT 10"""),
+                "manuais": self._consulta("SELECT * FROM v_manuais_resumo ORDER BY base"),
+                "n_artigos": r["n_artigos"],
+                # mesma regra do filtro `multi=1` da lista: termos distintos do Scholar + bases manuais distintas >= 2
+                "n_multi": r["n_multi"],
+                "n_ocultos_llm": r["n_ocultos_llm"],
+                "com_citacoes": self._um(f"SELECT COUNT(*) AS n FROM ({self._BASE_ARTIGOS}) WHERE llm_oculto = 0 AND citacoes IS NOT NULL")["n"],
+                "sem_citacoes": self._um(f"SELECT COUNT(*) AS n FROM ({self._BASE_ARTIGOS}) WHERE llm_oculto = 0 AND citacoes IS NULL")["n"],
+            }
+        except sqlite3.OperationalError:
+            return {
+                "por_ano": [],
+                "sem_ano": 0,
+                "por_termo": [],
+                "sobreposicao": [],
+                "mais_citados": [],
+                "manuais": [],
+                "n_artigos": 0,
+                "n_multi": 0,
+                "n_ocultos_llm": 0,
+                "com_citacoes": 0,
+                "sem_citacoes": 0,
+            }
 
     def prisma(self):
         return {"caixas": self._consulta("SELECT ordem, fase, metrica, valor FROM v_prisma ORDER BY ordem"),

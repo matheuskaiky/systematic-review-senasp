@@ -19,7 +19,7 @@ TEMPLATES = RAIZ / "painel" / "templates"
 # (template, textos dos botões na ordem; o primeiro é o principal)
 BARRAS = [
     ("literatura.html", ["Continuar a triagem", "Ver todos os artigos", "Fluxo PRISMA"]),
-    ("literatura.html", ["Baixar no modelo do professor", "Baixar no modelo do projeto"]),
+    ("_literatura_secoes.html", ["Baixar no modelo do professor", "Baixar no modelo do projeto"]),
     ("fila_vazia.html", ["Ver todos os achados", "Ver por estado"]),
     ("triagem_vazia.html", ["Ver o fluxo PRISMA", "Ver os incluídos (texto completo)"]),
     ("admin_grupo.html", ["Editar permissões", "Comparar com uma referência"]),
@@ -100,7 +100,7 @@ def test_um_so_principal_em_cada_estado_da_literatura(clientes_literatura, monke
 
 
 def test_catalogo_guarda_a_classe_da_impressao():
-    h = (TEMPLATES / "literatura.html").read_text(encoding="utf-8")
+    h = (TEMPLATES / "_literatura_secoes.html").read_text(encoding="utf-8")
     assert '<p class="acoes-texto barra-acoes"><a class="botao" href="/literatura/catalogo.xlsx?modelo=professor">' in h
 
 

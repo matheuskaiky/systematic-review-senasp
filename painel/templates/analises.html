@@ -38,6 +38,7 @@
 {% endif %}
 
 {% include "_blocos_analise.html" %}
+{% if lit %}{% with d=lit.d, calor=lit.calor %}{% include "_literatura_secoes.html" %}{% endwith %}{% endif %}
 {% include "_legenda_analises.html" %}
 {% if ctx.banco != "vies" %}{{ guia_leitura(
   "Como interpretar esta página e suas métricas",

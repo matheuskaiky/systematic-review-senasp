@@ -10,7 +10,7 @@ from datetime import datetime
 
 from dominio import analises_ferramentas as AF, analises_vies as AV
 from painel import analises_blocos as b, analises_blocos_cobertura as bc, analises_blocos_ferramentas as bf
-from painel import analises_blocos_ruido as br, analises_blocos_vies as bv, visao_geral_vies
+from painel import analises_blocos_ruido as br, analises_blocos_vies as bv, literatura_secoes, visao_geral_vies
 
 ABAS = (
     ("visao", "Visão geral"), ("adocao", "Adoção por UF"), ("busca", "Eficiência da busca"),
@@ -130,4 +130,5 @@ def registrar(c):
         ferramentas = AF.linhas(leitura.analise_ferramentas())      # tambem para a legenda do fim da pagina
         ver_nomes = getattr(request.state, "ver_nomes", True)
         blocos, resumo = montar(leitura, secao, ver_nomes=ver_nomes, ferramentas=ferramentas, seguir=c.pode_seguir(request), custos=custos)
-        return c.pagina(request, "analises.html", secao=secao, abas=abas, blocos=blocos, resumo=resumo, ferramentas=ferramentas)
+        lit = literatura_secoes.montar(leitura, c.contexto.termos) if secao == "literatura" else None
+        return c.pagina(request, "analises.html", secao=secao, abas=abas, blocos=blocos, resumo=resumo, ferramentas=ferramentas, lit=lit)

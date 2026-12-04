@@ -244,7 +244,7 @@ def registrar(c) -> None:
 
     @c.app.get("/execucoes-pagas/nova")
     def execucao_paga_nova_view(request: Request):
-        if c.contexto.banco != "vies" or c.contexto.execucao_paga is None:
+        if not c.contexto.tem_execucao_paga():
             return _sem_cache(c.erro(request, 404, "Página não encontrada", "O endereço não existe neste painel."))
 
         cfg = c.contexto.execucao_paga
@@ -303,7 +303,7 @@ def registrar(c) -> None:
 
     @c.app.post("/execucoes-pagas/nova")
     async def execucao_paga_previa_view(request: Request):
-        if c.contexto.banco != "vies" or c.contexto.execucao_paga is None:
+        if not c.contexto.tem_execucao_paga():
             return _sem_cache(c.erro(request, 404, "Página não encontrada", "O endereço não existe neste painel."))
 
         form = await request.form()
@@ -359,7 +359,7 @@ def registrar(c) -> None:
 
     @c.app.post("/execucoes-pagas/confirmar")
     async def execucao_paga_confirmacao_view(request: Request):
-        if c.contexto.banco != "vies" or c.contexto.execucao_paga is None:
+        if not c.contexto.tem_execucao_paga():
             return _sem_cache(c.erro(request, 404, "Página não encontrada", "O endereço não existe neste painel."))
 
         form = await request.form()

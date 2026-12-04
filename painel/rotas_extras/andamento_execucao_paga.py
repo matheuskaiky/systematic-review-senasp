@@ -27,7 +27,7 @@ def _nao_encontrada(c, request: Request):
 
 
 def _carregar_andamento(c, request: Request, pedido_id: str):
-    if c.contexto.banco != "vies" or c.contexto.execucao_paga is None:
+    if not c.contexto.tem_execucao_paga():
         return None, _nao_encontrada(c, request)
 
     pid = execucao_paga_nova._inteiro_canonico(pedido_id)

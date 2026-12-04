@@ -192,6 +192,10 @@ class Contexto:
     estimar_pedido: object = None                                # função que estima um pedido pela lista de argumentos (main.estimativa_do_pedido)
     embeddings_chave: tuple = None                               # (modelo, dimensao) dos vetores de embeddings; None = sem "obras parecidas"
 
+    def tem_execucao_paga(self) -> bool:
+        """Indica se o painel tem páginas de execução paga ativas."""
+        return bool(self.autenticacao) and self.banco == "vies" and self.execucao_paga is not None
+
 
 def _filtros(params):
     return {k: str(params[k])[:MAX_BUSCA] for k in FILTROS if params.get(k) not in (None, "")}

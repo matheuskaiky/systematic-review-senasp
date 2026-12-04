@@ -25,10 +25,13 @@ from dominio.precos import preco_valido
 from dominio.erros import ColetaEmAndamento, CotaDiariaEsgotada
 from dominio.execucao_paga import (
     COMANDOS_EXECUTAVEIS_POR_PEDIDO,
+    COMANDO_JOB_ADMINISTRATIVO,
     M_ARGUMENTOS_RECUSADOS,
     M_BANCO,
     M_COMANDO_NAO_EXECUTADO,
     M_EXECUCAO_TERMINOU,
+    M_JOB_ADMIN_INVALIDO,
+    M_JOB_ADMIN_SO_MIGRAR,
     M_NUVEM_SEM_PEDIDO,
     M_PEDIDO_INDISPONIVEL,
     M_PEDIDO_INVALIDO,
@@ -1706,10 +1709,27 @@ def construir_parser():
     return p
 
 
+def _conferir_job_da_nuvem(a):
+    """Dentro de um Job do Cloud Run (CLOUD_RUN_EXECUTION preenchida). Com JOB_ADMINISTRATIVO igual ao valor exato
+    `pg-migrar`, o Job e administrativo e so roda pg-migrar (nem executar-pedido, nem simulado); com qualquer outro valor
+    nao vazio, nada roda. Sem ela (ausente ou vazia), so roda executar-pedido ou um comando com --simulado. Fora de um
+    Job, nada muda (D205)."""
+    if not os.environ.get("CLOUD_RUN_EXECUTION", "").strip():
+        return
+    administrativo = os.environ.get("JOB_ADMINISTRATIVO", "")
+    if administrativo:
+        if administrativo != COMANDO_JOB_ADMINISTRATIVO:
+            raise SystemExit(M_JOB_ADMIN_INVALIDO)
+        if a.cmd != COMANDO_JOB_ADMINISTRATIVO:
+            raise SystemExit(M_JOB_ADMIN_SO_MIGRAR)
+        return
+    if a.cmd != "executar-pedido" and not getattr(a, "simulado", False):
+        raise SystemExit(M_NUVEM_SEM_PEDIDO)
+
+
 def main():
     a = construir_parser().parse_args()
-    if os.environ.get("CLOUD_RUN_EXECUTION", "").strip() and a.cmd != "executar-pedido" and not getattr(a, "simulado", False):
-        raise SystemExit(M_NUVEM_SEM_PEDIDO)
+    _conferir_job_da_nuvem(a)
     if a.cmd not in COMANDOS_NO_POSTGRES and a.cmd not in COMANDOS_COLETA_NO_POSTGRES and banco_do_ambiente() == "postgres":
         raise SystemExit(f"O comando {a.cmd} roda só no SQLite local: tire DB_BACKEND=postgres do ambiente.")
     if a.cmd == "usuario-admin" and a.banco != "real" and banco_do_ambiente() == "postgres":

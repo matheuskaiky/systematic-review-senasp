@@ -118,4 +118,31 @@ O painel nunca lê `X-Forwarded-Host` nem `X-Fh-Requested-Host` para decidir a o
    ```
    O disparo pelo painel continua desligado (`EXECUCAO_PAGA_PELO_PAINEL = False` em `config/execucao_paga.py`) até quem pesquisa decidir ligá-lo.
 
-**Atualizar:** quando o código trouxer migração nova, rode antes o `pg-migrar` do passo 3 (o painel se recusa a subir com o esquema desatualizado e diz o que falta); depois repita o passo 4. **Voltar atrás:** `gcloud run services update-traffic painel --to-revisions=<revisão anterior>=100 --region "$REGIAO" --project "$PROJETO"` (as revisões aparecem em `gcloud run revisions list --service painel --region "$REGIAO" --project "$PROJETO"`). **Demonstração:** num banco do Neon vazio e migrado, `read -rs DATABASE_URL_DIRECT && export DATABASE_URL_DIRECT && python main.py pg-demo; unset DATABASE_URL_DIRECT` carrega os dados fictícios do `painel-demo`.
+**Migração pela nuvem (Job administrativo):** em vez do passo 3 no computador local, as migrações podem rodar num Job próprio do Cloud Run, separado do Job de coleta. Dentro de um Job, a variável `JOB_ADMINISTRATIVO=pg-migrar` (valor exato) libera só o comando `pg-migrar` e recusa todos os outros, inclusive `executar-pedido` e os comandos com `--simulado`; qualquer outro valor recusa tudo. Sem a variável, o Job continua rodando só `executar-pedido` (ou um comando com `--simulado`). Este Job recebe só a URL direta do Neon, sem chaves de API. A variável só limita o que `main.py` aceita: quem pode rodar o Job trocando os argumentos (`roles/run.developer`, ou o papel Editor do projeto) roda qualquer comando com a URL direta, que é a credencial de dono do banco. Por isso a fronteira de verdade é o IAM: só quem pesquisa roda este Job.
+
+1. Uma conta de serviço própria (`migracao@<id-do-projeto>.iam.gserviceaccount.com`, criada no console como a da coleta) e a URL direta como segredo só dela:
+   ```bash
+   export CONTA_MIGRACAO=migracao@${PROJETO}.iam.gserviceaccount.com
+   read -rs URL && printf '%s' "$URL" | gcloud secrets create migracao-database-url --data-file=- --project "$PROJETO"; unset URL
+   gcloud secrets add-iam-policy-binding migracao-database-url --project "$PROJETO" \
+     --member="serviceAccount:$CONTA_MIGRACAO" --role=roles/secretmanager.secretAccessor
+   ```
+2. O Job, com a imagem do passo 4 (uma tarefa, sem nova tentativa):
+   ```bash
+   gcloud run jobs create pg-migrar --image "$IMAGEM" --region "$REGIAO" --project "$PROJETO" --service-account "$CONTA_MIGRACAO" \
+     --tasks 1 --max-retries 0 --task-timeout 600s --args python,main.py,pg-migrar,--banco,real \
+     --set-secrets=DATABASE_URL_DIRECT=migracao-database-url:latest --set-env-vars=JOB_ADMINISTRATIVO=pg-migrar
+   ```
+   Ao atualizar a imagem: `gcloud run jobs update pg-migrar --image "$IMAGEM" --region "$REGIAO" --project "$PROJETO"` (a variável e o segredo continuam). Num Job de migração que já existe com outro nome, acrescente a variável com `gcloud run jobs update <nome> --update-env-vars=JOB_ADMINISTRATIVO=pg-migrar --region "$REGIAO" --project "$PROJETO"` e confira que ele não recebe chaves de API.
+3. Rodar, um banco por vez, antes de atualizar o painel (o primeiro migra o banco real, esquema `public`; o segundo, o `vies`):
+   ```bash
+   gcloud run jobs execute pg-migrar --region "$REGIAO" --project "$PROJETO" --wait
+   gcloud run jobs execute pg-migrar --region "$REGIAO" --project "$PROJETO" --wait --args python,main.py,pg-migrar,--banco,vies
+   ```
+   Rodar de novo é seguro: sem migração pendente, o Job só escreve "Esquema PostgreSQL em dia: nenhuma migração pendente." Nunca ponha `JOB_ADMINISTRATIVO` no Job de coleta nem no serviço do painel, e nunca dê papel sobre este Job à conta do painel nem à da coleta. Antes de criar o Job, confira que nenhuma das duas contas tem papel no projeto inteiro (o Editor vem por padrão na conta `-compute` em muitos projetos) e retire o que aparecer:
+   ```bash
+   gcloud projects get-iam-policy "$PROJETO" --flatten='bindings[].members' --format='table(bindings.role)' \
+     --filter="bindings.members:serviceAccount:${NUMERO}-compute@developer.gserviceaccount.com OR bindings.members:serviceAccount:$CONTA_COLETA"
+   ```
+
+**Atualizar:** quando o código trouxer migração nova, rode antes o `pg-migrar` do passo 3 ou o Job de migração acima (o painel se recusa a subir com o esquema desatualizado e diz o que falta); depois repita o passo 4. **Voltar atrás:** `gcloud run services update-traffic painel --to-revisions=<revisão anterior>=100 --region "$REGIAO" --project "$PROJETO"` (as revisões aparecem em `gcloud run revisions list --service painel --region "$REGIAO" --project "$PROJETO"`). **Demonstração:** num banco do Neon vazio e migrado, `read -rs DATABASE_URL_DIRECT && export DATABASE_URL_DIRECT && python main.py pg-demo; unset DATABASE_URL_DIRECT` carrega os dados fictícios do `painel-demo`.

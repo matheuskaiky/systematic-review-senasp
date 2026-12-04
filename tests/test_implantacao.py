@@ -170,3 +170,23 @@ def test_guia_de_implantacao_explica_o_job_de_coleta():
                    "`EXECUCAO_PAGA_PELO_PAINEL = False`"):
         assert trecho in r, trecho
     assert "--command" not in r
+
+
+def test_guia_de_implantacao_explica_o_job_de_migracao():
+    r = _ler("IMPLANTACAO.md")
+    for trecho in ("**Migração pela nuvem (Job administrativo):**",
+                   "`JOB_ADMINISTRATIVO=pg-migrar` (valor exato) libera só o comando `pg-migrar` e recusa todos os outros, "
+                   "inclusive `executar-pedido` e os comandos com `--simulado`; qualquer outro valor recusa tudo.",
+                   "read -rs URL && printf '%s' \"$URL\" | gcloud secrets create migracao-database-url --data-file=-",
+                   "--tasks 1 --max-retries 0 --task-timeout 600s --args python,main.py,pg-migrar,--banco,real",
+                   "--set-secrets=DATABASE_URL_DIRECT=migracao-database-url:latest --set-env-vars=JOB_ADMINISTRATIVO=pg-migrar",
+                   'gcloud run jobs execute pg-migrar --region "$REGIAO" --project "$PROJETO" --wait\n',
+                   "--wait --args python,main.py,pg-migrar,--banco,vies",
+                   "Esquema PostgreSQL em dia: nenhuma migração pendente.",
+                   "Nunca ponha `JOB_ADMINISTRATIVO` no Job de coleta nem no serviço do painel",
+                   "Por isso a fronteira de verdade é o IAM: só quem pesquisa roda este Job.",
+                   "gcloud projects get-iam-policy \"$PROJETO\""):
+        assert trecho in r, trecho
+    secao = r.split("**Migração pela nuvem (Job administrativo):**")[1].split("**Atualizar:**")[0]
+    assert not any(c in secao for c in ("SERPAPI_KEY", "GEMINI_API_KEY", "coleta-database-url", "add-iam-policy-binding pg-migrar"))
+    assert "nem o painel nem a conta da coleta podem dispará-lo" not in secao

@@ -26,6 +26,10 @@ M_COMANDO_ALTERADO = "O comando guardado no pedido não confere com o que foi co
 M_COMANDO_NAO_EXECUTADO = "O painel ainda não executa o comando {comando}; nada foi executado."
 M_ARGUMENTOS_RECUSADOS = "Os argumentos do pedido não são aceitos pela linha de comando; nada foi executado."
 M_NUVEM_SEM_PEDIDO = "No Job da nuvem só roda executar-pedido --pedido <n> (ou um comando com --simulado)."
+# Job administrativo do Cloud Run (D205): JOB_ADMINISTRATIVO com este valor exato libera so este comando no Job.
+COMANDO_JOB_ADMINISTRATIVO = "pg-migrar"
+M_JOB_ADMIN_SO_MIGRAR = "Este Job administrativo só roda pg-migrar; nada foi executado."
+M_JOB_ADMIN_INVALIDO = "JOB_ADMINISTRATIVO inválido: o único valor aceito é pg-migrar; nada foi executado."
 M_EXECUCAO_TERMINOU = "A execução terminou com o estado {estado}; o pedido foi marcado como falhou."
 M_SEM_EXECUCAO = "Nenhuma execução foi criada; o pedido foi marcado como falhou."
 M_CUSTO_ILEGIVEL = "Custo das chamadas ilegível no banco: vale a estimativa."

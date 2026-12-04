@@ -441,14 +441,30 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
                                                   independente FROM triagem_revisoes WHERE artigo_id=? AND independente=0 ORDER BY revisao_id DESC""", (artigo_id,))
         return a
 
+    def resumo_literatura(self) -> dict:
+        """Contagens de literatura e triagem humana numa única consulta sobre os artigos."""
+        d = self._um(
+            f"""SELECT
+                    COALESCE(SUM(llm_oculto = 0), 0) AS n_artigos,
+                    COALESCE(SUM(llm_oculto = 0 AND (n_termos + n_bases_manuais) >= 2), 0) AS n_multi,
+                    COALESCE(SUM(llm_oculto), 0) AS n_ocultos_llm,
+                    COALESCE(SUM(llm_oculto = 0 AND decisao = 'incluir'), 0) AS incluidos,
+                    COALESCE(SUM(llm_oculto = 0 AND decisao = 'excluir'), 0) AS excluidos,
+                    COALESCE(SUM(llm_oculto = 0 AND decisao = 'pendente'), 0) AS pendentes
+                FROM ({self._BASE_ARTIGOS})"""
+        )
+        return {k: int(d[k]) for k in ("n_artigos", "n_multi", "n_ocultos_llm", "incluidos", "excluidos", "pendentes")}
+
     def contagem_triagem(self):
         """Triagem humana dos artigos que aparecem por padrao; `ocultos_llm` = excluidos pelo modelo e ainda sem decisao humana."""
-        d = self._um(f"""SELECT COUNT(*) AS total,
-                                COALESCE(SUM(decisao='incluir'), 0) AS incluidos, COALESCE(SUM(decisao='excluir'), 0) AS excluidos,
-                                COALESCE(SUM(decisao='pendente'), 0) AS pendentes
-                         FROM (SELECT decisao FROM ({self._BASE_ARTIGOS}) WHERE llm_oculto = 0)""")
-        d["ocultos_llm"] = self._um(f"SELECT COALESCE(SUM(llm_oculto), 0) AS n FROM ({self._BASE_ARTIGOS})")["n"]
-        return d
+        r = self.resumo_literatura()
+        return {
+            "total": r["n_artigos"],
+            "incluidos": r["incluidos"],
+            "excluidos": r["excluidos"],
+            "pendentes": r["pendentes"],
+            "ocultos_llm": r["n_ocultos_llm"],
+        }
 
     def referencia_web(self, referencia_id):
         """Uma referencia da busca de literatura na web, com as ocorrencias (da mais recente para a mais antiga), ou None."""
@@ -594,6 +610,7 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
         return self._consulta(SQL_CATALOGO)
 
     def literatura(self):
+        r = self.resumo_literatura()
         return {
             "por_ano": self._consulta("SELECT ano, n_artigos FROM v_artigos_por_ano WHERE ano IS NOT NULL ORDER BY ano"),
             "sem_ano": (self._um("SELECT COALESCE(SUM(n_artigos), 0) AS n FROM v_artigos_por_ano WHERE ano IS NULL") or {}).get("n", 0),
@@ -604,11 +621,10 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
                                               WHERE llm_oculto = 0 AND citacoes IS NOT NULL
                                               ORDER BY citacoes DESC, artigo_id LIMIT 10"""),
             "manuais": self._consulta("SELECT * FROM v_manuais_resumo ORDER BY base"),
-            "n_artigos": self._um(f"SELECT COUNT(*) AS n FROM ({self._BASE_ARTIGOS}) WHERE llm_oculto = 0")["n"],
+            "n_artigos": r["n_artigos"],
             # mesma regra do filtro `multi=1` da lista: termos distintos do Scholar + bases manuais distintas >= 2
-            "n_multi": self._um(f"""SELECT COUNT(*) AS n FROM ({self._BASE_ARTIGOS})
-                                    WHERE llm_oculto = 0 AND (n_termos + n_bases_manuais) >= 2""")["n"],
-            "n_ocultos_llm": self._um(f"SELECT COALESCE(SUM(llm_oculto), 0) AS n FROM ({self._BASE_ARTIGOS})")["n"],
+            "n_multi": r["n_multi"],
+            "n_ocultos_llm": r["n_ocultos_llm"],
             "com_citacoes": self._um(f"SELECT COUNT(*) AS n FROM ({self._BASE_ARTIGOS}) WHERE llm_oculto = 0 AND citacoes IS NOT NULL")["n"],
             "sem_citacoes": self._um(f"SELECT COUNT(*) AS n FROM ({self._BASE_ARTIGOS}) WHERE llm_oculto = 0 AND citacoes IS NULL")["n"],
         }

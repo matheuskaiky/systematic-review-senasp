@@ -35,6 +35,8 @@ ATIVIDADE = [
     {"revisor": "Caio", "dia": None, "achados": 1, "artigos": 0},             # sem dia: so no total
 ]
 TRIAGEM_REAL = {"total": 12, "incluidos": 3, "excluidos": 2, "pendentes": 7, "ocultos_llm": 4}
+# a mesma triagem como a leitura unica do banco real a devolve (D204): o total e o numero de artigos visiveis
+RESUMO_LIT = {"n_artigos": 12, "n_multi": 5, "n_ocultos_llm": 4, "incluidos": 3, "excluidos": 2, "pendentes": 7}
 
 
 def _com_atividade(d, atividade=ATIVIDADE):
@@ -119,6 +121,12 @@ class _Leitura:
     def contagem_triagem(self):
         return self._r("contagem_triagem", dict(TRIAGEM_REAL))
 
+    def resumo_literatura(self):
+        return self._r("resumo_literatura", dict(RESUMO_LIT))
+
+    def contagem_relevancia(self):
+        return self._r("contagem_relevancia", {"alta": 1, "media": 2, "baixa": 3})
+
     def atividade_por_revisor(self):
         return self._r("atividade_por_revisor", [dict(x) for x in ATIVIDADE])
 
@@ -156,14 +164,15 @@ def vies_sem_itens(monkeypatch):
     (ADMIN, True, True),
 ])
 def test_ler_dados_real_le_so_o_que_o_leitor_ve(leitura_real, quem, triagem, atividade):
+    """A triagem dos artigos vem, para todos, da leitura unica da literatura (D204: o bloco Literatura do Inicio e publico como
+    era a pagina /literatura); a fila de artigos continua so para quem pode triar (`triagem`), sem leitura a mais."""
     antes = datetime.now(timezone.utc).date()
     d = VG.ler_dados(leitura_real, _Ctx(), quem)
     depois = datetime.now(timezone.utc).date()
-    assert leitura_real.chamadas.count("contagem_triagem") == int(triagem)
+    assert leitura_real.chamadas.count("contagem_triagem") == 0 and leitura_real.chamadas.count("resumo_literatura") == 1
     assert leitura_real.chamadas.count("atividade_por_revisor") == int(atividade)
-    assert ("triagem" in d) is triagem and ("atividade" in d) is atividade and ("hoje" in d) is atividade
-    if triagem:
-        assert d["triagem"] == TRIAGEM_REAL
+    assert d["triagem"] == TRIAGEM_REAL and ("atividade" in d) is atividade and ("hoje" in d) is atividade
+    assert VG.ve_fila_artigos(quem) is triagem
     if atividade:
         assert d["atividade"] == ATIVIDADE and d["hoje"] in {antes.isoformat(), depois.isoformat()}   # virada de dia em UTC
 
@@ -177,7 +186,8 @@ def test_ler_dados_segue_as_regras_de_quem_ve(leitura_real, monkeypatch):
     monkeypatch.setattr(VG, "ve_fila_artigos", lambda quem: True)
     monkeypatch.setattr(VG, "ve_andamento", lambda quem: True)
     VG.ler_dados(leitura_real, _Ctx(), ANONIMO)
-    assert leitura_real.chamadas.count("contagem_triagem") == 1 and leitura_real.chamadas.count("atividade_por_revisor") == 1
+    assert leitura_real.chamadas.count("resumo_literatura") == 1 and leitura_real.chamadas.count("contagem_triagem") == 0
+    assert leitura_real.chamadas.count("atividade_por_revisor") == 1
 
 
 @pytest.mark.parametrize("quem,atividade", [(None, False), (LEITOR, False), (ANONIMO_COM_ESTAT, False), (ESTAT, True), (ADMIN, True)])
@@ -421,7 +431,7 @@ def test_consultas_por_leitor(clientes, cliente_demo, monkeypatch):  # noqa: F81
     Administrador 13, painel sem login 11. A fila de artigos do banco real soma 4 (contagem_triagem, medida) a quem pode triar;
     o andamento soma 1 (atividade_por_revisor) a quem o ve; a administracao soma 2 ao Administrador (contas); quem nao entrou soma 1 (a politica de divulgacao, D145). Limites maximos: quem nao ve um bloco nao paga a leitura dele (uma
     leitura indevida da triagem somaria 4 e passaria do limite)."""
-    limites = {"Visitante": 13, "Leitor": 13, "Revisor": 17, "Administrador": 20, "sem_login": 16}
+    limites = {"Visitante": 17, "Leitor": 17, "Revisor": 17, "Administrador": 20, "sem_login": 16}   # D204: bloco Literatura para todos (+4, medido)
     contagens = {g: _selects(clientes[g], monkeypatch) for g in ("Visitante", "Leitor", "Revisor", "Administrador")}
     contagens["sem_login"] = _selects(cliente_demo[0], monkeypatch)
     excedidos = {g: (n, limites[g]) for g, n in contagens.items() if n > limites[g]}

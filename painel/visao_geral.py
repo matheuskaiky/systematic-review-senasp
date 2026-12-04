@@ -32,12 +32,14 @@ ORIGENS = {
     "coleta": ("Coleta", "Contagem do que a busca recuperou; não envolve julgamento."),
     "operacao": ("Operação", "Registro técnico das execuções."),
     "administracao": ("Administração", "Registro do banco de contas do painel."),
+    "regra": ("Regra automática", "Pontuação por regra fixa sobre título, resumo, autores e link; não é decisão humana nem do modelo."),
 }
 
 REL = "Execuções marcadas para o relatório."
 TODAS = "Todas as execuções registradas."
 ITENS = "Referências da web e artigos do Google Scholar das consultas configuradas."
 ART = "Artigos exibidos na triagem humana."
+LIT = "Artigos do Google Scholar e das buscas manuais do relatório, sem os ocultos pelo modelo."
 
 
 def _indicador(
@@ -208,6 +210,7 @@ def ler_dados(leitura, contexto, quem=None) -> dict:
             "ultima_coleta": leitura.ultima_coleta_concluida(),
         }
     else:
+        resumo_lit = leitura.resumo_literatura()
         dados = {
             "banco": "real",
             "resumo": leitura.resumo_geral(),
@@ -216,9 +219,20 @@ def ler_dados(leitura, contexto, quem=None) -> dict:
             "execucoes": leitura.execucoes_recentes(5),
             "ultima_coleta": leitura.ultima_coleta_concluida(),
             "n_ufs": len(contexto.ufs),
+            "literatura": {
+                "n_artigos": resumo_lit["n_artigos"],
+                "n_multi": resumo_lit["n_multi"],
+                "n_ocultos_llm": resumo_lit["n_ocultos_llm"],
+            },
+            "triagem": {
+                "total": resumo_lit["n_artigos"],
+                "incluidos": resumo_lit["incluidos"],
+                "excluidos": resumo_lit["excluidos"],
+                "pendentes": resumo_lit["pendentes"],
+                "ocultos_llm": resumo_lit["n_ocultos_llm"],
+            },
+            "relevancia_lit": leitura.contagem_relevancia(),
         }
-        if ve_fila_artigos(quem):
-            dados["triagem"] = leitura.contagem_triagem()
     if ve_andamento(quem):
         dados["atividade"] = leitura.atividade_por_revisor()
         dados["hoje"] = datetime.now(timezone.utc).date().isoformat()
@@ -247,6 +261,49 @@ def _bloco_fila_artigos(triagem: dict, pred, bid: str, iid: str) -> dict:
         acoes=acoes_fila,
         aviso=aviso_fila,
     )
+
+
+def _bloco_literatura(lit: dict, triagem: dict, relevancia_lit: dict, pred) -> dict:
+    """Constrói o bloco Literatura para o banco real na página inicial."""
+    n_artigos = lit.get("n_artigos", 0)
+    n_multi = lit.get("n_multi", 0)
+    n_ocultos = lit.get("n_ocultos_llm", 0)
+    texto = ["Artigos do Google Scholar e das buscas manuais (IEEE, ACM, Scopus, SBC OpenLib), já sem duplicatas."]
+    aviso = (
+        f"{fmt.numero(n_ocultos)} "
+        + fmt.pl(n_ocultos, "artigo excluído pelo modelo está oculto", "artigos excluídos pelo modelo estão ocultos")
+        + " destas contagens (quarentena temporária: nada foi apagado e a decisão é sua)."
+    ) if n_ocultos else None
+    if not n_artigos:
+        return _bloco_base("literatura", "Literatura", "C1", texto=texto, indicadores=[], acoes=[], vazio="Ainda não há artigos.", aviso=aviso)
+
+    incluidos = triagem.get("incluidos", 0)
+    excluidos = triagem.get("excluidos", 0)
+    total = triagem.get("total", 0)
+    pendentes = triagem.get("pendentes", 0)
+    alta = relevancia_lit.get("alta", 0)
+    media = relevancia_lit.get("media", 0)
+    baixa = relevancia_lit.get("baixa", 0)
+    def_rel = "Ajuda para priorizar a triagem (não exclui nada): sinais de Brasil e de tema nos títulos, resumos, autores e links."
+    indicadores = [
+        _indicador("lit_artigos", "coleta", "Artigos únicos", n_artigos, None, LIT, "Artigos distintos do Scholar e das buscas manuais, contados uma vez.", "C1"),
+        _indicador("lit_multitermo", "coleta", "Achados por 2 ou mais termos ou bases", n_multi, None, LIT, "Cada termo do Scholar e cada base manual conta uma vez; é o mesmo critério do filtro “Mais de um termo” da lista de artigos.", "C1"),
+        _indicador("lit_triados", "humana", "Triados (título e resumo)", incluidos + excluidos, total, ART, "Artigos com decisão humana de inclusão ou exclusão na triagem por título e resumo.", "C1"),
+        _indicador("lit_incluidos", "humana", "Incluídos", incluidos, None, ART, "Artigos incluídos pela triagem humana por título e resumo.", "C1"),
+        _indicador("lit_pendentes", "humana", "Pendentes", pendentes, None, ART, "Artigos exibidos na triagem que ainda não têm decisão de uma pessoa.", "C1"),
+        _indicador("lit_rel_alta", "regra", "Relevância alta · Brasil + tema", alta, None, LIT, def_rel, "C1"),
+        _indicador("lit_rel_media", "regra", "Relevância média · só um dos dois", media, None, LIT, def_rel, "C1"),
+        _indicador("lit_rel_baixa", "regra", "Relevância baixa", baixa, None, LIT, def_rel, "C1"),
+    ]
+    candidatos = []
+    if pendentes:
+        candidatos.append({"texto": f"Continuar a triagem ({fmt.numero(pendentes)})", "href": "/literatura/triagem"})
+    candidatos.extend([
+        {"texto": "Ver todos os artigos", "href": "/literatura/artigos"},
+        {"texto": "Fluxo PRISMA", "href": "/literatura/prisma"},
+    ])
+    acoes = [a for a in candidatos if navegacao.pode_seguir(a["href"], pred)]
+    return _bloco_base("literatura", "Literatura", "C1", texto=texto, indicadores=indicadores, acoes=acoes, aviso=aviso)
 
 
 def montar(dados: dict, quem: dict) -> list[dict]:
@@ -717,8 +774,13 @@ def montar(dados: dict, quem: dict) -> list[dict]:
     )
 
     # ---------------- MONTAGEM FINAL DAS SEÇÕES ----------------
+    bloco_literatura = (
+        _bloco_literatura(dados["literatura"], triagem, dados.get("relevancia_lit", {}), pred)
+        if banco == "real" and "literatura" in dados
+        else None
+    )
     secoes_candidatas = [
-        {"id": "pesquisa", "titulo": "A pesquisa", "blocos": [bloco_identificacao, bloco_cobertura]},
+        {"id": "pesquisa", "titulo": "A pesquisa", "blocos": [bloco_identificacao, bloco_cobertura, bloco_literatura]},
         {"id": "revisao", "titulo": "Sua revisão", "blocos": blocos_revisao},
         {"id": "resultados", "titulo": "Resultados", "blocos": [bloco_decisoes_humanas, bloco_segundo_modelo]},
         {"id": "qualidade", "titulo": "Qualidade dos dados", "blocos": blocos_qualidade},

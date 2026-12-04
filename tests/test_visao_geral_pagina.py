@@ -23,7 +23,8 @@ PRELIMINAR = ("Resultado preliminar: produzido por processamento automatizado e 
 NAO_DIVULGADO = "Resultados automatizados ainda não divulgados."
 MODELOS = Path(__file__).resolve().parents[1] / "painel" / "templates"
 CSS = (MODELOS.parent / "static" / "painel.css").read_text(encoding="utf-8")
-IDS_REAL = ["consultas_web", "urls_unicas", "paginas_com_texto", "pendentes", "artigos_pendentes", "verificados", "confirmados",
+IDS_REAL = ["consultas_web", "urls_unicas", "paginas_com_texto", "lit_artigos", "lit_multitermo", "lit_triados", "lit_incluidos",
+            "lit_pendentes", "lit_rel_alta", "lit_rel_media", "lit_rel_baixa", "pendentes", "artigos_pendentes", "verificados", "confirmados",
             "descartados", "ufs_confirmadas", "classificacoes", "achados", "evidencia", "sem_evidencia", "decisoes", "decisoes_achados",
             "decisoes_artigos", "decisoes_recentes", "nao_concluidas", "falhas", "gasto", "contas_ativas", "contas_inativas"]
 IDS_VIES = ["n_obras", "n_web", "n_scholar", "n_em_ambas_fontes", "pendentes", "com_triagem_humana", "incluidos", "excluidos",
@@ -90,7 +91,7 @@ def test_secoes_por_leitor(clientes, grupo, secoes):  # noqa: F811
 
 def test_cada_bloco_com_titulo_sem_icone(clientes):  # noqa: F811
     h = clientes["Administrador"].get("/").text
-    assert _blocos(h) == ["identificacao", "cobertura", "fila", "fila_artigos", "decisoes_humanas", "segundo_o_modelo", "conferencia",
+    assert _blocos(h) == ["identificacao", "cobertura", "literatura", "fila", "fila_artigos", "decisoes_humanas", "segundo_o_modelo", "conferencia",
                           "prontidao", "andamento", "execucoes", "administracao", "links"]
     for bid in _blocos(h):
         assert re.search(rf'<h3 id="t-vg-bloco-{bid}">[^<]+</h3>', h), bid

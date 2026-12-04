@@ -8,22 +8,27 @@ from urllib.parse import unquote, urlsplit
 
 # (endereço, texto, prefixo que também marca o link como atual, prefixos de outro link que NÃO contam)
 _GRUPOS = (
-    ("revisao", "Levantamento e revisão", (
-        ("/", "Visão geral", None, ()),
-        ("/literatura/prisma", "PRISMA", "/literatura/prisma", ()),
+    ("inicio", "Início", (
+        ("/", "Início", None, ()),
+    )),
+    ("secretarias", "Secretarias estaduais", (
         ("/estados", "Estados", "/estados", ()),
         ("/achados", "Achados", "/achados", ()),
+        ("/solucoes", "Soluções conhecidas", "/solucoes", ()),
+        ("/buscar-texto", "Buscar no texto", "/buscar-texto", ()),
+    )),
+    ("literatura", "Literatura", (
         ("/literatura/artigos", "Obras", "/literatura/artigos", ()),
+        ("/literatura/buscar", "Buscar", "/literatura/buscar", ()),
+        ("/literatura/prisma", "PRISMA", "/literatura/prisma", ()),
         ("/literatura", "Visão da literatura", None, ()),
     )),
-    ("analises", "Análises e qualidade", (
+    ("analises", "Análises", (
         ("/observatorio", "Observatório", "/observatorio", ()),
         ("/analises", "Análises", "/analises", ()),
         ("/triagem-escopo", "Qualidade do modelo", "/triagem-escopo", ()),
-        ("/solucoes", "Soluções conhecidas", "/solucoes", ()),
     )),
-    ("auditoria", "Auditoria e operação", (
-        ("/buscar-texto", "Buscar no texto", "/buscar-texto", ()),
+    ("auditoria", "Auditoria", (
         ("/execucoes", "Execuções", "/execucoes", ("/execucoes/comparar",)),
         ("/metodologia", "Metodologia", "/metodologia", ()),
         ("/sobre", "Glossário", "/sobre", ()),
@@ -159,7 +164,7 @@ def grupos(caminho, em_fila=False, admin=False, banco="real", pode=None):
                 for outro in _OUTRAS_VISTAS.get(h, ())
             )
             marcados.append({"href": h, "texto": t, "atual": atual})
-        if pode is not None and not marcados:
+        if not marcados:
             continue
         saida.append({"id": id_, "nome": nome, "aberto": any(i["atual"] for i in marcados), "itens": marcados})
     return saida

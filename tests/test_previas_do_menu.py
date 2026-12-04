@@ -148,7 +148,8 @@ def _menu_real(h):
     if "<nav" not in h:
         return []
     nav = h[h.index("<nav"):h.index("</nav>")]
-    grupos = re.findall(r'<summary>([^<]+)</summary>\s*<ul class="menu-lista"[^>]*>(.*?)</ul>', nav, re.S)
+    inicio = re.findall(r'<ul class="menu-lista menu-inicio" aria-label="(Início)">(.*?)</ul>', nav, re.S)
+    grupos = inicio + re.findall(r'<summary>([^<]+)</summary>\s*<ul class="menu-lista"[^>]*>(.*?)</ul>', nav, re.S)
     return [(n, re.findall(r"<a [^>]*>([^<]+)</a>", itens)) for n, itens in grupos]
 
 

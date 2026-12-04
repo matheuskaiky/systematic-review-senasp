@@ -27,7 +27,7 @@ def _grupo_admin(html):
                                                ("/", True, True), ("/", False, False)])
 def test_grupo_de_administracao_so_para_administrador(caminho, admin, ids):
     nomes = [g["id"] for g in navegacao.grupos(caminho, admin=admin)]
-    assert nomes == ["revisao", "analises", "auditoria"] + (["administracao"] if ids else [])
+    assert nomes == ["inicio", "secretarias", "literatura", "analises", "auditoria"] + (["administracao"] if ids else [])
 
 
 @pytest.mark.parametrize("caminho,atual", [("/admin/usuarios", "/admin/usuarios"), ("/admin/usuarios/7", "/admin/usuarios"),
@@ -35,7 +35,7 @@ def test_grupo_de_administracao_so_para_administrador(caminho, admin, ids):
                                            ("/admin/auditoria", "/admin/auditoria"),
                                            ("/estatisticas-usuarios", "/estatisticas-usuarios"), ("/", None)])
 def test_item_atual_do_grupo(caminho, atual):
-    g = navegacao.grupos(caminho, admin=True)[3]
+    g = next(g for g in navegacao.grupos(caminho, admin=True) if g["id"] == "administracao")
     assert [(i["href"], i["texto"]) for i in g["itens"]] == ITENS_ADMIN
     assert [i["href"] for i in g["itens"] if i["atual"]] == ([atual] if atual else [])
     assert g["aberto"] is (atual is not None)

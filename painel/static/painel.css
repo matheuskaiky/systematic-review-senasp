@@ -411,6 +411,7 @@ main { --pad-x: max(clamp(var(--esp-4), 2.6vw, 2.25rem), calc((100% - var(--larg
 .menu-lista a[href='/execucoes/comparar'] { --mi: "\e023"; --mi-f: "\e024"; --mt-fundo: var(--menu-violeta-fundo); --mt-tx: var(--menu-violeta-tx); --mt-solido: var(--menu-violeta-solido); }
 .menu-lista a[href='/solucoes'] { --mi: "\e026"; --mi-f: "\e027"; --mt-fundo: var(--menu-ambar-fundo); --mt-tx: var(--menu-ambar-tx); --mt-solido: var(--menu-ambar-solido); }
 .menu-lista a[href='/buscar-texto'] { --mi: "\e029"; --mi-f: "\e02a"; --mt-fundo: var(--menu-petroleo-fundo); --mt-tx: var(--menu-petroleo-tx); --mt-solido: var(--menu-petroleo-solido); }
+.menu-lista a[href='/literatura/buscar'] { --mi: "\e0da"; --mi-f: "\e0db"; --mt-fundo: var(--menu-rosa-fundo); --mt-tx: var(--menu-rosa-tx); --mt-solido: var(--menu-rosa-solido); }
 .menu-lista a[href='/execucoes'] { --mi: "\e02c"; --mi-f: "\e02d"; --mt-fundo: var(--menu-ambar-fundo); --mt-tx: var(--menu-ambar-tx); --mt-solido: var(--menu-ambar-solido); }
 .menu-lista a[href='/chamadas'] { --mi: "\e02f"; --mi-f: "\e030"; --mt-fundo: var(--menu-ambar-fundo); --mt-tx: var(--menu-ambar-tx); --mt-solido: var(--menu-ambar-solido); }
 .menu-lista a[href='/metodologia'] { --mi: "\e032"; --mi-f: "\e033"; --mt-fundo: var(--menu-cobalto-fundo); --mt-tx: var(--menu-cobalto-tx); --mt-solido: var(--menu-cobalto-solido); }
@@ -420,7 +421,8 @@ main { --pad-x: max(clamp(var(--esp-4), 2.6vw, 2.25rem), calc((100% - var(--larg
 .menu-lista a[href='/admin/divulgacao'] { --mi: "\e0ce"; --mi-f: "\e0cf"; --mt-fundo: var(--menu-cobalto-fundo); --mt-tx: var(--menu-cobalto-tx); --mt-solido: var(--menu-cobalto-solido); }
 .menu-lista a[href='/admin/auditoria'] { --mi: "\e0d7"; --mi-f: "\e0d8"; --mt-fundo: var(--menu-cobalto-fundo); --mt-tx: var(--menu-cobalto-tx); --mt-solido: var(--menu-cobalto-solido); }
 .menu-lista a[href='/estatisticas-usuarios'] { --mi: "\e0e3"; --mi-f: "\e0e4"; --mt-fundo: var(--menu-cobalto-fundo); --mt-tx: var(--menu-cobalto-tx); --mt-solido: var(--menu-cobalto-solido); }
-.menu-grupo[data-grupo="revisao"] > summary { --mi: "\e038"; --mt-tx: var(--menu-cobalto-tx); }
+.menu-grupo[data-grupo="secretarias"] > summary { --mi: "\e194"; --mt-tx: var(--menu-petroleo-tx); }
+.menu-grupo[data-grupo="literatura"] > summary { --mi: "\e014"; --mt-tx: var(--menu-rosa-tx); }
 .menu-grupo[data-grupo="analises"] > summary { --mi: "\e03b"; --mt-tx: var(--menu-violeta-tx); }
 .menu-grupo[data-grupo="auditoria"] > summary { --mi: "\e03e"; --mt-tx: var(--menu-ambar-tx); }
 .menu-grupo[data-grupo="administracao"] > summary { --mi: "\e1c4"; --mt-tx: var(--menu-cobalto-tx); }
@@ -442,7 +444,8 @@ main { --pad-x: max(clamp(var(--esp-4), 2.6vw, 2.25rem), calc((100% - var(--larg
 .layout:has(.menu-lista a[href='/literatura/matriz'][aria-current="page"]),
 .layout:has(.menu-lista a[href='/literatura/referencias'][aria-current="page"]),
 .layout:has(.menu-lista a[href='/literatura'][aria-current="page"]),
-.layout:has(.menu-lista a[href='/literatura/triagem'][aria-current="page"]) { --tom-tx: var(--tom-rosa-tx); --tom-fundo: var(--tom-rosa-fundo); --tom-borda: var(--tom-rosa-borda); --tom-solido: var(--tom-rosa-solido); --tom-solido-tx: var(--tom-rosa-solido-tx); }
+.layout:has(.menu-lista a[href='/literatura/triagem'][aria-current="page"]),
+.layout:has(.menu-lista a[href='/literatura/buscar'][aria-current="page"]) { --tom-tx: var(--tom-rosa-tx); --tom-fundo: var(--tom-rosa-fundo); --tom-borda: var(--tom-rosa-borda); --tom-solido: var(--tom-rosa-solido); --tom-solido-tx: var(--tom-rosa-solido-tx); }
 .layout:has(.menu-lista a[href='/observatorio'][aria-current="page"]),
 .layout:has(.menu-lista a[href='/analises'][aria-current="page"]),
 .layout:has(.menu-lista a[href='/triagem-escopo'][aria-current="page"]),

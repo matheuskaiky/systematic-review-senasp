@@ -1,4 +1,4 @@
-"""Navegacao do painel (tres grupos recolhiveis), tokens de design e folha de impressao.
+"""Navegacao do painel (o link Inicio e quatro grupos recolhiveis), tokens de design e folha de impressao.
 
 O menu e HTML puro: <details>/<summary> nativos, sem depender de JavaScript. Os testes de CSS leem os arquivos de painel/static como texto."""
 import re
@@ -15,9 +15,11 @@ from test_painel_acessibilidade import _blocos, _declaracoes, _ids, _sem_comenta
 from painel import navegacao  # noqa: E402
 
 ESTATICOS = Path(__file__).resolve().parent.parent / "painel" / "static"
-GRUPOS = {"Levantamento e revisão": ["/", "/literatura/prisma", "/estados", "/achados", "/literatura/artigos", "/literatura"],
-          "Análises e qualidade": ["/observatorio", "/analises", "/triagem-escopo", "/solucoes"],
-          "Auditoria e operação": ["/buscar-texto", "/execucoes", "/metodologia", "/sobre"]}
+GRUPOS = {"Início": ["/"],
+          "Secretarias estaduais": ["/estados", "/achados", "/solucoes", "/buscar-texto"],
+          "Literatura": ["/literatura/artigos", "/literatura/buscar", "/literatura/prisma", "/literatura"],
+          "Análises": ["/observatorio", "/analises", "/triagem-escopo"],
+          "Auditoria": ["/execucoes", "/metodologia", "/sobre"]}
 TODOS_OS_LINKS = [h for hs in GRUPOS.values() for h in hs]
 
 
@@ -29,9 +31,14 @@ def cliente(demo, tmp_path_factory):
 
 
 def _menu(html):
-    """Devolve [(nome_do_grupo, aberto, [(href, atual, texto)])] lido do <nav class="menu"> do HTML."""
+    """Devolve [(nome_do_grupo, aberto, [(href, atual, texto)])] lido do <nav class="menu"> do HTML; o link solto Inicio
+    vem primeiro como ("Início", False, links), porque nao e um grupo que abre."""
     nav = re.search(r'<nav class="menu"[^>]*>(.*?)</nav>', html, re.S).group(1)
     saida = []
+    inicio = re.search(r'<ul class="menu-lista menu-inicio" aria-label="Início">(.*?)</ul>', nav, re.S)
+    if inicio:
+        saida.append(("Início", False, [(h, 'aria-current="page"' in extra, texto)
+                                        for h, extra, texto in re.findall(r'<a href="([^"]+)"([^>]*)>(.*?)</a>', inicio.group(1), re.S)]))
     for abertura, corpo in re.findall(r"<details ([^>]*)>(.*?)</details>", nav, re.S):
         nome = re.sub(r"\s+", " ", re.search(r"<summary>(.*?)</summary>", corpo, re.S).group(1)).strip()
         links = [(h, 'aria-current="page"' in extra, texto) for h, extra, texto in re.findall(r'<a href="([^"]+)"([^>]*)>(.*?)</a>', corpo, re.S)]
@@ -40,14 +47,14 @@ def _menu(html):
 
 
 # ============================== estrutura do menu ==============================
-def test_os_tres_grupos_e_todos_os_links_aparecem_uma_vez_cada(cliente):
+def test_os_grupos_e_todos_os_links_aparecem_uma_vez_cada(cliente):
     cli, _ = cliente
     menu = _menu(cli.get("/").text)
     assert [g[0] for g in menu] == list(GRUPOS)
     for nome, _, links in menu:                          # no banco real (a demonstracao), sem as telas so do vies
         assert [h for h, _, _ in links] == [h for h in GRUPOS[nome] if h not in navegacao.SO_VIES], nome
     todos = [h for _, _, links in menu for h, _, _ in links]
-    assert sorted(todos) == sorted(h for h in TODOS_OS_LINKS if h not in navegacao.SO_VIES) and len(todos) == len(set(todos)) == 13
+    assert sorted(todos) == sorted(h for h in TODOS_OS_LINKS if h not in navegacao.SO_VIES) and len(todos) == len(set(todos)) == 14
 
 
 def test_a_marca_continua_levando_a_visao_geral(cliente):
@@ -73,21 +80,22 @@ def test_comparar_execucoes_sem_parametros_e_a_pagina_de_escolha(cliente):
 
 
 def _rotas_com_grupo(ids):
-    return [("/", "Levantamento e revisão", "/"), ("/estados", "Levantamento e revisão", "/estados"), ("/estados/SP", "Levantamento e revisão", "/estados"),
-            ("/achados", "Levantamento e revisão", "/achados"), (f"/achados/{ids['achado']}", "Levantamento e revisão", "/achados"),
-            ("/revisao/achados", "Levantamento e revisão", None),
-            ("/literatura", "Levantamento e revisão", "/literatura"), ("/literatura/artigos", "Levantamento e revisão", "/literatura/artigos"),
-            (f"/literatura/artigos/{ids['artigo']}", "Levantamento e revisão", "/literatura/artigos"),
-            ("/literatura/prisma", "Levantamento e revisão", "/literatura/prisma"),
-            ("/analises", "Análises e qualidade", "/analises"), ("/analises?secao=termos", "Análises e qualidade", "/analises"),
-            ("/triagem-escopo", "Análises e qualidade", "/triagem-escopo"), ("/classificadores", "Análises e qualidade", "/triagem-escopo"),       # vista de Qualidade do modelo
-            ("/solucoes", "Análises e qualidade", "/solucoes"),
-            ("/execucoes/comparar", "Auditoria e operação", "/execucoes"),                 # vista de Execuções
-            (f"/execucoes/comparar?a={ids['run']}&b={ids['run']}", "Auditoria e operação", "/execucoes"),
-            ("/execucoes", "Auditoria e operação", "/execucoes"), (f"/execucoes/{ids['run']}", "Auditoria e operação", "/execucoes"),
-            ("/chamadas", "Auditoria e operação", "/execucoes"), (f"/chamadas/{ids['chamada']}", "Auditoria e operação", "/execucoes"),
-            ("/buscar-texto", "Auditoria e operação", "/buscar-texto"), ("/metodologia", "Auditoria e operação", "/metodologia"),
-            ("/sobre", "Auditoria e operação", "/sobre")]
+    """(rota, grupo que vem aberto ou None, item marcado). A pagina inicial marca o link solto Inicio e nao abre grupo."""
+    sec, lit, ana, aud = "Secretarias estaduais", "Literatura", "Análises", "Auditoria"
+    return [("/", None, "/"), ("/estados", sec, "/estados"), ("/estados/SP", sec, "/estados"),
+            ("/achados", sec, "/achados"), (f"/achados/{ids['achado']}", sec, "/achados"),
+            ("/revisao/achados", sec, None),
+            ("/solucoes", sec, "/solucoes"), ("/buscar-texto", sec, "/buscar-texto"),
+            ("/literatura", lit, "/literatura"), ("/literatura/artigos", lit, "/literatura/artigos"),
+            (f"/literatura/artigos/{ids['artigo']}", lit, "/literatura/artigos"),
+            ("/literatura/buscar", lit, "/literatura/buscar"), ("/literatura/prisma", lit, "/literatura/prisma"),
+            ("/analises", ana, "/analises"), ("/analises?secao=termos", ana, "/analises"),
+            ("/triagem-escopo", ana, "/triagem-escopo"), ("/classificadores", ana, "/triagem-escopo"),       # vista de Qualidade do modelo
+            ("/execucoes/comparar", aud, "/execucoes"),                 # vista de Execuções
+            (f"/execucoes/comparar?a={ids['run']}&b={ids['run']}", aud, "/execucoes"),
+            ("/execucoes", aud, "/execucoes"), (f"/execucoes/{ids['run']}", aud, "/execucoes"),
+            ("/chamadas", aud, "/execucoes"), (f"/chamadas/{ids['chamada']}", aud, "/execucoes"),
+            ("/metodologia", aud, "/metodologia"), ("/sobre", aud, "/sobre")]
 
 
 def test_a_pagina_atual_leva_aria_current_e_o_grupo_dela_vem_aberto(cliente):
@@ -102,7 +110,7 @@ def test_a_pagina_atual_leva_aria_current_e_o_grupo_dela_vem_aberto(cliente):
             continue
         assert marcados == [atual], (rota, marcados)          # exatamente um link marcado no menu
         abertos = [nome for nome, aberto, _ in menu if aberto]
-        assert abertos == [grupo], (rota, abertos)            # so o grupo da pagina atual vem aberto do servidor
+        assert abertos == ([grupo] if grupo else []), (rota, abertos)            # so o grupo da pagina atual vem aberto do servidor
 
 
 def test_pagina_sem_item_no_menu_nao_marca_nada_e_deixa_os_grupos_fechados(cliente):
@@ -114,11 +122,12 @@ def test_pagina_sem_item_no_menu_nao_marca_nada_e_deixa_os_grupos_fechados(clien
 
 
 def test_funcoes_de_navegacao_sao_puras():
-    assert [g["aberto"] for g in navegacao.grupos("/estados/SP")] == [True, False, False]
-    assert [g["aberto"] for g in navegacao.grupos("/execucoes/comparar")] == [False, False, True]   # vista de Execuções
-    assert [g["aberto"] for g in navegacao.grupos("/chamadas/7")] == [False, False, True]
-    assert [g["aberto"] for g in navegacao.grupos("/execucoes/abc")] == [False, False, True]
-    assert [g["aberto"] for g in navegacao.grupos(None)] == [False, False, False]
+    assert [g["aberto"] for g in navegacao.grupos("/estados/SP")] == [False, True, False, False, False]
+    assert [g["aberto"] for g in navegacao.grupos("/literatura/matriz")] == [False, False, True, False, False]
+    assert [g["aberto"] for g in navegacao.grupos("/execucoes/comparar")] == [False, False, False, False, True]   # vista de Execuções
+    assert [g["aberto"] for g in navegacao.grupos("/chamadas/7")] == [False, False, False, False, True]
+    assert [g["aberto"] for g in navegacao.grupos("/execucoes/abc")] == [False, False, False, False, True]
+    assert [g["aberto"] for g in navegacao.grupos(None)] == [False, False, False, False, False]
     assert not any(i["atual"] for g in navegacao.grupos("/estadosX") for i in g["itens"])        # prefixo so vale em fronteira de caminho
 
 
@@ -127,9 +136,9 @@ def test_grupos_sao_details_nativos_que_funcionam_sem_javascript(cliente):
     cli, _ = cliente
     html = cli.get("/sobre").text
     nav = re.search(r'<nav class="menu"[^>]*>(.*?)</nav>', html, re.S).group(1)
-    assert nav.count("<details") == 3 and nav.count("<summary>") == 3
+    assert nav.count("<details") == 4 and nav.count("<summary>") == 4
     assert 'aria-expanded' not in nav and "hidden" not in nav and "onclick" not in nav
-    assert nav.count("<li><a href=") == 13
+    assert nav.count("<li><a href=") == 14
     for nome in GRUPOS:
         assert f'aria-label="{nome}"' in nav                  # cada lista tem nome acessivel
     assert '<nav class="menu" aria-label="Principal">' in html
@@ -158,8 +167,8 @@ def test_paginas_sem_script_nem_estilo_embutido_e_estruturalmente_acessiveis(cli
 def test_ordem_do_foco_e_a_ordem_do_menu_marca_depois_grupos_depois_conteudo(cliente):
     cli, _ = cliente
     html = cli.get("/estados").text
-    ordem = [html.index(t) for t in ('class="pular"', 'class="marca"', "<summary>Levantamento e revisão", "<summary>Análises e qualidade",
-                                      "<summary>Auditoria e operação", '<main id="conteudo"')]
+    ordem = [html.index(t) for t in ('class="pular"', 'class="marca"', 'class="menu-lista menu-inicio"', "<summary>Secretarias estaduais",
+                                      "<summary>Literatura", "<summary>Análises", "<summary>Auditoria", '<main id="conteudo"')]
     assert ordem == sorted(ordem)
     assert "tabindex" not in re.search(r'<nav class="menu".*?</nav>', html, re.S).group(0)      # nenhum tabindex positivo bagunçando o foco
 

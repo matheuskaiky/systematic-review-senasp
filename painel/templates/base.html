@@ -22,6 +22,12 @@
   {% block menu %}<nav class="menu" aria-label="Principal">
     {% include "_marca.html" %}
     {% for g in menu_grupos(caminho, em_fila|default(false), (usuario and usuario.grupo == "Administrador") or false, ctx.banco, pode=pode_rota) %}
+    {% if g.id == "inicio" %}
+    <ul class="menu-lista menu-inicio" aria-label="{{ g.nome }}">
+      {% for i in g.itens %}<li><a href="{{ i.href }}"{% if i.atual %} aria-current="page"{% endif %}>{{ i.texto }}</a></li>
+      {% endfor %}
+    </ul>
+    {% else %}
     <details class="menu-grupo" data-grupo="{{ g.id }}"{% if g.aberto %} open{% endif %}>
       <summary>{{ g.nome }}</summary>
       <ul class="menu-lista" aria-label="{{ g.nome }}">
@@ -29,6 +35,7 @@
         {% endfor %}
       </ul>
     </details>
+    {% endif %}
     {% endfor %}
   </nav>{% endblock %}
   <main id="conteudo" tabindex="-1">{% set vistas_pagina = menu_vistas(caminho, ctx.banco, pode=pode_rota) %}{% if vistas_pagina %}<nav class="abas vistas" aria-label="Vistas de {{ vistas_pagina.nome }}">{% for v in vistas_pagina.itens %}<a href="{{ v.href }}"{% if v.atual %} aria-current="page"{% endif %}>{{ v.texto }}</a>{% endfor %}</nav>{% endif %}{% block conteudo %}{% endblock %}</main>

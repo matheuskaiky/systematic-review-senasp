@@ -88,7 +88,7 @@ def test_fila_so_aparece_para_quem_decide(fila):
 
 def test_grupo_sem_nenhum_item_visivel_nao_aparece():
     g = navegacao.grupos("/", banco="real", pode=lambda m, c: c in ("/", "/sobre"))
-    assert [x["id"] for x in g] == ["revisao", "auditoria"] and _hrefs(g) == ["/", "/sobre"]
+    assert [x["id"] for x in g] == ["inicio", "auditoria"] and _hrefs(g) == ["/", "/sobre"]
 
 
 @pytest.mark.parametrize("banco_,fora", [("vies", "/estados"), ("real", "/observatorio")])

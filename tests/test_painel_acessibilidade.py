@@ -189,9 +189,9 @@ def test_menu_marca_a_pagina_atual_com_aria_current(cliente):
     html = cli.get("/estados").text
     assert re.search(r'<a href="/estados" aria-current="page">', html)
     assert html.count('aria-current="page"') == 1
-    # o menu agora e feito de tres grupos <details>; o grupo da pagina atual ja vem aberto do servidor
-    assert re.search(r'<details class="menu-grupo" data-grupo="revisao" open>\s*<summary>Levantamento e revisão</summary>', html)
-    assert html.count("<details class=\"menu-grupo\"") == 3 and html.count(" open>") == 1
+    # o menu e feito do link Inicio e de quatro grupos <details>; o grupo da pagina atual ja vem aberto do servidor
+    assert re.search(r'<details class="menu-grupo" data-grupo="secretarias" open>\s*<summary>Secretarias estaduais</summary>', html)
+    assert html.count("<details class=\"menu-grupo\"") == 4 and html.count(" open>") == 1
 
 
 # ============================== contraste (WCAG 2.x) ==============================
@@ -386,15 +386,18 @@ def test_o_parser_de_css_acha_os_tokens_dos_dois_temas():
 
 
 # ---------- Etapa 4 do front-end: navegação em grupos e destaque da busca ----------
-def test_navegacao_em_tres_grupos_com_grupo_atual_aberto_em_toda_pagina_principal(cliente):
+def test_navegacao_em_grupos_com_grupo_atual_aberto_em_toda_pagina_principal(cliente):
     cli_demo = cliente[0]
     import re
     for rota in ("/", "/estados", "/achados", "/analises", "/solucoes", "/buscar-texto", "/chamadas", "/execucoes", "/sobre"):
         pagina = cli_demo.get(rota).text
         html = re.search(r'<nav class="menu".*?</nav>', pagina, re.S).group(0)     # so o menu lateral (as abas de /analises tem o proprio aria-current)
-        assert html.count("<details") >= 3, rota
+        assert html.count("<details") >= 4, rota
         assert len(re.findall(r'aria-current="page"', html)) == 1, rota
-        assert re.search(r"<details[^>]*\sopen[^>]*>(?:(?!</details>).)*aria-current=\"page\"", html, re.S), rota
+        if rota == "/":     # Inicio e um link solto no topo: nenhum grupo abre
+            assert '<li><a href="/" aria-current="page">Início</a></li>' in html and " open>" not in html, rota
+        else:
+            assert re.search(r"<details[^>]*\sopen[^>]*>(?:(?!</details>).)*aria-current=\"page\"", html, re.S), rota
 
 
 def test_busca_no_texto_destaca_com_mark_e_nao_usa_html_do_usuario(cliente):

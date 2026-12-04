@@ -1,4 +1,4 @@
-"""O Observatorio no menu do painel: so no banco `vies`, primeiro item de "Analises e qualidade", marcado como atual na
+"""O Observatorio no menu do painel: so no banco `vies`, primeiro item de "Analises", marcado como atual na
 pagina e na lista de obras, com o icone e a cor do grupo vindos do gerador do CSS (bussola, violeta)."""
 import re
 from pathlib import Path
@@ -12,7 +12,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 
 
 def _analises(html):
-    return next(links for nome, _, links in _menu(html) if nome == "Análises e qualidade")
+    return next(links for nome, _, links in _menu(html) if nome == "Análises")
 
 
 def test_observatorio_so_no_menu_do_vies(banco, tmp_path):

@@ -104,11 +104,12 @@ def test_tela_de_entrada_com_os_textos_novos(painel):  # noqa: F811
 # ---------------- menu (P002) ----------------
 def test_grupo_do_menu_com_o_nome_novo():
     for banco in ("real", "vies"):
-        g = navegacao.grupos("/", banco=banco)
-        assert [x["nome"] for x in g if x["id"] == "revisao"] == ["Levantamento e revisão"]
-        assert all(x["nome"] != "Revisão sistemática" for x in g)
+        nomes = [x["nome"] for x in navegacao.grupos("/", banco=banco)]
+        assert nomes[0] == "Início" and nomes[-3:] == ["Literatura", "Análises", "Auditoria"]
+        assert not {"Revisão sistemática", "Levantamento e revisão", "Análises e qualidade", "Auditoria e operação"} & set(nomes)
 
 
 def test_menu_na_pagina(cliente_demo):  # noqa: F811
     h = cliente_demo[0].get("/").text
-    assert re.search(r'<details class="menu-grupo" data-grupo="revisao" open>\s*<summary>Levantamento e revisão</summary>', h)
+    assert re.search(r'<ul class="menu-lista menu-inicio" aria-label="Início">\s*<li><a href="/" aria-current="page">Início</a></li>', h)
+    assert re.search(r'<details class="menu-grupo" data-grupo="literatura">\s*<summary>Literatura</summary>', h)

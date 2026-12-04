@@ -249,8 +249,8 @@ def test_link_na_pagina_do_grupo(adm):
     cli, _, contas_db, _ = adm
     gid = _gid(contas_db, "Leitor")
     h = cli.get(f"/admin/grupos/{gid}").text
-    assert (f'<p><a class="botao" href="/admin/grupos/{gid}/editar">Editar permissões</a> '
-            f'<a class="botao" href="/admin/grupos/{gid}/comparar">Comparar com uma referência</a></p>') in h
+    assert (f'<p class="barra-acoes"><a class="botao" href="/admin/grupos/{gid}/editar">Editar permissões</a> '
+            f'<a class="botao secundario" href="/admin/grupos/{gid}/comparar">Comparar com uma referência</a></p>') in h
     aid = _gid(contas_db, "Administrador")
     assert f"/admin/grupos/{aid}/comparar" not in cli.get(f"/admin/grupos/{aid}").text
 

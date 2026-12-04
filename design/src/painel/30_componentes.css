@@ -292,12 +292,19 @@ details.vg-definicoes > dl { padding: var(--esp-3) var(--esp-4); margin: 0; }
   scrollbar-width: none; gap: 2px; padding: 3px; background: var(--fill); border: 0; border-radius: var(--raio-pilula); }
 .matriz-mostrar a, .an-abas a, .abas a, .nesta-pagina a { display: inline-flex; align-items: center; flex: none; gap: .45rem; min-height: 1.875rem; padding: 0 .85rem;
   border: 0; border-radius: var(--raio-pilula); background: transparent; color: var(--texto-suave); font-size: var(--fs-sm); font-weight: 500; text-decoration: none; white-space: nowrap; }
-.matriz-mostrar a:hover, .an-abas a:hover, .abas a:hover, .nesta-pagina a:hover { color: var(--texto); }
+.matriz-mostrar a:hover, .an-abas a:hover, .abas a:hover, .nesta-pagina a:hover { color: var(--texto); background: var(--fill-2); }
 .matriz-mostrar a[aria-current="page"], .an-abas a[aria-current="page"], .abas a[aria-current="page"], .abas a[aria-current="true"], .nesta-pagina a[aria-current="page"] {
   background: var(--superficie); color: var(--texto); font-weight: 600; }
-.abas.vistas { margin-bottom: var(--esp-3); }
+.abas.vistas { display: flex; width: 100%; margin-bottom: var(--esp-3); }
+.abas.vistas a { flex: 1 0 auto; justify-content: center; }
 .nesta-pagina { margin: var(--esp-3) 0 var(--esp-4); }
 .nesta-pagina ul { display: flex; flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; list-style: none; gap: 2px; padding: 0; margin: 0; }
+/* barra de ações: linha de botões-link em pílula da largura do conteúdo */
+p.barra-acoes { display: flex; flex-wrap: nowrap; width: 100%; overflow-x: auto; scrollbar-width: none; gap: 2px; padding: 3px;
+  margin: var(--esp-3) 0 var(--esp-4); background: var(--fill); border: 0; border-radius: var(--raio-pilula); }
+p.barra-acoes .botao { flex: 1 0 auto; white-space: nowrap; }
+p.barra-acoes .botao.secundario { background: transparent; border-color: transparent; box-shadow: none; color: var(--texto-suave); }
+p.barra-acoes .botao.secundario:hover { background: var(--fill-2); color: var(--texto); border-color: transparent; }
 
 /* matriz de revisão de literatura */
 .matriz-barra { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--esp-3); margin: var(--esp-4) 0; }

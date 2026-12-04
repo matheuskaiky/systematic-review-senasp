@@ -16,8 +16,7 @@
   <div class="kpi"><span class="kpi-valor">{{ fmt.numero(tri.incluidos) }}</span><span class="kpi-rotulo">Incluídos</span></div>
   <div class="kpi"><span class="kpi-valor">{{ fmt.numero(tri.pendentes) }}</span><span class="kpi-rotulo">Pendentes</span></div>
 </section>
-<p>{% if tri.pendentes %}{% if pode_seguir("/literatura/triagem") %}<a class="botao" href="/literatura/triagem">Continuar a triagem ({{ fmt.numero(tri.pendentes) }})</a>{% endif %}{% endif %}
-  <a class="botao secundario" href="/literatura/artigos">Ver todos os artigos</a> <a class="botao secundario" href="/literatura/prisma">Fluxo PRISMA</a></p>
+<p class="barra-acoes">{% if tri.pendentes and pode_seguir("/literatura/triagem") %}<a class="botao" href="/literatura/triagem">Continuar a triagem ({{ fmt.numero(tri.pendentes) }})</a> <a class="botao secundario" href="/literatura/artigos">Ver todos os artigos</a>{% else %}<a class="botao" href="/literatura/artigos">Ver todos os artigos</a>{% endif %} <a class="botao secundario" href="/literatura/prisma">Fluxo PRISMA</a></p>
 
 <section class="cartao" aria-labelledby="rel-titulo"><h2 id="rel-titulo">Relevância para Brasil + segurança pública</h2>
   <p class="sub">Ajuda para priorizar a triagem (não exclui nada): sinais de Brasil e de tema nos títulos, resumos, autores e links. <a href="/sobre#relevancia">Como é calculada</a>.</p>
@@ -44,7 +43,7 @@
 {# protege triagem e registros de revisão #}{% if d.n_artigos and ctx.modelos_referencias and pode_seguir("/literatura/catalogo.xlsx") %}
 <section class="cartao" aria-labelledby="catalogo-titulo"><h2 id="catalogo-titulo">Catálogo de referências</h2>
   <p>Os artigos do relatório que nem o modelo nem a triagem humana excluíram, com categoria, eixo, prioridade, status de leitura e notas. O modelo do professor traz uma aba por categoria, como as planilhas dele; o do projeto acrescenta eixo, citações, termos e as decisões. O que for preenchido na primeira aba (Todas as Referencias, ou Referencias no modelo do projeto) {% if ver_detalhes_tecnicos %}volta com <code>python main.py leitura-importar</code>{% else %}volta ao sistema por importação feita por quem opera a coleta{% endif %}; as outras abas são só para leitura.</p>
-  <p class="acoes-texto"><a class="botao" href="/literatura/catalogo.xlsx?modelo=professor">Baixar no modelo do professor</a> <a class="botao secundario" href="/literatura/catalogo.xlsx?modelo=padrao">Baixar no modelo do projeto</a></p>
+  <p class="acoes-texto barra-acoes"><a class="botao" href="/literatura/catalogo.xlsx?modelo=professor">Baixar no modelo do professor</a> <a class="botao secundario" href="/literatura/catalogo.xlsx?modelo=padrao">Baixar no modelo do projeto</a></p>
 </section>
 {% endif %}
 {% endif %}

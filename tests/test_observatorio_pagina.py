@@ -7,7 +7,7 @@ from urllib.parse import unquote
 import pytest
 
 from dominio import observatorio_vies as OV
-from test_leitura_instantaneo import _Rastreada, rastreio, renderizacoes  # noqa: F401
+from test_leitura_instantaneo import _Rastreada, _conexoes_da_resposta, rastreio, renderizacoes  # noqa: F401
 from test_observatorio_obras import _cli, _total, sintetico  # noqa: F401
 from test_observatorio_vies import NOMES, RECORTES, _corpus, _filtros
 from test_validacao_vies import banco  # noqa: F401
@@ -48,7 +48,7 @@ def test_filtro_invalido(sintetico, rastreio, consulta, mensagem):
     rastreio.todas.clear()
     r = cli.get(f"/observatorio?{consulta}")
     assert r.status_code == 400 and "<h1>Filtro inválido</h1>" in r.text and mensagem in r.text
-    assert rastreio.todas == []
+    assert _conexoes_da_resposta(rastreio) == []          # so a decisao do menu le o banco
 
 
 def test_pagina_na_url_e_ignorada(sintetico):
@@ -222,7 +222,7 @@ def test_uma_leitura_consistente_por_resposta(banco, tmp_path, rastreio, renderi
         rastreio.todas.clear()
         renderizacoes.clear()
         assert cli.get(f"/observatorio?perspectiva={p}&universo=todas").status_code == 200
-        assert len(rastreio.todas) == 1 and rastreio.abertas == [] and set(renderizacoes) == {0}
+        assert len(_conexoes_da_resposta(rastreio)) == 1 and rastreio.abertas == [] and set(renderizacoes) == {0}
 
 
 def test_as_paginas_anteriores_nao_mudam(banco, tmp_path):

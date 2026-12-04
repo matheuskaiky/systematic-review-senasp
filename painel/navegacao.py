@@ -55,7 +55,7 @@ _ADMIN = ("administracao", "Administração", (
     ("/estatisticas-usuarios", "Atividade dos revisores", "/estatisticas-usuarios", ()),
 ))
 
-# as telas só da Tarefa 1 (secretarias, páginas baixadas e achados): saem do menu no banco `vies` e, exceto /buscar-texto, não existem nele (SO_TAREFA_1_FORA_DO_VIES)
+# as telas só da Tarefa 1 (secretarias, páginas baixadas e achados): no banco `vies` sem dados estaduais (nenhuma linha em resultados_web) saem do menu e, exceto /buscar-texto, não existem nele (SO_TAREFA_1_FORA_DO_VIES); com dados estaduais, aparecem como nos outros bancos
 SO_TAREFA_1 = frozenset({"/estados", "/achados", "/revisao/achados", "/classificadores", "/execucoes/comparar", "/solucoes",
                          "/buscar-texto"})
 SO_TAREFA_1_FORA_DO_VIES = SO_TAREFA_1 - {"/buscar-texto"}
@@ -111,23 +111,23 @@ _OUTRAS_VISTAS = {
 }
 
 
-def _visivel_no_banco(href, banco):
-    if banco == "vies" and href in SO_TAREFA_1:
+def _visivel_no_banco(href, banco, dados_estaduais=False):
+    if banco == "vies" and not dados_estaduais and href in SO_TAREFA_1:
         return False
     if banco != "vies" and href in SO_VIES:
         return False
     return True
 
 
-def _visivel(href, banco, pode):
-    if not _visivel_no_banco(href, banco):
+def _visivel(href, banco, pode, dados_estaduais=False):
+    if not _visivel_no_banco(href, banco, dados_estaduais):
         return False
     if pode is not None and not pode_seguir(href, pode):
         return False
     return True
 
 
-def vistas(caminho, banco="real", pode=None):
+def vistas(caminho, banco="real", pode=None, dados_estaduais=False):
     """Devolve `{nome, itens}` com as vistas visíveis da página atual, ou `None` se não houver barra."""
     caminho = (caminho.rstrip("/") or "/") if caminho else ""
     if not caminho:
@@ -136,20 +136,20 @@ def vistas(caminho, banco="real", pode=None):
         hrefs = {h for h, _ in grupo_vistas}
         if caminho not in hrefs:
             continue
-        if not _visivel(caminho, banco, pode):
+        if not _visivel(caminho, banco, pode, dados_estaduais):
             return None
         itens = [
             {"href": h, "texto": t, "atual": h == caminho}
             for h, t in grupo_vistas
-            if _visivel(h, banco, pode)
+            if _visivel(h, banco, pode, dados_estaduais)
         ]
         return {"nome": nome, "itens": itens} if len(itens) >= 2 else None
     return None
 
 
-def grupos(caminho, em_fila=False, admin=False, banco="real", pode=None):
+def grupos(caminho, em_fila=False, admin=False, banco="real", pode=None, dados_estaduais=False):
     """Lista de {id, nome, aberto, itens: [{href, texto, atual}]} para o `caminho` (ex.: `/estados/SP`) da página atual.
-    No banco `vies`, sem as telas de `SO_TAREFA_1`; nos outros, sem as de `SO_VIES`. Com `pode`, filtra por permissão."""
+    No banco `vies` sem dados estaduais (`dados_estaduais` falso), sem as telas de `SO_TAREFA_1`; nos outros, sem as de `SO_VIES`. Com `pode`, filtra por permissão."""
     caminho = (caminho.rstrip("/") or "/") if caminho else ""          # sem caminho conhecido: nenhum link atual
     if em_fila:
         caminho = next((fila for lista, fila in _FILAS if _sob(caminho, lista)), caminho)
@@ -157,10 +157,10 @@ def grupos(caminho, em_fila=False, admin=False, banco="real", pode=None):
     for id_, nome, itens in _GRUPOS + ((_ADMIN,) if admin else ()):
         marcados = []
         for h, t, p, ex in itens:
-            if not _visivel(h, banco, pode):
+            if not _visivel(h, banco, pode, dados_estaduais):
                 continue
             atual = _atual(caminho, h, p, ex) or any(
-                _visivel_no_banco(outro, banco) and _sob(caminho, outro)
+                _visivel_no_banco(outro, banco, dados_estaduais) and _sob(caminho, outro)
                 for outro in _OUTRAS_VISTAS.get(h, ())
             )
             marcados.append({"href": h, "texto": t, "atual": atual})

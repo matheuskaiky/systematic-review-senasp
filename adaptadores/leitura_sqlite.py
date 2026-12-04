@@ -770,6 +770,15 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
         except sqlite3.OperationalError:          # banco ainda sem a coluna `independente` (aberto so para leitura, antes da migracao)
             return self._consulta(sql.format(""), (achado_id,))
 
+    def tem_dados_estaduais(self) -> bool:
+        """Indica se o banco possui ao menos um resultado da busca estadual na web."""
+        if not self.existe():
+            return False
+        try:
+            return self._um("SELECT 1 AS um FROM resultados_web LIMIT 1") is not None
+        except sqlite3.OperationalError:
+            return False
+
     def tem_decisao_para_desfazer(self, achado_id):
         """Ha uma decisao do painel nao desfeita E o achado ainda esta como ela o deixou (senao o desfazer seria recusado)."""
         l = self._um("""SELECT posterior_json FROM achados_revisoes WHERE achado_id=? AND anterior_json IS NOT NULL

@@ -162,6 +162,7 @@ def _previas_do_menu(c, nome: str, permissoes, titulo: str) -> list[dict]:
     """Gera a lista de prévias do menu para o grupo informado."""
     banco = c.contexto.banco
     is_admin = (nome == autenticacao.GRUPO_ADMIN)
+    dados = c.contexto.banco == "vies" and bool(c.leitura.tem_dados_estaduais())
 
     if nome != autenticacao.GRUPO_VISITANTE:
         grupos = navegacao.grupos(
@@ -169,6 +170,7 @@ def _previas_do_menu(c, nome: str, permissoes, titulo: str) -> list[dict]:
             admin=is_admin,
             banco=banco,
             pode=lambda m, cam: autenticacao.pode_acessar(nome, permissoes, m, cam),
+            dados_estaduais=dados,
         )
         return [{"rotulo": titulo, "grupos": grupos}]
 
@@ -189,6 +191,7 @@ def _previas_do_menu(c, nome: str, permissoes, titulo: str) -> list[dict]:
                 divulgacao.decisao_publico(m, cam, p) == "liberada"
                 and autenticacao.pode_acessar(nome, permissoes, m, cam)
             ),
+            dados_estaduais=dados,
         )
         previas.append({"rotulo": rotulo, "grupos": grupos})
 

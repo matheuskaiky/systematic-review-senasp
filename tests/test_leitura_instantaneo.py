@@ -1,6 +1,7 @@
 """Leitura consistente do banco `vies`: cada resposta das analises, da visao geral e do sorteio da validacao le um so
 estado do banco (uma conexao e uma transacao de leitura por resposta), no SQLite e no PostgreSQL; a conexao fecha ou volta
-ao pool no fim, mesmo com erro; nada fica aberto durante a renderizacao."""
+ao pool no fim, mesmo com erro; nada fica aberto durante a renderizacao. A decisao do menu (o banco tem dados estaduais?)
+abre a sua propria conexao, com uma so consulta limitada, fechada antes da renderizacao; ela nao conta como leitura da resposta."""
 import sqlite3
 import threading
 
@@ -24,8 +25,13 @@ class _Rastreada(sqlite3.Connection):
 
     def __init__(self, *a, **k):
         super().__init__(*a, **k)
+        self.consultas = []
         _Rastreada.abertas.append(self)
         _Rastreada.todas.append(self)
+
+    def execute(self, sql, *a, **k):
+        self.consultas.append(" ".join(str(sql).split()))
+        return super().execute(sql, *a, **k)
 
     def close(self):
         if self in _Rastreada.abertas:
@@ -177,6 +183,16 @@ def renderizacoes(monkeypatch, rastreio):
     return vistas
 
 
+DECISAO_DO_MENU = ["PRAGMA busy_timeout = 5000", "SELECT 1 AS um FROM resultados_web LIMIT 1"]
+
+
+def _conexoes_da_resposta(rastreio):
+    """As conexoes da resposta, sem a da decisao do menu, que deve ser exatamente uma e so com a consulta limitada."""
+    menu = [c for c in rastreio.todas if c.consultas == DECISAO_DO_MENU]
+    assert len(menu) == 1
+    return [c for c in rastreio.todas if c not in menu]
+
+
 @pytest.mark.parametrize("secao", SECOES)
 def test_rota_analises_uma_conexao_e_nada_aberto_ao_renderizar(banco, tmp_path, rastreio, renderizacoes, secao):
     cli = _cli(banco, tmp_path)
@@ -184,7 +200,7 @@ def test_rota_analises_uma_conexao_e_nada_aberto_ao_renderizar(banco, tmp_path, 
     renderizacoes.clear()
     r = cli.get(f"/analises?secao={secao}")
     assert r.status_code == 200
-    assert len(rastreio.todas) == 1 and rastreio.abertas == [] and renderizacoes and set(renderizacoes) == {0}
+    assert len(_conexoes_da_resposta(rastreio)) == 1 and rastreio.abertas == [] and renderizacoes and set(renderizacoes) == {0}
 
 
 def test_rota_visao_geral_uma_conexao_e_nada_aberto_ao_renderizar(banco, tmp_path, rastreio, renderizacoes):
@@ -192,7 +208,7 @@ def test_rota_visao_geral_uma_conexao_e_nada_aberto_ao_renderizar(banco, tmp_pat
     rastreio.todas.clear()
     renderizacoes.clear()
     assert cli.get("/").status_code == 200
-    assert len(rastreio.todas) == 1 and rastreio.abertas == [] and renderizacoes and set(renderizacoes) == {0}
+    assert len(_conexoes_da_resposta(rastreio)) == 1 and rastreio.abertas == [] and renderizacoes and set(renderizacoes) == {0}
 
 
 def test_rota_sortear_le_numa_conexao_so(banco, tmp_path, rastreio):

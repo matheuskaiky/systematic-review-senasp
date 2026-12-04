@@ -266,11 +266,23 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
     def _publico_libera(request, metodo: str, caminho: str) -> bool:
         return not _anonimo(request) or divulgacao.decisao_publico(metodo, caminho, getattr(request.state, "politica_publica", None)) == "liberada"
 
+    def _dados_estaduais(request) -> bool:
+        if contexto.banco != "vies":
+            return False
+        valor = getattr(request.state, "dados_estaduais", None)
+        if valor is None:
+            valor = bool(leitura.tem_dados_estaduais())
+            request.state.dados_estaduais = valor
+        return valor
+
+    def _fora(request, caminho: str) -> bool:
+        return contexto.banco == "vies" and navegacao.fora_do_vies(caminho) and not _dados_estaduais(request)
+
     def _pode_rota(request):
         def pode_rota(metodo: str, caminho: str) -> bool:
             if metodo == "POST" and contexto.somente_leitura:
                 return False
-            if contexto.banco == "vies" and navegacao.fora_do_vies(caminho):
+            if _fora(request, caminho):
                 return False
             if not contexto.autenticacao:
                 return True
@@ -291,7 +303,7 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
         pode = _pode_rota(request)
 
         def seguir(href: str) -> bool:
-            if contexto.banco == "vies" and navegacao.fora_do_vies(href):
+            if _fora(request, href):
                 return False
             return navegacao.pode_seguir(href, pode)
 
@@ -342,6 +354,7 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
                                                           "pode_enviar": lambda c: pode_rota("POST", c),
                                                           "pode_seguir": pode_seguir,
                                                           "caminho": request.url.path, **dados,
+                                                          "dados_estaduais": _dados_estaduais(request),
                                                           "ver_detalhes_tecnicos": ver_detalhes_tecnicos,
                                                           "nome_pesquisa": rotulos.NOMES_PESQUISA.get(contexto.banco)}, status_code=status)
 
@@ -364,7 +377,7 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
 
     @app.middleware("http")
     async def rotas_vies(request: Request, call_next):
-        if contexto.banco == "vies" and navegacao.fora_do_vies(request.url.path):
+        if _fora(request, request.url.path):
             return erro(request, 404, "Página não encontrada", "O endereço não existe neste painel.")
         return await call_next(request)
 
@@ -404,7 +417,7 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
             request.state.ver_nomes = autenticacao.pode(grupo, permissoes, "ver_nomes_revisores")
             request.state.perms = frozenset(p for p in autenticacao.PERMISSOES if autenticacao.pode(grupo, permissoes, p))
 
-            caminho_check = navegacao.CAMINHO_SEM_ROTA if (contexto.banco == "vies" and navegacao.fora_do_vies(request.url.path)) else request.url.path
+            caminho_check = navegacao.CAMINHO_SEM_ROTA if _fora(request, request.url.path) else request.url.path
             if _publico_libera(request, request.method, caminho_check) and autenticacao.pode_acessar(grupo, permissoes, request.method, caminho_check):
                 return await call_next(request)
             elif not usuario:

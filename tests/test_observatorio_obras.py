@@ -16,7 +16,7 @@ from config.triagem_escopo import RECORTES_VIES
 from dominio import analises_vies as AV, autenticacao, observatorio_vies as OV
 from painel.app import Contexto, criar_app
 from painel.rotas_extras import observatorio as RO
-from test_leitura_instantaneo import _Rastreada, rastreio, renderizacoes  # noqa: F401
+from test_leitura_instantaneo import _Rastreada, _conexoes_da_resposta, rastreio, renderizacoes  # noqa: F401
 from test_observatorio_vies import NOMES, RECORTES, _art, _corpus, _itens, _t, _web
 from test_validacao_vies import banco  # noqa: F401  (vies com triagem, para a leitura real)
 
@@ -157,7 +157,7 @@ def test_filtro_invalido_nao_le_o_banco(sintetico, rastreio):
     cli, _ = sintetico
     rastreio.todas.clear()
     assert cli.get("/observatorio/obras?fonte=x").status_code == 400
-    assert rastreio.todas == []
+    assert _conexoes_da_resposta(rastreio) == []          # so a decisao do menu le o banco
 
 
 # ---------- colunas ----------
@@ -270,7 +270,7 @@ def test_uma_leitura_consistente_por_resposta(banco, tmp_path, rastreio, renderi
     renderizacoes.clear()
     r = cli.get("/observatorio/obras?universo=todas")
     assert r.status_code == 200 and _total(r.text) == 5                      # 4 referencias e 1 artigo, nenhuma junção
-    assert len(rastreio.todas) == 1 and rastreio.abertas == [] and set(renderizacoes) == {0}
+    assert len(_conexoes_da_resposta(rastreio)) == 1 and rastreio.abertas == [] and set(renderizacoes) == {0}
 
 
 def test_banco_ausente(tmp_path):

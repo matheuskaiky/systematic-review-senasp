@@ -4,7 +4,8 @@ from dataclasses import dataclass
 import re
 from typing import Mapping
 
-from dominio import execucao_paga
+from dominio import cadastro_termos, execucao_paga
+from dominio.erros import ErroCadastroTermos
 
 M_LIMITE_ACADEMICO = "--limite não vale para a busca acadêmica: limite a busca com --termos e --paginas."
 M_ESTRATIFICAR_REFERENCIAS = "--estratificar não vale com --fonte referencias (as referências não têm estratos)."
@@ -28,10 +29,10 @@ COMANDOS_DISPARAVEIS = (
     "executar-pedido",
 )
 _CAMPOS_POR_COMANDO = {
-    "academico": ("banco", "termos", "paginas", "idioma_resultados", "retomar"),
-    "buscar-literatura": ("banco", "conjunto", "limite", "retomar"),
+    "academico": ("banco", "termos", "consultas_livres", "paginas", "idioma_resultados", "retomar"),
+    "buscar-literatura": ("banco", "conjunto", "consultas_livres", "limite", "retomar"),
 }
-_TODOS_CAMPOS = ("banco", "termos", "paginas", "idioma_resultados", "conjunto", "limite", "retomar")
+_TODOS_CAMPOS = ("banco", "termos", "paginas", "idioma_resultados", "conjunto", "consultas_livres", "limite", "retomar")
 _CAMPOS_TRIAGEM = (
     "fonte",
     "amostra",
@@ -107,6 +108,43 @@ def _repetidos_em_ordem(itens: list[str]) -> list[str]:
     return [x for x, c in contagem.items() if c > 1]
 
 
+def _validar_consultas_livres(consultas_livres, banco_valido: bool, banco, erros: list[str]) -> list[str] | None:
+    if consultas_livres is None:
+        return None
+    if banco_valido and banco != "vies":
+        erros.append("--consultas-livres só vale no banco vies (use --banco vies).")
+    if not isinstance(consultas_livres, list):
+        erros.append("--consultas-livres precisa ser uma lista de textos")
+        return None
+    if not consultas_livres:
+        erros.append("--consultas-livres vazio: escreva ao menos uma consulta")
+        return None
+    limpos: list[str] = []
+    chaves_vistas: set[str] = set()
+    repetidas: list[str] = []
+    for item in consultas_livres:
+        if not isinstance(item, str):
+            erros.append(f"--consultas-livres: consulta inválida: {_mostrar_valor(item)}")
+            continue
+        try:
+            limpo = cadastro_termos.limpar_texto_termo(item, ())
+        except ErroCadastroTermos as e:
+            erros.append(f"--consultas-livres: {e}")
+            continue
+        if limpo.startswith("-") and " " not in limpo:
+            erros.append(f"--consultas-livres: uma consulta não pode começar com '-' sem espaço: {limpo}")
+            continue
+        limpos.append(limpo)
+        chave = cadastro_termos.chave_igualdade(limpo)
+        if chave in chaves_vistas:
+            repetidas.append(limpo)
+        else:
+            chaves_vistas.add(chave)
+    for rep in repetidas:
+        erros.append(f"--consultas-livres: consulta repetida: {rep}")
+    return limpos
+
+
 def comando_equivalente(cmd, valores, opcoes: OpcoesBuscaGeral) -> list[str]:
     """Valida `valores` para `cmd` segundo `opcoes` e devolve a lista de argumentos da CLI."""
     if not isinstance(cmd, str) or cmd not in _COMANDOS:
@@ -157,6 +195,8 @@ def comando_equivalente(cmd, valores, opcoes: OpcoesBuscaGeral) -> list[str]:
                 for t in _repetidos_em_ordem(textos_t):
                     erros.append(f"--termos: {_mostrar_valor(t)} repetido")
 
+        livres_limpos = _validar_consultas_livres(valores.get("consultas_livres"), banco_valido, banco, erros)
+
         paginas = valores.get("paginas")
         if paginas is not None and not _int_no_intervalo(paginas, 1, opcoes.max_paginas):
             erros.append(f"--paginas precisa ser um inteiro de 1 a {opcoes.max_paginas}")
@@ -167,8 +207,10 @@ def comando_equivalente(cmd, valores, opcoes: OpcoesBuscaGeral) -> list[str]:
             erros.append(f"--idioma-resultados inválido: {_mostrar_valor(idioma)}; use um de: {lista}")
     else:
         conjunto = valores.get("conjunto")
+        consultas_livres = valores.get("consultas_livres")
         if conjunto is None:
-            erros.append("--conjunto é obrigatório")
+            if consultas_livres is None:
+                erros.append("--conjunto é obrigatório")
         elif not isinstance(conjunto, list):
             erros.append("--conjunto precisa ser uma lista")
         elif not conjunto:
@@ -184,6 +226,8 @@ def comando_equivalente(cmd, valores, opcoes: OpcoesBuscaGeral) -> list[str]:
                     textos_c.append(c)
             for c in _repetidos_em_ordem(textos_c):
                 erros.append(f"--conjunto: {_mostrar_valor(c)} repetido")
+
+        livres_limpos = _validar_consultas_livres(consultas_livres, banco_valido, banco, erros)
 
         limite = valores.get("limite")
         if limite is not None and not _int_no_intervalo(limite, 1, _LIMITE_MAX):
@@ -201,12 +245,17 @@ def comando_equivalente(cmd, valores, opcoes: OpcoesBuscaGeral) -> list[str]:
     if cmd == "academico":
         if valores.get("termos") is not None:
             args.extend(["--termos", *valores["termos"]])
+        if livres_limpos is not None:
+            args.extend(["--consultas-livres", *livres_limpos])
         if valores.get("paginas") is not None:
             args.extend(["--paginas", str(valores["paginas"])])
         if valores.get("idioma_resultados") is not None:
             args.extend(["--idioma-resultados", valores["idioma_resultados"]])
     else:
-        args.extend(["--conjunto", *valores["conjunto"]])
+        if valores.get("conjunto") is not None:
+            args.extend(["--conjunto", *valores["conjunto"]])
+        if livres_limpos is not None:
+            args.extend(["--consultas-livres", *livres_limpos])
         if valores.get("limite") is not None:
             args.extend(["--limite", str(valores["limite"])])
     if valores.get("retomar") is not None:

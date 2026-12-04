@@ -1438,3 +1438,11 @@ CREATE TABLE IF NOT EXISTS embeddings (
     criado_em    TEXT NOT NULL,
     UNIQUE (artigo_id, modelo, dimensao, texto_sha256)
 );
+
+CREATE TABLE IF NOT EXISTS termos_temporarios (
+    codigo    TEXT PRIMARY KEY,
+    texto     TEXT NOT NULL,
+    chave     TEXT NOT NULL UNIQUE,
+    run_id    TEXT NOT NULL,
+    criado_em TEXT NOT NULL
+);

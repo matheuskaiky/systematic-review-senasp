@@ -406,8 +406,16 @@ def test_retomada_com_argumentos_ilegiveis_e_recusada(ambiente, ambiente_cli, mo
                             "não dá para conferir o --conjunto da retomada.")
 
 
+def test_sem_conjunto_e_sem_consultas_livres_e_recusado_sem_criar_banco(ambiente_cli, monkeypatch, capsys):
+    """--conjunto deixou de ser obrigatório no analisador (as consultas livres bastam): sem nenhum dos dois, a recusa
+    é a mensagem do comando, e nenhum banco é criado."""
+    with pytest.raises(SystemExit) as e:
+        _cli(monkeypatch, "--simulado")
+    assert str(e.value) == "buscar-literatura precisa de --conjunto ou --consultas-livres."
+    assert not (ambiente_cli / "data" / "simulado.db").exists()
+
+
 @pytest.mark.parametrize("args", [
-    ("--simulado",),                                                    # sem --conjunto
     ("--conjunto", "D", "--simulado"),                                  # conjunto desconhecido
     ("--conjunto", "a", "--simulado"),                                  # minuscula
     ("--conjunto", "--simulado"),                                       # --conjunto vazio

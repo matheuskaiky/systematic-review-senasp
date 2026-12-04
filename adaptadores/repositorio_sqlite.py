@@ -17,7 +17,7 @@ from dominio.servicos import (normalizar_url, dominio_de, eh_oficial, chave_dedu
                               evidencia_cita_termo, evidencia_cita_lgpd, normalizar_status_final)
 from dominio.casos_estaduais import ano_da_data
 from dominio.entrada import separar_runs, juntar_runs
-from dominio import autenticacao, documentos as DD, embeddings as DE, execucao_paga, matriz as DM
+from dominio import autenticacao, cadastro_termos, documentos as DD, embeddings as DE, execucao_paga, matriz as DM
 from infra.sqlite_wal import ligar_wal
 from infra.util import agora
 from adaptadores import pacote_coleta
@@ -2893,6 +2893,49 @@ class RepositorioSQLite:
             self._gravar_historico_pedido(pedido_id, agora, "confirmado", "falhou", detalhe)
             self.conn.commit()
             return True
+        except BaseException:
+            self.conn.rollback()
+            raise
+
+    def termos_temporarios(self) -> dict:
+        """Retorna `{codigo: texto}` dos termos temporários, ordenados pelo número após `LX`."""
+        linhas = self.conn.execute("SELECT codigo, texto FROM termos_temporarios").fetchall()
+        prefixo = cadastro_termos.PREFIXO_TEMPORARIO_VIES
+        pares = [(r["codigo"], r["texto"]) for r in linhas]
+        pares.sort(
+            key=lambda p: (
+                0,
+                int(p[0][len(prefixo):]),
+            )
+            if p[0].startswith(prefixo) and p[0][len(prefixo):].isdigit()
+            else (1, p[0])
+        )
+        return dict(pares)
+
+    def registrar_termo_temporario(self, texto, run_id, agora) -> str:
+        """Registra ou reutiliza um código `LX<n>` para `texto` usando `chave_igualdade`."""
+        chave = cadastro_termos.chave_igualdade(texto)
+        try:
+            if not self.conn.in_transaction:
+                self.conn.execute("BEGIN IMMEDIATE")
+            existente = self.conn.execute(
+                "SELECT codigo FROM termos_temporarios WHERE chave = ?",
+                (chave,),
+            ).fetchone()
+            if existente is not None:
+                self.conn.commit()
+                return existente["codigo"]
+            existentes = [
+                r["codigo"]
+                for r in self.conn.execute("SELECT codigo FROM termos_temporarios").fetchall()
+            ]
+            codigo = cadastro_termos.proximo_codigo_temporario(existentes)
+            self.conn.execute(
+                "INSERT INTO termos_temporarios (codigo, texto, chave, run_id, criado_em) VALUES (?, ?, ?, ?, ?)",
+                (codigo, texto, chave, run_id, agora),
+            )
+            self.conn.commit()
+            return codigo
         except BaseException:
             self.conn.rollback()
             raise

@@ -42,7 +42,9 @@ from dominio.entrada import separar_runs, descricao_motivos_falha_download
 from dominio import parametros_coleta as PC
 from dominio.parametros_coleta import M_ESTRATIFICAR_REFERENCIAS, M_LIMITE_ACADEMICO, M_LISTAR_RETOMAR, OpcoesBuscaGeral
 from dominio import auditoria_negativos as AN
-from dominio import casos_estaduais
+from dominio import cadastro_termos, casos_estaduais
+from dominio.erros import CotaDiariaEsgotada, ErroCadastroTermos
+from dominio.modelos import Termo
 from dominio.rotulagem import FOLGA_PADRAO as FOLGA_PADRAO_ROTULAGEM
 from dominio.servicos import gerar_consultas_web, palavras_chave_tecnologia, dominio_de
 from dominio.triagem_escopo import atomo_do_modelo_de_consulta, estimar_custo
@@ -240,6 +242,9 @@ def _com_trava_de_coleta(repo):
 
 
 def rodar(args, etapas):
+    livres_limpos = _conferir_consultas_livres(args)
+    if "literatura" in etapas and not getattr(args, "conjunto", None) and not livres_limpos:
+        raise SystemExit("buscar-literatura precisa de --conjunto ou --consultas-livres.")
     tecnologias = _tecnologias_da_busca(args)       # valida antes de abrir o banco ou exigir chave
     if "literatura" in etapas and getattr(args, "banco", "real") == "real" and not args.simulado:
         raise SystemExit("buscar-literatura grava no banco vies: use --banco vies (ou --simulado para testar sem custo).")
@@ -315,11 +320,15 @@ def rodar(args, etapas):
                 saldo = getattr(fab.academico, "saldo", lambda: None)
                 repo.registrar_saldo(run_id, fab.academico.nome, "inicio", saldo())
                 filtros_acad = _filtros_academicos(args)
-                busca_academica.executar(repo, fab.bruto, fab.academico, run_id, termos, filtros_acad,
+                termos_acad = termos + _resolver_consultas_livres(repo, run_id, livres_limpos)
+                busca_academica.executar(repo, fab.bruto, fab.academico, run_id, termos_acad, filtros_acad,
                                          args.paginas or C.MAX_PAGINAS_ACADEMICO, fab.segredos, S.PAUSAS["busca_academica"])
                 repo.registrar_saldo(run_id, fab.academico.nome, "fim", saldo())
             if "literatura" in etapas:
                 conjuntos = _conjuntos_da_execucao(args)
+                termos_livres = _resolver_consultas_livres(repo, run_id, livres_limpos)
+                if termos_livres:
+                    conjuntos = [*conjuntos, ("livre", termos_livres)]
                 busca_literatura.executar(repo, fab.bruto, fab.busca_web, run_id, conjuntos, C.FILTROS_LITERATURA_WEB,
                                           fab.segredos, S.PAUSAS["busca_web"], args.limite)
             if "busca_web" in etapas:
@@ -381,7 +390,59 @@ def _filtros_academicos(args):
 
 def _conjuntos_da_execucao(args):
     """Resolve os conjuntos da busca de literatura na ordem informada, sem repetições."""
-    return [(k, C.CONJUNTOS_LITERATURA[k]) for k in dict.fromkeys(args.conjunto)]
+    return [(k, C.CONJUNTOS_LITERATURA[k]) for k in dict.fromkeys(args.conjunto or ())]
+
+
+def _conferir_consultas_livres(args) -> list[str]:
+    """Valida `--consultas-livres` antes de abrir o banco; devolve os textos limpos."""
+    brutas = getattr(args, "consultas_livres", None)
+    if brutas is None:
+        return []
+    if getattr(args, "banco", "real") != "vies":
+        raise SystemExit("--consultas-livres só vale no banco vies (use --banco vies).")
+    if getattr(args, "retomar", None) is not None:
+        raise SystemExit("--consultas-livres não vale com --retomar.")
+    limpos: list[str] = []
+    vistas: set[str] = set()
+    for texto in brutas:
+        try:
+            limpo = cadastro_termos.limpar_texto_termo(texto, ())
+        except ErroCadastroTermos as e:
+            raise SystemExit(f"--consultas-livres: {e}") from None
+        chave = cadastro_termos.chave_igualdade(limpo)
+        if chave in vistas:
+            raise SystemExit(f"--consultas-livres: consulta repetida: {limpo}")
+        vistas.add(chave)
+        limpos.append(limpo)
+
+    escolhidos = (
+        _termos_da_execucao(args)
+        if getattr(args, "cmd", None) == "academico"
+        else [t for _, ts in _conjuntos_da_execucao(args) for t in ts]
+    )
+    chaves_escolhidas = {cadastro_termos.chave_igualdade(t.query) for t in escolhidos}
+    for limpo in limpos:
+        if cadastro_termos.chave_igualdade(limpo) in chaves_escolhidas:
+            raise SystemExit(f"--consultas-livres: {limpo} já está entre os termos escolhidos.")
+    return limpos
+
+
+def _resolver_consultas_livres(repo, run_id: str, livres_limpos: list[str]) -> list[Termo]:
+    """Mapeia cada consulta livre para um termo configurado igual ou um termo temporário `LX`."""
+    if not livres_limpos:
+        return []
+    configurados: dict[str, Termo] = {}
+    for t in S.termos_do_banco("vies"):
+        configurados.setdefault(cadastro_termos.chave_igualdade(t.query), t)
+    resolvidos: list[Termo] = []
+    for texto in livres_limpos:
+        chave = cadastro_termos.chave_igualdade(texto)
+        if chave in configurados:
+            resolvidos.append(configurados[chave])
+        else:
+            codigo = repo.registrar_termo_temporario(texto, run_id, datetime.now(timezone.utc).isoformat())
+            resolvidos.append(Termo(codigo, texto, "pt", "livre"))
+    return resolvidos
 
 
 def _consultas_busca_web(args) -> list:
@@ -425,7 +486,9 @@ def validar_argumentos_do_pedido(argumentos) -> argparse.Namespace:
         ns = construir_parser().parse_args(list(argumentos))
     except SystemExit:
         raise ValueError(M_ARGUMENTOS_RECUSADOS) from None
-    if getattr(ns, "simulado", False) or getattr(ns, "retomar", None):
+    if getattr(ns, "simulado", False) or getattr(ns, "retomar", None) is not None:
+        raise ValueError(M_ARGUMENTOS_RECUSADOS)
+    if ns.cmd == "buscar-literatura" and not getattr(ns, "conjunto", None) and getattr(ns, "consultas_livres", None) is None:
         raise ValueError(M_ARGUMENTOS_RECUSADOS)
     if ns.cmd == "academico" and ns.paginas is not None and not (1 <= ns.paginas <= C.MAX_PAGINAS_ACADEMICO):
         raise ValueError(M_ARGUMENTOS_RECUSADOS)
@@ -465,6 +528,10 @@ def validar_argumentos_do_pedido(argumentos) -> argparse.Namespace:
             raise ValueError(M_ARGUMENTOS_RECUSADOS) from None
     if getattr(ns, "banco", "real") != "vies":
         raise ValueError(M_BANCO)
+    try:
+        _conferir_consultas_livres(ns)
+    except SystemExit:
+        raise ValueError(M_ARGUMENTOS_RECUSADOS) from None
     return ns
 
 
@@ -492,18 +559,29 @@ def estimativa_do_pedido(argumentos) -> estimativa_coleta.Estimativa:
             preco_por_chamada_usd=preco,
         )
     if ns.cmd == "academico":
+        termos_est = _termos_da_execucao(ns) + [
+            Termo(f"LIVRE{i}", t, "pt", "livre")
+            for i, t in enumerate(getattr(ns, "consultas_livres", None) or ())
+        ]
         return estimativa_coleta.estimar_academico(
             None,
             provedor,
-            _termos_da_execucao(ns),
+            termos_est,
             _filtros_academicos(ns),
             ns.paginas or C.MAX_PAGINAS_ACADEMICO,
             preco_por_chamada_usd=preco,
         )
+    conjuntos_est = _conjuntos_da_execucao(ns)
+    livres_est = [
+        Termo(f"LIVRE{i}", t, "pt", "livre")
+        for i, t in enumerate(getattr(ns, "consultas_livres", None) or ())
+    ]
+    if livres_est:
+        conjuntos_est = [*conjuntos_est, ("livre", livres_est)]
     return estimativa_coleta.estimar_literatura(
         None,
         provedor,
-        _conjuntos_da_execucao(ns),
+        conjuntos_est,
         C.FILTROS_LITERATURA_WEB,
         limite=ns.limite,
         preco_por_chamada_usd=preco,
@@ -516,14 +594,17 @@ def _sufixo_banco(a):
     return "" if banco == "real" else f" --banco {banco}"
 
 
-def _mapas_termos_triagem(banco="real"):
+def _mapas_termos_triagem(banco="real", temporarios=None):
     """Textos dos termos de cada consulta, para a triagem de escopo (o banco guarda so os ids).
 
     Artigos: o texto de cada termo do Scholar e das buscas manuais (`config/consultas.py::TERMOS`).
     Resultados web: nao ha um "termo" unico; os termos sao os ATOMOS ALTERAVEIS da consulta: o rotulo da tecnologia
     (`config/vocabulario.py::TECNOLOGIAS`) e as palavras fixas do modelo de consulta (o template sem {tec}, {nome}, {uf} e
     {cidade}). UF, estado e cidade nao entram: nao sao escolhas de redacao da consulta."""
-    return {"artigo": {t.id: t.query for t in S.termos_do_banco(banco)},
+    artigo = {t.id: t.query for t in S.termos_do_banco(banco)}
+    if temporarios:
+        artigo.update(temporarios)
+    return {"artigo": artigo,
             "web": {"tecnologias": dict(V.TECNOLOGIAS),
                     "modelos": {m.id: atomo_do_modelo_de_consulta(m.template)
                                 for m in list(C.MODELOS_WEB) + list(C.MODELOS_WEB_MUNICIPAIS)}}}
@@ -613,7 +694,9 @@ def triar_escopo(a):
     fonte = {"artigos": "artigo", "web": "web", "referencias": "referencia"}[a.fonte]
     fab = Fabrica(simulado=a.simulado)
     repo, precos = fab.repo, _precos_triagem()
-    mapas = _mapas_termos_triagem(getattr(a, "banco", "real"))
+    banco_triagem = getattr(a, "banco", "real")
+    temporarios = repo.termos_temporarios() if banco_triagem == "vies" else None
+    mapas = _mapas_termos_triagem(banco_triagem, temporarios)
     with _com_trava_de_coleta(repo):
         itens, resumo = triagem_escopo.selecionar(repo, fonte, mapas, cfg, a.amostra, a.estratificar,
                                                   a.semente, a.limite, a.refazer)
@@ -1510,8 +1593,10 @@ def construir_parser():
         s = sub.add_parser(nome)
         s.add_argument("--retomar", help="run_id of an interrupted run (same configuration)")
         if nome == "buscar-literatura":
-            s.add_argument("--conjunto", nargs="+", required=True, choices=tuple(C.CONJUNTOS_LITERATURA),
+            s.add_argument("--conjunto", nargs="+", choices=tuple(C.CONJUNTOS_LITERATURA),
                            help="conjuntos de consultas da busca de literatura, na ordem dada (repetidos contam uma vez)")
+            s.add_argument("--consultas-livres", nargs="+", metavar="TEXTO", default=None,
+                           help="consultas livres no banco vies (ganham código temporário LX)")
             s.add_argument("--simulado", action="store_true", help="fake adapters, no cost")
             s.add_argument("--limite", type=_limite, help="no máximo N consultas (a execução inteira, retomadas incluídas)")
             s.set_defaults(de=None, ufs=None, termos=None, paginas=None, perfil=None, idioma_resultados=None, auditoria=0)
@@ -1522,6 +1607,9 @@ def construir_parser():
                                                                                 "sem repeticoes)" if multi else ""))
         s.add_argument("--simulado", action="store_true", help="fake adapters, no cost")
         s.add_argument("--ufs", nargs="*"); s.add_argument("--termos", nargs="*")
+        if nome == "academico":
+            s.add_argument("--consultas-livres", nargs="+", metavar="TEXTO", default=None,
+                           help="consultas livres no banco vies (ganham código temporário LX)")
         if "busca_web" in ETAPAS[nome]:
             s.add_argument("--tecnologias", nargs="+", metavar="TECNOLOGIA", help=_AJUDA_TECNOLOGIAS)
         s.add_argument("--paginas", type=int); s.add_argument("--perfil")

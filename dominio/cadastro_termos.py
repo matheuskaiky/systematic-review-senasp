@@ -12,6 +12,7 @@ from dominio.erros import ErroCadastroTermos
 LIMITE_TEXTO = 300
 IDIOMAS = ("pt", "en")
 VARIANTES = ("A", "B")
+PREFIXO_TEMPORARIO_VIES = "LX"
 
 _PADRAO_PREFIXO = re.compile(r"[A-Z]{1,3}")
 _PADRAO_LETRA = re.compile(r"[A-Z]")
@@ -75,6 +76,22 @@ def proximo_codigo(prefixo, existentes, largura) -> str:
                 if n > maior:
                     maior = n
     return f"{prefixo}{maior + 1:0{largura}d}"
+
+
+def chave_igualdade(texto) -> str:
+    """Chave canônica de igualdade de termos (D201): NFD sem combinantes, casefold e espaços colapsados."""
+    if not isinstance(texto, str):
+        raise ValueError("Texto inválido.")
+    sem_acento = "".join(c for c in unicodedata.normalize("NFD", texto) if not unicodedata.combining(c))
+    return " ".join(sem_acento.casefold().split())
+
+
+def proximo_codigo_temporario(existentes) -> str:
+    """Gera o próximo código `LX<n>` sem reutilizar códigos anteriores; esgota após `LX999999999`."""
+    codigo = proximo_codigo(PREFIXO_TEMPORARIO_VIES, existentes, 1)
+    if len(codigo) > len(PREFIXO_TEMPORARIO_VIES) + 9:
+        raise ValueError("Códigos temporários esgotados.")
+    return codigo
 
 
 def prefixo_do_conjunto(nome) -> str:

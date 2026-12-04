@@ -1,0 +1,26 @@
+/* Contorno luminoso (D197): aro em degradê, claro no alto à esquerda e embaixo à direita, nos campos de texto e no botão principal; nada em campo ou botão desativado */
+
+/* função: aro do campo de texto */
+:where(select, textarea, input:not([type]), input[type="text"], input[type="search"], input[type="number"], input[type="date"], input[type="email"], input[type="password"], input[type="url"]):not(:disabled) {
+  border-color: transparent;
+  background: linear-gradient(var(--fundo), var(--fundo)) padding-box, var(--realce-aro-campo) border-box;
+  box-shadow: var(--sombra-aro-campo);
+}
+
+/* função: aro do botão principal; o preenchimento vem de --botao-fundo, que muda no hover e no clique */
+.botao:where(:not(:disabled):not(.secundario):not(.perigo):not(.ghost):not(.ok)) {
+  --botao-fundo: var(--acento-solido);
+  border-color: transparent;
+  background: linear-gradient(var(--botao-fundo), var(--botao-fundo)) padding-box, var(--realce-aro-botao) border-box;
+  box-shadow: var(--sombra-aro-botao);
+}
+
+.botao:where(:not(:disabled):not(.secundario):not(.perigo):not(.ghost):not(.ok)):hover {
+  --botao-fundo: var(--acento-solido-hover);
+  border-color: transparent;
+}
+
+.botao:where(:not(:disabled):not(.secundario):not(.perigo):not(.ghost):not(.ok)):active {
+  --botao-fundo: var(--acento-solido-ativo);
+  border-color: transparent;
+}

@@ -104,6 +104,17 @@ SEM_CLARO = {
     "--sombra-alta": "0 10px 28px rgba(18, 26, 44, .12), 0 2px 6px rgba(18, 26, 44, .06)",
     "--sombra-botao": "0 0 transparent",
     "--realce": "0 0 transparent", "--realce-solido": "0 0 transparent",
+    # contorno luminoso dos campos e do botão principal (D197): aro em degradê e sombra
+    "--realce-aro-campo": (
+        "linear-gradient(150deg, rgba(255, 255, 255, 1) 0%, rgba(0, 0, 0, .26) 30%, rgba(0, 0, 0, .26) 70%, rgba(0, 0, 0, .10) 85%, "
+        "rgba(255, 255, 255, 1) 100%)"
+    ),
+    "--realce-aro-botao": (
+        "linear-gradient(150deg, rgba(255, 255, 255, .85) 0%, rgba(255, 255, 255, .12) 35%, rgba(255, 255, 255, .12) 70%, "
+        "rgba(255, 255, 255, .85) 100%)"
+    ),
+    "--sombra-aro-campo": "inset 0 1px 0 rgba(255, 255, 255, .9), 0 1px 1px rgba(0, 0, 0, .04), 0 6px 14px -10px rgba(0, 0, 0, .35)",
+    "--sombra-aro-botao": "inset 0 1px 0 rgba(255, 255, 255, .35), 0 1px 2px rgba(0, 0, 0, .10), 0 8px 18px -10px rgba(0, 102, 204, .55)",
     # mapa de calor
     "--calor-1": "#cdeeea", "--calor-2": "#86d3ca", "--calor-3": "#2fa59a", "--calor-4": "#0b6560",
 }
@@ -140,6 +151,16 @@ SEM_ESCURO = {
     "--sombra-alta": "0 14px 36px rgba(0, 0, 0, .6), 0 2px 8px rgba(0, 0, 0, .4)",
     "--sombra-botao": "0 0 transparent",
     "--realce": "0 0 transparent", "--realce-solido": "0 0 transparent",
+    "--realce-aro-campo": (
+        "linear-gradient(150deg, rgba(255, 255, 255, .7) 0%, rgba(255, 255, 255, .16) 30%, rgba(255, 255, 255, .16) 70%, "
+        "rgba(255, 255, 255, .34) 85%, rgba(255, 255, 255, .7) 100%)"
+    ),
+    "--realce-aro-botao": (
+        "linear-gradient(150deg, rgba(255, 255, 255, .6) 0%, rgba(255, 255, 255, .08) 35%, rgba(255, 255, 255, .08) 70%, "
+        "rgba(255, 255, 255, .6) 100%)"
+    ),
+    "--sombra-aro-campo": "inset 0 1px 0 rgba(255, 255, 255, .14), 0 1px 1px rgba(0, 0, 0, .04), 0 6px 14px -10px rgba(0, 0, 0, .35)",
+    "--sombra-aro-botao": "inset 0 1px 0 rgba(255, 255, 255, .35), 0 1px 2px rgba(0, 0, 0, .10), 0 8px 18px -10px rgba(0, 102, 204, .55)",
     "--calor-1": "#143a3a", "--calor-2": "#1f6b66", "--calor-3": "#34a89c", "--calor-4": "#8de6da",
 }
 

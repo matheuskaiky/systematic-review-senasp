@@ -27,14 +27,20 @@ def test_um_cartao_centralizado_sem_imagem_de_fundo_e_sem_ladrilho(navegador_ent
     m = pg.evaluate("""() => {
       const c = [...document.querySelectorAll('.entrada-cartao')].filter(e => e.offsetParent);
       const r = c.length ? c[0].getBoundingClientRect() : null;
+      // o contorno luminoso (D197) dos campos de texto e do botão principal é desenhado com degradês: não é imagem de fundo
+      const aro = ':where(select, textarea, input:not([type]), input[type="text"], input[type="search"], input[type="number"], ' +
+        'input[type="date"], input[type="email"], input[type="password"], input[type="url"]):not(:disabled), ' +
+        '.botao:not(:disabled):not(.secundario):not(.perigo):not(.ghost):not(.ok)';
       const fundo = [...document.querySelectorAll('.layout-entrada, .layout-entrada *')]
-        .filter(e => getComputedStyle(e).backgroundImage !== 'none').map(e => e.className || e.tagName);
+        .filter(e => getComputedStyle(e).backgroundImage !== 'none' && !e.matches(aro)).map(e => e.className || e.tagName);
+      const aros = [...document.querySelectorAll('.layout-entrada *')].filter(e => e.matches(aro)).length;
       const antes = getComputedStyle(document.querySelector('h1'), '::before').content;
       return { cartoes: c.length, largura: r && r.width, centro: r && Math.abs((r.left + r.right) / 2 - window.innerWidth / 2),
-               fundo, ladrilho: !['none', 'normal'].includes(antes), cabe: document.documentElement.scrollHeight <= window.innerHeight }; }""")
+               fundo, aros, ladrilho: !['none', 'normal'].includes(antes), cabe: document.documentElement.scrollHeight <= window.innerHeight }; }""")
     ctx.close()
     assert m["cartoes"] == 1 and m["largura"] <= 448.5 and m["centro"] <= 2, m
     assert m["fundo"] == [] and m["ladrilho"] is False and m["cabe"] is True, m
+    assert m["aros"] == 3, m                                  # login, senha e Entrar: só eles ficam fora da regra do fundo
 
 
 def test_notas_de_metodo_abaixo_do_botao_em_legenda(navegador_entrada):  # noqa: F811

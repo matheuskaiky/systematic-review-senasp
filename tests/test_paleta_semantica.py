@@ -123,11 +123,12 @@ def _gradientes(css):
 
 
 def test_painel_css_so_tem_os_gradientes_com_funcao():
-    """Ficam: o fundo em duas colunas de `.layout` (1) e a sombra de rolagem de `.tabela-rolavel` (4 camadas), mais os da tela de
-    entrada (`65_login.css`, que muda em outro item). Cada um que fica traz o comentario 'funcao:' na fonte."""
+    """Ficam: o fundo em duas colunas de `.layout` (1), a sombra de rolagem de `.tabela-rolavel` (4 camadas) e o contorno luminoso
+    do campo e do botão principal (`32_aro.css`, 2, D197), mais os da tela de entrada (`65_login.css`, que muda em outro item).
+    Cada um que fica traz o comentario 'funcao:' na fonte."""
     fontes = {p.name: p.read_text(encoding="utf-8") for p in sorted((RAIZ / "design" / "src" / "painel").glob("*.css"))}
     fora_do_login = {n: len(_gradientes(t)) for n, t in fontes.items() if n != "65_login.css" and _gradientes(t)}
-    assert fora_do_login == {"20_layout.css": 1, "30_componentes.css": 4}
+    assert fora_do_login == {"20_layout.css": 1, "30_componentes.css": 4, "32_aro.css": 2}
     for n in fora_do_login:
         for m in re.finditer(r"[^;{}]*gradient\([^;]*;", fontes[n]):
             antes = fontes[n][max(0, m.start() - 300):m.end() + 200]

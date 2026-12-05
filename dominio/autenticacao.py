@@ -59,7 +59,7 @@ PERMISSOES = {
     "ver_registros_revisao": "Ver observações e motivos das decisões",
     "ver_custos": "Ver custos das execuções",
     "usar_consultas_livres": "Usar consultas livres nas execuções pagas (termos fora do cadastro, com código temporário)",
-    "editar_termos": "Criar, arquivar e reativar termos do cadastro de busca do banco vies",
+    "editar_termos": "Criar, corrigir, arquivar e reativar termos e criar conjuntos do cadastro de busca do banco vies",
 }
 
 PERMISSOES_ESCRITA = frozenset({"verificar_achados", "revogar_verificacao", "triar_artigos", "triar_texto_completo", "editar_termos"})
@@ -184,6 +184,7 @@ REGRAS_ROTAS = (
     ("POST", "/termos/novo-conjunto", "editar_termos"),
     ("POST", "/termos/{codigo}/arquivar", "editar_termos"),
     ("POST", "/termos/{codigo}/reativar", "editar_termos"),
+    ("POST", "/termos/{codigo}/corrigir", "editar_termos"),
     ("GET", "/sobre", "ver_painel"),
     ("GET", "/buscar-texto", "ver_painel"),
     ("GET", "/solucoes", "ver_painel"),

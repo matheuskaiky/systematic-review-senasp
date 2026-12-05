@@ -13,7 +13,7 @@ from test_pagina_execucao_paga_nova import _entrar, _montar, _nunca_abre_o_data_
 
 AGORA = "2026-12-04T22:00:00+00:00"
 PERM = "editar_termos"
-T_PERM = "Criar, arquivar e reativar termos do cadastro de busca do banco vies"
+T_PERM = "Criar, corrigir, arquivar e reativar termos e criar conjuntos do cadastro de busca do banco vies"
 INICIAIS = {"A": (Termo("LA1", "inteligência artificial", "pt", "conjunto_A"),), "B": (Termo("LB1", "reconhecimento facial", "pt", "conjunto_B"),)}
 FORM_NOVO = '<form method="post" action="/termos/novo" class="termos-novo">'
 

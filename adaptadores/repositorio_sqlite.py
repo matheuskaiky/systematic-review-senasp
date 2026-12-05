@@ -3206,6 +3206,61 @@ class RepositorioSQLite:
         """Reativa um termo arquivado do cadastro de forma idempotente."""
         return self._alterar_arquivado_termo(codigo, False, "reativar", usuario, agora)
 
+    def corrigir_termo(self, codigo, texto, usuario, agora) -> bool:
+        """Corrige o texto de um termo do cadastro (não promovido de `LX`) e grava o histórico."""
+        self._validar_usuario_e_data(usuario, agora)
+        try:
+            if not self.conn.in_transaction:
+                self.conn.execute("BEGIN IMMEDIATE")
+            linhas = self.conn.execute("SELECT codigo, texto, chave FROM termos_cadastro").fetchall()
+            alvo = next((r for r in linhas if isinstance(codigo, str) and r["codigo"] == codigo), None)
+            if alvo is None:
+                raise cadastro_termos.ErroCadastroTermos(f"Termo inexistente: {codigo}.")
+
+            origem = self.conn.execute(
+                "SELECT codigo FROM termos_temporarios WHERE promovido_para = ? LIMIT 1",
+                (codigo,),
+            ).fetchone()
+            if origem is not None:
+                raise cadastro_termos.ErroCadastroTermos(
+                    f"O termo {codigo} veio da consulta livre {origem['codigo']} e não pode ter o texto corrigido; "
+                    "crie um termo novo com o texto certo."
+                )
+
+            outros = [r["texto"] for r in linhas if r["codigo"] != codigo]
+            texto_limpo = cadastro_termos.limpar_texto_termo(texto, outros)
+            texto_antigo = alvo["texto"]
+            if texto_limpo == texto_antigo:
+                self.conn.commit()
+                return False
+
+            chave = cadastro_termos.chave_igualdade(texto_limpo)
+            if chave != alvo["chave"]:
+                temp = self.conn.execute(
+                    "SELECT codigo FROM termos_temporarios WHERE chave = ? AND promovido_para IS NULL",
+                    (chave,),
+                ).fetchone()
+                if temp is not None:
+                    raise cadastro_termos.ErroCadastroTermos(
+                        f"Este texto é o de uma consulta livre ({temp['codigo']}); "
+                        "crie um termo novo com ele para promovê-la."
+                    )
+
+            self.conn.execute(
+                "UPDATE termos_cadastro SET texto = ?, chave = ? WHERE codigo = ?",
+                (texto_limpo, chave, codigo),
+            )
+            self.conn.execute(
+                "INSERT INTO historico_termos (alvo, codigo, acao, texto_antes, texto_depois, usuario, em) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                ("termo", codigo, "corrigir", texto_antigo, texto_limpo, usuario, agora),
+            )
+            self.conn.commit()
+            return True
+        except BaseException:
+            self.conn.rollback()
+            raise
+
     def criar_conjunto(self, descricao, usuario, agora) -> str:
         """Cria um conjunto novo com a próxima letra livre (pulando `X`) e grava no histórico."""
         self._validar_usuario_e_data(usuario, agora)

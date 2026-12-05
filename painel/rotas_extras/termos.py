@@ -66,7 +66,8 @@ def registrar(c):
 
         termos, _ = c.leitura.cadastro_termos()
         texto = {t.id: t.texto for t in termos}.get(codigo)
-        if texto is None:
+        do_cadastro = texto is not None
+        if not do_cadastro:
             texto = c.leitura.termos_temporarios().get(codigo)
         if texto is None:
             destino = c.leitura.promovido_de(codigo)
@@ -79,6 +80,8 @@ def registrar(c):
                 "Nenhum termo do cadastro nem consulta livre tem este código.",
             )
 
+        pode_editar = "editar_termos" in c.perms(request)
+        pode_corrigir = pode_editar and do_cadastro and c.leitura.consulta_de_origem(codigo) is None
         res = c.leitura.resultados_do_termo(codigo)
         return c.pagina(
             request,
@@ -87,6 +90,9 @@ def registrar(c):
             texto=texto,
             artigos=res["artigos"],
             referencias=res["referencias"],
+            pode_editar=pode_editar,
+            do_cadastro=do_cadastro,
+            pode_corrigir=pode_corrigir,
         )
 
     async def _checar_escrita_vies(request: Request):
@@ -157,3 +163,19 @@ def registrar(c):
     @c.app.post("/termos/{codigo}/reativar")
     async def reativar_termo_view(request: Request, codigo: str):
         return await _alterar_estado(request, codigo, "reativar_termo")
+
+    @c.app.post("/termos/{codigo}/corrigir")
+    async def corrigir_termo_view(request: Request, codigo: str):
+        form, erro = await _checar_escrita_vies(request)
+        if erro is not None:
+            return erro
+
+        vs = form.getlist("texto")
+        if len(vs) != 1 or not isinstance(vs[0], str) or len(vs[0]) > 1000:
+            return c.erro(request, 400, "Formulário inválido.", "Formulário inválido.")
+
+        try:
+            c.escrever(lambda repo: repo.corrigir_termo(codigo, vs[0], _usuario(request), _agora()))
+        except ErroCadastroTermos as e:
+            return c.erro(request, 400, "Termo não gravado", str(e))
+        return RedirectResponse(f"/termos/{codigo}", status_code=303)

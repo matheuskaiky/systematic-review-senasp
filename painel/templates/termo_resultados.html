@@ -4,6 +4,13 @@
 <h1>Termo {{ codigo }}</h1>
 <p class="sub">{{ texto }}</p>
 <p><a href="/termos">Voltar aos termos</a></p>
+{% if pode_corrigir %}
+<form method="post" action="/termos/{{ codigo }}/corrigir" class="termos-corrigir">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>Texto do termo <input type="text" name="texto" value="{{ texto }}" maxlength="300" required></label>
+  <button type="submit" class="botao">Corrigir texto</button>
+</form>
+{% endif %}
 <h2>Artigos ({{ artigos|length }})</h2>
 {% if not artigos %}
 <p class="vazio">Nenhum artigo encontrado por este termo.</p>

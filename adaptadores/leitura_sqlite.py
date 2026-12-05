@@ -1201,6 +1201,19 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
             return None
         return linhas[0]["promovido_para"]
 
+    def consulta_de_origem(self, codigo: str) -> str | None:
+        """Retorna o código `LX` que originou `codigo` por promoção, ou `None`."""
+        try:
+            linhas = self._consulta(
+                "SELECT codigo FROM termos_temporarios WHERE promovido_para = ? LIMIT 1",
+                (codigo,),
+            )
+        except sqlite3.OperationalError:
+            return None
+        if not linhas:
+            return None
+        return linhas[0]["codigo"]
+
     def _contar_com_fallback(self, sql_com_join: str, sql_sem_join: str) -> dict[str, int]:
         try:
             linhas = self._consulta(sql_com_join)

@@ -22,6 +22,7 @@ from composicao import Fabrica, banco_do_ambiente, banco_escolhido
 from dominio.esquemas import esquema_classificacao
 from dominio.modelos import ParametrosClassificacao
 from dominio.precos import preco_valido
+from dominio import prompt_execucao as PE
 from dominio.erros import ColetaEmAndamento, CotaDiariaEsgotada
 from dominio.execucao_paga import (
     COMANDOS_EXECUTAVEIS_POR_PEDIDO,
@@ -594,6 +595,10 @@ def validar_argumentos_do_pedido(argumentos, vigente=None) -> argparse.Namespace
     if ns.cmd == "triar-escopo":
         if ns.tudo or ns.estimar or ns.curta:
             raise ValueError(M_ARGUMENTOS_RECUSADOS)
+        if ns.prompt_arquivo is not None:
+            raise ValueError(M_ARGUMENTOS_RECUSADOS)
+        if ns.prompt is not None and not PE.sha256_valido(ns.prompt):
+            raise ValueError(M_ARGUMENTOS_RECUSADOS)
         if ns.amostra is not None and not (1 <= ns.amostra <= 100000):
             raise ValueError(M_ARGUMENTOS_RECUSADOS)
         if ns.limite is not None and not (1 <= ns.limite <= 100000):
@@ -791,6 +796,11 @@ def _imprimir_estimativa(a, fonte, itens, resumo, lote, precos, cfg):
 def triar_escopo(a):
     """Triagem de escopo por LLM (so lê o banco e grava `triagem_escopo`). Regra de busca amostral do projeto (regra 11): sem --amostra ou
     --limite o comando recusa, salvo --tudo explicito. --estimar nao chama nada e nao pede chave."""
+    if (getattr(a, "prompt", None) is not None or getattr(a, "prompt_arquivo", None) is not None) \
+            and getattr(a, "banco", "real") != "vies":
+        raise SystemExit("--prompt e --prompt-arquivo valem só com --banco vies.")
+    if getattr(a, "prompt", None) is not None and not PE.sha256_valido(a.prompt):
+        raise SystemExit("--prompt precisa ser o sha256 de um prompt registrado (64 caracteres de 0 a 9 e de a a f).")
     banco = getattr(a, "banco", "real")
     if banco == "vies":                    # a busca de vies tem a triagem propria, no escopo combinado para ela
         if a.curta:
@@ -806,6 +816,26 @@ def triar_escopo(a):
         cfg = TE.CONFIG_CURTA if a.curta else TE.CONFIG
     if a.curta and a.fonte != "artigos":
         raise SystemExit("--curta vale só para --fonte artigos.")
+    sha_prompt = None                      # sha256 do prompt alterado desta execução (None: vale o padrão)
+    prompt_padrao_do_arquivo = False
+    texto_a_registrar = None
+    if getattr(a, "prompt_arquivo", None) is not None:
+        caminho = a.prompt_arquivo
+        try:
+            bruto = Path(caminho).read_bytes()
+        except OSError:
+            raise SystemExit(f"Não foi possível ler o arquivo do prompt: {caminho}")
+        try:
+            texto = bruto.decode("utf-8")
+        except UnicodeDecodeError:
+            raise SystemExit(f"O arquivo do prompt não está em UTF-8: {caminho}")
+        try:
+            t = PE.validar(texto, cfg)
+            cfg, sha_prompt = PE.config_com_prompt(cfg, t)
+        except PE.ErroPrompt as e:
+            raise SystemExit(str(e))
+        prompt_padrao_do_arquivo = sha_prompt is None
+        texto_a_registrar = t if sha_prompt is not None else None
     lote = cfg.lote_padrao if a.lote is None else a.lote
     if lote < 1 or lote > cfg.lote_maximo:
         raise SystemExit(f"--lote deve estar entre 1 e {cfg.lote_maximo} (recebido: {lote}).")
@@ -818,12 +848,28 @@ def triar_escopo(a):
     fonte = {"artigos": "artigo", "web": "web", "referencias": "referencia"}[a.fonte]
     fab = Fabrica(simulado=a.simulado)
     repo, precos = fab.repo, _precos_triagem()
+    if getattr(a, "prompt", None) is not None:
+        guardado = repo.prompt_execucao(a.prompt)
+        if guardado is None:
+            raise SystemExit(f"Prompt não encontrado no banco: {a.prompt}.")
+        try:
+            cfg, sha_guardado = PE.config_com_prompt(cfg, guardado["texto"])
+            motivo = None if PE.sha256_texto(guardado["texto"]) == a.prompt else "o sha256 do texto não confere."
+        except PE.ErroPrompt as e:
+            motivo = str(e)
+        if motivo is not None:
+            raise SystemExit(f"O prompt {a.prompt} guardado no banco é inválido: {motivo}")
+        sha_prompt = a.prompt if sha_guardado is not None else None
     banco_triagem = getattr(a, "banco", "real")
     temporarios = repo.textos_dos_temporarios() if banco_triagem == "vies" else None
     mapas = _mapas_termos_triagem(banco_triagem, temporarios, termos=_textos_termos_vies(repo) if banco_triagem == "vies" else None)
     with _com_trava_de_coleta(repo):
         itens, resumo = triagem_escopo.selecionar(repo, fonte, mapas, cfg, a.amostra, a.estratificar,
                                                   a.semente, a.limite, a.refazer)
+        if sha_prompt is not None:
+            print(f"Prompt alterado: sha256 {sha_prompt} | versão {cfg.versao}")
+        elif prompt_padrao_do_arquivo:
+            print(f"O prompt do arquivo é igual ao padrão: vale o prompt padrão (versão {cfg.versao}).")
         if a.estimar or a.tudo:
             _imprimir_estimativa(a, fonte, itens, resumo, lote, precos, cfg)
         if a.estimar:
@@ -837,6 +883,9 @@ def triar_escopo(a):
         teto = a.max_custo if a.max_custo is not None else cfg.max_custo_padrao_usd
         if precos is None:
             raise SystemExit("Preços do modelo não configurados em config/settings.py: o teto de custo não pode ser aplicado.")
+        if texto_a_registrar is not None:
+            repo.registrar_prompt_execucao(texto_a_registrar, TE.PROMPT_TRIAGEM_VIES_VERSAO, None,
+                                           datetime.now(timezone.utc).isoformat())
         h, config_json = _config_triagem_run(lote, cfg, getattr(a, "banco", "real"))
         run_id = repo.iniciar_execucao(a.cmd + (" [simulado]" if a.simulado else ""), h, config_json, _commit_git(),
                                        a.retomar, run_origem=None, ambiente_json=_ambiente(a))
@@ -1779,6 +1828,9 @@ def construir_parser():
     s.add_argument("--tudo", action="store_true", help="permite rodar sem --amostra nem --limite (mostra a estimativa antes)")
     s.add_argument("--retomar", help="run_id de uma execucao interrompida (mesma configuracao e mesmo --lote)")
     s.add_argument("--curta", action="store_true", help=f"triagem curta (só relevância, confiança e escopo geográfico) dos artigos com ano anterior a {TE.ANO_MINIMO}, com prompt e resposta mínimos")
+    g = s.add_mutually_exclusive_group()
+    g.add_argument("--prompt-arquivo", help='arquivo UTF-8 com o prompt desta execução (só com --banco vies): as instruções do sistema, a linha "===== MODELO DA MENSAGEM DO USUÁRIO =====" e o modelo da mensagem do usuário; igual ao padrão, vale o padrão')
+    g.add_argument("--prompt", help="sha256 de um prompt já registrado no banco (só com --banco vies)")
     s.add_argument("--simulado", action="store_true", help="triador falso, sem custo")
     # C6: exportacao e importacoes tambem aceitam --simulado (usam o banco simulado)
     s = sub.add_parser("exportar"); s.add_argument("--saida"); s.add_argument("--simulado", action="store_true")

@@ -18,6 +18,7 @@ from dominio.servicos import (normalizar_url, dominio_de, eh_oficial, chave_dedu
 from dominio.casos_estaduais import ano_da_data
 from dominio.entrada import separar_runs, juntar_runs
 from dominio import autenticacao, cadastro_termos, documentos as DD, embeddings as DE, execucao_paga, matriz as DM
+from dominio import prompt_execucao as PE
 from infra.sqlite_wal import ligar_wal
 from infra.util import agora
 from adaptadores import pacote_coleta
@@ -3001,6 +3002,37 @@ class RepositorioSQLite:
         except BaseException:
             self.conn.rollback()
             raise
+
+    def registrar_prompt_execucao(self, texto, versao_base, criado_por, agora) -> str:
+        """Guarda um prompt alterado pelo sha256 do texto e devolve o sha. Quem já está guardado não muda; o texto não é
+        validado aqui (a CLI valida antes com `dominio.prompt_execucao`)."""
+        if not (isinstance(texto, str) and isinstance(versao_base, str) and versao_base
+                and (criado_por is None or isinstance(criado_por, str)) and isinstance(agora, str)):
+            raise ValueError("Parâmetros inválidos para registrar o prompt.")
+        sha = PE.sha256_texto(texto)
+        try:
+            if not self.conn.in_transaction:
+                self.conn.execute("BEGIN IMMEDIATE")
+            existente = self.conn.execute("SELECT 1 FROM prompts_execucao WHERE sha256 = ?", (sha,)).fetchone()
+            if existente is None:
+                self.conn.execute(
+                    "INSERT INTO prompts_execucao (sha256, texto, versao_base, criado_por, criado_em) VALUES (?, ?, ?, ?, ?)",
+                    (sha, texto, versao_base, criado_por, agora),
+                )
+            self.conn.commit()
+            return sha
+        except BaseException:
+            self.conn.rollback()
+            raise
+
+    def prompt_execucao(self, sha256) -> dict | None:
+        """Retorna o prompt guardado com esse sha256, ou None (sha inválido nem vai ao banco)."""
+        if not PE.sha256_valido(sha256):
+            return None
+        linha = self.conn.execute(
+            "SELECT sha256, texto, versao_base, criado_por, criado_em FROM prompts_execucao WHERE sha256 = ?", (sha256,),
+        ).fetchone()
+        return dict(linha) if linha is not None else None
 
     def garantir_cadastro(self, conjuntos, agora) -> bool:
         """Carrega os conjuntos iniciais no cadastro de termos se ele ainda estiver vazio."""

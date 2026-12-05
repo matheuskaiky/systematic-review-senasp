@@ -1512,3 +1512,11 @@ CREATE TABLE IF NOT EXISTS remocoes_resultados_itens (
     termo_id      TEXT NOT NULL,
     saiu_do_banco INTEGER NOT NULL CHECK (saiu_do_banco IN (0, 1))
 );
+
+CREATE TABLE IF NOT EXISTS prompts_execucao (
+    sha256      TEXT PRIMARY KEY,
+    texto       TEXT NOT NULL,
+    versao_base TEXT NOT NULL,
+    criado_por  TEXT,
+    criado_em   TEXT NOT NULL
+);

@@ -73,7 +73,7 @@ LEITOR = {"ver_painel", "ver_nomes_revisores"}
     ("", "habilitadas", "", ["ver_painel", "ver_nomes_revisores"]),
     ("", "desabilitadas", "", [p for p in TODAS if p not in LEITOR]),
     ("", "sensiveis", "", ["ver_nomes_revisores", "ver_chamadas", "revogar_verificacao", "ver_estatisticas_usuarios",
-                            "enviar_coletas", "ver_registros_revisao", "ver_custos"]),
+                            "enviar_coletas", "ver_registros_revisao", "ver_custos", "usar_consultas_livres"]),
     ("", "", "acompanhamento", ["ver_nomes_revisores", "ver_estatisticas_usuarios"]),
     ("ver", "habilitadas", "acompanhamento", ["ver_nomes_revisores"]),
     ("", "desabilitadas", "acompanhamento", ["ver_estatisticas_usuarios"]),
@@ -203,7 +203,7 @@ def test_busca_e_filtros_pela_url(adm):
     assert _modulos(h)[1][1] == "Acompanhamento — 1 de 2"                    # contagem do modulo inteiro, nao do filtro
     assert '<option value="habilitadas" selected>Habilitadas</option>' in h
     h = _pagina(cli, gid, modulo="tecnico", filtro="desabilitadas")
-    assert _itens(h)[1] == ["ver_chamadas", "enviar_coletas"] and '<option value="tecnico" selected>' in h
+    assert _itens(h)[1] == ["ver_chamadas", "enviar_coletas", "usar_consultas_livres"] and '<option value="tecnico" selected>' in h
     h = _pagina(cli, gid, q="nada-assim")
     assert _itens(h)[1] == [] and _modulos(h) == []
     assert '<p class="vazio">Nenhuma permissão corresponde à busca e aos filtros.</p>' in h
@@ -223,7 +223,7 @@ def test_parametro_repetido_vale_o_ultimo(adm):
     assert _itens(cli.get(f"/admin/grupos/{gid}?q=triar&q=chamadas").text)[1] == ["ver_chamadas"]
     assert _itens(cli.get(f"/admin/grupos/{gid}?filtro=sensiveis&filtro=habilitadas").text)[1] == [
         "ver_painel", "ver_registros_revisao", "ver_nomes_revisores", "ver_custos"]
-    assert _itens(cli.get(f"/admin/grupos/{gid}?modulo=revisao&modulo=tecnico").text)[1] == ["ver_chamadas", "enviar_coletas", "ver_custos"]
+    assert _itens(cli.get(f"/admin/grupos/{gid}?modulo=revisao&modulo=tecnico").text)[1] == ["ver_chamadas", "enviar_coletas", "ver_custos", "usar_consultas_livres"]
 
 
 def test_tres_filtros_juntos_na_rota(adm):

@@ -58,10 +58,11 @@ PERMISSOES = {
     "enviar_coletas": "Gerar a própria chave de envio e enviar coletas do computador local para a nuvem",
     "ver_registros_revisao": "Ver observações e motivos das decisões",
     "ver_custos": "Ver custos das execuções",
+    "usar_consultas_livres": "Usar consultas livres nas execuções pagas (termos fora do cadastro, com código temporário)",
 }
 
 PERMISSOES_ESCRITA = frozenset({"verificar_achados", "revogar_verificacao", "triar_artigos", "triar_texto_completo"})
-PERMISSOES_PROIBIDAS_VISITANTE = PERMISSOES_ESCRITA | {"ver_estatisticas_usuarios", "enviar_coletas", "ver_custos", "ver_registros_revisao"}
+PERMISSOES_PROIBIDAS_VISITANTE = PERMISSOES_ESCRITA | {"ver_estatisticas_usuarios", "enviar_coletas", "ver_custos", "ver_registros_revisao", "usar_consultas_livres"}
 
 ACOES_AUDITORIA = (
     "criar_usuario",
@@ -115,6 +116,7 @@ CATALOGO_PERMISSOES = {
     "enviar_coletas": {"modulo": "tecnico", "sensibilidade": "escrita_externa", "depende_de": ()},
     "ver_registros_revisao": {"modulo": "consulta", "sensibilidade": "dados_revisao", "depende_de": ("ver_painel",)},
     "ver_custos": {"modulo": "tecnico", "sensibilidade": "financeira", "depende_de": ("ver_painel",)},
+    "usar_consultas_livres": {"modulo": "tecnico", "sensibilidade": "financeira", "depende_de": ("ver_painel",)},
 }
 
 ROTULOS_SENSIBILIDADE = {

@@ -24,6 +24,9 @@
       <label class="ep-opcao"><input type="checkbox" name="termos" value="{{ tid }}"{% if motivo %} disabled{% endif %}><span class="ep-termo">{{ tid }}</span><span>{{ ctx.termos.get(tid, '') }}</span></label>
       {% endfor %}
     </fieldset>
+    {% if consultas_livres %}
+    <label class="ep-campo-curto">Consultas livres (uma por linha; cada uma recebe um código temporário LX ao executar) <textarea name="consultas_livres" rows="3"{% if motivo %} disabled{% endif %}></textarea></label>
+    {% endif %}
     <label class="ep-campo-curto">Páginas por termo (de 1 a {{ max_paginas }}; vazio vale {{ max_paginas }}) <input type="number" name="paginas" min="1" max="{{ max_paginas }}"{% if motivo %} disabled{% endif %}></label>
     <div class="ep-acoes"><button type="submit" class="botao"{% if motivo %} disabled{% endif %}>Ver a prévia da busca acadêmica</button></div>
   </form>
@@ -39,6 +42,9 @@
       <label class="ep-opcao"><input type="checkbox" name="conjunto" value="{{ cj.codigo }}"{% if motivo %} disabled{% endif %}><span class="ep-opcao-corpo"><span>Conjunto {{ cj.codigo }} ({{ cj.n }} {{ 'consulta' if cj.n == 1 else 'consultas' }})</span><span class="ep-legenda">{% for tid, texto in cj.consultas %}<span class="ep-legenda-item"><span class="ep-termo">{{ tid }}</span> {{ texto }}</span>{% endfor %}</span></span></label>
       {% endfor %}
     </fieldset>
+    {% if consultas_livres %}
+    <label class="ep-campo-curto">Consultas livres (uma por linha; cada uma recebe um código temporário LX ao executar) <textarea name="consultas_livres" rows="3"{% if motivo %} disabled{% endif %}></textarea></label>
+    {% endif %}
     <label class="ep-campo-curto">No máximo N consultas (vazio vale todas) <input type="number" name="limite" min="1"{% if motivo %} disabled{% endif %}></label>
     <div class="ep-acoes"><button type="submit" class="botao"{% if motivo %} disabled{% endif %}>Ver a prévia da busca de literatura</button></div>
   </form>

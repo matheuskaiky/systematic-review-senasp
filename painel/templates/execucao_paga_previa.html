@@ -4,12 +4,15 @@
 <h1>Prévia da execução paga</h1>
 {% if argumentos %}
 <p class="ep-rotulo">Comando equivalente na linha de comando</p>
-<pre class="comando"><code id="comando-equivalente">python main.py {{ argumentos|join(" ") }}</code></pre>
+<pre class="comando"><code id="comando-equivalente">{{ comando_texto }}</code></pre>
 {% if legenda %}
 <p class="ep-rotulo">Consultas desta execução</p>
 <dl class="ep-legenda-previa">
   {% for codigo, texto in legenda %}<div><dt class="ep-termo">{{ codigo }}</dt><dd>{{ texto }}</dd></div>{% endfor %}
 </dl>
+{% if legenda|selectattr(0, "equalto", "livre")|list %}
+<p class="ep-dica">Cada consulta livre recebe um código temporário (LX…) quando a execução começa; uma consulta igual a um termo já existente usa o código dele.</p>
+{% endif %}
 {% endif %}
 {% endif %}
 {% if previa %}

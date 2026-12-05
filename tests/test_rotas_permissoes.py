@@ -132,6 +132,7 @@ CATALOGO = {
     "enviar_coletas": {"modulo": "tecnico", "sensibilidade": "escrita_externa", "depende_de": ()},
     "ver_registros_revisao": {"modulo": "consulta", "sensibilidade": "dados_revisao", "depende_de": ("ver_painel",)},
     "ver_custos": {"modulo": "tecnico", "sensibilidade": "financeira", "depende_de": ("ver_painel",)},
+    "usar_consultas_livres": {"modulo": "tecnico", "sensibilidade": "financeira", "depende_de": ("ver_painel",)},
 }
 
 
@@ -175,10 +176,11 @@ def test_permissoes_e_grupos_padrao_exatos():
         ("ver_estatisticas_usuarios", "Ver as estatísticas por usuário"),
         ("enviar_coletas", "Gerar a própria chave de envio e enviar coletas do computador local para a nuvem"),
         ("ver_registros_revisao", "Ver observações e motivos das decisões"),
-        ("ver_custos", "Ver custos das execuções")]
+        ("ver_custos", "Ver custos das execuções"),
+        ("usar_consultas_livres", "Usar consultas livres nas execuções pagas (termos fora do cadastro, com código temporário)")]
     assert A.PERMISSOES_ESCRITA == {"verificar_achados", "revogar_verificacao", "triar_artigos", "triar_texto_completo"}
     assert A.PERMISSOES_PROIBIDAS_VISITANTE == A.PERMISSOES_ESCRITA | {"ver_estatisticas_usuarios", "enviar_coletas", "ver_custos",
-                                                                      "ver_registros_revisao"}
+                                                                      "ver_registros_revisao", "usar_consultas_livres"}
     assert A.GRUPOS_PADRAO == {
         "Administrador": set(A.PERMISSOES), "Visitante": {"ver_painel"},
         "Leitor": {"ver_painel", "ver_nomes_revisores", "ver_registros_revisao", "ver_custos"},

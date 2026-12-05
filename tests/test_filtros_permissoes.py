@@ -34,7 +34,7 @@ def _difs(grupo, atuais, perfil):
 @pytest.mark.parametrize("grupo,atuais", [("Leitor", LEITOR), ("Administrador", set()), ("Visitante", {"ver_painel"}),
                                           ("Vazio", set()), ("Tudo", set(TODAS))])
 def test_financeiras_independe_do_estado(grupo, atuais):
-    assert A.filtrar_permissoes(grupo, atuais, "", "financeiras", "") == ["ver_custos"]
+    assert A.filtrar_permissoes(grupo, atuais, "", "financeiras", "") == ["ver_custos", "usar_consultas_livres"]
 
 
 @pytest.mark.parametrize("grupo,atuais", [("Leitor", LEITOR), ("Administrador", set(TODAS)), ("Visitante", set()),
@@ -48,7 +48,7 @@ def test_financeiras_segue_o_catalogo(monkeypatch):
     catalogo = {k: dict(v) for k, v in A.CATALOGO_PERMISSOES.items()}
     catalogo["ver_chamadas"]["sensibilidade"] = "financeira"
     monkeypatch.setattr(A, "CATALOGO_PERMISSOES", catalogo)
-    assert A.filtrar_permissoes("Leitor", LEITOR, "", "financeiras", "") == ["ver_chamadas", "ver_custos"]
+    assert A.filtrar_permissoes("Leitor", LEITOR, "", "financeiras", "") == ["ver_chamadas", "ver_custos", "usar_consultas_livres"]
 
 
 @pytest.mark.parametrize("perfil", list(A.PERFIS_REFERENCIA))
@@ -233,7 +233,7 @@ def test_administrador_ignora_diferentes(adm):
 def test_financeiras_na_pagina(adm):
     cli, _, contas_db, _ = adm
     h = _pagina(cli, _gid(contas_db, "Leitor"), filtro="financeiras")
-    assert _itens(h) == ["ver_custos"] and _selecionada(_form(h), "perm-filtro") == ["financeiras"]
+    assert _itens(h) == ["ver_custos", "usar_consultas_livres"] and _selecionada(_form(h), "perm-filtro") == ["financeiras"]
 
 
 @pytest.mark.parametrize("grupo", ["Leitor", "Administrador", "Visitante"])

@@ -1,8 +1,10 @@
 """Página "Nova execução paga": formulários da busca acadêmica e de literatura, prévia e criação do pedido."""
 
 from datetime import datetime, timezone
+import json
 import re
 import secrets
+import shlex
 
 from fastapi import Request
 
@@ -13,12 +15,14 @@ from painel import rotulos
 
 M_FORMULARIO = "Formulário inválido: escolha a busca acadêmica, a de literatura, a estadual ou a triagem de escopo."
 M_CONFIRMACAO_INVALIDA = "Formulário de confirmação inválido: gere uma nova prévia."
+M_SEM_CONSULTAS_LIVRES = "Seu grupo não tem permissão para usar consultas livres."
 _CAMPOS_FORMULARIO = (
     "comando", "termos", "paginas", "conjunto", "limite",
     "fonte", "amostra", "semente", "lote", "max_custo", "estratificar", "refazer",
     "ufs", "tecnologias", "perfil",
 )
 _MAX_TAMANHO_CAMPO = 100
+_MAX_CONSULTAS_LIVRES = 6000
 
 
 def _sem_cache(resposta):
@@ -96,6 +100,10 @@ def _valores_do_formulario(form, *, aceita_triagem: bool = False, aceita_estadua
             if not isinstance(v, str) or len(v) > _MAX_TAMANHO_CAMPO:
                 raise ValueError(M_FORMULARIO)
 
+    livres = form.getlist("consultas_livres")
+    if len(livres) > 1 or (len(livres) == 1 and (not isinstance(livres[0], str) or len(livres[0]) > _MAX_CONSULTAS_LIVRES)):
+        raise ValueError(M_FORMULARIO)
+
     cmds = form.getlist("comando")
     permitidos = ["academico", "buscar-literatura"]
     if aceita_estadual:
@@ -106,6 +114,8 @@ def _valores_do_formulario(form, *, aceita_triagem: bool = False, aceita_estadua
         raise ValueError(M_FORMULARIO)
 
     cmd = cmds[0].strip()
+    if cmd in ("busca-web", "triar-escopo") and livres:
+        raise ValueError(M_FORMULARIO)
     if cmd == "busca-web":
         valores: dict = {"banco": "vies"}
         for campo in ("ufs", "tecnologias"):
@@ -174,6 +184,10 @@ def _valores_do_formulario(form, *, aceita_triagem: bool = False, aceita_estadua
         val, informado = _numero_do_formulario(form, "limite")
         if informado:
             valores["limite"] = val
+    if livres:
+        linhas = [linha for linha in livres[0].splitlines() if linha.strip()]
+        if linhas:
+            valores["consultas_livres"] = linhas
     return cmd, valores
 
 
@@ -190,6 +204,9 @@ def legenda_da_execucao(argumentos, termos, conjunto_da_consulta) -> list[tuple[
         if item.startswith("--"):
             opcao = item
             continue
+        if opcao == "--consultas-livres":
+            saida.append(("livre", item))
+            continue
         if opcao == "--termos":
             codigos = (item,)
         elif opcao == "--conjunto":
@@ -203,6 +220,16 @@ def legenda_da_execucao(argumentos, termos, conjunto_da_consulta) -> list[tuple[
     return saida
 
 
+def _pedido_tem_consultas_livres(pedido, usuario_id) -> bool:
+    if not pedido or pedido.get("usuario_id") != usuario_id:
+        return False
+    try:
+        argumentos = json.loads(pedido.get("argumentos_json") or "")
+    except (TypeError, ValueError):
+        return False
+    return isinstance(argumentos, list) and "--consultas-livres" in argumentos
+
+
 def _render_previa(c, request: Request, *, status: int, argumentos, previa, motivos):
     teto_pesquisa = c.contexto.execucao_paga.teto_mensal_global_usd
     return _sem_cache(
@@ -211,6 +238,7 @@ def _render_previa(c, request: Request, *, status: int, argumentos, previa, moti
             "execucao_paga_previa.html",
             status=status,
             argumentos=argumentos,
+            comando_texto=shlex.join(["python", "main.py", *argumentos]) if argumentos else None,
             legenda=legenda_da_execucao(argumentos or (), c.contexto.termos, c.contexto.conjunto_da_consulta),
             previa=previa,
             motivos=execucao_paga.motivos_para_quem_ve(motivos, "ver_custos" in c.perms(request)),
@@ -298,6 +326,7 @@ def registrar(c) -> None:
                 ufs_estadual=ufs_estadual,
                 tecnologias_estadual=tecnologias_estadual,
                 perfis_estadual=perfis_estadual,
+                consultas_livres=("usar_consultas_livres" in c.perms(request)),
             )
         )
 
@@ -317,6 +346,16 @@ def registrar(c) -> None:
                 aceita_triagem=c.contexto.opcoes_triagem is not None,
                 aceita_estadual=c.contexto.opcoes_estadual is not None,
             )
+        except ValueError as e:
+            motivos = e.erros if isinstance(e, parametros_coleta.ErroParametrosColeta) else (str(e),)
+            return _render_previa(c, request, status=400, argumentos=None, previa=None, motivos=motivos)
+
+        if "consultas_livres" in valores and "usar_consultas_livres" not in c.perms(request):
+            return _render_previa(
+                c, request, status=403, argumentos=None, previa=None, motivos=(M_SEM_CONSULTAS_LIVRES,)
+            )
+
+        try:
             if cmd == "triar-escopo":
                 argumentos = parametros_coleta.comando_triagem(valores, c.contexto.opcoes_triagem)
             elif cmd == "busca-web":
@@ -398,6 +437,17 @@ def registrar(c) -> None:
 
         repo = c.novo_repositorio()
         try:
+            if "usar_consultas_livres" not in c.perms(request) and _pedido_tem_consultas_livres(
+                repo.pedido_execucao_paga(pedido_id), usuario["usuario_id"]
+            ):
+                return _render_confirmacao(
+                    c,
+                    request,
+                    status=403,
+                    resultado=None,
+                    motivos=(M_SEM_CONSULTAS_LIVRES,),
+                    pedido_id=pedido_id,
+                )
             conf = execucao_paga_painel.confirmar_e_disparar(
                 repo,
                 c.executor,

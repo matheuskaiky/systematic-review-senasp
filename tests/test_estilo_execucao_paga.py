@@ -10,6 +10,7 @@ TEMPLATES = ("execucao_paga_nova.html", "execucao_paga_previa.html", "execucao_p
 CLASSES = ("ep-tetos", "ep-cartao", "ep-opcoes", "ep-opcao", "ep-termo", "ep-campo-curto", "ep-acoes", "ep-numeros",
            "ep-rotulo", "ep-cartao-codigo", "ep-codigo", "ep-dica", "ep-form-codigo", "ep-opcao-corpo", "ep-legenda",
            "ep-legenda-item", "ep-legenda-previa")
+GANCHOS = ("ep-situacao",)   # classes só de marcação (sem regra própria), também exclusivas dessas páginas
 
 
 def _seletores(css):
@@ -31,7 +32,7 @@ def test_classes_so_nas_paginas_de_execucao_paga():
             continue
         assert usadas == set(), arq.name
     juntas = "".join(Path("painel/templates", t).read_text(encoding="utf-8") for t in TEMPLATES)
-    assert set(re.findall(r'class="[^"]*?\b(ep-[a-z-]+)', juntas)) | set(re.findall(r'class="[^"]*\s(ep-[a-z-]+)', juntas)) == set(CLASSES)
+    assert set(re.findall(r'class="[^"]*?\b(ep-[a-z-]+)', juntas)) | set(re.findall(r'class="[^"]*\s(ep-[a-z-]+)', juntas)) == set(CLASSES) | set(GANCHOS)
 
 
 def test_botao_desativado_apagado_e_sem_sombra():

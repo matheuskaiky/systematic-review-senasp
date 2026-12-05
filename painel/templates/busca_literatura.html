@@ -8,7 +8,7 @@
 
 <form class="form-busca" method="get" action="/literatura/buscar" role="search">
   <label for="q">Palavra ou frase ({{ q_min }} a {{ q_max }} caracteres)
-    <input type="search" id="q" name="q" value="{{ q }}" minlength="{{ q_min }}" maxlength="{{ q_max }}" required placeholder="por exemplo: reconhecimento facial"></label>
+    <input type="search" id="q" name="q" value="{{ q }}" minlength="{{ q_min }}" maxlength="{{ q_max }}" required placeholder="Por exemplo: reconhecimento facial"></label>
   <label class="marcar" for="inteira"><input type="checkbox" id="inteira" name="inteira" value="1"{% if inteira %} checked{% endif %}> Só palavra inteira</label>
   <button class="botao" type="submit">Buscar</button>
 </form>

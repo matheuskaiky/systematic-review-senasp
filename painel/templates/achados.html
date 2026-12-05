@@ -7,7 +7,7 @@
 <p class="sub">Só a classificação vigente de cada página (ver o glossário). Em ordem de revisão: não verificados primeiro, depois evidência não localizada, texto só de snippet, confiança baixa e fonte não oficial.</p>
 {# protege verificação e registros de revisão #}{% if pode_seguir("/achados/casos.xlsx") %}<p><a class="botao" href="/achados/casos.xlsx">Baixar no modelo de casos estaduais</a> <small>os achados que a verificação não descartou, uma linha por achado, e o resumo por UF</small></p>{% endif %}
 <form class="filtros" method="get" action="/achados">
-  <label class="larga">Buscar <input type="search" name="q" value="{{ filtros.q or '' }}" placeholder="trecho, nome da solução, fornecedor ou endereço" aria-keyshortcuts="/" data-atalho-busca></label>
+  <label class="larga">Buscar <input type="search" name="q" value="{{ filtros.q or '' }}" placeholder="Trecho, nome da solução, fornecedor ou endereço" aria-keyshortcuts="/" data-atalho-busca></label>
   <label>UF <select name="uf"><option value="">Todas</option>{% for sigla, nome in ctx.ufs.items() %}<option value="{{ sigla }}"{% if filtros.uf == sigla %} selected{% endif %}>{{ sigla }}</option>{% endfor %}</select></label>
   <label>Tecnologia <select name="tecnologia"><option value="">Todas</option>{% for k, v in rotulos.TECNOLOGIAS.items() %}<option value="{{ k }}"{% if filtros.tecnologia == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
   <label>Status <select name="status"><option value="">Todos</option>{% for k in ctx.status_definicoes %}<option value="{{ k }}"{% if filtros.status == k %} selected{% endif %}>{{ rotulos.rotulo(rotulos.STATUS, k) }}</option>{% endfor %}</select></label>

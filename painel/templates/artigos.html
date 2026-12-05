@@ -8,7 +8,7 @@
 <h1>Artigos</h1>
 <p class="sub">{% if filtros.ordem == "relevancia" %}Ordenados por relevância (Brasil + tema), do mais ao menos relevante; os empates seguem a ordem da triagem.{% else %}Ordenados como na triagem: os achados por mais de um termo ou base primeiro, depois os mais citados.{% endif %}</p>
 <form class="filtros" method="get" action="/literatura/artigos">
-  <label class="larga">Buscar <input type="search" name="q" value="{{ filtros.q or '' }}" placeholder="título, resumo ou autores" aria-keyshortcuts="/" data-atalho-busca></label>
+  <label class="larga">Buscar <input type="search" name="q" value="{{ filtros.q or '' }}" placeholder="Título, resumo ou autores" aria-keyshortcuts="/" data-atalho-busca></label>
   <label>Decisão <select name="decisao"><option value="">Todas</option>{% for k, v in {"pendente": "Pendente", "incluir": "Incluído", "excluir": "Excluído"}.items() %}<option value="{{ k }}"{% if filtros.decisao == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
   <label>Termo <select name="termo"><option value="">Todos</option>{% for tid, q in ctx.termos.items() %}<option value="{{ tid }}"{% if filtros.termo == tid %} selected{% endif %}>{{ tid }} · {{ q|replace('"', '') }}</option>{% endfor %}</select></label>
   <label>Relevância <select name="rel"><option value="">Todas</option>{% for k, v in {"alta": "Alta", "media": "Média", "baixa": "Baixa"}.items() %}<option value="{{ k }}"{% if filtros.rel == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>

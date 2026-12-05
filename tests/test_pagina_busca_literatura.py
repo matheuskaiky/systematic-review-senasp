@@ -89,7 +89,7 @@ def test_pagina_sem_busca_mostra_o_formulario_e_como_ler(amb):
     assert "<title>Buscar na literatura" in h and "<h1>Buscar na literatura</h1>" in h and SUB in h
     assert '<form class="form-busca" method="get" action="/literatura/buscar" role="search">' in h
     assert (f'<input type="search" id="q" name="q" value="" minlength="{SOL.Q_MIN}" maxlength="{SOL.Q_MAX}" required '
-            'placeholder="por exemplo: reconhecimento facial">') in h
+            'placeholder="Por exemplo: reconhecimento facial">') in h
     assert f"Palavra ou frase ({SOL.Q_MIN} a {SOL.Q_MAX} caracteres)" in h
     assert '<input type="checkbox" id="inteira" name="inteira" value="1"> Só palavra inteira' in h
     assert '<button class="botao" type="submit">Buscar</button>' in h

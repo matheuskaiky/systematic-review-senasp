@@ -24,7 +24,7 @@
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <div class="campo campo-espaco">
       <label for="revisor">Seu nome (revisor)</label>
-      {% if usuario %}<input id="revisor" name="revisor" value="{{ usuario.nome }}" readonly required autocomplete="name">{% else %}<input id="revisor" name="revisor" value="{{ revisor }}" required autocomplete="name" placeholder="ex.: Maria Silva">{% endif %}
+      {% if usuario %}<input id="revisor" name="revisor" value="{{ usuario.nome }}" readonly required autocomplete="name">{% else %}<input id="revisor" name="revisor" value="{{ revisor }}" required autocomplete="name" placeholder="Ex.: Maria Silva">{% endif %}
     </div>
     {% set nomes = {"relevancia": {"alta": "Alta", "media": "Média", "baixa": "Baixa", "fora_do_escopo": "Fora do escopo"},
                     "pais": {"brasil": "Brasil", "outro": "Outro país", "indeterminado": "Indeterminado"}} %}

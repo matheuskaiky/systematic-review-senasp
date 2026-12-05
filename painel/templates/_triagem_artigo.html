@@ -74,7 +74,7 @@
           <input type="hidden" name="etapa" value="titulo_resumo">
           <div class="campo campo-espaco">
             <label for="revisor">Seu nome (revisor)</label>
-            {% if usuario %}<input id="revisor" name="revisor" value="{{ usuario.nome }}" readonly required autocomplete="name">{% else %}<input id="revisor" name="revisor" value="{{ revisor }}" required autocomplete="name" placeholder="ex.: Maria Silva">{% endif %}
+            {% if usuario %}<input id="revisor" name="revisor" value="{{ usuario.nome }}" readonly required autocomplete="name">{% else %}<input id="revisor" name="revisor" value="{{ revisor }}" required autocomplete="name" placeholder="Ex.: Maria Silva">{% endif %}
           </div>
 
           <fieldset class="grupo-decisao">
@@ -101,7 +101,7 @@
             </div>
             <div class="campo campo-espaco">
               <label for="motivo">Motivo (obrigatório para excluir)</label>
-              <textarea id="motivo" name="motivo" rows="2" placeholder="ex.: fora do escopo (não trata de segurança pública)">{{ a.motivo or "" }}</textarea>
+              <textarea id="motivo" name="motivo" rows="2" placeholder="Ex.: fora do escopo (não trata de segurança pública)">{{ a.motivo or "" }}</textarea>
             </div>
             <button type="submit" class="btn-decisao acao-excluir" name="decisao" value="excluir" data-tecla="x"><span class="btn-texto">Excluir<small>Não entra na revisão</small></span><kbd>x</kbd></button>
           </fieldset>

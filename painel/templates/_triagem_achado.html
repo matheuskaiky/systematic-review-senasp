@@ -98,7 +98,7 @@
           <input type="hidden" name="versao" value="{{ a.verificado_em or 'nao-verificado' }}">
           <div class="campo campo-espaco">
             <label for="revisor">Seu nome (revisor)</label>
-            {% if usuario %}<input id="revisor" name="revisor" value="{{ usuario.nome }}" readonly required autocomplete="name">{% else %}<input id="revisor" name="revisor" value="{{ revisor }}" required autocomplete="name" placeholder="ex.: Maria Silva">{% endif %}
+            {% if usuario %}<input id="revisor" name="revisor" value="{{ usuario.nome }}" readonly required autocomplete="name">{% else %}<input id="revisor" name="revisor" value="{{ revisor }}" required autocomplete="name" placeholder="Ex.: Maria Silva">{% endif %}
           </div>
 
           <fieldset class="grupo-decisao">
@@ -118,7 +118,7 @@
           <details class="opcional">
             <summary>Observação (opcional)</summary>
             <label for="observacao" class="so-leitor">Observação</label>
-            <textarea id="observacao" name="observacao" rows="3" placeholder="por que descartou, dúvida, fornecedor correto…">{{ a.observacao or "" }}</textarea>
+            <textarea id="observacao" name="observacao" rows="3" placeholder="Por que descartou, dúvida, fornecedor correto…">{{ a.observacao or "" }}</textarea>
           </details>
         </form>
         {% endif %}
@@ -132,7 +132,7 @@
             <label for="revisor-revogar">Seu nome (revisor)</label>
             {% if usuario %}<input id="revisor-revogar" name="revisor" value="{{ usuario.nome }}" readonly required>{% else %}<input id="revisor-revogar" name="revisor" value="{{ revisor }}" required>{% endif %}
             <label for="motivo">Motivo</label>
-            <textarea id="motivo" name="motivo" rows="2" required placeholder="por que a verificação está errada"></textarea>
+            <textarea id="motivo" name="motivo" rows="2" required placeholder="Por que a verificação está errada"></textarea>
             <button class="botao secundario" type="submit">Revogar</button>
           </form>
         </details>

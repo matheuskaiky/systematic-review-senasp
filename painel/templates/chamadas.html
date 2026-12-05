@@ -6,7 +6,7 @@
 <h1>Chamadas</h1>
 <p class="sub">Cada chamada externa (busca, download, classificação): o que foi enviado, o que voltou{% if ver_custos %}, quanto custou{% endif %} e quanto demorou.</p>
 <form class="filtros" method="get" action="/chamadas">
-  <label class="larga">Buscar <input type="search" name="q" value="{{ filtros.q or '' }}" placeholder="mensagem de erro ou alvo" aria-keyshortcuts="/" data-atalho-busca></label>
+  <label class="larga">Buscar <input type="search" name="q" value="{{ filtros.q or '' }}" placeholder="Mensagem de erro ou alvo" aria-keyshortcuts="/" data-atalho-busca></label>
   <label>Execução <select name="run"><option value="">Todas</option>{% for r in opcoes.runs %}<option value="{{ r }}"{% if filtros.run == r %} selected{% endif %}>{{ r }}</option>{% endfor %}</select></label>
   <label>Etapa <select name="etapa"><option value="">Todas</option>{% for r in opcoes.etapas %}<option value="{{ r }}"{% if filtros.etapa == r %} selected{% endif %}>{{ r }}</option>{% endfor %}</select></label>
   <label>Resultado <select name="resultado"><option value="">Todos</option><option value="ok"{% if filtros.resultado == "ok" %} selected{% endif %}>Com sucesso</option><option value="falha"{% if filtros.resultado == "falha" %} selected{% endif %}>Com falha</option>

@@ -333,11 +333,12 @@ def test_opcoes_triagem_do_pedido_le_a_configuracao_na_hora(monkeypatch):
     from config import triagem_escopo as TE
     assert main.opcoes_triagem_do_pedido() == PC.OpcoesTriagem(
         fontes=("artigos", "referencias"), lote_maximo=TE.LOTE_MAXIMO_VIES, lote_padrao=TE.LOTE_PADRAO_VIES,
-        max_custo_padrao_usd=TE.MAX_CUSTO_PADRAO_VIES_USD)
+        max_custo_padrao_usd=TE.MAX_CUSTO_PADRAO_VIES_USD, config_prompt=TE.config_vies(main.EIXOS_EXPLORACAO))
     monkeypatch.setattr(TE, "LOTE_MAXIMO_VIES", 9)
     monkeypatch.setattr(TE, "LOTE_PADRAO_VIES", 4)
     monkeypatch.setattr(TE, "MAX_CUSTO_PADRAO_VIES_USD", 0.75)
-    assert main.opcoes_triagem_do_pedido() == PC.OpcoesTriagem(("artigos", "referencias"), 9, 4, 0.75)
+    assert main.opcoes_triagem_do_pedido() == PC.OpcoesTriagem(("artigos", "referencias"), 9, 4, 0.75,
+                                                                  TE.config_vies(main.EIXOS_EXPLORACAO))
 
 
 def test_o_pedido_valida_com_as_mesmas_opcoes(monkeypatch):
@@ -352,7 +353,7 @@ def test_o_pedido_valida_com_as_mesmas_opcoes(monkeypatch):
 
 def test_opcoes_triagem_exige_os_quatro_campos():
     assert [f.name for f in dataclasses.fields(PC.OpcoesTriagem)] == ["fontes", "lote_maximo", "lote_padrao",
-                                                                      "max_custo_padrao_usd"]
+                                                                      "max_custo_padrao_usd", "config_prompt"]
     with pytest.raises(TypeError):
         PC.OpcoesTriagem(("artigos",), 5)
     with pytest.raises(TypeError):

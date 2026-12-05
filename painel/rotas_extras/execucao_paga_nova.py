@@ -12,6 +12,7 @@ from fastapi import Request
 from aplicacao import execucao_paga_painel
 from aplicacao.execucao_paga_painel import limite_mensal_efetivo
 from dominio import autenticacao, cadastro_termos, execucao_paga, parametros_coleta
+from dominio import prompt_execucao as PE
 from painel import rotulos
 
 M_FORMULARIO = "Formulário inválido: escolha a busca acadêmica, a de literatura, a estadual ou a triagem de escopo."
@@ -192,6 +193,17 @@ def _valores_do_formulario(form, *, aceita_triagem: bool = False, aceita_estadua
     return cmd, valores
 
 
+def _prompt_do_formulario(form) -> str | None:
+    """Texto do campo `prompt` (editor da triagem): None quando não veio; mais de um valor, um arquivo ou um texto acima de
+    2 * MAX_CARACTERES (o navegador manda CRLF e o domínio converte) é formulário inválido."""
+    vs = form.getlist("prompt")
+    if not vs:
+        return None
+    if len(vs) > 1 or not isinstance(vs[0], str) or len(vs[0]) > 2 * PE.MAX_CARACTERES:
+        raise ValueError(M_FORMULARIO)
+    return vs[0]
+
+
 def legenda_da_execucao(argumentos, termos, conjunto_da_consulta) -> list[tuple[str, str]]:
     """Lista `(codigo, texto)` das consultas explicitadas em `argumentos`, sem repetir."""
     por_conjunto: dict[str, list[str]] = {}
@@ -251,7 +263,8 @@ def _vigente(c):
     return op["termos"], op["conjunto_da_consulta"], opcoes, vigente
 
 
-def _render_previa(c, request: Request, *, status: int, argumentos, previa, motivos, termos=None, conjunto_da_consulta=None):
+def _render_previa(c, request: Request, *, status: int, argumentos, previa, motivos, termos=None, conjunto_da_consulta=None,
+                   prompt_sha=None, prompt_versao=None):
     teto_pesquisa = c.contexto.execucao_paga.teto_mensal_global_usd
     return _sem_cache(
         c.pagina(
@@ -274,6 +287,8 @@ def _render_previa(c, request: Request, *, status: int, argumentos, previa, moti
             teto_pesquisa_texto=_formatar_se_valido(teto_pesquisa),
             minutos_validade=execucao_paga.MINUTOS_VALIDADE_CODIGO,
             max_tentativas=execucao_paga.MAX_TENTATIVAS_CODIGO,
+            prompt_sha=prompt_sha,
+            prompt_versao=prompt_versao,
         )
     )
 
@@ -351,6 +366,7 @@ def registrar(c) -> None:
                 max_paginas=max_paginas,
                 conjuntos=conjuntos,
                 triagem=triagem,
+                prompt_padrao=PE.texto_padrao(triagem.config_prompt) if triagem is not None and triagem.config_prompt is not None else None,
                 teto_padrao_triagem_texto=teto_padrao_triagem_texto,
                 estadual=estadual,
                 ufs_estadual=ufs_estadual,
@@ -378,6 +394,8 @@ def registrar(c) -> None:
                 aceita_triagem=c.contexto.opcoes_triagem is not None,
                 aceita_estadual=c.contexto.opcoes_estadual is not None,
             )
+            prompt_cfg = c.contexto.opcoes_triagem.config_prompt if cmd == "triar-escopo" else None
+            texto = _prompt_do_formulario(form) if prompt_cfg is not None else None
         except ValueError as e:
             motivos = e.erros if isinstance(e, parametros_coleta.ErroParametrosColeta) else (str(e),)
             return _render_previa(c, request, status=400, argumentos=None, previa=None, motivos=motivos)
@@ -412,6 +430,15 @@ def registrar(c) -> None:
                 termos=termos_textos, conjunto_da_consulta=conjunto_da_consulta,
             )
 
+        sha = None
+        if texto is not None:
+            try:
+                _, sha = PE.config_com_prompt(prompt_cfg, texto)
+            except PE.ErroPrompt as e:
+                return _render_previa(c, request, status=400, argumentos=None, previa=None, motivos=(str(e),))
+            if sha is not None:
+                argumentos = argumentos + ["--prompt", sha]
+
         estimar = (
             (lambda args: c.contexto.estimar_pedido(args, vigente=vigente))
             if vigente is not None and c.contexto.estimar_pedido is not None
@@ -433,12 +460,17 @@ def registrar(c) -> None:
                 gerar_sal=gerar_sal,
                 versao_cadastro=vigente[2] if vigente is not None else None,
             )
+            prompt_sha = prompt_versao = None
+            if sha is not None and previa.pedido_id is not None:
+                repo.registrar_prompt_execucao(PE.validar(texto, prompt_cfg), prompt_cfg.versao, usuario["login"], agora_dt.isoformat())
+                prompt_sha, prompt_versao = sha, PE.versao_efetiva(prompt_cfg.versao, sha)
         finally:
             repo.fechar()
 
         return _render_previa(
             c, request, status=200, argumentos=argumentos, previa=previa, motivos=previa.motivos,
             termos=termos_textos, conjunto_da_consulta=conjunto_da_consulta,
+            prompt_sha=prompt_sha, prompt_versao=prompt_versao,
         )
 
     @c.app.post("/execucoes-pagas/confirmar")

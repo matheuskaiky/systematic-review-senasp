@@ -6,6 +6,7 @@ from typing import Mapping
 
 from dominio import cadastro_termos, execucao_paga
 from dominio.erros import ErroCadastroTermos
+from dominio.triagem_escopo import ConfigTriagem
 
 M_LIMITE_ACADEMICO = "--limite não vale para a busca acadêmica: limite a busca com --termos e --paginas."
 M_ESTRATIFICAR_REFERENCIAS = "--estratificar não vale com --fonte referencias (as referências não têm estratos)."
@@ -271,6 +272,7 @@ class OpcoesTriagem:
     lote_maximo: int
     lote_padrao: int
     max_custo_padrao_usd: float
+    config_prompt: ConfigTriagem | None = None
 
 
 def comando_triagem(valores, opcoes: OpcoesTriagem) -> list[str]:

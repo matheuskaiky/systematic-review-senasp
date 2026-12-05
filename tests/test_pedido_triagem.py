@@ -144,7 +144,8 @@ def test_a_regra_da_triagem_e_o_contrato_comando_triagem(monkeypatch):
     assert valores == {"fonte": "artigos", "amostra": 5, "estratificar": False, "semente": "s1", "lote": 3,
                        "limite": 4, "max_custo": 0.25, "refazer": True, "tudo": False}
     assert opcoes == PC.OpcoesTriagem(fontes=("artigos", "referencias"), lote_maximo=7, lote_padrao=TE.LOTE_PADRAO_VIES,
-                                      max_custo_padrao_usd=TE.MAX_CUSTO_PADRAO_VIES_USD)
+                                      max_custo_padrao_usd=TE.MAX_CUSTO_PADRAO_VIES_USD,
+                                      config_prompt=TE.config_vies(main.EIXOS_EXPLORACAO))
 
 
 def test_os_outros_comandos_continuam_recusados():

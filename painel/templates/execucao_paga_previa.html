@@ -4,7 +4,8 @@
 <h1>Prévia da execução paga</h1>
 {% if argumentos %}
 <p class="ep-rotulo">Comando equivalente na linha de comando</p>
-<pre class="comando"><code id="comando-equivalente">{{ comando_texto }}</code></pre>
+<pre class="comando"><code id="comando-equivalente">{{ comando_texto }}</code></pre>{% if prompt_sha %}
+<p class="ep-dica" id="prompt-alterado">Esta triagem usa um prompt alterado (versão {{ prompt_versao }}); o texto fica guardado no banco com o sha256 <code>{{ prompt_sha }}</code>.</p>{% endif %}
 {% if legenda %}
 <p class="ep-rotulo">Consultas desta execução</p>
 <dl class="ep-legenda-previa">

@@ -563,6 +563,7 @@ def opcoes_triagem_do_pedido() -> PC.OpcoesTriagem:
         lote_maximo=TE.LOTE_MAXIMO_VIES,
         lote_padrao=TE.LOTE_PADRAO_VIES,
         max_custo_padrao_usd=TE.MAX_CUSTO_PADRAO_VIES_USD,
+        config_prompt=TE.config_vies(EIXOS_EXPLORACAO),
     )
 
 

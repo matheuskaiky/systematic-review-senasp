@@ -122,7 +122,12 @@
       <legend>Opções</legend>
       <label class="ep-opcao"><input type="checkbox" name="estratificar" value="1"{% if motivo %} disabled{% endif %}><span>Estratificar a amostra por relevância e termo (só com artigos)</span></label>
       <label class="ep-opcao"><input type="checkbox" name="refazer" value="1"{% if motivo %} disabled{% endif %}><span>Triar de novo os itens que já têm triagem com este prompt</span></label>
-    </fieldset>
+    </fieldset>{% if prompt_padrao %}
+    <details class="ep-prompt">
+      <summary>Prompt desta execução (opcional)</summary>
+      <p class="explica">O texto abaixo é o prompt padrão. Se você o alterar, a triagem usa o texto alterado, que fica guardado no banco; deixado como está, vale o prompt padrão. A linha "===== MODELO DA MENSAGEM DO USUÁRIO =====" separa as instruções do sistema do modelo da mensagem do usuário, que precisa manter os campos entre chaves.</p>
+      <textarea name="prompt" rows="16" spellcheck="false" aria-label="Prompt desta execução"{% if motivo %} disabled{% endif %}>{{ prompt_padrao }}</textarea>
+    </details>{% endif %}
     <div class="ep-acoes"><button type="submit" class="botao"{% if motivo %} disabled{% endif %}>Ver a prévia da triagem</button></div>
   </form>
 </section>

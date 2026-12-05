@@ -318,6 +318,10 @@ html.icones-ok .banner-simulado strong::before { content: "\e069"; content: "\e0
 .menu-alternar-icone::after { content: ""; position: absolute; top: 50%; right: .18rem; width: .28rem; height: .28rem;
   border-left: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-50%) rotate(45deg); }
 html[data-menu="recolhido"] .menu-alternar-icone { transform: rotate(180deg); }
+/* com a fonte de ícones carregada, o botão mostra o glifo da barra lateral (como o botão de tema mostra o sol e a lua); o desenho em CSS acima fica só como reserva */
+html.icones-ok .menu-alternar-icone { width: auto; height: auto; border: 0; border-radius: 0; transform: none; }
+html.icones-ok .menu-alternar-icone::before { content: "\e173"; content: "\e173" / ""; position: static; width: auto; background: none; font-family: var(--fonte-icones); font-size: 1.15rem; line-height: 1; }
+html.icones-ok .menu-alternar-icone::after { display: none; }
 .tema-alternar { display: inline-grid; place-items: center; flex: none; margin-left: auto; width: var(--altura-controle); height: var(--altura-controle); padding: 0; cursor: pointer; border-radius: var(--raio-pilula);
   border: 1px solid var(--bn-borda); background: var(--bn-fundo-botao); color: var(--bn-texto); font: inherit; line-height: 1; }
 .tema-alternar:hover { background: var(--bn-fundo-botao-hover); }

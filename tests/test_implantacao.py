@@ -167,7 +167,7 @@ def test_guia_de_implantacao_explica_o_job_de_coleta():
                    "--set-env-vars=BRUTO_GCS_BUCKET=$BUCKET",
                    "--role=roles/run.developer",
                    "CLOUD_RUN_PROJETO=$PROJETO,CLOUD_RUN_REGIAO=$REGIAO,CLOUD_RUN_JOB=coleta",
-                   "`EXECUCAO_PAGA_PELO_PAINEL = False`"):
+                   "`EXECUCAO_PAGA_PELO_PAINEL = True`"):
         assert trecho in r, trecho
     assert "--command" not in r
 

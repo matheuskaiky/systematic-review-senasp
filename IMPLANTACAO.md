@@ -116,7 +116,7 @@ O painel nunca lê `X-Forwarded-Host` nem `X-Fh-Requested-Host` para decidir a o
    gcloud run services update painel --region "$REGIAO" --project "$PROJETO" \
      --update-env-vars=CLOUD_RUN_PROJETO=$PROJETO,CLOUD_RUN_REGIAO=$REGIAO,CLOUD_RUN_JOB=coleta,BRUTO_GCS_BUCKET=$BUCKET
    ```
-   O disparo pelo painel continua desligado (`EXECUCAO_PAGA_PELO_PAINEL = False` em `config/execucao_paga.py`) até quem pesquisa decidir ligá-lo.
+   O disparo pelo painel está ligado (`EXECUCAO_PAGA_PELO_PAINEL = True` em `config/execucao_paga.py`, decisão de quem pesquisa em 05/12/2026); cada execução ainda exige concessão individual, código de confirmação e os tetos.
 
 **Migração pela nuvem (Job administrativo):** em vez do passo 3 no computador local, as migrações podem rodar num Job próprio do Cloud Run, separado do Job de coleta. Dentro de um Job, a variável `JOB_ADMINISTRATIVO=pg-migrar` (valor exato) libera só o comando `pg-migrar` e recusa todos os outros, inclusive `executar-pedido` e os comandos com `--simulado`; qualquer outro valor recusa tudo. Sem a variável, o Job continua rodando só `executar-pedido` (ou um comando com `--simulado`). Este Job recebe só a URL direta do Neon, sem chaves de API. A variável só limita o que `main.py` aceita: quem pode rodar o Job trocando os argumentos (`roles/run.developer`, ou o papel Editor do projeto) roda qualquer comando com a URL direta, que é a credencial de dono do banco. Por isso a fronteira de verdade é o IAM: só quem pesquisa roda este Job.
 

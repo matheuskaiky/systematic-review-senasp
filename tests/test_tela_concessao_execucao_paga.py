@@ -292,10 +292,10 @@ def test_sem_csrf_nada_grava(vies):
 
 # ---------------------------------------------------------------- configuração e ligação
 
-def test_configuracao_comeca_desligada():
-    """A chave geral é escolha do pesquisador e só liga com a cadeia inteira; os tetos têm teste próprio."""
+def test_configuracao_ligada_pelo_pesquisador():
+    """A chave geral é escolha do pesquisador: ligada em 05/12/2026 com a cadeia inteira; os tetos têm teste próprio."""
     from config import execucao_paga as CFG
-    assert CFG.EXECUCAO_PAGA_PELO_PAINEL is False
+    assert CFG.EXECUCAO_PAGA_PELO_PAINEL is True
 
 
 def test_main_passa_o_teto_por_pessoa_ao_painel(ambiente_cli, monkeypatch):

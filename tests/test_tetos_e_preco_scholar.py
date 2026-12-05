@@ -26,9 +26,9 @@ def test_tetos_escolhidos_pelo_pesquisador():
         assert type(v) is float and EP.valor_usd_valido(v) and v > 0
 
 
-def test_execucao_pelo_painel_continua_desligada():
-    """A chave geral só liga quando a cadeia inteira (tela, Job e pedido) existir."""
-    assert CFG.EXECUCAO_PAGA_PELO_PAINEL is False
+def test_execucao_pelo_painel_ligada():
+    """A chave geral foi ligada pelo pesquisador (05/12/2026) com a cadeia inteira (tela, Job e pedido)."""
+    assert CFG.EXECUCAO_PAGA_PELO_PAINEL is True
 
 
 def test_preco_do_scholar_configurado():

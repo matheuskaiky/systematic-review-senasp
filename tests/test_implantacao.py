@@ -166,7 +166,7 @@ def test_guia_de_implantacao_explica_o_job_de_coleta():
                    "--tasks 1 --max-retries 0 --task-timeout 3600s --args python,main.py,--help",
                    "--set-env-vars=BRUTO_GCS_BUCKET=$BUCKET",
                    "--role=roles/run.developer",
-                   "CLOUD_RUN_PROJETO=$PROJETO,CLOUD_RUN_REGIAO=$REGIAO,CLOUD_RUN_JOB=coleta",
+                   "COLETA_PROJETO=$PROJETO,COLETA_REGIAO=$REGIAO,COLETA_JOB=coleta",
                    "`EXECUCAO_PAGA_PELO_PAINEL = True`"):
         assert trecho in r, trecho
     assert "--command" not in r

@@ -1,5 +1,5 @@
 """Coleta na nuvem pelo ambiente da implantação: com BRUTO_GCS_BUCKET, os arquivos brutos vão para o Cloud Storage (uma
-pasta por banco); com CLOUD_RUN_PROJETO, CLOUD_RUN_REGIAO e CLOUD_RUN_JOB, o disparo da coleta usa o Job. Sem elas, nada
+pasta por banco); com COLETA_PROJETO, COLETA_REGIAO e COLETA_JOB, o disparo da coleta usa o Job. Sem elas, nada
 muda. Os valores não entram no hash da configuração (vêm do ambiente, como as chaves)."""
 import pathlib
 
@@ -12,7 +12,7 @@ from adaptadores.executor_cloud_run import ExecutorCloudRun
 from adaptadores.executor_processo_local import ExecutorProcessoLocal
 from composicao import Fabrica, banco_escolhido
 
-VARS = ("BRUTO_GCS_BUCKET", "CLOUD_RUN_PROJETO", "CLOUD_RUN_REGIAO", "CLOUD_RUN_JOB")
+VARS = ("BRUTO_GCS_BUCKET", "COLETA_PROJETO", "COLETA_REGIAO", "COLETA_JOB")
 RAIZ = pathlib.Path(__file__).resolve().parents[1]
 
 
@@ -82,13 +82,13 @@ def test_job_todo_em_branco_e_como_ausente(monkeypatch):
     assert isinstance(Fabrica().executor, ExecutorProcessoLocal)
 
 
-INCOMPLETO = "Defina CLOUD_RUN_PROJETO, CLOUD_RUN_REGIAO e CLOUD_RUN_JOB juntas (ou nenhuma, para rodar no computador)."
-VALIDOS = {"CLOUD_RUN_PROJETO": "meu-projeto", "CLOUD_RUN_REGIAO": "southamerica-east1", "CLOUD_RUN_JOB": "coleta"}
+INCOMPLETO = "Defina COLETA_PROJETO, COLETA_REGIAO e COLETA_JOB juntas (ou nenhuma, para rodar no computador)."
+VALIDOS = {"COLETA_PROJETO": "meu-projeto", "COLETA_REGIAO": "southamerica-east1", "COLETA_JOB": "coleta"}
 
 
-@pytest.mark.parametrize("definidas", [("CLOUD_RUN_PROJETO",), ("CLOUD_RUN_REGIAO",), ("CLOUD_RUN_JOB",),
-                                       ("CLOUD_RUN_PROJETO", "CLOUD_RUN_REGIAO"), ("CLOUD_RUN_PROJETO", "CLOUD_RUN_JOB"),
-                                       ("CLOUD_RUN_REGIAO", "CLOUD_RUN_JOB")])
+@pytest.mark.parametrize("definidas", [("COLETA_PROJETO",), ("COLETA_REGIAO",), ("COLETA_JOB",),
+                                       ("COLETA_PROJETO", "COLETA_REGIAO"), ("COLETA_PROJETO", "COLETA_JOB"),
+                                       ("COLETA_REGIAO", "COLETA_JOB")])
 def test_job_incompleto_encerra(monkeypatch, definidas):
     for v in definidas:
         monkeypatch.setenv(v, VALIDOS[v])
@@ -107,15 +107,15 @@ def test_uma_em_branco_conta_como_faltando(monkeypatch, em_branco):
 
 
 def test_incompleto_vem_antes_de_validar_os_valores(monkeypatch):
-    monkeypatch.setenv("CLOUD_RUN_PROJETO", "Meu Projeto")    # inválido, mas falta a região e o job
+    monkeypatch.setenv("COLETA_PROJETO", "Meu Projeto")    # inválido, mas falta a região e o job
     with pytest.raises(SystemExit) as e:
         Fabrica().executor
     assert str(e.value) == INCOMPLETO
 
 
-@pytest.mark.parametrize("campo, invalido, texto", [("CLOUD_RUN_PROJETO", "Meu Projeto", "projeto do Cloud Run inválido"),
-                                                    ("CLOUD_RUN_REGIAO", "Sao Paulo", "regiao do Cloud Run inválido"),
-                                                    ("CLOUD_RUN_JOB", "coleta/1", "job do Cloud Run inválido")])
+@pytest.mark.parametrize("campo, invalido, texto", [("COLETA_PROJETO", "Meu Projeto", "projeto do Cloud Run inválido"),
+                                                    ("COLETA_REGIAO", "Sao Paulo", "regiao do Cloud Run inválido"),
+                                                    ("COLETA_JOB", "coleta/1", "job do Cloud Run inválido")])
 def test_job_com_valor_invalido_encerra(monkeypatch, campo, invalido, texto):
     for v in VARS[1:]:
         monkeypatch.setenv(v, invalido if v == campo else VALIDOS[v])

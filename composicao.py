@@ -345,14 +345,14 @@ class Fabrica:
 
     @cached_property
     def executor(self):
-        """Executor de coleta: Cloud Run quando CLOUD_RUN_{PROJETO,REGIAO,JOB} estao definidas; senao, o configurado."""
-        projeto = os.environ.get("CLOUD_RUN_PROJETO", "").strip()
-        regiao = os.environ.get("CLOUD_RUN_REGIAO", "").strip()
-        job = os.environ.get("CLOUD_RUN_JOB", "").strip()
+        """Executor de coleta: Cloud Run quando COLETA_{PROJETO,REGIAO,JOB} estao definidas; senao, o configurado."""
+        projeto = os.environ.get("COLETA_PROJETO", "").strip()
+        regiao = os.environ.get("COLETA_REGIAO", "").strip()
+        job = os.environ.get("COLETA_JOB", "").strip()
         if projeto or regiao or job:
             if not (projeto and regiao and job):
                 raise SystemExit(
-                    "Defina CLOUD_RUN_PROJETO, CLOUD_RUN_REGIAO e CLOUD_RUN_JOB juntas (ou nenhuma, para rodar no computador)."
+                    "Defina COLETA_PROJETO, COLETA_REGIAO e COLETA_JOB juntas (ou nenhuma, para rodar no computador)."
                 )
             from adaptadores.executor_cloud_run import ExecutorCloudRun
             try:

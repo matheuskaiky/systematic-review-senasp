@@ -109,12 +109,12 @@ O painel nunca lê `X-Forwarded-Host` nem `X-Fh-Requested-Host` para decidir a o
      --set-env-vars=BRUTO_GCS_BUCKET=$BUCKET
    ```
    Ao atualizar a imagem, troque `create` por `update` com o novo `--image`.
-4. Para o painel disparar o Job, a conta do painel recebe o papel de quem pode rodar o Job com outros argumentos, e o serviço recebe as três variáveis (`CLOUD_RUN_PROJETO`, `CLOUD_RUN_REGIAO` e `CLOUD_RUN_JOB` vão juntas; sem nenhuma, o painel roda a coleta no próprio computador):
+4. Para o painel disparar o Job, a conta do painel recebe o papel de quem pode rodar o Job com outros argumentos, e o serviço recebe as três variáveis (`COLETA_PROJETO`, `COLETA_REGIAO` e `COLETA_JOB` vão juntas (o nome `CLOUD_RUN_JOB` é reservado pelo Cloud Run); sem nenhuma, o painel roda a coleta no próprio computador):
    ```bash
    gcloud run jobs add-iam-policy-binding coleta --region "$REGIAO" --project "$PROJETO" \
      --member="serviceAccount:${NUMERO}-compute@developer.gserviceaccount.com" --role=roles/run.developer
    gcloud run services update painel --region "$REGIAO" --project "$PROJETO" \
-     --update-env-vars=CLOUD_RUN_PROJETO=$PROJETO,CLOUD_RUN_REGIAO=$REGIAO,CLOUD_RUN_JOB=coleta,BRUTO_GCS_BUCKET=$BUCKET
+     --update-env-vars=COLETA_PROJETO=$PROJETO,COLETA_REGIAO=$REGIAO,COLETA_JOB=coleta,BRUTO_GCS_BUCKET=$BUCKET
    ```
    O disparo pelo painel está ligado (`EXECUCAO_PAGA_PELO_PAINEL = True` em `config/execucao_paga.py`, decisão de quem pesquisa em 05/12/2026); cada execução ainda exige concessão individual, código de confirmação e os tetos.
 

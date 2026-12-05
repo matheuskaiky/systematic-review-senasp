@@ -1262,6 +1262,7 @@ CREATE TABLE IF NOT EXISTS origem_ids (
 CREATE INDEX IF NOT EXISTS ix_execucoes_retomadas_run ON execucoes_retomadas(run_id);
 CREATE INDEX IF NOT EXISTS ix_saldos_run ON saldos(run_id);
 CREATE INDEX IF NOT EXISTS ix_ocorrencias_run ON ocorrencias(run_id);
+CREATE INDEX IF NOT EXISTS ix_ocorrencias_termo ON ocorrencias(termo_id);
 CREATE INDEX IF NOT EXISTS ix_resultados_web_run ON resultados_web(run_id);
 CREATE INDEX IF NOT EXISTS ix_paginas_run ON paginas(run_id);
 CREATE INDEX IF NOT EXISTS ix_classificacoes_run ON classificacoes(run_id);
@@ -1291,6 +1292,7 @@ CREATE TABLE IF NOT EXISTS ocorrencias_web (
 );
 CREATE INDEX IF NOT EXISTS ix_ocorrencias_web_run ON ocorrencias_web(run_id);
 CREATE INDEX IF NOT EXISTS ix_ocorrencias_web_referencia ON ocorrencias_web(referencia_id);
+CREATE INDEX IF NOT EXISTS ix_ocorrencias_web_consulta ON ocorrencias_web(consulta_id);
 
 -- Validacao humana da triagem do banco `vies` por amostra (RB34): a amostra sorteada, a resposta do modelo no momento do
 -- sorteio e a da pessoa, que confere sem ver a do modelo.
@@ -1486,4 +1488,27 @@ CREATE TABLE IF NOT EXISTS execucao_consultas (
     codigo TEXT NOT NULL,
     texto  TEXT NOT NULL,
     PRIMARY KEY (run_id, ordem)
+);
+
+CREATE TABLE IF NOT EXISTS remocoes_resultados (
+    remocao_id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    codigo                TEXT NOT NULL,
+    codigos_json          TEXT NOT NULL,
+    usuario               TEXT NOT NULL,
+    em                    TEXT NOT NULL,
+    ligacoes_artigos      INTEGER NOT NULL,
+    ligacoes_referencias  INTEGER NOT NULL,
+    artigos_removidos     INTEGER NOT NULL,
+    referencias_removidas INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS remocoes_resultados_itens (
+    remocao_id    INTEGER NOT NULL REFERENCES remocoes_resultados(remocao_id),
+    fonte         TEXT NOT NULL CHECK (fonte IN ('artigo', 'referencia')),
+    ocorrencia_id INTEGER NOT NULL,
+    item_id       INTEGER NOT NULL,
+    run_id        TEXT NOT NULL,
+    chamada_id    INTEGER NOT NULL,
+    termo_id      TEXT NOT NULL,
+    saiu_do_banco INTEGER NOT NULL CHECK (saiu_do_banco IN (0, 1))
 );

@@ -28,6 +28,36 @@ from dominio.sugestoes import CAMPOS_ACHADO, CAMPOS_ARTIGO, chave_autor, ficha_d
 _ULTIMA_TRIAGEM = {}
 _ID_BANCO_MAX = 9223372036854775807
 
+_PRISOES_ARTIGO = (
+    ("outra_busca", (
+        ("ocorrencias_manuais", "artigo_id", None),
+    )),
+    ("decisao_humana", (
+        ("triagem", "artigo_id", None),
+        ("triagem_revisoes", "artigo_id", None),
+        ("leitura_referencias", "artigo_id", None),
+        ("matriz_celulas", "artigo_id", None),
+        ("validacao_vies", "item_id", "fonte = 'artigo'"),
+        ("sugestoes", "alvo_id", "alvo_tipo = 'artigo'"),
+    )),
+    ("dado_pago", (
+        ("embeddings", "artigo_id", None),
+        ("artigo_metadados", "artigo_id", None),
+        ("artigo_documentos", "artigo_id", None),
+        ("triagem_escopo", "item_id", "fonte = 'artigo'"),
+    )),
+)
+
+_PRISOES_REFERENCIA = (
+    ("outra_busca", ()),
+    ("decisao_humana", (
+        ("validacao_vies", "item_id", "fonte = 'referencia'"),
+    )),
+    ("dado_pago", (
+        ("triagem_escopo", "item_id", "fonte = 'referencia'"),
+    )),
+)
+
 
 def _id_inteiro_valido(valor) -> bool:
     return not isinstance(valor, bool) and isinstance(valor, int) and 1 <= valor <= _ID_BANCO_MAX
@@ -3283,6 +3313,213 @@ class RepositorioSQLite:
             )
             self.conn.commit()
             return nome
+        except BaseException:
+            self.conn.rollback()
+            raise
+
+    def _destinos_itens(self, ids: list[int], codigos: tuple[str, ...], tabela_oc: str, col_item: str, col_cod: str, prisoes) -> dict[int, str]:
+        if not ids:
+            return {}
+        presos: dict[int, str] = {}
+        lote_max = 500
+        ph_cod = ", ".join("?" * len(codigos))
+        for inicio in range(0, len(ids), lote_max):
+            lote = ids[inicio:inicio + lote_max]
+            ph_ids = ", ".join("?" * len(lote))
+            for r in self.conn.execute(
+                f"SELECT DISTINCT {col_item} AS id FROM {tabela_oc} "
+                f"WHERE {col_item} IN ({ph_ids}) AND {col_cod} NOT IN ({ph_cod})",
+                (*lote, *codigos),
+            ).fetchall():
+                presos[r["id"]] = "outra_busca"
+
+        for motivo, specs in prisoes:
+            faltam = [i for i in ids if i not in presos]
+            if not faltam:
+                break
+            for tabela, col, filtro in specs:
+                faltam = [i for i in faltam if i not in presos]
+                if not faltam:
+                    break
+                for inicio in range(0, len(faltam), lote_max):
+                    lote = faltam[inicio:inicio + lote_max]
+                    ph_f = ", ".join("?" * len(lote))
+                    where = f"{col} IN ({ph_f})" + (f" AND {filtro}" if filtro else "")
+                    for r in self.conn.execute(f"SELECT DISTINCT {col} AS id FROM {tabela} WHERE {where}", lote).fetchall():
+                        presos[r["id"]] = motivo
+
+        return {i: presos.get(i, "sai") for i in ids}
+
+    def _calcular_previa_remocao(self, codigo):
+        if not isinstance(codigo, str):
+            raise cadastro_termos.ErroCadastroTermos(f"Termo inexistente: {codigo}.")
+        no_cadastro = self.conn.execute("SELECT 1 FROM termos_cadastro WHERE codigo = ?", (codigo,)).fetchone() is not None
+        if no_cadastro:
+            promovidos = {
+                r["codigo"]
+                for r in self.conn.execute("SELECT codigo FROM termos_temporarios WHERE promovido_para = ?", (codigo,)).fetchall()
+            }
+            extras = [c for c in self.textos_dos_temporarios() if c in promovidos] if promovidos else []
+            codigos = (codigo, *extras)
+        else:
+            temp = self.conn.execute("SELECT promovido_para FROM termos_temporarios WHERE codigo = ?", (codigo,)).fetchone()
+            if temp is None:
+                raise cadastro_termos.ErroCadastroTermos(f"Termo inexistente: {codigo}.")
+            destino = temp["promovido_para"]
+            if destino is not None:
+                raise cadastro_termos.ErroCadastroTermos(
+                    f"A consulta livre {codigo} foi promovida a {destino}; apague os resultados pelo termo {destino}."
+                )
+            codigos = (codigo,)
+
+        ph = ", ".join("?" * len(codigos))
+        links_art = self.conn.execute(
+            f"SELECT ocorrencia_id, artigo_id, run_id, chamada_id, termo_id "
+            f"FROM ocorrencias WHERE termo_id IN ({ph}) ORDER BY ocorrencia_id",
+            codigos,
+        ).fetchall()
+        links_ref = self.conn.execute(
+            f"SELECT ocorrencia_id, referencia_id, run_id, chamada_id, consulta_id "
+            f"FROM ocorrencias_web WHERE consulta_id IN ({ph}) ORDER BY ocorrencia_id",
+            codigos,
+        ).fetchall()
+
+        artigo_ids = sorted({r["artigo_id"] for r in links_art})
+        ref_ids = sorted({r["referencia_id"] for r in links_ref})
+        destinos_art = self._destinos_itens(artigo_ids, codigos, "ocorrencias", "artigo_id", "termo_id", _PRISOES_ARTIGO)
+        destinos_ref = self._destinos_itens(ref_ids, codigos, "ocorrencias_web", "referencia_id", "consulta_id", _PRISOES_REFERENCIA)
+
+        ligacoes = [["artigo", r["ocorrencia_id"]] for r in links_art] + [["referencia", r["ocorrencia_id"]] for r in links_ref]
+        itens = [["artigo", aid, destinos_art[aid]] for aid in artigo_ids] + [["referencia", rid, destinos_ref[rid]] for rid in ref_ids]
+        payload = json.dumps(
+            {"codigos": list(codigos), "itens": sorted(itens), "ligacoes": sorted(ligacoes)},
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        assinatura = hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+
+        artigos_ficam = {m: sum(1 for d in destinos_art.values() if d == m) for m in ("outra_busca", "decisao_humana", "dado_pago")}
+        referencias_ficam = {m: sum(1 for d in destinos_ref.values() if d == m) for m in ("outra_busca", "decisao_humana", "dado_pago")}
+        previa = {
+            "codigos": codigos,
+            "ligacoes_artigos": len(links_art),
+            "ligacoes_referencias": len(links_ref),
+            "artigos_saem": sum(1 for d in destinos_art.values() if d == "sai"),
+            "referencias_saem": sum(1 for d in destinos_ref.values() if d == "sai"),
+            "artigos_ficam": artigos_ficam,
+            "referencias_ficam": referencias_ficam,
+            "assinatura": assinatura,
+        }
+        return previa, links_art, links_ref, destinos_art, destinos_ref
+
+    def previa_remocao_termo(self, codigo) -> dict:
+        """Calcula o resumo e a assinatura da remoção dos resultados de `codigo` sem gravar nada."""
+        estava_em_transacao = self.conn.in_transaction
+        try:
+            previa, *_ = self._calcular_previa_remocao(codigo)
+            return previa
+        finally:
+            if not estava_em_transacao and self.conn.in_transaction:
+                self.conn.commit()
+
+    def apagar_resultados_termo(self, codigo, assinatura, usuario, agora) -> int:
+        """Apaga definitivamente os resultados de `codigo` após conferir `assinatura` sob trava."""
+        self._validar_usuario_e_data(usuario, agora)
+        if self.conn.in_transaction:
+            raise RuntimeError("apagar_resultados_termo precisa começar sem transação aberta.")
+        try:
+            self.conn.execute("BEGIN IMMEDIATE")
+            previa, links_art, links_ref, destinos_art, destinos_ref = self._calcular_previa_remocao(codigo)
+            if not isinstance(assinatura, str) or assinatura != previa["assinatura"]:
+                raise cadastro_termos.ErroCadastroTermos(
+                    "Os resultados do termo mudaram desde a prévia; gere uma nova prévia."
+                )
+            if not links_art and not links_ref:
+                raise cadastro_termos.ErroCadastroTermos(f"O termo {codigo} não tem resultados para apagar.")
+
+            codigos = previa["codigos"]
+            cursor = self.conn.execute(
+                "INSERT INTO remocoes_resultados "
+                "(codigo, codigos_json, usuario, em, ligacoes_artigos, ligacoes_referencias, "
+                "artigos_removidos, referencias_removidas) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    codigo,
+                    json.dumps(list(codigos)),
+                    usuario,
+                    agora,
+                    previa["ligacoes_artigos"],
+                    previa["ligacoes_referencias"],
+                    previa["artigos_saem"],
+                    previa["referencias_saem"],
+                ),
+            )
+            remocao_id = cursor.lastrowid
+            itens_log = [
+                (
+                    remocao_id,
+                    "artigo",
+                    r["ocorrencia_id"],
+                    r["artigo_id"],
+                    r["run_id"],
+                    r["chamada_id"],
+                    r["termo_id"],
+                    1 if destinos_art[r["artigo_id"]] == "sai" else 0,
+                )
+                for r in links_art
+            ] + [
+                (
+                    remocao_id,
+                    "referencia",
+                    r["ocorrencia_id"],
+                    r["referencia_id"],
+                    r["run_id"],
+                    r["chamada_id"],
+                    r["consulta_id"],
+                    1 if destinos_ref[r["referencia_id"]] == "sai" else 0,
+                )
+                for r in links_ref
+            ]
+            for inicio in range(0, len(itens_log), 100):
+                lote = itens_log[inicio:inicio + 100]
+                placeholders = ", ".join(["(?, ?, ?, ?, ?, ?, ?, ?)"] * len(lote))
+                params = [v for linha in lote for v in linha]
+                self.conn.execute(
+                    "INSERT INTO remocoes_resultados_itens "
+                    "(remocao_id, fonte, ocorrencia_id, item_id, run_id, chamada_id, termo_id, saiu_do_banco) "
+                    f"VALUES {placeholders}",
+                    params,
+                )
+
+            ph_cod = ", ".join("?" * len(codigos))
+            if links_art:
+                self.conn.execute(f"DELETE FROM ocorrencias WHERE termo_id IN ({ph_cod})", codigos)
+            if links_ref:
+                self.conn.execute(f"DELETE FROM ocorrencias_web WHERE consulta_id IN ({ph_cod})", codigos)
+
+            lote_max = 500
+            artigos_saindo = [aid for aid, d in destinos_art.items() if d == "sai"]
+            for inicio in range(0, len(artigos_saindo), lote_max):
+                lote = artigos_saindo[inicio:inicio + lote_max]
+                ph_a = ", ".join("?" * len(lote))
+                self.conn.execute(
+                    f"DELETE FROM origem_ids WHERE tabela = 'artigos' AND id_central IN ({ph_a})",
+                    lote,
+                )
+                self.conn.execute(f"DELETE FROM artigos WHERE artigo_id IN ({ph_a})", lote)
+
+            refs_saindo = [rid for rid, d in destinos_ref.items() if d == "sai"]
+            for inicio in range(0, len(refs_saindo), lote_max):
+                lote = refs_saindo[inicio:inicio + lote_max]
+                ph_r = ", ".join("?" * len(lote))
+                self.conn.execute(
+                    f"DELETE FROM origem_ids WHERE tabela = 'referencias_web' AND id_central IN ({ph_r})",
+                    lote,
+                )
+                self.conn.execute(f"DELETE FROM referencias_web WHERE referencia_id IN ({ph_r})", lote)
+
+            self.conn.commit()
+            return remocao_id
         except BaseException:
             self.conn.rollback()
             raise

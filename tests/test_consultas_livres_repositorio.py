@@ -11,7 +11,7 @@ from adaptadores.repositorio_sqlite import RepositorioSQLite
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 AGORA = "2026-12-04T10:00:00+00:00"
-COLUNAS = ["codigo", "texto", "chave", "run_id", "criado_em"]
+COLUNAS = ["codigo", "texto", "chave", "run_id", "criado_em", "promovido_para"]
 
 
 @pytest.fixture
@@ -44,15 +44,16 @@ def test_tabela_tem_exatamente_as_colunas_na_ordem(repo):
     assert all(por_nome[n]["type"] == "TEXT" for n in COLUNAS)
     assert por_nome["codigo"]["pk"] == 1
     assert all(por_nome[n]["notnull"] == 1 for n in ("texto", "chave", "run_id", "criado_em"))
+    assert por_nome["promovido_para"]["notnull"] == 0
 
 
 def test_chave_e_unica_e_codigo_e_chave_primaria(repo):
     run_id = _run(repo)
-    repo.conn.execute("INSERT INTO termos_temporarios VALUES ('LX1', 'a', 'a', ?, ?)", (run_id, AGORA))
+    repo.conn.execute("INSERT INTO termos_temporarios (codigo, texto, chave, run_id, criado_em) VALUES ('LX1', 'a', 'a', ?, ?)", (run_id, AGORA))
     with pytest.raises(sqlite3.IntegrityError):
-        repo.conn.execute("INSERT INTO termos_temporarios VALUES ('LX2', 'A', 'a', ?, ?)", (run_id, AGORA))
+        repo.conn.execute("INSERT INTO termos_temporarios (codigo, texto, chave, run_id, criado_em) VALUES ('LX2', 'A', 'a', ?, ?)", (run_id, AGORA))
     with pytest.raises(sqlite3.IntegrityError):
-        repo.conn.execute("INSERT INTO termos_temporarios VALUES ('LX1', 'b', 'b', ?, ?)", (run_id, AGORA))
+        repo.conn.execute("INSERT INTO termos_temporarios (codigo, texto, chave, run_id, criado_em) VALUES ('LX1', 'b', 'b', ?, ?)", (run_id, AGORA))
     repo.conn.rollback()
 
 
@@ -61,7 +62,7 @@ def test_migracao_postgres_cria_a_mesma_tabela_com_colacao_c():
     m = re.search(r"CREATE TABLE IF NOT EXISTS termos_temporarios \((.*?)\n\);", sql, re.S)
     assert m, "CREATE TABLE IF NOT EXISTS termos_temporarios"
     linhas = [l.strip().rstrip(",") for l in m.group(1).strip().splitlines() if l.strip() and not l.strip().startswith("--")]
-    assert [l.split()[0] for l in linhas] == COLUNAS
+    assert [l.split()[0] for l in linhas] == COLUNAS[:5]                                 # promovido_para vem na V0017
     assert all('TEXT COLLATE "C"' in l for l in linhas)
     assert "PRIMARY KEY" in linhas[0] and "UNIQUE" in linhas[2]
     assert all("NOT NULL" in l for l in linhas[1:])
@@ -90,7 +91,7 @@ def test_mesma_chave_devolve_o_mesmo_codigo_e_nao_muda_nada(repo):
 
 def test_codigo_novo_vem_depois_do_maior_ja_gravado(repo):
     run_id = _run(repo)
-    repo.conn.execute("INSERT INTO termos_temporarios VALUES ('LX7', 'antigo', 'antigo', ?, ?)", (run_id, AGORA))
+    repo.conn.execute("INSERT INTO termos_temporarios (codigo, texto, chave, run_id, criado_em) VALUES ('LX7', 'antigo', 'antigo', ?, ?)", (run_id, AGORA))
     repo.conn.commit()
     assert repo.registrar_termo_temporario("novo", run_id, AGORA) == "LX8"
     assert repo.registrar_termo_temporario("outro", run_id, AGORA) == "LX9"
@@ -100,7 +101,7 @@ def test_codigo_novo_vem_depois_do_maior_ja_gravado(repo):
 def test_codigo_nunca_e_reaproveitado_depois_de_buraco(repo):
     run_id = _run(repo)
     for codigo in ("LX1", "LX3"):
-        repo.conn.execute("INSERT INTO termos_temporarios VALUES (?, ?, ?, ?, ?)", (codigo, codigo, codigo.lower(), run_id, AGORA))
+        repo.conn.execute("INSERT INTO termos_temporarios (codigo, texto, chave, run_id, criado_em) VALUES (?, ?, ?, ?, ?)", (codigo, codigo, codigo.lower(), run_id, AGORA))
     repo.conn.commit()
     assert repo.registrar_termo_temporario("novo", run_id, AGORA) == "LX4"
 
@@ -124,7 +125,7 @@ def test_sem_termos_temporarios_devolve_dicionario_vazio(repo):
 def test_termos_temporarios_em_ordem_numerica(repo):
     run_id = _run(repo)
     for codigo, texto in (("LX10", "dez"), ("LX2", "dois"), ("LX1", "um")):
-        repo.conn.execute("INSERT INTO termos_temporarios VALUES (?, ?, ?, ?, ?)", (codigo, texto, texto, run_id, AGORA))
+        repo.conn.execute("INSERT INTO termos_temporarios (codigo, texto, chave, run_id, criado_em) VALUES (?, ?, ?, ?, ?)", (codigo, texto, texto, run_id, AGORA))
     repo.conn.commit()
     t = repo.termos_temporarios()
     assert t == {"LX1": "um", "LX2": "dois", "LX10": "dez"}

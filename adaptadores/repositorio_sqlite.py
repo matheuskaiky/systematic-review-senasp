@@ -282,6 +282,7 @@ _COLUNAS_NOVAS = {
     "resultados_web": {"cidade": "TEXT"},
     "classificacoes": {"cidade": "TEXT"},
     "triagem_escopo": {"tipo_fonte": "TEXT", "pais_escopo": "TEXT", "topicos": "TEXT", "eixo": "TEXT", "recorte": "TEXT"},
+    "termos_temporarios": {"promovido_para": "TEXT"},
 }
 
 
@@ -2897,9 +2898,7 @@ class RepositorioSQLite:
             self.conn.rollback()
             raise
 
-    def termos_temporarios(self) -> dict:
-        """Retorna `{codigo: texto}` dos termos temporários, ordenados pelo número após `LX`."""
-        linhas = self.conn.execute("SELECT codigo, texto FROM termos_temporarios").fetchall()
+    def _ordenar_temporarios(self, linhas) -> dict[str, str]:
         prefixo = cadastro_termos.PREFIXO_TEMPORARIO_VIES
         pares = [(r["codigo"], r["texto"]) for r in linhas]
         pares.sort(
@@ -2912,19 +2911,29 @@ class RepositorioSQLite:
         )
         return dict(pares)
 
+    def termos_temporarios(self) -> dict:
+        """Retorna `{codigo: texto}` dos termos temporários ativos (não promovidos), ordenados pelo número após `LX`."""
+        linhas = self.conn.execute("SELECT codigo, texto FROM termos_temporarios WHERE promovido_para IS NULL").fetchall()
+        return self._ordenar_temporarios(linhas)
+
+    def textos_dos_temporarios(self) -> dict[str, str]:
+        """Retorna `{codigo: texto}` de todos os termos temporários, incluindo os promovidos."""
+        linhas = self.conn.execute("SELECT codigo, texto FROM termos_temporarios").fetchall()
+        return self._ordenar_temporarios(linhas)
+
     def registrar_termo_temporario(self, texto, run_id, agora) -> str:
-        """Registra ou reutiliza um código `LX<n>` para `texto` usando `chave_igualdade`."""
+        """Registra ou reutiliza um código `LX<n>` para `texto` usando `chave_igualdade` (ou o código promovido)."""
         chave = cadastro_termos.chave_igualdade(texto)
         try:
             if not self.conn.in_transaction:
                 self.conn.execute("BEGIN IMMEDIATE")
             existente = self.conn.execute(
-                "SELECT codigo FROM termos_temporarios WHERE chave = ?",
+                "SELECT codigo, promovido_para FROM termos_temporarios WHERE chave = ?",
                 (chave,),
             ).fetchone()
             if existente is not None:
                 self.conn.commit()
-                return existente["codigo"]
+                return existente["promovido_para"] or existente["codigo"]
             existentes = [
                 r["codigo"]
                 for r in self.conn.execute("SELECT codigo FROM termos_temporarios").fetchall()
@@ -3103,12 +3112,6 @@ class RepositorioSQLite:
             existentes = self.conn.execute("SELECT codigo, texto FROM termos_cadastro").fetchall()
             texto_limpo = cadastro_termos.limpar_texto_termo(texto, (r["texto"] for r in existentes))
             chave = cadastro_termos.chave_igualdade(texto_limpo)
-            temp = self.conn.execute("SELECT codigo FROM termos_temporarios WHERE chave = ?", (chave,)).fetchone()
-            if temp is not None:
-                raise cadastro_termos.ErroCadastroTermos(
-                    f"Este texto é o de uma consulta livre ({temp['codigo']}); "
-                    "a promoção a termo padrão ainda não está disponível."
-                )
 
             prefixo = cadastro_termos.prefixo_do_conjunto(conjunto)
             codigo = cadastro_termos.proximo_codigo(prefixo, (r["codigo"] for r in existentes), 1)
@@ -3120,10 +3123,21 @@ class RepositorioSQLite:
                 "VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (codigo, texto_limpo, chave, "pt", f"conjunto_{conjunto}", conjunto, agora),
             )
+            temp = self.conn.execute(
+                "SELECT codigo FROM termos_temporarios WHERE chave = ? AND promovido_para IS NULL",
+                (chave,),
+            ).fetchone()
+            texto_antes = None
+            if temp is not None:
+                texto_antes = temp["codigo"]
+                self.conn.execute(
+                    "UPDATE termos_temporarios SET promovido_para = ? WHERE codigo = ?",
+                    (codigo, texto_antes),
+                )
             self.conn.execute(
                 "INSERT INTO historico_termos (alvo, codigo, acao, texto_antes, texto_depois, usuario, em) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                ("termo", codigo, "criar", None, texto_limpo, usuario, agora),
+                ("termo", codigo, "criar", texto_antes, texto_limpo, usuario, agora),
             )
             self.conn.commit()
             return codigo

@@ -804,7 +804,7 @@ def triar_escopo(a):
     fab = Fabrica(simulado=a.simulado)
     repo, precos = fab.repo, _precos_triagem()
     banco_triagem = getattr(a, "banco", "real")
-    temporarios = repo.termos_temporarios() if banco_triagem == "vies" else None
+    temporarios = repo.textos_dos_temporarios() if banco_triagem == "vies" else None
     mapas = _mapas_termos_triagem(banco_triagem, temporarios)
     with _com_trava_de_coleta(repo):
         itens, resumo = triagem_escopo.selecionar(repo, fonte, mapas, cfg, a.amostra, a.estratificar,

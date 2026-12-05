@@ -1174,9 +1174,9 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
         return cadastro_termos.cadastro_de_linhas(linhas_termos, linhas_conjuntos)
 
     def termos_temporarios(self) -> dict[str, str]:
-        """Retorna `{codigo: texto}` das consultas livres em ordem numérica de `LX`."""
+        """Retorna `{codigo: texto}` das consultas livres ativas (não promovidas) em ordem numérica de `LX`."""
         try:
-            linhas = self._consulta("SELECT codigo, texto FROM termos_temporarios")
+            linhas = self._consulta("SELECT codigo, texto FROM termos_temporarios WHERE promovido_para IS NULL")
         except sqlite3.OperationalError:
             return {}
 
@@ -1188,52 +1188,84 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
 
         return {r["codigo"]: r["texto"] for r in sorted(linhas, key=_chave_lx)}
 
+    def promovido_de(self, codigo: str) -> str | None:
+        """Retorna o código padrão para o qual `codigo` foi promovido, ou `None`."""
+        try:
+            linhas = self._consulta(
+                "SELECT promovido_para FROM termos_temporarios WHERE codigo = ?",
+                (codigo,),
+            )
+        except sqlite3.OperationalError:
+            return None
+        if not linhas:
+            return None
+        return linhas[0]["promovido_para"]
+
+    def _contar_com_fallback(self, sql_com_join: str, sql_sem_join: str) -> dict[str, int]:
+        try:
+            linhas = self._consulta(sql_com_join)
+        except sqlite3.OperationalError:
+            try:
+                linhas = self._consulta(sql_sem_join)
+            except sqlite3.OperationalError:
+                return {}
+        return {r["cod"]: int(r["n"]) for r in linhas if r["cod"] is not None}
+
     def contagens_por_termo(self) -> dict[str, tuple[int, int]]:
         """Retorna `{codigo: (artigos, referencias)}` por dois agregados distintos."""
-        artigos: dict[str, int] = {}
-        try:
-            for r in self._consulta("SELECT termo_id, COUNT(DISTINCT artigo_id) AS n FROM ocorrencias GROUP BY termo_id"):
-                if r["termo_id"] is not None:
-                    artigos[r["termo_id"]] = int(r["n"])
-        except sqlite3.OperationalError:
-            pass
-
-        referencias: dict[str, int] = {}
-        try:
-            for r in self._consulta("SELECT consulta_id, COUNT(DISTINCT referencia_id) AS n FROM ocorrencias_web GROUP BY consulta_id"):
-                if r["consulta_id"] is not None:
-                    referencias[r["consulta_id"]] = int(r["n"])
-        except sqlite3.OperationalError:
-            pass
-
+        artigos = self._contar_com_fallback(
+            "SELECT COALESCE(t.promovido_para, o.termo_id) AS cod, COUNT(DISTINCT o.artigo_id) AS n "
+            "FROM ocorrencias o LEFT JOIN termos_temporarios t ON t.codigo = o.termo_id "
+            "GROUP BY COALESCE(t.promovido_para, o.termo_id)",
+            "SELECT termo_id AS cod, COUNT(DISTINCT artigo_id) AS n FROM ocorrencias GROUP BY termo_id",
+        )
+        referencias = self._contar_com_fallback(
+            "SELECT COALESCE(t.promovido_para, ow.consulta_id) AS cod, COUNT(DISTINCT ow.referencia_id) AS n "
+            "FROM ocorrencias_web ow LEFT JOIN termos_temporarios t ON t.codigo = ow.consulta_id "
+            "GROUP BY COALESCE(t.promovido_para, ow.consulta_id)",
+            "SELECT consulta_id AS cod, COUNT(DISTINCT referencia_id) AS n FROM ocorrencias_web GROUP BY consulta_id",
+        )
         codigos = set(artigos) | set(referencias)
         return {cod: (artigos.get(cod, 0), referencias.get(cod, 0)) for cod in codigos}
 
+    def _consultar_com_fallback(self, sql_com_join: str, sql_sem_join: str, codigo: str) -> list[dict]:
+        try:
+            return self._consulta(sql_com_join, (codigo,))
+        except sqlite3.OperationalError:
+            try:
+                return self._consulta(sql_sem_join, (codigo,))
+            except sqlite3.OperationalError:
+                return []
+
     def resultados_do_termo(self, codigo: str) -> dict:
-        """Retorna os artigos e referências distintos associados a `codigo`."""
-        try:
-            artigos = self._consulta(
-                "SELECT DISTINCT a.artigo_id, a.titulo, a.ano "
-                "FROM ocorrencias o "
-                "JOIN artigos a ON a.artigo_id = o.artigo_id "
-                "WHERE o.termo_id = ? "
-                "ORDER BY a.artigo_id",
-                (codigo,),
-            )
-        except sqlite3.OperationalError:
-            artigos = []
-
-        try:
-            referencias = self._consulta(
-                "SELECT DISTINCT r.referencia_id, r.url_original, r.dominio "
-                "FROM ocorrencias_web ow "
-                "JOIN referencias_web r ON r.referencia_id = ow.referencia_id "
-                "WHERE ow.consulta_id = ? "
-                "ORDER BY r.referencia_id",
-                (codigo,),
-            )
-        except sqlite3.OperationalError:
-            referencias = []
-
+        """Retorna os artigos e referências distintos associados a `codigo` (ou promovidos para ele)."""
+        artigos = self._consultar_com_fallback(
+            "SELECT DISTINCT a.artigo_id, a.titulo, a.ano "
+            "FROM ocorrencias o "
+            "JOIN artigos a ON a.artigo_id = o.artigo_id "
+            "LEFT JOIN termos_temporarios t ON t.codigo = o.termo_id "
+            "WHERE COALESCE(t.promovido_para, o.termo_id) = ? "
+            "ORDER BY a.artigo_id",
+            "SELECT DISTINCT a.artigo_id, a.titulo, a.ano "
+            "FROM ocorrencias o "
+            "JOIN artigos a ON a.artigo_id = o.artigo_id "
+            "WHERE o.termo_id = ? "
+            "ORDER BY a.artigo_id",
+            codigo,
+        )
+        referencias = self._consultar_com_fallback(
+            "SELECT DISTINCT r.referencia_id, r.url_original, r.dominio "
+            "FROM ocorrencias_web ow "
+            "JOIN referencias_web r ON r.referencia_id = ow.referencia_id "
+            "LEFT JOIN termos_temporarios t ON t.codigo = ow.consulta_id "
+            "WHERE COALESCE(t.promovido_para, ow.consulta_id) = ? "
+            "ORDER BY r.referencia_id",
+            "SELECT DISTINCT r.referencia_id, r.url_original, r.dominio "
+            "FROM ocorrencias_web ow "
+            "JOIN referencias_web r ON r.referencia_id = ow.referencia_id "
+            "WHERE ow.consulta_id = ? "
+            "ORDER BY r.referencia_id",
+            codigo,
+        )
         return {"artigos": artigos, "referencias": referencias}
 

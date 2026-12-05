@@ -177,7 +177,7 @@ def test_consultas_livres_listadas_em_ordem_numerica(p):
     cli, copia = p
     _carregar(copia)
     for cod, txt in (("LX2", "b"), ("LX10", '"reconhecimento facial" site:gov.br'), ("LX1", "a")):
-        _sql(copia, "INSERT INTO termos_temporarios VALUES (?, ?, ?, 'r', ?)", (cod, txt, CT.chave_igualdade(txt), AGORA))
+        _sql(copia, "INSERT INTO termos_temporarios (codigo, texto, chave, run_id, criado_em) VALUES (?, ?, ?, 'r', ?)", (cod, txt, CT.chave_igualdade(txt), AGORA))
     t = cli.get("/termos").text
     cab, linhas = _linhas(t, "termos-livres")
     assert cab == ["Código", "Consulta", "Artigos", "Referências"]
@@ -187,7 +187,7 @@ def test_consultas_livres_listadas_em_ordem_numerica(p):
 
 def test_consultas_livres_com_contagens_e_escape(p):
     cli, copia = p
-    _sql(copia, "INSERT INTO termos_temporarios VALUES ('LX1', '<i>z</i>', 'z', 'r', ?)", (AGORA,))
+    _sql(copia, "INSERT INTO termos_temporarios (codigo, texto, chave, run_id, criado_em) VALUES ('LX1', '<i>z</i>', 'z', 'r', ?)", (AGORA,))
     art = _sql(copia, "SELECT artigo_id FROM artigos LIMIT 1")[0][0]
     ch = _sql(copia, "SELECT chamada_id FROM chamadas LIMIT 1")[0][0]
     _sql(copia, "INSERT INTO ocorrencias (chamada_id, artigo_id, termo_id, run_id) VALUES (?, ?, 'LX1', 'r')", (ch, art))
@@ -199,7 +199,7 @@ def test_consultas_livres_com_contagens_e_escape(p):
 def test_codigo_temporario_fora_do_padrao_vai_para_o_fim(p):
     cli, copia = p
     for cod in ("LX2", "LX01", "outro", "LX1"):
-        _sql(copia, "INSERT INTO termos_temporarios VALUES (?, ?, ?, 'r', ?)", (cod, cod, cod.lower(), AGORA))
+        _sql(copia, "INSERT INTO termos_temporarios (codigo, texto, chave, run_id, criado_em) VALUES (?, ?, ?, 'r', ?)", (cod, cod, cod.lower(), AGORA))
     assert [l[0] for l in _linhas(cli.get("/termos").text, "termos-livres")[1]] == ["LX1", "LX2", "LX01", "outro"]
 
 

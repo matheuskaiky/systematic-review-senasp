@@ -69,6 +69,9 @@ def registrar(c):
         if texto is None:
             texto = c.leitura.termos_temporarios().get(codigo)
         if texto is None:
+            destino = c.leitura.promovido_de(codigo)
+            if destino:
+                return RedirectResponse(f"/termos/{destino}", status_code=303)
             return c.erro(
                 request,
                 404,

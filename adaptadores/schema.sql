@@ -1440,11 +1440,12 @@ CREATE TABLE IF NOT EXISTS embeddings (
 );
 
 CREATE TABLE IF NOT EXISTS termos_temporarios (
-    codigo    TEXT PRIMARY KEY,
-    texto     TEXT NOT NULL,
-    chave     TEXT NOT NULL UNIQUE,
-    run_id    TEXT NOT NULL,
-    criado_em TEXT NOT NULL
+    codigo         TEXT PRIMARY KEY,
+    texto          TEXT NOT NULL,
+    chave          TEXT NOT NULL UNIQUE,
+    run_id         TEXT NOT NULL,
+    criado_em      TEXT NOT NULL,
+    promovido_para TEXT
 );
 
 CREATE TABLE IF NOT EXISTS conjuntos_termos (

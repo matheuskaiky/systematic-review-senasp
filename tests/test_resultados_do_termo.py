@@ -90,7 +90,7 @@ def test_termo_do_cadastro_com_artigos_e_referencias(p):
 
 def test_consulta_livre_tambem_tem_pagina(p):
     cli, copia = p
-    _sql(copia, "INSERT INTO termos_temporarios VALUES ('LX1', 'consulta livre x', 'consulta livre x', 'r', ?)", (AGORA,))
+    _sql(copia, "INSERT INTO termos_temporarios (codigo, texto, chave, run_id, criado_em) VALUES ('LX1', 'consulta livre x', 'consulta livre x', 'r', ?)", (AGORA,))
     t = cli.get("/termos/LX1").text
     assert "<h1>Termo LX1</h1>" in t and "consulta livre x" in t and T_SEM_ART in t and T_SEM_REF in t
     assert "<h2>Artigos (0)</h2>" in t and "<h2>Referências (0)</h2>" in t
@@ -112,7 +112,7 @@ def test_fora_do_vies_nao_existe(demo, tmp_path):  # noqa: F811
 
 def test_codigos_da_pagina_termos_levam_aos_resultados(p):
     cli, copia = p
-    _sql(copia, "INSERT INTO termos_temporarios VALUES ('LX1', 'y', 'y', 'r', ?)", (AGORA,))
+    _sql(copia, "INSERT INTO termos_temporarios (codigo, texto, chave, run_id, criado_em) VALUES ('LX1', 'y', 'y', 'r', ?)", (AGORA,))
     t = cli.get("/termos").text
     assert '<a href="/termos/LC9">LC9</a>' in t and '<a href="/termos/LX1">LX1</a>' in t
 

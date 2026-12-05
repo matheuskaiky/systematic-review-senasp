@@ -1,6 +1,6 @@
 """Escrita do cadastro de termos do `vies` (D193, D201, D207): criar termo num conjunto ativo (código automático, nunca
 reaproveitado), arquivar e reativar (nada é apagado), cada mudança com uma linha de histórico. Um texto igual (chave da D201) a uma consulta
-livre temporária é recusado por enquanto; a promoção do temporário a termo padrão é outra fatia."""
+livre temporária promove o temporário (ver tests/test_promocao_termo.py)."""
 import threading
 
 import pytest
@@ -142,15 +142,7 @@ def test_no_postgres_criar_e_arquivar(pg_url):
         pool.close()
 
 
-# ---------------------------------------------------------------- texto igual a uma consulta livre (promoção: fatia F5c)
-def test_texto_igual_a_consulta_livre_e_recusado_por_enquanto(repo):
-    run = repo.iniciar_execucao("academico", "h", "{}", "teste00")
-    lx = repo.registrar_termo_temporario("Policiamento Preditivo", run, AGORA)
-    antes = (repo.cadastro_termos(), repo.termos_temporarios())
-    with pytest.raises(CT.ErroCadastroTermos) as e:
-        repo.criar_termo("A", "policiamento  preditivo", "ana", DEPOIS)
-    assert str(e.value) == f"Este texto é o de uma consulta livre ({lx}); a promoção a termo padrão ainda não está disponível."
-    assert (repo.cadastro_termos(), repo.termos_temporarios()) == antes and _hist(repo) == [] and not repo.conn.in_transaction
+# A promoção de uma consulta livre a termo padrão está em tests/test_promocao_termo.py.
 
 
 # ---------------------------------------------------------------- arquivar e reativar

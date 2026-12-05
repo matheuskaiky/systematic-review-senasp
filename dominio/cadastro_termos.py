@@ -54,8 +54,8 @@ def limpar_texto_termo(texto, outros, frase_exata=False) -> str:
         if '"' in t:
             raise ErroCadastroTermos("O texto do termo não pode ter aspas; o sistema as acrescenta.")
         t = '"' + t + '"'
-    chave = analises_vies._chave_texto(t)
-    if any(analises_vies._chave_texto(outro) == chave for outro in outros):
+    chave = chave_igualdade(t)
+    if any(chave_igualdade(outro) == chave for outro in outros):
         raise ErroCadastroTermos("Já existe um termo com este texto.")
     return t
 

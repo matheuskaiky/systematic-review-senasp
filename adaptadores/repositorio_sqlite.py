@@ -3078,3 +3078,93 @@ class RepositorioSQLite:
             (run_id,),
         ).fetchall()
         return [(r["codigo"], r["texto"]) for r in rows]
+
+    @staticmethod
+    def _validar_usuario_e_data(usuario, agora) -> None:
+        if not isinstance(usuario, str) or not isinstance(agora, str) or not usuario.strip() or not agora.strip():
+            raise cadastro_termos.ErroCadastroTermos("Usuário ou data inválidos.")
+
+    def criar_termo(self, conjunto, texto, usuario, agora) -> str:
+        """Cria um termo padrão no conjunto ativo e grava o histórico na mesma transação."""
+        self._validar_usuario_e_data(usuario, agora)
+        try:
+            if not self.conn.in_transaction:
+                self.conn.execute("BEGIN IMMEDIATE")
+            row_conj = (
+                self.conn.execute("SELECT arquivado FROM conjuntos_termos WHERE nome = ?", (conjunto,)).fetchone()
+                if isinstance(conjunto, str)
+                else None
+            )
+            if row_conj is None:
+                raise cadastro_termos.ErroCadastroTermos(f"Conjunto inexistente: {conjunto}.")
+            if bool(row_conj["arquivado"]):
+                raise cadastro_termos.ErroCadastroTermos(f"O conjunto {conjunto} está arquivado.")
+
+            existentes = self.conn.execute("SELECT codigo, texto FROM termos_cadastro").fetchall()
+            texto_limpo = cadastro_termos.limpar_texto_termo(texto, (r["texto"] for r in existentes))
+            chave = cadastro_termos.chave_igualdade(texto_limpo)
+            temp = self.conn.execute("SELECT codigo FROM termos_temporarios WHERE chave = ?", (chave,)).fetchone()
+            if temp is not None:
+                raise cadastro_termos.ErroCadastroTermos(
+                    f"Este texto é o de uma consulta livre ({temp['codigo']}); "
+                    "a promoção a termo padrão ainda não está disponível."
+                )
+
+            prefixo = cadastro_termos.prefixo_do_conjunto(conjunto)
+            codigo = cadastro_termos.proximo_codigo(prefixo, (r["codigo"] for r in existentes), 1)
+            if len(codigo) > len(prefixo) + 9:
+                raise cadastro_termos.ErroCadastroTermos(f"Códigos do conjunto {conjunto} esgotados.")
+
+            self.conn.execute(
+                "INSERT INTO termos_cadastro (codigo, texto, chave, idioma, grupo, conjunto, criado_em) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (codigo, texto_limpo, chave, "pt", f"conjunto_{conjunto}", conjunto, agora),
+            )
+            self.conn.execute(
+                "INSERT INTO historico_termos (alvo, codigo, acao, texto_antes, texto_depois, usuario, em) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                ("termo", codigo, "criar", None, texto_limpo, usuario, agora),
+            )
+            self.conn.commit()
+            return codigo
+        except BaseException:
+            self.conn.rollback()
+            raise
+
+    def _alterar_arquivado_termo(self, codigo, arquivado: bool, acao: str, usuario, agora) -> bool:
+        self._validar_usuario_e_data(usuario, agora)
+        try:
+            if not self.conn.in_transaction:
+                self.conn.execute("BEGIN IMMEDIATE")
+            row = (
+                self.conn.execute("SELECT arquivado FROM termos_cadastro WHERE codigo = ?", (codigo,)).fetchone()
+                if isinstance(codigo, str)
+                else None
+            )
+            if row is None:
+                raise cadastro_termos.ErroCadastroTermos(f"Termo inexistente: {codigo}.")
+            if bool(row["arquivado"]) == arquivado:
+                self.conn.commit()
+                return False
+            self.conn.execute(
+                "UPDATE termos_cadastro SET arquivado = ? WHERE codigo = ?",
+                (1 if arquivado else 0, codigo),
+            )
+            self.conn.execute(
+                "INSERT INTO historico_termos (alvo, codigo, acao, texto_antes, texto_depois, usuario, em) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                ("termo", codigo, acao, None, None, usuario, agora),
+            )
+            self.conn.commit()
+            return True
+        except BaseException:
+            self.conn.rollback()
+            raise
+
+    def arquivar_termo(self, codigo, usuario, agora) -> bool:
+        """Arquiva um termo do cadastro de forma idempotente."""
+        return self._alterar_arquivado_termo(codigo, True, "arquivar", usuario, agora)
+
+    def reativar_termo(self, codigo, usuario, agora) -> bool:
+        """Reativa um termo arquivado do cadastro de forma idempotente."""
+        return self._alterar_arquivado_termo(codigo, False, "reativar", usuario, agora)

@@ -61,7 +61,7 @@ LIMPEZA_OK = [
     ("a" * 300, [], True, '"' + "a" * 300 + '"'),                             # o limite vale para o texto digitado, sem as aspas
     ("viés algorítmico", ["outro texto", "viés"], False, "viés algorítmico"),
     ("reconhecimento facial", ["reconhecimento facial"], True, '"reconhecimento facial"'),   # sem aspas ≠ entre aspas
-    ("viés algoritmico", ["viés algorítmico"], False, "viés algoritmico"),   # acento diferente é outro texto
+    ("viés-algorítmico", ["viés algorítmico"], False, "viés-algorítmico"),   # hífen é outro texto (só caixa, acento e espaços somem)
 ]
 
 
@@ -94,6 +94,8 @@ LIMPEZA_ERRO = [
     ("viés algorítmico", ["viés algorítmico"], False, M_REPETIDO),  # forma Unicode (NFD x NFC)
     ("VIÉS ALGORÍTMICO", ["viés algorítmico"], False, M_REPETIDO),             # maiúscula acentuada
     ("reconhecimento facial", ['"Reconhecimento Facial"'], True, M_REPETIDO),  # comparado já entre aspas
+    ("viés algoritmico", ["viés algorítmico"], False, M_REPETIDO),           # D207: acento não distingue (chave_igualdade)
+    ("POLICIA PREDITIVA", ["polícia  preditiva"], False, M_REPETIDO),         # D207: caixa, acento e espaços juntos
     # combinações: vale o primeiro erro na ordem obrigatório, tamanho, controle, aspas, repetido
     ("a\n" * 200, [], False, M_TAMANHO),
     ('"a\nb"', [], True, M_CONTROLE),
@@ -111,9 +113,9 @@ def test_frase_exata_e_falsa_por_padrao():
     assert CT.limpar_texto_termo('com "aspas"', []) == 'com "aspas"'
 
 
-def test_repetido_usa_a_chave_de_texto_das_analises(monkeypatch):
-    """A comparação reusa `analises_vies._chave_texto` (chamada pelo módulo), não uma cópia."""
-    monkeypatch.setattr(analises_vies, "_chave_texto", lambda t: "mesma")
+def test_repetido_usa_a_chave_de_igualdade(monkeypatch):
+    """D207: a comparação de repetidos é a `chave_igualdade` da D201 (chamada pelo módulo), não uma cópia."""
+    monkeypatch.setattr(CT, "chave_igualdade", lambda t: "mesma")
     assert _erro(CT.limpar_texto_termo, "alfa", ["beta"]) == M_REPETIDO
 
 

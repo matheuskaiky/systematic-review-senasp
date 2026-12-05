@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "_nova_execucao.html" as nv with context %}
 {% import "_selos.html" as s %}
 {% import "_fichas.html" as fch with context %}
 {% block titulo %}Triagem de escopo pelo modelo{% endblock %}
@@ -21,8 +22,8 @@
     da resposta funciona, quantos itens o modelo manda para exclusão e se você concorda com eles, antes de ampliar para todos.{% if ver_custos %}
     Comece estimando o custo, sem nenhuma chamada:</p>
   <pre class="comando">{{ comando_estimar }}</pre>
-  <p class="explica">Depois, com a sua autorização do custo estimado, o mesmo comando sem <code>--estimar</code> grava os vereditos e esta página passa a mostrar os resultados.</p>
-  {% else %}</p>{% endif %}
+  <p class="explica">Depois, com a sua autorização do custo estimado, o mesmo comando sem <code>--estimar</code> grava os vereditos e esta página passa a mostrar os resultados.{{ nv.alternativa("triagem") }}</p>
+  {% else %}{{ nv.alternativa("triagem") }}</p>{% endif %}
 </section>
 {% else %}
 
@@ -36,7 +37,7 @@
   ({{ fmt.numero(resumo.n_chamadas) }} {{ fmt.pl(resumo.n_chamadas, "chamada", "chamadas") }}).{% endif %}</p>
 
 {% if not resumo.n_total %}
-{% if ver_detalhes_tecnicos %}<p class="vazio">Esta fonte ainda não tem itens avaliados{% if run %} nesta execução{% endif %}. Use a outra aba ou rode <code>python main.py triar-escopo --fonte {{ "artigos" if fonte == "artigo" else "web" }} --amostra 40 --estimar</code>.</p>{% else %}<p class="vazio">Esta fonte ainda não tem itens avaliados{% if run %} nesta execução{% endif %}. Use a outra aba.</p>{% endif %}
+{% if ver_detalhes_tecnicos %}<p class="vazio">Esta fonte ainda não tem itens avaliados{% if run %} nesta execução{% endif %}. Use a outra aba ou rode <code>python main.py triar-escopo --fonte {{ "artigos" if fonte == "artigo" else "web" }} --amostra 40 --estimar</code>.{{ nv.alternativa("triagem") }}</p>{% else %}<p class="vazio">Esta fonte ainda não tem itens avaliados{% if run %} nesta execução{% endif %}. Use a outra aba.{{ nv.alternativa("triagem") }}</p>{% endif %}
 {% else %}
 
 <section class="kpis" aria-label="Resumo">

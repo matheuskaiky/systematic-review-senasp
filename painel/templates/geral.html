@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "_nova_execucao.html" as nv with context %}
 {% from "_guia.html" import guia_leitura %}
 {% import "_prontidao.html" as pr with context %}
 {% block titulo %}Visão geral{% endblock %}
@@ -97,7 +98,7 @@
       </tbody>
     </table></div>
       {% elif b.comando_inicial %}
-    <p class="vazio">Nenhuma execução registrada ainda. Rode <code>{{ b.comando_inicial }}</code>.</p>
+    <p class="vazio">Nenhuma execução registrada ainda. Rode <code>{{ b.comando_inicial }}</code>.{{ nv.alternativa("busca") }}</p>
       {% endif %}
     {% endif %}
     {% if b.id == "administracao" and b.alteracoes %}

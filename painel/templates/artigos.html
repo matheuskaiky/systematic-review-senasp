@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "_nova_execucao.html" as nv with context %}
 {% import "_selos.html" as s %}
 {% import "_fichas.html" as f with context %}
 {% block titulo %}Artigos{% endblock %}
@@ -51,7 +52,7 @@
 {% if not res.itens and res.total %}
 <p class="vazio">Não há artigos nesta página: são {{ fmt.numero(res.total) }} em {{ paginas }} {{ fmt.pl(paginas, "página", "páginas") }}. <a href="/literatura/artigos?{{ base }}{{ '&' if base }}p=1">Ir para a primeira</a>.</p>
 {% elif not res.itens %}
-{% if filtros %}<p class="vazio">Nenhum artigo com estes filtros. <a href="/literatura/artigos">Limpar filtros</a>.</p>{% elif ver_detalhes_tecnicos %}<p class="vazio">Nenhum artigo com estes filtros. Rode <code>python main.py academico --termos T01 --paginas 1</code>.</p>{% else %}<p class="vazio">Ainda não há artigos.</p>{% endif %}
+{% if filtros %}<p class="vazio">Nenhum artigo com estes filtros. <a href="/literatura/artigos">Limpar filtros</a>.</p>{% elif ver_detalhes_tecnicos %}<p class="vazio">Nenhum artigo com estes filtros. Rode <code>python main.py academico --termos T01 --paginas 1</code>.{{ nv.alternativa("busca") }}</p>{% else %}<p class="vazio">Ainda não há artigos.{{ nv.alternativa("busca") }}</p>{% endif %}
 {% else %}
 <div class="tabela-rolavel"><table>
   <thead><tr><th>Título</th><th>Relevância</th><th>Brasil</th><th>Ano</th><th class="num">Citações</th><th class="num">Termos</th><th>Triagem (título e resumo)</th><th>Triagem LLM</th><th><span class="so-leitor">Ação</span></th></tr></thead>

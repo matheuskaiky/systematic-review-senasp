@@ -1,0 +1,5 @@
+{# Alternativa no painel para uma dica "python main.py ...": a Nova execução, na aba pedida, só onde a execução paga existe
+   e para quem pode abrir a página; a aba Triagem só quando a triagem pelo painel está configurada. #}
+{% macro alternativa(aba) -%}
+{% if ctx.tem_execucao_paga() and pode_seguir("/execucoes-pagas/nova?aba=" ~ aba) and (aba == "busca" or ctx.opcoes_triagem) %} No painel, use <a href="/execucoes-pagas/nova?aba={{ aba }}">Nova execução{% if aba == "triagem" %}, aba Triagem{% endif %}</a>.{% endif %}
+{%- endmacro %}

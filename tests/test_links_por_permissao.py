@@ -358,6 +358,8 @@ def test_rota_da_metodologia_filtra_pela_regra_do_pedido(clientes, monkeypatch):
 
 # ---------------- uma regra so nos modelos ----------------
 SO_DE_QUEM_VE_CHAMADAS = {"execucao.html", "execucoes.html", "chamadas.html", "chamada.html", "comparar.html"}
+# links de uma página para a sua própria rota (as abas da Nova execução): quem vê a página já pode abri-la
+PROPRIA_ROTA = {"execucao_paga_nova.html": "/execucoes-pagas/nova"}
 
 
 def _sem_marcas(texto):
@@ -390,6 +392,8 @@ def test_todo_link_literal_para_destino_restrito_passa_pela_regra():
             condicao = antes[se:antes.index("%}", se)] if se >= 0 else ""
             fechado = "{% endif %}" in antes[se:] if se >= 0 else True
             href = s[m.start() + 6:s.index('"', m.start() + 6)]
+            if href.split("?")[0] == PROPRIA_ROTA.get(arq.name):
+                continue
             partes = [x for x in re.split(r"\{\{(.*?)\}\}", href) if x.strip()]      # trechos literais e expressoes, alternados
             exato = _argumento_de_pode_seguir(condicao) == _sem_marcas("".join(partes))
             if fechado or not exato:

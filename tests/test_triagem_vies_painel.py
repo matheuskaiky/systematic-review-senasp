@@ -135,7 +135,7 @@ def test_pagina_da_referencia_mostra_consultas_por_extenso_e_a_triagem(banco, tm
     r = _cli(banco, tmp_path).get(f"/literatura/referencias/web/{ref}")
     assert r.status_code == 200
     html = r.text
-    assert '<p class="trilha"><a href="/literatura">Literatura</a> › <a href="/literatura/referencias">referências</a> › W-' in html
+    assert '<p class="trilha"><a href="/literatura">Literatura</a> › <a href="/literatura/referencias">Referências</a> › W-' in html
     for cid in ("LA1", "LA2", "LB1"):
         assert f"<td>{TERMOS[cid]} <small><code>{cid}</code></small></td>" in html
     assert '<a href="https://comum.org/x" rel="noopener noreferrer" target="_blank">https://comum.org/x</a>' in html

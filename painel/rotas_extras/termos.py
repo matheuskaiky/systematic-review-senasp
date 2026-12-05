@@ -82,6 +82,8 @@ def registrar(c):
 
         pode_editar = "editar_termos" in c.perms(request)
         pode_corrigir = pode_editar and do_cadastro and c.leitura.consulta_de_origem(codigo) is None
+        historico = c.leitura.historico_cadastro("termo", codigo) if do_cadastro else []
+        ver_nomes = "ver_nomes_revisores" in c.perms(request)
         res = c.leitura.resultados_do_termo(codigo)
         return c.pagina(
             request,
@@ -93,6 +95,8 @@ def registrar(c):
             pode_editar=pode_editar,
             do_cadastro=do_cadastro,
             pode_corrigir=pode_corrigir,
+            historico=historico,
+            ver_nomes=ver_nomes,
         )
 
     async def _checar_escrita_vies(request: Request):

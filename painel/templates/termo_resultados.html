@@ -33,4 +33,12 @@
   {% endfor %}</tbody>
 </table></div>
 {% endif %}
+{% if historico %}
+<article class="cartao">
+  <h2>Histórico do termo</h2>
+  <ul class="historico">{% for h in historico %}
+    <li><strong>{{ h.usuario if ver_nomes else "Editor" }}</strong> · {{ fmt.data_hora(h.em) }} · {% if h.acao == "carga" %}carga inicial: «{{ h.texto_depois }}»{% elif h.acao == "criar" %}{% if h.texto_antes is none %}criação: «{{ h.texto_depois }}»{% else %}criação a partir da consulta livre {{ h.texto_antes }}: «{{ h.texto_depois }}»{% endif %}{% elif h.acao == "corrigir" %}correção: «{{ h.texto_antes }}» → «{{ h.texto_depois }}»{% elif h.acao == "arquivar" %}arquivamento{% elif h.acao == "reativar" %}reativação{% else %}{{ h.acao }}{% endif %}</li>
+  {% endfor %}</ul>
+</article>
+{% endif %}
 {% endblock %}

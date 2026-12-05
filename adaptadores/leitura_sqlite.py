@@ -1214,6 +1214,17 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
             return None
         return linhas[0]["codigo"]
 
+    def historico_cadastro(self, alvo: str, codigo: str) -> list[dict]:
+        """Retorna o histórico cronológico de `codigo` para `alvo` (`termo` ou `conjunto`)."""
+        try:
+            return self._consulta(
+                "SELECT acao, texto_antes, texto_depois, usuario, em "
+                "FROM historico_termos WHERE alvo = ? AND codigo = ? ORDER BY historico_id",
+                (alvo, codigo),
+            )
+        except sqlite3.OperationalError:
+            return []
+
     def _contar_com_fallback(self, sql_com_join: str, sql_sem_join: str) -> dict[str, int]:
         try:
             linhas = self._consulta(sql_com_join)

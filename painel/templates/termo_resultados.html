@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titulo %}Termo {{ codigo }}{% endblock %}
+{% block conteudo %}
+<h1>Termo {{ codigo }}</h1>
+<p class="sub">{{ texto }}</p>
+<p><a href="/termos">Voltar aos termos</a></p>
+<h2>Artigos ({{ artigos|length }})</h2>
+{% if not artigos %}
+<p class="vazio">Nenhum artigo encontrado por este termo.</p>
+{% else %}
+<div class="tabela-rolavel"><table id="resultados-artigos">
+  <thead><tr><th>Título</th><th class="num">Ano</th></tr></thead>
+  <tbody>{% for a in artigos %}
+    <tr><td><a href="/literatura/artigos/{{ a.artigo_id }}">{{ a.titulo }}</a></td><td class="num">{{ a.ano if a.ano is not none else "s/ano" }}</td></tr>
+  {% endfor %}</tbody>
+</table></div>
+{% endif %}
+<h2>Referências ({{ referencias|length }})</h2>
+{% if not referencias %}
+<p class="vazio">Nenhuma referência encontrada por este termo.</p>
+{% else %}
+<div class="tabela-rolavel"><table id="resultados-referencias">
+  <thead><tr><th>Endereço</th><th>Domínio</th></tr></thead>
+  <tbody>{% for r in referencias %}
+    <tr><td><a href="/literatura/referencias/web/{{ r.referencia_id }}">{{ r.url_original }}</a></td><td>{{ r.dominio }}</td></tr>
+  {% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endblock %}

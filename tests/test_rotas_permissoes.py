@@ -59,6 +59,7 @@ REGRAS = (
     ("GET", "/observatorio", "ver_painel"),
     ("GET", "/observatorio/obras", "ver_painel"),
     ("GET", "/termos", "ver_painel"),
+    ("GET", "/termos/{codigo}", "ver_painel"),
     ("GET", "/sobre", "ver_painel"),
     ("GET", "/buscar-texto", "ver_painel"),
     ("GET", "/solucoes", "ver_painel"),
@@ -300,7 +301,7 @@ def _pares_registrados(app):
 
 def test_toda_rota_registrada_tem_regra_explicita(app_completo):
     pares = _pares_registrados(app_completo)
-    assert len(pares) == 96                       # os 95 pares da tabela e o HEAD que a rota de envios declara
+    assert len(pares) == 97                       # os 96 pares da tabela e o HEAD que a rota de envios declara
     sem_regra = sorted((m, p) for m, p in pares if A.regra_explicita("GET" if m == "HEAD" else m, _exemplo(p)) is None)
     assert sem_regra == []
 

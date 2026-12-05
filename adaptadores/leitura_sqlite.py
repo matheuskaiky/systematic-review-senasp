@@ -1209,3 +1209,31 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
         codigos = set(artigos) | set(referencias)
         return {cod: (artigos.get(cod, 0), referencias.get(cod, 0)) for cod in codigos}
 
+    def resultados_do_termo(self, codigo: str) -> dict:
+        """Retorna os artigos e referências distintos associados a `codigo`."""
+        try:
+            artigos = self._consulta(
+                "SELECT DISTINCT a.artigo_id, a.titulo, a.ano "
+                "FROM ocorrencias o "
+                "JOIN artigos a ON a.artigo_id = o.artigo_id "
+                "WHERE o.termo_id = ? "
+                "ORDER BY a.artigo_id",
+                (codigo,),
+            )
+        except sqlite3.OperationalError:
+            artigos = []
+
+        try:
+            referencias = self._consulta(
+                "SELECT DISTINCT r.referencia_id, r.url_original, r.dominio "
+                "FROM ocorrencias_web ow "
+                "JOIN referencias_web r ON r.referencia_id = ow.referencia_id "
+                "WHERE ow.consulta_id = ? "
+                "ORDER BY r.referencia_id",
+                (codigo,),
+            )
+        except sqlite3.OperationalError:
+            referencias = []
+
+        return {"artigos": artigos, "referencias": referencias}
+

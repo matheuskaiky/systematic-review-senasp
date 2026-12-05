@@ -11,7 +11,7 @@
 <div class="tabela-rolavel"><table id="termos-{{ cj.nome }}">
   <thead><tr><th>Código</th><th>Termo</th><th class="num">Artigos</th><th class="num">Referências</th><th>Situação</th></tr></thead>
   <tbody>{% for t in por_conjunto.get(cj.nome, ()) %}
-    <tr><td><code>{{ t.id }}</code></td><td>{{ t.texto }}</td><td class="num">{{ contagens.get(t.id, (0, 0))[0] }}</td><td class="num">{{ contagens.get(t.id, (0, 0))[1] }}</td><td>{{ "arquivado" if t.arquivado else "ativo" }}</td></tr>
+    <tr><td><a href="/termos/{{ t.id }}">{{ t.id }}</a></td><td>{{ t.texto }}</td><td class="num">{{ contagens.get(t.id, (0, 0))[0] }}</td><td class="num">{{ contagens.get(t.id, (0, 0))[1] }}</td><td>{{ "arquivado" if t.arquivado else "ativo" }}</td></tr>
   {% endfor %}</tbody>
 </table></div>
 {% endfor %}
@@ -23,7 +23,7 @@
 <div class="tabela-rolavel"><table id="termos-livres">
   <thead><tr><th>Código</th><th>Consulta</th><th class="num">Artigos</th><th class="num">Referências</th></tr></thead>
   <tbody>{% for cod, texto in temporarios.items() %}
-    <tr><td><code>{{ cod }}</code></td><td>{{ texto }}</td><td class="num">{{ contagens.get(cod, (0, 0))[0] }}</td><td class="num">{{ contagens.get(cod, (0, 0))[1] }}</td></tr>
+    <tr><td><a href="/termos/{{ cod }}">{{ cod }}</a></td><td>{{ texto }}</td><td class="num">{{ contagens.get(cod, (0, 0))[0] }}</td><td class="num">{{ contagens.get(cod, (0, 0))[1] }}</td></tr>
   {% endfor %}</tbody>
 </table></div>
 {% endif %}

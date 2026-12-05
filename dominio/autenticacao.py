@@ -177,6 +177,7 @@ REGRAS_ROTAS = (
     ("GET", "/observatorio", "ver_painel"),
     ("GET", "/observatorio/obras", "ver_painel"),
     ("GET", "/termos", "ver_painel"),
+    ("GET", "/termos/{codigo}", "ver_painel"),
     ("GET", "/sobre", "ver_painel"),
     ("GET", "/buscar-texto", "ver_painel"),
     ("GET", "/solucoes", "ver_painel"),

@@ -1446,3 +1446,42 @@ CREATE TABLE IF NOT EXISTS termos_temporarios (
     run_id    TEXT NOT NULL,
     criado_em TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS conjuntos_termos (
+    nome      TEXT PRIMARY KEY,
+    descricao TEXT NOT NULL,
+    arquivado INTEGER NOT NULL DEFAULT 0 CHECK (arquivado IN (0, 1)),
+    criado_em TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS termos_cadastro (
+    codigo    TEXT PRIMARY KEY,
+    texto     TEXT NOT NULL,
+    chave     TEXT NOT NULL UNIQUE,
+    idioma    TEXT NOT NULL,
+    grupo     TEXT NOT NULL,
+    conjunto  TEXT NOT NULL REFERENCES conjuntos_termos(nome),
+    pai       TEXT NOT NULL DEFAULT '',
+    variante  TEXT NOT NULL DEFAULT '',
+    arquivado INTEGER NOT NULL DEFAULT 0 CHECK (arquivado IN (0, 1)),
+    criado_em TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS historico_termos (
+    historico_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    alvo         TEXT NOT NULL CHECK (alvo IN ('termo', 'conjunto')),
+    codigo       TEXT NOT NULL,
+    acao         TEXT NOT NULL CHECK (acao IN ('carga', 'criar', 'corrigir', 'arquivar', 'reativar')),
+    texto_antes  TEXT,
+    texto_depois TEXT,
+    usuario      TEXT NOT NULL,
+    em           TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS execucao_consultas (
+    run_id TEXT NOT NULL,
+    ordem  INTEGER NOT NULL,
+    codigo TEXT NOT NULL,
+    texto  TEXT NOT NULL,
+    PRIMARY KEY (run_id, ordem)
+);

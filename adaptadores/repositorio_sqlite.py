@@ -2939,3 +2939,165 @@ class RepositorioSQLite:
         except BaseException:
             self.conn.rollback()
             raise
+
+    def garantir_cadastro(self, conjuntos, agora) -> bool:
+        """Carrega os conjuntos iniciais no cadastro de termos se ele ainda estiver vazio."""
+        try:
+            if not self.conn.in_transaction:
+                self.conn.execute("BEGIN IMMEDIATE")
+            if (
+                self.conn.execute("SELECT 1 FROM termos_cadastro LIMIT 1").fetchone() is not None
+                or self.conn.execute("SELECT 1 FROM conjuntos_termos LIMIT 1").fetchone() is not None
+            ):
+                self.conn.commit()
+                return False
+
+            if not isinstance(conjuntos, dict) or not conjuntos:
+                raise cadastro_termos.ErroCadastroTermos("A carga inicial precisa de ao menos um conjunto.")
+
+            codigos_vistos: set[str] = set()
+            chaves_vistas: set[str] = set()
+            conjuntos_lidos: list[tuple[str, list[tuple[str, str, str, str, str]]]] = []
+            for nome, termos in conjuntos.items():
+                if not isinstance(nome, str) or len(nome) != 1 or not ("A" <= nome <= "Z") or nome == "X":
+                    raise cadastro_termos.ErroCadastroTermos(f"Conjunto inválido na carga inicial: {nome}.")
+                termos_lista = list(termos)
+                if not termos_lista:
+                    raise cadastro_termos.ErroCadastroTermos(f"A carga inicial precisa de ao menos um termo no conjunto {nome}.")
+                prefixo = cadastro_termos.prefixo_do_conjunto(nome)
+                padrao = re.compile(re.escape(prefixo) + r"[1-9][0-9]{0,8}")
+                itens_validados: list[tuple[str, str, str, str, str]] = []
+                for termo in termos_lista:
+                    texto = cadastro_termos.limpar_texto_termo(termo.query, ())
+                    if not isinstance(termo.id, str) or not padrao.fullmatch(termo.id):
+                        raise cadastro_termos.ErroCadastroTermos(f"Código fora do conjunto na carga inicial: {termo.id}.")
+                    if termo.id in codigos_vistos:
+                        raise cadastro_termos.ErroCadastroTermos(f"Código repetido na carga inicial: {termo.id}.")
+                    chave = cadastro_termos.chave_igualdade(texto)
+                    if chave in chaves_vistas:
+                        raise cadastro_termos.ErroCadastroTermos(f"Termo repetido na carga inicial: {termo.id}.")
+                    codigos_vistos.add(termo.id)
+                    chaves_vistas.add(chave)
+                    itens_validados.append((termo.id, texto, chave, termo.idioma, termo.grupo))
+                conjuntos_lidos.append((nome, itens_validados))
+
+            descricao = "Conjunto carregado de config/consultas.py"
+            for nome, _ in conjuntos_lidos:
+                self.conn.execute(
+                    "INSERT INTO conjuntos_termos (nome, descricao, criado_em) VALUES (?, ?, ?)",
+                    (nome, descricao, agora),
+                )
+            for nome, itens_validados in conjuntos_lidos:
+                for codigo, texto, chave, idioma, grupo in itens_validados:
+                    self.conn.execute(
+                        "INSERT INTO termos_cadastro (codigo, texto, chave, idioma, grupo, conjunto, criado_em) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        (codigo, texto, chave, idioma, grupo, nome, agora),
+                    )
+            for nome, _ in conjuntos_lidos:
+                self.conn.execute(
+                    "INSERT INTO historico_termos (alvo, codigo, acao, texto_antes, texto_depois, usuario, em) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    ("conjunto", nome, "carga", None, descricao, "sistema", agora),
+                )
+            for _, itens_validados in conjuntos_lidos:
+                for codigo, texto, _, _, _ in itens_validados:
+                    self.conn.execute(
+                        "INSERT INTO historico_termos (alvo, codigo, acao, texto_antes, texto_depois, usuario, em) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        ("termo", codigo, "carga", None, texto, "sistema", agora),
+                    )
+            self.conn.commit()
+            return True
+        except BaseException:
+            self.conn.rollback()
+            raise
+
+    def cadastro_termos(self) -> tuple[list[cadastro_termos.TermoCadastro], list[cadastro_termos.ConjuntoCadastro]]:
+        """Retorna os termos (ordenados por conjunto e número) e os conjuntos do cadastro."""
+        conjuntos = [
+            cadastro_termos.ConjuntoCadastro(
+                nome=r["nome"],
+                descricao=r["descricao"],
+                arquivado=bool(r["arquivado"]),
+            )
+            for r in self.conn.execute("SELECT nome, descricao, arquivado FROM conjuntos_termos ORDER BY nome").fetchall()
+        ]
+        linhas_termos = self.conn.execute(
+            "SELECT codigo, texto, idioma, grupo, conjunto, pai, variante, arquivado FROM termos_cadastro"
+        ).fetchall()
+
+        def _chave_ordem(r):
+            m = re.search(r"([0-9]+)$", r["codigo"])
+            return (r["conjunto"], int(m.group(1)) if m else 0, r["codigo"])
+
+        termos = [
+            cadastro_termos.TermoCadastro(
+                id=r["codigo"],
+                texto=r["texto"],
+                idioma=r["idioma"],
+                grupo=r["grupo"],
+                conjunto=r["conjunto"],
+                pai=r["pai"],
+                variante=r["variante"],
+                arquivado=bool(r["arquivado"]),
+            )
+            for r in sorted(linhas_termos, key=_chave_ordem)
+        ]
+        return termos, conjuntos
+
+    def versao_cadastro(self) -> str:
+        """Retorna a versão canônica do cadastro atual."""
+        return cadastro_termos.versao_cadastro(*self.cadastro_termos())
+
+    def registrar_consultas_da_execucao(self, run_id, itens) -> None:
+        """Grava a lista ordenada `(codigo, texto)` de consultas usadas na execução `run_id`."""
+        if isinstance(itens, (str, bytes)):
+            raise ValueError("Consultas da execução inválidas.")
+        try:
+            lista = list(itens)
+        except TypeError as exc:
+            raise ValueError("Consultas da execução inválidas.") from exc
+        if not lista:
+            raise ValueError("Consultas da execução inválidas.")
+        normalizados: list[tuple[str, str]] = []
+        for item in lista:
+            if not isinstance(item, (tuple, list)) or len(item) != 2:
+                raise ValueError("Consultas da execução inválidas.")
+            codigo, texto = item
+            if not isinstance(codigo, str) or not isinstance(texto, str) or not codigo.strip() or not texto.strip():
+                raise ValueError("Consultas da execução inválidas.")
+            normalizados.append((codigo, texto))
+
+        try:
+            if not self.conn.in_transaction:
+                self.conn.execute("BEGIN IMMEDIATE")
+            existentes = [
+                (r["codigo"], r["texto"])
+                for r in self.conn.execute(
+                    "SELECT codigo, texto FROM execucao_consultas WHERE run_id = ? ORDER BY ordem",
+                    (run_id,),
+                ).fetchall()
+            ]
+            if existentes:
+                if existentes == normalizados:
+                    self.conn.commit()
+                    return
+                raise ValueError("As consultas desta execução já foram gravadas com outro conteúdo.")
+            for ordem, (codigo, texto) in enumerate(normalizados, 1):
+                self.conn.execute(
+                    "INSERT INTO execucao_consultas (run_id, ordem, codigo, texto) VALUES (?, ?, ?, ?)",
+                    (run_id, ordem, codigo, texto),
+                )
+            self.conn.commit()
+        except BaseException:
+            self.conn.rollback()
+            raise
+
+    def consultas_da_execucao(self, run_id) -> list[tuple[str, str]]:
+        """Retorna as consultas registradas para `run_id`, na ordem de execução."""
+        rows = self.conn.execute(
+            "SELECT codigo, texto FROM execucao_consultas WHERE run_id = ? ORDER BY ordem",
+            (run_id,),
+        ).fetchall()
+        return [(r["codigo"], r["texto"]) for r in rows]

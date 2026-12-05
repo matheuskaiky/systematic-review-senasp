@@ -181,3 +181,28 @@ def cadastro_de_linhas(linhas_termos, linhas_conjuntos) -> tuple[list[TermoCadas
         for r in sorted(linhas_termos, key=lambda r: (r["conjunto"], _numero_do_codigo(r["codigo"]), r["codigo"]))
     ]
     return termos, conjuntos
+
+
+def opcoes_do_cadastro(termos, conjuntos) -> dict | None:
+    """Converte `(termos, conjuntos)` do cadastro nas opções ativas do painel, ou `None` se `termos` estiver vazio."""
+    if not termos:
+        return None
+    conjuntos_ativos = {c.nome for c in conjuntos if not c.arquivado}
+    ativos = [t for t in termos if not t.arquivado and t.conjunto in conjuntos_ativos]
+    return {
+        "termos": {t.id: t.texto for t in ativos},
+        "conjunto_da_consulta": {t.id: t.conjunto for t in ativos},
+        "conjuntos": tuple(c.nome for c in conjuntos if not c.arquivado),
+    }
+
+
+def vigente_do_cadastro(termos, conjuntos) -> tuple[list[modelos.Termo], dict[str, tuple[modelos.Termo, ...]], str]:
+    """Converte `(termos, conjuntos)` do cadastro em `(lista_termos, por_conjunto, versao)` para buscas e estimativa."""
+    conjuntos_ativos = {c.nome for c in conjuntos if not c.arquivado}
+    ativos = [t for t in termos if not t.arquivado and t.conjunto in conjuntos_ativos]
+    lista = [modelos.Termo(t.id, t.texto, t.idioma, f"conjunto_{t.conjunto}", t.pai) for t in ativos]
+    agrupados: dict[str, list[modelos.Termo]] = {c.nome: [] for c in conjuntos if not c.arquivado}
+    for t, modelo in zip(ativos, lista):
+        agrupados[t.conjunto].append(modelo)
+    por_conjunto = {nome: tuple(itens) for nome, itens in agrupados.items() if itens}
+    return lista, por_conjunto, versao_cadastro(termos, conjuntos)

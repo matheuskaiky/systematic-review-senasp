@@ -1,5 +1,6 @@
 """Página "Nova execução paga": formulários da busca acadêmica e de literatura, prévia e criação do pedido."""
 
+import dataclasses
 from datetime import datetime, timezone
 import json
 import re
@@ -10,7 +11,7 @@ from fastapi import Request
 
 from aplicacao import execucao_paga_painel
 from aplicacao.execucao_paga_painel import limite_mensal_efetivo
-from dominio import autenticacao, execucao_paga, parametros_coleta
+from dominio import autenticacao, cadastro_termos, execucao_paga, parametros_coleta
 from painel import rotulos
 
 M_FORMULARIO = "Formulário inválido: escolha a busca acadêmica, a de literatura, a estadual ou a triagem de escopo."
@@ -230,7 +231,25 @@ def _pedido_tem_consultas_livres(pedido, usuario_id) -> bool:
     return isinstance(argumentos, list) and "--consultas-livres" in argumentos
 
 
-def _render_previa(c, request: Request, *, status: int, argumentos, previa, motivos):
+def _vigente(c):
+    termos_cad, conjuntos_cad = c.leitura.cadastro_termos()
+    op = cadastro_termos.opcoes_do_cadastro(termos_cad, conjuntos_cad)
+    if op is None:
+        return c.contexto.termos, c.contexto.conjunto_da_consulta, c.contexto.opcoes_busca_geral
+    base = c.contexto.opcoes_busca_geral
+    opcoes = (
+        dataclasses.replace(
+            base,
+            termos_por_banco={"vies": tuple(op["termos"])},
+            conjuntos=op["conjuntos"],
+        )
+        if base is not None
+        else None
+    )
+    return op["termos"], op["conjunto_da_consulta"], opcoes
+
+
+def _render_previa(c, request: Request, *, status: int, argumentos, previa, motivos, termos=None, conjunto_da_consulta=None):
     teto_pesquisa = c.contexto.execucao_paga.teto_mensal_global_usd
     return _sem_cache(
         c.pagina(
@@ -239,7 +258,11 @@ def _render_previa(c, request: Request, *, status: int, argumentos, previa, moti
             status=status,
             argumentos=argumentos,
             comando_texto=shlex.join(["python", "main.py", *argumentos]) if argumentos else None,
-            legenda=legenda_da_execucao(argumentos or (), c.contexto.termos, c.contexto.conjunto_da_consulta),
+            legenda=legenda_da_execucao(
+                argumentos or (),
+                c.contexto.termos if termos is None else termos,
+                c.contexto.conjunto_da_consulta if conjunto_da_consulta is None else conjunto_da_consulta,
+            ),
             previa=previa,
             motivos=execucao_paga.motivos_para_quem_ve(motivos, "ver_custos" in c.perms(request)),
             estimativa_texto=_formatar_se_valido(previa.estimativa_usd) if previa is not None else None,
@@ -290,10 +313,10 @@ def registrar(c) -> None:
             else None
         )
 
-        opcoes = c.contexto.opcoes_busca_geral
+        termos_textos, conjunto_da_consulta, opcoes = _vigente(c)
         consultas_conj: dict[str, list[tuple[str, str]]] = {}
-        for tid, k_conj in c.contexto.conjunto_da_consulta.items():
-            consultas_conj.setdefault(k_conj, []).append((tid, c.contexto.termos.get(tid, "")))
+        for tid, k_conj in conjunto_da_consulta.items():
+            consultas_conj.setdefault(k_conj, []).append((tid, termos_textos.get(tid, "")))
         conjuntos = [
             {"codigo": k, "n": len(consultas_conj.get(k, ())), "consultas": consultas_conj.get(k, [])}
             for k in (opcoes.conjuntos if opcoes is not None else ())
@@ -326,6 +349,7 @@ def registrar(c) -> None:
                 ufs_estadual=ufs_estadual,
                 tecnologias_estadual=tecnologias_estadual,
                 perfis_estadual=perfis_estadual,
+                termos_textos=termos_textos,
                 consultas_livres=("usar_consultas_livres" in c.perms(request)),
             )
         )
@@ -355,13 +379,14 @@ def registrar(c) -> None:
                 c, request, status=403, argumentos=None, previa=None, motivos=(M_SEM_CONSULTAS_LIVRES,)
             )
 
+        termos_textos, conjunto_da_consulta, opcoes_busca = _vigente(c)
         try:
             if cmd == "triar-escopo":
                 argumentos = parametros_coleta.comando_triagem(valores, c.contexto.opcoes_triagem)
             elif cmd == "busca-web":
                 argumentos = parametros_coleta.comando_estadual("busca-web", valores, c.contexto.opcoes_estadual)
             else:
-                argumentos = parametros_coleta.comando_equivalente(cmd, valores, c.contexto.opcoes_busca_geral)
+                argumentos = parametros_coleta.comando_equivalente(cmd, valores, opcoes_busca)
         except ValueError as e:
             motivos = e.erros if isinstance(e, parametros_coleta.ErroParametrosColeta) else (str(e),)
             return _render_previa(c, request, status=400, argumentos=None, previa=None, motivos=motivos)
@@ -374,7 +399,10 @@ def registrar(c) -> None:
             return _sem_cache(c.contas_ocupadas(request))
 
         if motivo is not None:
-            return _render_previa(c, request, status=403, argumentos=argumentos, previa=None, motivos=(motivo,))
+            return _render_previa(
+                c, request, status=403, argumentos=argumentos, previa=None, motivos=(motivo,),
+                termos=termos_textos, conjunto_da_consulta=conjunto_da_consulta,
+            )
 
         repo = c.novo_repositorio()
         try:
@@ -394,7 +422,10 @@ def registrar(c) -> None:
         finally:
             repo.fechar()
 
-        return _render_previa(c, request, status=200, argumentos=argumentos, previa=previa, motivos=previa.motivos)
+        return _render_previa(
+            c, request, status=200, argumentos=argumentos, previa=previa, motivos=previa.motivos,
+            termos=termos_textos, conjunto_da_consulta=conjunto_da_consulta,
+        )
 
     @c.app.post("/execucoes-pagas/confirmar")
     async def execucao_paga_confirmacao_view(request: Request):

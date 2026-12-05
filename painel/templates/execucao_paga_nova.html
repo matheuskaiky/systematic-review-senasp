@@ -21,7 +21,7 @@
     <fieldset class="ep-opcoes">
       <legend>Termos (sem nenhum marcado, valem todos os termos do banco)</legend>
       {% for tid in termos_ids %}
-      <label class="ep-opcao"><input type="checkbox" name="termos" value="{{ tid }}"{% if motivo %} disabled{% endif %}><span class="ep-termo">{{ tid }}</span><span>{{ ctx.termos.get(tid, '') }}</span></label>
+      <label class="ep-opcao"><input type="checkbox" name="termos" value="{{ tid }}"{% if motivo %} disabled{% endif %}><span class="ep-termo">{{ tid }}</span><span>{{ termos_textos.get(tid, '') }}</span></label>
       {% endfor %}
     </fieldset>
     {% if consultas_livres %}

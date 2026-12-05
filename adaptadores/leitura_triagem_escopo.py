@@ -209,13 +209,14 @@ class LeituraTriagemEscopo:
 
     def triagens_vies(self, versao):
         """{(fonte, item_id): linha} com a triagem mais recente de cada artigo e referencia feita com o prompt `versao` (o
-        da busca de vies), numa passada so. Usa `te.*`: num banco ainda sem as colunas novas, as linhas vem sem elas."""
+        da busca de vies) ou com um prompt alterado sobre ela ("<versao>+p<sha12>"), numa passada so. Usa `te.*`: num banco
+        ainda sem as colunas novas, as linhas vem sem elas."""
         if not versao or not self.tem_triagem_escopo():
             return {}
         linhas = self._consulta("""SELECT * FROM (
                 SELECT te.*, ROW_NUMBER() OVER (PARTITION BY te.fonte, te.item_id ORDER BY te.criado_em DESC, te.id DESC) AS pos
-                FROM triagem_escopo te WHERE te.fonte IN ('artigo', 'referencia') AND te.uf = '' AND te.prompt_versao = ?) x
-            WHERE x.pos = 1""", (versao,))
+                FROM triagem_escopo te WHERE te.fonte IN ('artigo', 'referencia') AND te.uf = '' AND (te.prompt_versao = ? OR (length(te.prompt_versao) = ? AND substr(te.prompt_versao, 1, ?) = ?))) x
+            WHERE x.pos = 1""", (versao, len(versao) + 14, len(versao) + 2, versao + "+p"))
         return {(l["fonte"], l["item_id"]): l for l in linhas}
 
     # ---------- artigos na lista e na fila: o que esta oculto pelo modelo ----------

@@ -43,6 +43,13 @@ def versao_efetiva(base: str, sha: str) -> str:
     return f"{base}+p{sha[:12]}"
 
 
+def versao_base(versao):
+    """Versão base de uma versão de prompt: tira o sufixo "+p" e os 12 caracteres do sha256 que versao_efetiva acrescenta; qualquer outro valor volta como veio."""
+    if type(versao) is str and len(versao) >= 15 and versao[-14:-12] == "+p":
+        return versao[:-14]
+    return versao
+
+
 def _lista_de_campos(campos):
     nomes = ["{" + c + "}" for c in campos]
     if len(nomes) == 1:

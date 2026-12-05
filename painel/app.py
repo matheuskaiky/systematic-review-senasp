@@ -24,7 +24,7 @@ from fastapi.templating import Jinja2Templates
 
 from aplicacao import catalogo as catalogo_uc, exportacao, revisao, sugestoes as sugestoes_uc
 from dominio.sugestoes import CAMPOS_ACHADO, chave_autor, ficha_da_decisao
-from dominio import apresentacao, autenticacao, divulgacao, escopo_execucao, referencias_busca, relevancia as relev
+from dominio import apresentacao, autenticacao, divulgacao, escopo_execucao, prompt_execucao, referencias_busca, relevancia as relev
 from dominio.erros import BancoIndisponivel
 from dominio.servicos_painel import diff_config, localizar_evidencia, mascarar_segredos, trecho_mais_parecido
 from painel import (
@@ -226,6 +226,7 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
     modelos = Jinja2Templates(directory=str(AQUI / "templates"))
     modelos.env.filters["url_segura"] = lambda u: u if str(u or "").lower().startswith(("http://", "https://")) else "#"
     modelos.env.filters["lista_json"] = _lista_json
+    modelos.env.filters["versao_base"] = prompt_execucao.versao_base
     modelos.env.globals.update(fmt=fmt, rotulos=rotulos, ctx=contexto, quote=quote, urlencode=urlencode, menu_grupos=navegacao.grupos,
                                menu_vistas=navegacao.vistas, link_entidade=link_entidade, dica_entidade=explicacao_da_entidade)
     entidades = Entidades(leitura, contexto)            # nomes de solucao unificados em entidades (RC23), com cache por conjunto de nomes

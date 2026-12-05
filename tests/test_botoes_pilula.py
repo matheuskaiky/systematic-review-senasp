@@ -14,7 +14,7 @@ FONTES = [RAIZ / "design" / "src" / "painel" / "30_componentes.css", RAIZ / "des
           RAIZ / "design" / "src" / "painel" / "20_layout.css"]
 PILULA = "var(--raio-pilula)"
 BOTOES = [".botao", ".botao.pequeno", ".botao.grande", ".btn-status", ".btn-decisao", ".btn-pular",
-          ".banner .form-sair button", ".chip-motivo"]
+          ".chip-motivo"]                                                    # "Sair" é texto, como os links do topo (UX-38)
 MSG = "[PL] botão sem pílula: '{sel}' tem border-radius: {valor} (use var(--raio-pilula); exceções: button.ordenar, button.link)"
 
 

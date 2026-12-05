@@ -141,7 +141,7 @@ main { --pad-x: max(clamp(var(--esp-4), 2.6vw, 2.25rem), calc((100% - var(--larg
 .banner .conta a:focus-visible, .banner .form-sair button:focus-visible { outline-color: var(--bn-texto); }
 .form-sair { display: inline; margin: 0; }
 .token-novo { display: inline-block; padding: var(--esp-1) var(--esp-2); font-size: var(--fs-md); overflow-wrap: anywhere; user-select: all; }
-.banner .form-sair button { min-height: var(--altura-controle); padding: 0 var(--esp-2); border: 1px solid currentColor; border-radius: var(--raio-pilula); background: none; color: var(--bn-texto); font: inherit; cursor: pointer; }
+.banner .form-sair button { min-height: var(--altura-controle); padding: 0 var(--esp-2); border: 0; background: none; color: var(--bn-texto); font: inherit; text-decoration: underline; cursor: pointer; }
 /* telas estreitas: uma barra só (nome com reticências e tema); a conta numa fileira que rola, abaixo (depois das regras da conta) */
 @media (max-width: 900px) {
   .banner > strong { flex: 1 1 0; }

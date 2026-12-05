@@ -352,6 +352,7 @@ def registrar(c) -> None:
                 tecnologias_estadual=tecnologias_estadual,
                 perfis_estadual=perfis_estadual,
                 termos_textos=termos_textos,
+                aba="triagem" if triagem is not None and request.query_params.getlist("aba") == ["triagem"] else "busca",
                 consultas_livres=("usar_consultas_livres" in c.perms(request)),
             )
         )

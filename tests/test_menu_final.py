@@ -73,8 +73,8 @@ def test_grupo_aberto_e_item_atual(caminho, grupo_aberto, atual):
     assert [i["href"] for g in gs for i in g["itens"] if i["atual"]] == [atual]
 
 
-def test_nova_execucao_paga_fora_do_menu():
-    assert "/execucoes-pagas/nova" not in N.enderecos()
+def test_nova_execucao_fora_da_lista_fixa_do_menu():
+    assert "/execucoes-pagas/nova" not in N.enderecos()                       # o item é condicional (execucao_paga=True)
     assert N.enderecos() == ["/", "/estados", "/achados", "/solucoes", "/buscar-texto", "/literatura/artigos", "/literatura/buscar",
                              "/literatura/prisma", "/termos", "/literatura", "/observatorio", "/analises", "/triagem-escopo", "/execucoes",
                              "/metodologia", "/sobre"]

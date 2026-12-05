@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block titulo %}Nova execução paga{% endblock %}
+{% block titulo %}Nova execução{% endblock %}
 {% block conteudo %}
-<h1>Nova execução paga</h1>
+<h1>Nova execução</h1>
 <p class="sub">Monte a busca, confira o comando equivalente da linha de comando e o custo máximo antes de qualquer gasto; nada é executado sem o código de confirmação.</p>
 {% if motivo %}
 <p class="aviso" id="execucao-bloqueada">{{ motivo }}</p>
@@ -13,6 +13,10 @@
   <div class="kpi"><span class="kpi-valor">{{ limite_texto }}</span><span class="kpi-rotulo">Seu limite mensal</span></div>
   {% endif %}
 </div>
+{% if triagem %}
+<nav class="abas" aria-label="Tipo de execução"><a href="/execucoes-pagas/nova?aba=busca"{% if aba == "busca" %} aria-current="true"{% endif %}>Busca de artigos</a><a href="/execucoes-pagas/nova?aba=triagem"{% if aba == "triagem" %} aria-current="true"{% endif %}>Triagem</a></nav>
+{% endif %}
+{% if aba != "triagem" %}
 <section class="cartao ep-cartao">
   <h2>Busca acadêmica (Google Scholar)</h2>
   <form method="post" action="/execucoes-pagas/nova">
@@ -79,7 +83,8 @@
   </form>
 </section>
 {% endif %}
-{% if triagem %}
+{% endif %}
+{% if triagem and aba == "triagem" %}
 <section class="cartao ep-cartao">
   <h2>Triagem de escopo</h2>
   <form method="post" action="/execucoes-pagas/nova">

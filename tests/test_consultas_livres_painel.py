@@ -1,4 +1,4 @@
-"""Consultas livres pela página Nova execução paga do `vies`: a permissão de grupo `usar_consultas_livres` mostra o campo
+"""Consultas livres pela página Nova execução do `vies`: a permissão de grupo `usar_consultas_livres` mostra o campo
 "Consultas livres" nos cartões da busca acadêmica e da busca de literatura; cada linha não vazia vira um item de
 `consultas_livres`, que segue para o mesmo contrato da linha de comando (`parametros_coleta.comando_equivalente`). Sem a
 permissão, a prévia e a confirmação recusam um pedido com consultas livres. A prévia lista as consultas livres e explica

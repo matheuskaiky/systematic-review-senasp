@@ -1,4 +1,4 @@
-"""Busca estadual na web (`busca-web` por UF e tecnologia) pela página Nova execução paga do banco `vies`: o cartão do
+"""Busca estadual na web (`busca-web` por UF e tecnologia) pela página Nova execução do banco `vies`: o cartão do
 formulário, a leitura dos campos, a lista de argumentos montada pelo contrato único da busca estadual, a regra do pedido pago
 e a estimativa de custo."""
 import json
@@ -101,7 +101,7 @@ def est(demo, tmp_path, monkeypatch):
 
 # ---------------------------------------------------------------- a página
 
-def test_cartao_da_busca_estadual_entre_a_literatura_e_a_triagem(demo, tmp_path):
+def test_cartao_da_busca_estadual_depois_da_literatura(demo, tmp_path):
     triagem = PC.OpcoesTriagem(fontes=("artigos", "referencias"), lote_maximo=25, lote_padrao=10, max_custo_padrao_usd=0.5)
     cli, contas, ids, _ = _montar(demo, tmp_path, estadual=ESTADUAL, triagem=triagem)
     _conceder(contas, ids["maria"])
@@ -109,10 +109,10 @@ def test_cartao_da_busca_estadual_entre_a_literatura_e_a_triagem(demo, tmp_path)
     r = cli.get(URL)
     assert r.status_code == 200
     assert _cartao(_csrf(cli)) in _sem_linhas_vazias(r.text)
-    ordem = ["<h2>Busca acadêmica (Google Scholar)</h2>", "<h2>Busca de literatura na web</h2>", "<h2>Busca estadual na web</h2>",
-             "<h2>Triagem de escopo</h2>"]
+    ordem = ["<h2>Busca acadêmica (Google Scholar)</h2>", "<h2>Busca de literatura na web</h2>", "<h2>Busca estadual na web</h2>"]
     posicoes = [r.text.find(x) for x in ordem]
-    assert -1 not in posicoes and posicoes == sorted(posicoes)
+    assert -1 not in posicoes and posicoes == sorted(posicoes)              # na aba Busca de artigos, a estadual por último
+    assert "<h2>Triagem de escopo</h2>" not in r.text
     assert r.text.count('value="busca-web"') == 1
 
 

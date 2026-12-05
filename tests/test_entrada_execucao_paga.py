@@ -1,4 +1,4 @@
-"""Entrada da página "Nova execução paga": um link na página Execuções do painel do `vies`, só quando a página existe
+"""Entrada da página "Nova execução": um link na página Execuções do painel do `vies`, só quando a página existe
 (autenticação ligada, banco `vies` e configuração das execuções pagas) e a pessoa pode segui-la. A existência das páginas
 de execução paga é uma regra só (`Contexto.tem_execucao_paga`), usada pelas rotas e pelo link."""
 import re
@@ -9,7 +9,7 @@ import pytest
 from painel.app import Contexto
 from test_pagina_execucao_paga_nova import _entrar, _montar, _nunca_abre_o_data_real, demo  # noqa: F401
 
-LINK = '<p><a href="/execucoes-pagas/nova">Nova execução paga</a></p>'
+LINK = '<p><a href="/execucoes-pagas/nova">Nova execução</a></p>'
 TITULO = "<h1>Execuções</h1>"
 RAIZ = Path(__file__).resolve().parents[1]
 

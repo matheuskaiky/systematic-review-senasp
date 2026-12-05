@@ -148,7 +148,7 @@ def vistas(caminho, banco="real", pode=None, dados_estaduais=False):
     return None
 
 
-def grupos(caminho, em_fila=False, admin=False, banco="real", pode=None, dados_estaduais=False):
+def grupos(caminho, em_fila=False, admin=False, banco="real", pode=None, dados_estaduais=False, execucao_paga=False):
     """Lista de {id, nome, aberto, itens: [{href, texto, atual}]} para o `caminho` (ex.: `/estados/SP`) da página atual.
     No banco `vies` sem dados estaduais (`dados_estaduais` falso), sem as telas de `SO_TAREFA_1`; nos outros, sem as de `SO_VIES`. Com `pode`, filtra por permissão."""
     caminho = (caminho.rstrip("/") or "/") if caminho else ""          # sem caminho conhecido: nenhum link atual
@@ -156,8 +156,16 @@ def grupos(caminho, em_fila=False, admin=False, banco="real", pode=None, dados_e
         caminho = next((fila for lista, fila in _FILAS if _sob(caminho, lista)), caminho)
     saida = []
     for id_, nome, itens in _GRUPOS + ((_ADMIN,) if admin else ()):
+        if execucao_paga and id_ == "literatura":
+            itens_iter = []
+            for item in itens:
+                itens_iter.append(item)
+                if item[0] == "/termos":
+                    itens_iter.append(("/execucoes-pagas/nova", "Nova execução", "/execucoes-pagas/nova", ()))
+        else:
+            itens_iter = itens
         marcados = []
-        for h, t, p, ex in itens:
+        for h, t, p, ex in itens_iter:
             if not _visivel(h, banco, pode, dados_estaduais):
                 continue
             atual = _atual(caminho, h, p, ex) or any(

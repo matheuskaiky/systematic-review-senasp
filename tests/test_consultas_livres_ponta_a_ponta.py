@@ -1,4 +1,4 @@
-"""Consultas livres de ponta a ponta no painel do `vies`: o campo da página Nova execução paga passa pelo contrato real da
+"""Consultas livres de ponta a ponta no painel do `vies`: o campo da página Nova execução passa pelo contrato real da
 linha de comando (`parametros_coleta.comando_equivalente`), e a prévia mostra o comando equivalente com aspas, que volta aos
 mesmos argumentos quando colado no terminal."""
 import html

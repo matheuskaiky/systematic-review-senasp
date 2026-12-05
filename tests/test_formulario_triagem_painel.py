@@ -1,4 +1,4 @@
-"""Triagem de escopo pela página Nova execução paga do banco `vies`: o cartão do formulário, a leitura dos campos, a lista de
+"""Triagem de escopo pela página Nova execução do banco `vies`: o cartão do formulário, a leitura dos campos, a lista de
 argumentos de `triar-escopo` montada pelo contrato único da triagem e a prévia do pedido, como nas buscas."""
 import dataclasses
 import json
@@ -77,19 +77,18 @@ def tri(demo, tmp_path, monkeypatch):
 # ---------------------------------------------------------------- a página
 
 def test_cartao_da_triagem_depois_das_buscas(tri):
-    r = tri.cli.get(URL)
+    r = tri.cli.get(URL + "?aba=triagem")
     assert r.status_code == 200
     assert _cartao(_csrf(tri.cli)) in r.text
-    ordem = ["<h2>Busca acadêmica (Google Scholar)</h2>", "<h2>Busca de literatura na web</h2>", "<h2>Triagem de escopo</h2>"]
-    posicoes = [r.text.find(x) for x in ordem]
-    assert -1 not in posicoes and posicoes == sorted(posicoes)
+    assert "<h2>Triagem de escopo</h2>" in r.text                             # a aba Triagem só tem o cartão da triagem
+    assert "<h2>Busca acadêmica (Google Scholar)</h2>" not in r.text and "<h2>Busca de literatura na web</h2>" not in r.text
     assert r.text.count('value="triar-escopo"') == 1
 
 
 def test_sem_concessao_o_cartao_vem_todo_desativado(demo, tmp_path):
     cli, contas, ids, _ = _montar(demo, tmp_path, triagem=TRIAGEM)
     _entrar(cli, "maria")                                     # sem concessão: a página mostra o motivo
-    r = cli.get(URL)
+    r = cli.get(URL + "?aba=triagem")
     assert r.status_code == 200 and 'id="execucao-bloqueada"' in r.text
     assert _cartao(_csrf(cli), desativado=True) in r.text
 
@@ -98,7 +97,7 @@ def test_sem_opcoes_de_triagem_nao_ha_cartao(demo, tmp_path):
     cli, contas, ids, _ = _montar(demo, tmp_path)
     _conceder(contas, ids["maria"])
     _entrar(cli, "maria")
-    r = cli.get(URL)
+    r = cli.get(URL + "?aba=triagem")
     assert r.status_code == 200
     for fragmento in ("Triagem de escopo", "triar-escopo", 'name="fonte"', 'name="amostra"', "Ver a prévia da triagem"):
         assert fragmento not in r.text, fragmento
@@ -109,7 +108,7 @@ def test_os_padroes_do_cartao_vem_das_opcoes(demo, tmp_path):
     cli, contas, ids, _ = _montar(demo, tmp_path, triagem=outra)
     _conceder(contas, ids["maria"])
     _entrar(cli, "maria")
-    t = cli.get(URL).text
+    t = cli.get(URL + "?aba=triagem").text
     assert ('<label class="ep-campo-curto">Itens por chamada (de 1 a 7; vazio vale 3) '
             '<input type="number" name="lote" min="1" max="7"></label>') in t
     assert ('<label class="ep-campo-curto">Custo máximo em US$ (vazio vale US$ 1,2500) '
@@ -383,7 +382,7 @@ def test_opcoes_da_triagem_em_cartoes_no_navegador(demo, tmp_path, largura):  # 
     cli, contas, ids, _ = _montar(demo, tmp_path, triagem=TRIAGEM)
     _conceder(contas, ids["maria"])
     _entrar(cli, "maria")
-    r = cli.get(URL)
+    r = cli.get(URL + "?aba=triagem")
     css = Path("painel/static/painel.css").read_text(encoding="utf-8")
     pagina = re.sub(r'<link[^>]+rel="stylesheet"[^>]*>', "", r.text).replace("</head>", "<style>" + css + "</style></head>", 1)
     with sync_playwright() as p:

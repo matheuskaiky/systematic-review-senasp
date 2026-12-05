@@ -1,4 +1,4 @@
-"""Página "Nova execução paga" (só no painel do banco `vies`, aberta a qualquer pessoa com sessão; quem executa é a concessão individual): o formulário da busca acadêmica e o da busca de
+"""Página "Nova execução" (só no painel do banco `vies`, aberta a qualquer pessoa com sessão; quem executa é a concessão individual): o formulário da busca acadêmica e o da busca de
 literatura na web, com os termos e conjuntos da configuração; quando a chave geral está desligada ou a pessoa não tem
 concessão válida, a página mostra o motivo e o formulário fica visível e desativado. Nada aqui grava ou executa."""
 import html
@@ -32,7 +32,7 @@ CFG = ConfigExecucaoPaga(True, 5.0, 50.0, 10.0)
 OPCOES = OpcoesBuscaGeral(bancos=("vies",), termos_por_banco={"vies": tuple(TERMOS)}, conjuntos=("A", "B"),
                           max_paginas=3, idiomas=())
 
-T_TITULO = "Nova execução paga"
+T_TITULO = "Nova execução"
 T_INTRO = ("Monte a busca, confira o comando equivalente da linha de comando e o custo máximo antes de qualquer gasto; "
            "nada é executado sem o código de confirmação.")
 T_ACAD = "Busca acadêmica (Google Scholar)"
@@ -234,14 +234,14 @@ def test_formularios_com_termos_e_conjuntos(painel):
     for texto in (T_TITULO, T_INTRO, T_ACAD, T_LIT, T_LEG_TERMOS, T_PAGINAS, T_LEG_CONJ, T_LIMITE, T_BOTAO_ACAD,
                   T_BOTAO_LIT):
         assert texto in t, texto
-    assert "<title>Nova execução paga" in r.text
+    assert "<title>Nova execução" in r.text
     assert f'<p class="sub">{html.escape(T_INTRO)}</p>' in r.text
     assert re.search(r'<div class="kpis ep-tetos">\s*<div class="kpi">', r.text)
     assert _kpis(r.text) == TETOS + [(R_LIMITE, "US$ 4,0000")]
     assert r.text.count('<section class="cartao ep-cartao">') == 2
     assert r.text.count('<fieldset class="ep-opcoes">') == 2
     assert r.text.count('<label class="ep-campo-curto">') == 2
-    ordem = ["<h1>Nova execução paga</h1>", '<p class="sub">', 'class="kpis ep-tetos"', T_ACAD, T_LIT]
+    ordem = ["<h1>Nova execução</h1>", '<p class="sub">', 'class="kpis ep-tetos"', T_ACAD, T_LIT]
     assert [r.text.find(x) for x in ordem] == sorted(r.text.find(x) for x in ordem) and -1 not in [r.text.find(x) for x in ordem]
     forms = _forms(r.text)
     assert len(forms) == 2

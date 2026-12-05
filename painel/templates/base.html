@@ -21,7 +21,7 @@
 <div class="layout{% block classe_layout %}{% endblock %}">
   {% block menu %}<nav class="menu" aria-label="Principal">
     {% include "_marca.html" %}
-    {% for g in menu_grupos(caminho, em_fila|default(false), (usuario and usuario.grupo == "Administrador") or false, ctx.banco, pode=pode_rota, dados_estaduais=dados_estaduais) %}
+    {% for g in menu_grupos(caminho, em_fila|default(false), (usuario and usuario.grupo == "Administrador") or false, ctx.banco, pode=pode_rota, dados_estaduais=dados_estaduais, execucao_paga=ctx.tem_execucao_paga()) %}
     {% if g.id == "inicio" %}
     <ul class="menu-lista menu-inicio" aria-label="{{ g.nome }}">
       {% for i in g.itens %}<li><a href="{{ i.href }}"{% if i.atual %} aria-current="page"{% endif %}>{{ i.texto }}</a></li>

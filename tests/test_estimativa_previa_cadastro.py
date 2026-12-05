@@ -1,4 +1,4 @@
-"""A prévia da página Nova execução paga do `vies` estima o pedido com o cadastro de termos vigente (D207): quando o
+"""A prévia da página Nova execução do `vies` estima o pedido com o cadastro de termos vigente (D207): quando o
 cadastro tem ao menos um termo ativo, a função de estimativa recebe `vigente=` com a conversão do domínio
 (`cadastro_termos.vigente_do_cadastro`), lida uma só vez por pedido junto com as opções da página. Com o cadastro vazio
 ou sem termo ativo, a estimativa é chamada só com os argumentos, como antes."""

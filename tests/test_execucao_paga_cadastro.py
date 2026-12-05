@@ -1,4 +1,4 @@
-"""A página Nova execução paga do `vies` lê o cadastro de termos vigente a cada pedido (D207): termos e conjuntos ativos
+"""A página Nova execução do `vies` lê o cadastro de termos vigente a cada pedido (D207): termos e conjuntos ativos
 do cadastro aparecem nos cartões, na prévia e na legenda, e o contrato da prévia valida contra eles; termos e conjuntos
 arquivados somem. Com o cadastro vazio (ainda não carregado), vale a configuração, como antes. A conversão do cadastro em
 opções é uma regra só do domínio (`cadastro_termos.opcoes_do_cadastro`)."""

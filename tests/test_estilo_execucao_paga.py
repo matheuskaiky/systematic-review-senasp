@@ -69,7 +69,7 @@ MEDIR_OPCOES = """() => [...document.querySelectorAll('label.ep-opcao')].map(l =
 
 
 def _pagina_com_css(demo, tmp_path):
-    """O HTML da página Nova execução paga (Maria, com concessão) com o painel.css embutido no lugar dos links de folha de estilo."""
+    """O HTML da página Nova execução (Maria, com concessão) com o painel.css embutido no lugar dos links de folha de estilo."""
     cli, contas, ids, _ = _montar(demo, tmp_path)
     _conceder(contas, ids["maria"])
     _entrar(cli, "maria")

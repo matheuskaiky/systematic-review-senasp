@@ -413,6 +413,7 @@ main { --pad-x: max(clamp(var(--esp-4), 2.6vw, 2.25rem), calc((100% - var(--larg
 .menu-lista a[href='/buscar-texto'] { --mi: "\e029"; --mi-f: "\e02a"; --mt-fundo: var(--menu-petroleo-fundo); --mt-tx: var(--menu-petroleo-tx); --mt-solido: var(--menu-petroleo-solido); }
 .menu-lista a[href='/literatura/buscar'] { --mi: "\e0da"; --mi-f: "\e0db"; --mt-fundo: var(--menu-rosa-fundo); --mt-tx: var(--menu-rosa-tx); --mt-solido: var(--menu-rosa-solido); }
 .menu-lista a[href='/termos'] { --mi: "\e131"; --mi-f: "\e132"; --mt-fundo: var(--menu-rosa-fundo); --mt-tx: var(--menu-rosa-tx); --mt-solido: var(--menu-rosa-solido); }
+.menu-lista a[href='/execucoes-pagas/nova'] { --mi: "\e167"; --mi-f: "\e168"; --mt-fundo: var(--menu-rosa-fundo); --mt-tx: var(--menu-rosa-tx); --mt-solido: var(--menu-rosa-solido); }
 .menu-lista a[href='/execucoes'] { --mi: "\e02c"; --mi-f: "\e02d"; --mt-fundo: var(--menu-ambar-fundo); --mt-tx: var(--menu-ambar-tx); --mt-solido: var(--menu-ambar-solido); }
 .menu-lista a[href='/chamadas'] { --mi: "\e02f"; --mi-f: "\e030"; --mt-fundo: var(--menu-ambar-fundo); --mt-tx: var(--menu-ambar-tx); --mt-solido: var(--menu-ambar-solido); }
 .menu-lista a[href='/metodologia'] { --mi: "\e032"; --mi-f: "\e033"; --mt-fundo: var(--menu-cobalto-fundo); --mt-tx: var(--menu-cobalto-tx); --mt-solido: var(--menu-cobalto-solido); }
@@ -447,7 +448,8 @@ main { --pad-x: max(clamp(var(--esp-4), 2.6vw, 2.25rem), calc((100% - var(--larg
 .layout:has(.menu-lista a[href='/literatura'][aria-current="page"]),
 .layout:has(.menu-lista a[href='/literatura/triagem'][aria-current="page"]),
 .layout:has(.menu-lista a[href='/literatura/buscar'][aria-current="page"]),
-.layout:has(.menu-lista a[href='/termos'][aria-current="page"]) { --tom-tx: var(--tom-rosa-tx); --tom-fundo: var(--tom-rosa-fundo); --tom-borda: var(--tom-rosa-borda); --tom-solido: var(--tom-rosa-solido); --tom-solido-tx: var(--tom-rosa-solido-tx); }
+.layout:has(.menu-lista a[href='/termos'][aria-current="page"]),
+.layout:has(.menu-lista a[href='/execucoes-pagas/nova'][aria-current="page"]) { --tom-tx: var(--tom-rosa-tx); --tom-fundo: var(--tom-rosa-fundo); --tom-borda: var(--tom-rosa-borda); --tom-solido: var(--tom-rosa-solido); --tom-solido-tx: var(--tom-rosa-solido-tx); }
 .layout:has(.menu-lista a[href='/observatorio'][aria-current="page"]),
 .layout:has(.menu-lista a[href='/analises'][aria-current="page"]),
 .layout:has(.menu-lista a[href='/triagem-escopo'][aria-current="page"]),

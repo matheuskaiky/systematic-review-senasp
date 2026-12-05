@@ -64,7 +64,7 @@ def _linhas(t, id_tabela):
 @pytest.fixture
 def p(demo, tmp_path):  # noqa: F811
     cli, contas, ids, copia = _montar(demo, tmp_path)
-    _entrar(cli, "chefe")
+    _entrar(cli, "maria")                       # lê o painel e não edita termos: a tabela sem a coluna de ações
     return cli, copia
 
 

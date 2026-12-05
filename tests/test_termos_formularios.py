@@ -213,7 +213,7 @@ def test_formularios_levam_o_token(p):
     _entrar(cli, "maria")
     t = cli.get("/termos").text
     forms = re.findall(r'<form method="post" action="(/termos/[^"]+)"[^>]*>(.*?)</form>', t, re.S)
-    assert sorted(a for a, _ in forms) == ["/termos/LA1/arquivar", "/termos/LB1/reativar", "/termos/novo"]
+    assert sorted(a for a, _ in forms) == ["/termos/LA1/arquivar", "/termos/LB1/reativar", "/termos/novo", "/termos/novo-conjunto"]
     assert all('name="csrf" value="' in corpo for _, corpo in forms)
 
 

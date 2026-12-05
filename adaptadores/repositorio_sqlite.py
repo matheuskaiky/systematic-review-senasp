@@ -3205,3 +3205,29 @@ class RepositorioSQLite:
     def reativar_termo(self, codigo, usuario, agora) -> bool:
         """Reativa um termo arquivado do cadastro de forma idempotente."""
         return self._alterar_arquivado_termo(codigo, False, "reativar", usuario, agora)
+
+    def criar_conjunto(self, descricao, usuario, agora) -> str:
+        """Cria um conjunto novo com a próxima letra livre (pulando `X`) e grava no histórico."""
+        self._validar_usuario_e_data(usuario, agora)
+        try:
+            if not self.conn.in_transaction:
+                self.conn.execute("BEGIN IMMEDIATE")
+            nomes = [r["nome"] for r in self.conn.execute("SELECT nome FROM conjuntos_termos").fetchall()]
+            if not nomes:
+                raise cadastro_termos.ErroCadastroTermos("O cadastro de termos ainda não foi criado.")
+            nome = cadastro_termos.proxima_letra(nomes)
+            descricao_limpa = cadastro_termos.limpar_descricao_conjunto(descricao)
+            self.conn.execute(
+                "INSERT INTO conjuntos_termos (nome, descricao, criado_em) VALUES (?, ?, ?)",
+                (nome, descricao_limpa, agora),
+            )
+            self.conn.execute(
+                "INSERT INTO historico_termos (alvo, codigo, acao, texto_antes, texto_depois, usuario, em) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                ("conjunto", nome, "criar", None, descricao_limpa, usuario, agora),
+            )
+            self.conn.commit()
+            return nome
+        except BaseException:
+            self.conn.rollback()
+            raise

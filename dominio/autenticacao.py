@@ -181,6 +181,7 @@ REGRAS_ROTAS = (
     ("GET", "/termos", "ver_painel"),
     ("GET", "/termos/{codigo}", "ver_painel"),
     ("POST", "/termos/novo", "editar_termos"),
+    ("POST", "/termos/novo-conjunto", "editar_termos"),
     ("POST", "/termos/{codigo}/arquivar", "editar_termos"),
     ("POST", "/termos/{codigo}/reativar", "editar_termos"),
     ("GET", "/sobre", "ver_painel"),

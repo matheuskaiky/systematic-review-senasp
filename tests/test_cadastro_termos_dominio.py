@@ -180,6 +180,9 @@ LETRAS = [
     (["C", "A"], "D"),                                          # ordem da entrada não importa
     (["a", "Z1", "", " B", "Ç", None, 7], "A"),                 # só uma letra maiúscula de A a Z conta
     (["Y"], "Z"),
+    (["W"], "Y"),                                               # a X é reservada às consultas livres
+    (["A", "W"], "Y"),
+    (["X"], "Y"),
 ]
 
 

@@ -100,14 +100,28 @@ def prefixo_do_conjunto(nome) -> str:
 
 
 def proxima_letra(nomes) -> str:
-    """Retorna a próxima letra maiúscula disponível após a maior existente."""
+    """Retorna a próxima letra maiúscula disponível após a maior existente (pulando `X`)."""
     letras = [item for item in nomes if isinstance(item, str) and _PADRAO_LETRA.fullmatch(item)]
     if not letras:
         return "A"
     maior = max(letras)
     if maior == "Z":
         raise ErroCadastroTermos("Não há mais letras livres para um conjunto novo.")
+    if maior in ("W", "X"):
+        return "Y"
     return chr(ord(maior) + 1)
+
+
+def limpar_descricao_conjunto(texto) -> str:
+    """Valida e apara as pontas da descrição de um conjunto novo."""
+    if not isinstance(texto, str) or not texto.strip():
+        raise ErroCadastroTermos("A descrição do conjunto é obrigatória.")
+    t = texto.strip()
+    if len(t) > 200:
+        raise ErroCadastroTermos("A descrição do conjunto passa de 200 caracteres.")
+    if any(unicodedata.category(c) == "Cc" for c in t):
+        raise ErroCadastroTermos("A descrição do conjunto não pode ter quebra de linha nem caractere de controle.")
+    return t
 
 
 def texto_composto(pai, variante, contextos) -> str:

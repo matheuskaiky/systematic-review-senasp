@@ -122,6 +122,22 @@ def registrar(c):
             return c.erro(request, 400, "Termo não gravado", str(e))
         return RedirectResponse(f"/termos/{codigo}", status_code=303)
 
+    @c.app.post("/termos/novo-conjunto")
+    async def criar_conjunto_view(request: Request):
+        form, erro = await _checar_escrita_vies(request)
+        if erro is not None:
+            return erro
+
+        vs = form.getlist("descricao")
+        if len(vs) != 1 or not isinstance(vs[0], str) or len(vs[0]) > 1000:
+            return c.erro(request, 400, "Formulário inválido.", "Formulário inválido.")
+
+        try:
+            c.escrever(lambda repo: repo.criar_conjunto(vs[0], _usuario(request), _agora()))
+        except ErroCadastroTermos as e:
+            return c.erro(request, 400, "Conjunto não gravado", str(e))
+        return RedirectResponse("/termos", status_code=303)
+
     async def _alterar_estado(request: Request, codigo: str, acao: str):
         _, erro = await _checar_escrita_vies(request)
         if erro is not None:

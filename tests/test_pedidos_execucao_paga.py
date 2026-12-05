@@ -248,7 +248,7 @@ def test_tabelas_no_sqlite(tmp_path):
     r = RepositorioSQLite(tmp_path / "v.db")
     r.fechar()
     con = sqlite3.connect(tmp_path / "v.db")
-    assert [c[1] for c in con.execute("PRAGMA table_info(pedidos_execucao_paga)")] == COLUNAS
+    assert [c[1] for c in con.execute("PRAGMA table_info(pedidos_execucao_paga)")] == COLUNAS + ["versao_cadastro"]
     assert [c[1] for c in con.execute("PRAGMA table_info(historico_pedidos_execucao_paga)")] == [
         "id", "pedido_id", "quando", "de_estado", "para_estado", "detalhe"]
 

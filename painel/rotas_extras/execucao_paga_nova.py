@@ -425,6 +425,7 @@ def registrar(c) -> None:
                 agora=agora_dt.isoformat(),
                 gerar_codigo=gerar_codigo,
                 gerar_sal=gerar_sal,
+                versao_cadastro=vigente[2] if vigente is not None else None,
             )
         finally:
             repo.fechar()

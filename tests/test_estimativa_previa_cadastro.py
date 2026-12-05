@@ -101,7 +101,7 @@ def test_sem_termo_ativo_estima_so_com_os_argumentos(p):
 
 def test_usa_a_conversao_do_dominio(p, monkeypatch):
     _carregar(p.copia)
-    marcador = (["marcador"], {"A": ()}, "v-marcador")
+    marcador = (["marcador"], {"A": ()}, "0123456789ab")                              # versão no formato do domínio
     monkeypatch.setattr(CT, "vigente_do_cadastro", lambda termos, conjuntos: marcador)
     _previa(p)
     assert p.chamadas[0][1] == {"vigente": marcador}

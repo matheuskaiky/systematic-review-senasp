@@ -179,8 +179,8 @@ def test_o_valor_aceito_vem_da_constante_do_dominio(monkeypatch, nada_roda):
 # ---------------------------------------------------------------- migrações: aditivas e idempotentes
 NOVAS = ["V0010_matriz_literatura.sql", "V0011_concessoes_execucao_paga.sql", "V0012_pedidos_execucao_paga.sql",
          "V0013_artigo_metadados.sql", "V0014_embeddings.sql", "V0015_termos_temporarios.sql", "V0016_cadastro_termos.sql",
-         "V0017_promocao_termos.sql"]
-SO_COLUNAS = {"V0017_promocao_termos.sql"}
+         "V0017_promocao_termos.sql", "V0018_pedido_versao_cadastro.sql"]
+SO_COLUNAS = {"V0017_promocao_termos.sql", "V0018_pedido_versao_cadastro.sql"}
 
 
 def test_v0010_a_v0014_so_criam_tabelas_e_indices():

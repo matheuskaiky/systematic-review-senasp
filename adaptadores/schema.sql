@@ -1399,7 +1399,8 @@ CREATE TABLE IF NOT EXISTS pedidos_execucao_paga (
     confirmado_em  TEXT,
     run_id         TEXT,
     custo_real_usd REAL,
-    terminado_em   TEXT
+    terminado_em   TEXT,
+    versao_cadastro TEXT
 );
 
 CREATE TABLE IF NOT EXISTS historico_pedidos_execucao_paga (

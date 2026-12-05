@@ -62,6 +62,7 @@ def preparar_previa(
     agora,
     gerar_codigo,
     gerar_sal,
+    versao_cadastro=None,
 ) -> Previa:
     """Avalia uma coleta paga e cria o pedido com código apenas quando todas as regras permitem."""
     if autenticacao.ler_instante(agora) is None:
@@ -139,6 +140,7 @@ def preparar_previa(
         codigo=codigo,
         codigo_sal=sal,
         agora=agora,
+        versao_cadastro=versao_cadastro,
     )
     return Previa(
         argumentos=args_tupla,

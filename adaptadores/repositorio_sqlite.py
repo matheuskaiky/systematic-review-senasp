@@ -283,6 +283,7 @@ _COLUNAS_NOVAS = {
     "classificacoes": {"cidade": "TEXT"},
     "triagem_escopo": {"tipo_fonte": "TEXT", "pais_escopo": "TEXT", "topicos": "TEXT", "eixo": "TEXT", "recorte": "TEXT"},
     "termos_temporarios": {"promovido_para": "TEXT"},
+    "pedidos_execucao_paga": {"versao_cadastro": "TEXT"},
 }
 
 
@@ -2349,6 +2350,7 @@ class RepositorioSQLite:
         codigo,
         codigo_sal,
         agora,
+        versao_cadastro=None,
     ) -> int:
         """Cria um pedido de execução paga em estado `aguardando_codigo` e grava seu histórico inicial."""
         if banco != "vies":
@@ -2367,6 +2369,10 @@ class RepositorioSQLite:
             raise ValueError("codigo inválido")
         if not isinstance(codigo_sal, str) or re.fullmatch(r"[0-9a-f]{32}", codigo_sal) is None:
             raise ValueError("codigo_sal inválido")
+        if versao_cadastro is not None and (
+            not isinstance(versao_cadastro, str) or re.fullmatch(r"[0-9a-f]{12}", versao_cadastro) is None
+        ):
+            raise ValueError("versao_cadastro inválida")
 
         argumentos_json = json.dumps(argumentos, ensure_ascii=False, separators=(",", ":"))
         codigo_sha = execucao_paga.sha256_codigo(codigo, codigo_sal)
@@ -2378,8 +2384,8 @@ class RepositorioSQLite:
             cursor = self.conn.execute(
                 "INSERT INTO pedidos_execucao_paga "
                 "(usuario_id, login, banco, argumentos_json, comando_sha256, estimativa_usd, "
-                "estado, codigo_sal, codigo_sha256, expira_em, tentativas, criado_em) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "estado, codigo_sal, codigo_sha256, expira_em, tentativas, criado_em, versao_cadastro) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     usuario_id,
                     login,
@@ -2393,6 +2399,7 @@ class RepositorioSQLite:
                     expira_em,
                     0,
                     agora,
+                    versao_cadastro,
                 ),
             )
             pedido_id = cursor.lastrowid
@@ -2574,6 +2581,22 @@ class RepositorioSQLite:
             if status in ("tentativas_esgotadas", "indisponivel"):
                 self.conn.commit()
                 return {"resultado": status, "motivos": (execucao_paga.MENSAGENS_CODIGO[status],)}
+
+            row_versao = self.conn.execute(
+                "SELECT versao_cadastro FROM pedidos_execucao_paga WHERE pedido_id = ?",
+                (pedido_id,),
+            ).fetchone()
+            versao_previa = row_versao["versao_cadastro"] if row_versao is not None else None
+            if versao_previa is not None and self.versao_cadastro() != versao_previa:
+                self.conn.execute(
+                    "UPDATE pedidos_execucao_paga SET estado = 'recusado' WHERE pedido_id = ?",
+                    (pedido_id,),
+                )
+                self._gravar_historico_pedido(
+                    pedido_id, agora, "aguardando_codigo", "recusado", execucao_paga.M_CADASTRO_MUDOU
+                )
+                self.conn.commit()
+                return {"resultado": "recusado", "motivos": (execucao_paga.M_CADASTRO_MUDOU,)}
 
             uso = self.uso_mensal_execucao_paga(banco="vies", usuario_id=usuario_id, agora=agora)
             em_andamento = self.execucao_paga_em_andamento(banco="vies", exceto_pedido_id=pedido_id)

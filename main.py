@@ -443,26 +443,10 @@ def _cadastro_vigente(repo):
     if versao_1 != versao_2:
         raise SystemExit("O cadastro de termos do banco vies mudou durante a leitura; rode o comando de novo.")
 
-    ativos_conj = {cj.nome for cj in conjuntos_2 if not cj.arquivado}
-    termos_vigentes = [
-        Termo(t.id, t.texto, t.idioma, f"conjunto_{t.conjunto}", t.pai)
-        for t in termos_2
-        if not t.arquivado and t.conjunto in ativos_conj
-    ]
+    termos_vigentes, conjuntos_vigentes, versao = cadastro_termos.vigente_do_cadastro(termos_2, conjuntos_2)
     if not termos_vigentes:
         raise SystemExit("O cadastro de termos do banco vies não tem termo ativo.")
-
-    por_conjunto: dict[str, list[Termo]] = {}
-    for t in termos_vigentes:
-        nome_conj = t.grupo.removeprefix("conjunto_")
-        if nome_conj in ativos_conj:
-            por_conjunto.setdefault(nome_conj, []).append(t)
-    conjuntos_vigentes = {
-        cj.nome: tuple(por_conjunto[cj.nome])
-        for cj in conjuntos_2
-        if not cj.arquivado and cj.nome in por_conjunto
-    }
-    return termos_vigentes, conjuntos_vigentes, versao_2
+    return termos_vigentes, conjuntos_vigentes, versao
 
 
 def _termos_da_execucao(args, vigente=None):
@@ -581,7 +565,7 @@ def opcoes_triagem_do_pedido() -> PC.OpcoesTriagem:
     )
 
 
-def validar_argumentos_do_pedido(argumentos) -> argparse.Namespace:
+def validar_argumentos_do_pedido(argumentos, vigente=None) -> argparse.Namespace:
     """Valida a lista de argumentos de um pedido pago e devolve o namespace da CLI."""
     if not isinstance(argumentos, list) or not argumentos or not all(isinstance(x, str) for x in argumentos):
         raise ValueError(M_ARGUMENTOS_RECUSADOS)
@@ -596,8 +580,14 @@ def validar_argumentos_do_pedido(argumentos) -> argparse.Namespace:
     if ns.cmd == "buscar-literatura" and not getattr(ns, "conjunto", None) and getattr(ns, "consultas_livres", None) is None:
         raise ValueError(M_ARGUMENTOS_RECUSADOS)
     if ns.cmd == "buscar-literatura" and getattr(ns, "conjunto", None):
+        conjuntos_validos = vigente[1] if vigente is not None else C.CONJUNTOS_LITERATURA
         for cj in ns.conjunto:
-            if cj not in C.CONJUNTOS_LITERATURA:
+            if cj not in conjuntos_validos:
+                raise ValueError(M_ARGUMENTOS_RECUSADOS)
+    if ns.cmd == "academico" and vigente is not None and getattr(ns, "termos", None):
+        ids_vigentes = {t.id for t in vigente[0]}
+        for tid in ns.termos:
+            if tid not in ids_vigentes:
                 raise ValueError(M_ARGUMENTOS_RECUSADOS)
     if ns.cmd == "academico" and ns.paginas is not None and not (1 <= ns.paginas <= C.MAX_PAGINAS_ACADEMICO):
         raise ValueError(M_ARGUMENTOS_RECUSADOS)
@@ -638,15 +628,25 @@ def validar_argumentos_do_pedido(argumentos) -> argparse.Namespace:
     if getattr(ns, "banco", "real") != "vies":
         raise ValueError(M_BANCO)
     try:
-        _conferir_consultas_livres(ns)
+        if vigente is not None:
+            limpos = _conferir_consultas_livres(ns, conferir_escolhidos=False)
+            if limpos:
+                escolhidos = (
+                    _termos_da_execucao(ns, vigente=vigente)
+                    if ns.cmd == "academico"
+                    else [t for _, ts in _conjuntos_da_execucao(ns, vigente=vigente) for t in ts]
+                )
+                _conferir_livres_ja_escolhidas(limpos, escolhidos)
+        else:
+            _conferir_consultas_livres(ns)
     except SystemExit:
         raise ValueError(M_ARGUMENTOS_RECUSADOS) from None
     return ns
 
 
-def estimativa_do_pedido(argumentos) -> estimativa_coleta.Estimativa:
+def estimativa_do_pedido(argumentos, vigente=None) -> estimativa_coleta.Estimativa:
     """Calcula o custo máximo estimado de um pedido pago a partir dos argumentos, sem abrir banco nem rede."""
-    ns = validar_argumentos_do_pedido(argumentos)
+    ns = validar_argumentos_do_pedido(argumentos, vigente=vigente)
     if ns.cmd == "triar-escopo":
         n = min(x for x in (ns.amostra, ns.limite) if x is not None)
         lote = ns.lote if ns.lote is not None else TE.LOTE_PADRAO_VIES
@@ -668,7 +668,7 @@ def estimativa_do_pedido(argumentos) -> estimativa_coleta.Estimativa:
             preco_por_chamada_usd=preco,
         )
     if ns.cmd == "academico":
-        termos_est = _termos_da_execucao(ns) + [
+        termos_est = _termos_da_execucao(ns, vigente=vigente) + [
             Termo(f"LIVRE{i}", t, "pt", "livre")
             for i, t in enumerate(getattr(ns, "consultas_livres", None) or ())
         ]
@@ -680,7 +680,7 @@ def estimativa_do_pedido(argumentos) -> estimativa_coleta.Estimativa:
             ns.paginas or C.MAX_PAGINAS_ACADEMICO,
             preco_por_chamada_usd=preco,
         )
-    conjuntos_est = _conjuntos_da_execucao(ns)
+    conjuntos_est = _conjuntos_da_execucao(ns, vigente=vigente)
     livres_est = [
         Termo(f"LIVRE{i}", t, "pt", "livre")
         for i, t in enumerate(getattr(ns, "consultas_livres", None) or ())
@@ -703,16 +703,31 @@ def _sufixo_banco(a):
     return "" if banco == "real" else f" --banco {banco}"
 
 
-def _mapas_termos_triagem(banco="real", temporarios=None):
+def _textos_termos_vies(fonte) -> dict[str, str]:
+    """Mapa `{codigo: texto}` de todos os termos do cadastro do `vies` (ou da configuração se vazio)."""
+    try:
+        termos_c, conjuntos_c = fonte.cadastro_termos()
+    except TypeError:
+        raise SystemExit(
+            "O cadastro de termos do banco vies tem um valor inválido; corrija pelo painel."
+        ) from None
+    _conferir_cadastro_lido(termos_c, conjuntos_c)
+    if not termos_c:
+        return {t.id: t.query for t in S.termos_do_banco("vies")}
+    return {t.id: t.texto for t in termos_c}
+
+
+def _mapas_termos_triagem(banco="real", temporarios=None, termos=None):
     """Textos dos termos de cada consulta, para a triagem de escopo (o banco guarda so os ids).
 
     Artigos: o texto de cada termo do Scholar e das buscas manuais (`config/consultas.py::TERMOS`).
     Resultados web: nao ha um "termo" unico; os termos sao os ATOMOS ALTERAVEIS da consulta: o rotulo da tecnologia
     (`config/vocabulario.py::TECNOLOGIAS`) e as palavras fixas do modelo de consulta (o template sem {tec}, {nome}, {uf} e
     {cidade}). UF, estado e cidade nao entram: nao sao escolhas de redacao da consulta."""
-    artigo = {t.id: t.query for t in S.termos_do_banco(banco)}
+    artigo = dict(termos) if termos is not None else {t.id: t.query for t in S.termos_do_banco(banco)}
     if temporarios:
-        artigo.update(temporarios)
+        for codigo, texto in temporarios.items():
+            artigo.setdefault(codigo, texto)
     return {"artigo": artigo,
             "web": {"tecnologias": dict(V.TECNOLOGIAS),
                     "modelos": {m.id: atomo_do_modelo_de_consulta(m.template)
@@ -805,7 +820,7 @@ def triar_escopo(a):
     repo, precos = fab.repo, _precos_triagem()
     banco_triagem = getattr(a, "banco", "real")
     temporarios = repo.textos_dos_temporarios() if banco_triagem == "vies" else None
-    mapas = _mapas_termos_triagem(banco_triagem, temporarios)
+    mapas = _mapas_termos_triagem(banco_triagem, temporarios, termos=_textos_termos_vies(repo) if banco_triagem == "vies" else None)
     with _com_trava_de_coleta(repo):
         itens, resumo = triagem_escopo.selecionar(repo, fonte, mapas, cfg, a.amostra, a.estratificar,
                                                   a.semente, a.limite, a.refazer)
@@ -1491,7 +1506,14 @@ def gerar_relatorio(a, fab):
                          + ("Rode antes: python main.py painel-demo" if a.demo else f"Rode antes o pipeline (por exemplo, python main.py pipeline-uf --ufs PI --limite 5{_sufixo_banco(a)})."))
     banco = "demo" if a.demo else "simulado" if a.simulado else getattr(a, "banco", "real")
     agora = datetime.now()
-    dados = relatorio.coletar_dados(fab.leitura_painel(), dict(C.UFS), {t.id: t.query for t in S.termos_do_banco(getattr(a, "banco", "real"))}, tuple(C.BASES_MANUAIS),
+    leitura = fab.leitura_painel()
+    banco_cfg = getattr(a, "banco", "real")
+    termos_mapa = (
+        _textos_termos_vies(leitura)
+        if banco_cfg == "vies"
+        else {t.id: t.query for t in S.termos_do_banco(banco_cfg)}
+    )
+    dados = relatorio.coletar_dados(leitura, dict(C.UFS), termos_mapa, tuple(C.BASES_MANUAIS),
                                     banco, fab.caminho_banco.name, agora.isoformat(timespec="seconds"), a.incluir_nao_verificados)
     estaticos = Path(relatorio.__file__).parent / "static"
     css = "\n".join((estaticos / nome).read_text(encoding="utf-8") for nome in ("painel.css", "metodologia.css"))
@@ -1986,7 +2008,18 @@ def executar_pedido(a):
         raise SystemExit(msg)
 
     try:
-        ns = validar_argumentos_do_pedido(r["argumentos"])
+        termos_c, conjuntos_c = repo.cadastro_termos()
+    except TypeError:
+        _falhar_e_sair("O cadastro de termos do banco vies tem um valor inválido; corrija pelo painel.")
+    try:
+        _conferir_cadastro_lido(termos_c, conjuntos_c)
+    except SystemExit as e:
+        _falhar_e_sair(e.code if isinstance(e.code, str) else str(e))
+    vigente_calc = cadastro_termos.vigente_do_cadastro(termos_c, conjuntos_c)
+    vigente = vigente_calc if vigente_calc[0] else None
+
+    try:
+        ns = validar_argumentos_do_pedido(r["argumentos"], vigente=vigente)
     except ValueError as e:
         _falhar_e_sair(str(e))
 

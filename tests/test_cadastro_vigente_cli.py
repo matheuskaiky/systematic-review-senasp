@@ -214,7 +214,8 @@ def test_a_versao_vem_da_funcao_do_dominio_sobre_cada_leitura(tmp_path, monkeypa
     finally:
         r.fechar()
     assert leituras == [1, 1]
-    assert vistos == [([t.id for t in CONFIG_TERMOS], ["A", "B", "C"])] * 2
+    # uma versão por leitura e a da conversão (`vigente_do_cadastro`) sobre a segunda leitura
+    assert vistos == [([t.id for t in CONFIG_TERMOS], ["A", "B", "C"])] * 3
 
 
 CASOS_VIGENTE = [

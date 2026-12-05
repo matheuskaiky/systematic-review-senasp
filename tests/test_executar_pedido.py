@@ -778,7 +778,7 @@ def test_variavel_do_job_em_branco_e_como_ausente(cli, monkeypatch, valor):
 def test_executar_pedido_segue_a_validacao_unica_dos_argumentos(cli, monkeypatch):
     vistos, rodados = [], []
 
-    def falso(argumentos):
+    def falso(argumentos, vigente=None):
         vistos.append(list(argumentos))
         raise ValueError("recusado pela regra única")
     monkeypatch.setattr(main, "validar_argumentos_do_pedido", falso)
@@ -794,7 +794,7 @@ def test_executar_pedido_segue_a_validacao_unica_dos_argumentos(cli, monkeypatch
 def test_executar_pedido_roda_o_que_a_validacao_unica_devolve(cli, monkeypatch):
     vistos = []
     ns = main.construir_parser().parse_args(LIT)
-    monkeypatch.setattr(main, "validar_argumentos_do_pedido", lambda argumentos: ns)
+    monkeypatch.setattr(main, "validar_argumentos_do_pedido", lambda argumentos, vigente=None: ns)
     monkeypatch.setattr(main, "rodar", _rodar_falso(vistos))
     pid = _novo_pedido(ARGS)
     _rodar_cli(monkeypatch, "executar-pedido", "--pedido", str(pid))

@@ -151,14 +151,14 @@ def test_termos_vem_da_mesma_fonte_que_rodar(monkeypatch):
 def test_segue_a_validacao_unica_dos_argumentos(monkeypatch):
     vistos = []
 
-    def falso(argumentos):
-        vistos.append(list(argumentos))
+    def falso(argumentos, vigente=None):
+        vistos.append((list(argumentos), vigente))
         raise ValueError("recusado pela regra única")
     monkeypatch.setattr(main, "validar_argumentos_do_pedido", falso)
     with pytest.raises(ValueError) as e:
         main.estimativa_do_pedido(["academico", "--banco", "vies", "--termos", "LA1"])
     assert str(e.value) == "recusado pela regra única"
-    assert vistos == [["academico", "--banco", "vies", "--termos", "LA1"]]
+    assert vistos == [(["academico", "--banco", "vies", "--termos", "LA1"], None)]
 
 
 # ---------------------------------------------------------------- recusas (a mesma ordem do executar-pedido)

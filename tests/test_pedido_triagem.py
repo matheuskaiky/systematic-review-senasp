@@ -206,7 +206,7 @@ def test_estimativa_usa_os_precos_da_triagem(sem_fabrica, monkeypatch):
 def test_estimativa_recusa_pela_regra_unica(sem_fabrica, monkeypatch):
     vistos = []
 
-    def regra(argumentos):
+    def regra(argumentos, vigente=None):
         vistos.append(list(argumentos))
         raise ValueError("recusado pela regra única")
     monkeypatch.setattr(main, "validar_argumentos_do_pedido", regra)

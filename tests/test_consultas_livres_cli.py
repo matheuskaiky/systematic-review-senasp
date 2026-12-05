@@ -419,7 +419,7 @@ def test_triagem_do_vies_recebe_os_termos_temporarios_do_banco(ambiente, monkeyp
         pass
     vistos = []
 
-    def falso(banco="real", temporarios=None):
+    def falso(banco="real", temporarios=None, termos=None):
         vistos.append((banco, temporarios))
         raise Parou
     monkeypatch.setattr(main, "_mapas_termos_triagem", falso)
@@ -433,7 +433,7 @@ def test_triagem_do_banco_real_nao_recebe_termos_temporarios(ambiente, monkeypat
         pass
     vistos = []
 
-    def falso(banco="real", temporarios=None):
+    def falso(banco="real", temporarios=None, termos=None):
         vistos.append((banco, temporarios))
         raise Parou
     monkeypatch.setattr(main, "_mapas_termos_triagem", falso)

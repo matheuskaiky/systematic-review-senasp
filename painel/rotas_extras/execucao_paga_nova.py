@@ -334,11 +334,16 @@ def registrar(c) -> None:
         ] if estadual is not None else []
         perfis_estadual = [(p, p[:1].upper() + p[1:]) for p in estadual.perfis] if estadual is not None else []
 
+        aba = "triagem" if triagem is not None and request.query_params.getlist("aba") == ["triagem"] else "busca"
+        escopos = ("triagem",) if aba == "triagem" else ("geral", "estadual")
+        situacao = c.leitura.situacao_execucoes(escopos)
+
         return _sem_cache(
             c.pagina(
                 request,
                 "execucao_paga_nova.html",
                 motivo=motivo,
+                situacao=situacao,
                 teto_execucao=_formatar_teto(cfg.teto_execucao_usd),
                 teto_mensal=_formatar_teto(cfg.teto_mensal_global_usd),
                 limite_texto=execucao_paga.formatar_usd(limite) if limite is not None else None,
@@ -352,7 +357,7 @@ def registrar(c) -> None:
                 tecnologias_estadual=tecnologias_estadual,
                 perfis_estadual=perfis_estadual,
                 termos_textos=termos_textos,
-                aba="triagem" if triagem is not None and request.query_params.getlist("aba") == ["triagem"] else "busca",
+                aba=aba,
                 consultas_livres=("usar_consultas_livres" in c.perms(request)),
             )
         )

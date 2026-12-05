@@ -7,7 +7,7 @@ import sqlite3
 from pathlib import Path
 
 from adaptadores import repositorio_sqlite
-from dominio import cadastro_termos, documentos, embeddings as E, matriz
+from dominio import cadastro_termos, documentos, embeddings as E, escopo_execucao, matriz
 
 LIMITE_POR_PAGINA = 200
 FILTRO_BRASIL = ("sim", "certo", "talvez", "fora", "sem")   # opcoes do filtro `brasil` de /literatura/artigos
@@ -235,6 +235,24 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
         for l in linhas:
             l["runs_origem"] = separar_runs(l["run_origem"])        # `run_origem` guarda varias, separadas por virgula
         return linhas
+
+    def situacao_execucoes(self, escopos) -> dict:
+        """Execuções em andamento e a última concluída, dos escopos informados (ver `escopo_execucao`)."""
+        try:
+            linhas = self._consulta(
+                "SELECT run_id, comando, status, iniciado_em, finalizado_em FROM execucoes "
+                "WHERE status IN ('em_andamento', 'concluida')")
+        except sqlite3.OperationalError:
+            return {"em_andamento": [], "ultima": None}
+        linhas = [l for l in linhas if escopo_execucao.escopo_do_comando(l["comando"]) in escopos]
+        em_andamento = sorted((l for l in linhas if l["status"] == "em_andamento"),
+                              key=lambda l: l["iniciado_em"] or "", reverse=True)
+        concluidas = [l for l in linhas if l["status"] == "concluida"]
+        ultima = max(concluidas, key=lambda l: l["finalizado_em"] or "", default=None)
+        return {
+            "em_andamento": [{k: l[k] for k in ("run_id", "comando", "iniciado_em")} for l in em_andamento],
+            "ultima": None if ultima is None else {k: ultima[k] for k in ("run_id", "comando", "iniciado_em", "finalizado_em")},
+        }
 
     def execucao(self, run_id):
         e = self._um("""SELECT run_id, comando, status, iniciado_em, finalizado_em, run_origem, config_hash, config_json,

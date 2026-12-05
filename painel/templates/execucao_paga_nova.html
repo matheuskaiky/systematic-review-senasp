@@ -16,6 +16,25 @@
 {% if triagem %}
 <nav class="abas" aria-label="Tipo de execução"><a href="/execucoes-pagas/nova?aba=busca"{% if aba == "busca" %} aria-current="true"{% endif %}>Busca de artigos</a><a href="/execucoes-pagas/nova?aba=triagem"{% if aba == "triagem" %} aria-current="true"{% endif %}>Triagem</a></nav>
 {% endif %}
+{% macro run_link(run) %}{% if pode_seguir("/execucoes/" ~ run) %}<a href="/execucoes/{{ run }}"><code>{{ run }}</code></a>{% else %}<code>{{ run }}</code>{% endif %}{% endmacro %}
+{% set tipo = "triagem" if aba == "triagem" else "busca" %}
+<section class="cartao ep-situacao" aria-label="Situação das execuções">
+  <h2>Execuções de {{ tipo }}</h2>
+  {% if situacao.em_andamento %}
+  <ul>
+    {% for e in situacao.em_andamento %}
+    <li>{{ run_link(e.run_id) }} · {{ e.comando }} · iniciada em {{ fmt.data_hora(e.iniciado_em) }}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="vazio">Nenhuma execução de {{ tipo }} em andamento.</p>
+  {% endif %}
+  {% if situacao.ultima %}
+  <p>Última concluída: {{ run_link(situacao.ultima.run_id) }} · {{ situacao.ultima.comando }} · terminada em {{ fmt.data_hora(situacao.ultima.finalizado_em) }}</p>
+  {% else %}
+  <p class="vazio">Nenhuma execução de {{ tipo }} concluída ainda.</p>
+  {% endif %}
+</section>
 {% if aba != "triagem" %}
 <section class="cartao ep-cartao">
   <h2>Busca acadêmica (Google Scholar)</h2>

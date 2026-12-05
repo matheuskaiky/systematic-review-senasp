@@ -111,7 +111,7 @@ def test_abas_antes_dos_cartoes(p):
     assert t.index("<h1>Nova execução</h1>") < t.index(NAV) < t.index(H2_BUSCAS[0])
     assert t.index('<div class="kpis ep-tetos">') < t.index(NAV)                      # tetos (e aviso) antes da barra
     depois = t.split(NAV)[1].split("</nav>", 1)[1]
-    assert depois.lstrip().startswith('<section class="cartao ep-cartao">')            # logo antes do primeiro cartão
+    assert depois.lstrip().startswith('<section class="cartao ep-situacao"')           # o cartão de situação, depois os de busca
 
 
 def test_sem_triagem_nao_ha_abas(demo, tmp_path):  # noqa: F811
@@ -129,7 +129,7 @@ def test_estadual_na_aba_busca_e_fora_da_triagem(demo, tmp_path):  # noqa: F811
     _entrar(cli, "maria")
     assert "<h2>Busca estadual na web</h2>" in cli.get("/execucoes-pagas/nova").text
     t = cli.get("/execucoes-pagas/nova?aba=triagem").text
-    assert re.findall(r"<h2>([^<]+)</h2>", t.split(NAV)[1]) == ["Triagem de escopo"]          # só o cartão da triagem
+    assert re.findall(r"<h2>([^<]+)</h2>", t.split(NAV)[1]) == ["Execuções de triagem", "Triagem de escopo"]   # situação e triagem
 
 
 def test_vies_sem_execucao_paga_nao_mostra_o_item(demo, tmp_path):  # noqa: F811

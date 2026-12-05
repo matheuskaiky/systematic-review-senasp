@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titulo %}Apagar resultados do termo {{ codigo }}{% endblock %}
+{% block conteudo %}
+<h1>Apagar resultados do termo {{ codigo }}</h1>
+<p class="sub">{{ texto }}</p>
+{% if previa.ligacoes_artigos == 0 and previa.ligacoes_referencias == 0 %}
+<p class="vazio">Este termo não tem resultados para apagar.</p>
+{% else %}
+<ul class="resumo-remocao">
+  <li>Ligações com artigos que saem: {{ fmt.numero(previa.ligacoes_artigos) }}</li>
+  <li>Ligações com referências que saem: {{ fmt.numero(previa.ligacoes_referencias) }}</li>
+  <li>Artigos que saem do banco: {{ fmt.numero(previa.artigos_saem) }}</li>
+  <li>Referências que saem do banco: {{ fmt.numero(previa.referencias_saem) }}</li>
+  <li>Artigos que ficam porque outra busca também os achou: {{ fmt.numero(previa.artigos_ficam.outra_busca) }}</li>
+  <li>Artigos que ficam por decisão humana: {{ fmt.numero(previa.artigos_ficam.decisao_humana) }}</li>
+  <li>Artigos que ficam por dado obtido em chamada paga: {{ fmt.numero(previa.artigos_ficam.dado_pago) }}</li>
+  <li>Referências que ficam porque outra busca também as achou: {{ fmt.numero(previa.referencias_ficam.outra_busca) }}</li>
+  <li>Referências que ficam por decisão humana: {{ fmt.numero(previa.referencias_ficam.decisao_humana) }}</li>
+  <li>Referências que ficam por dado obtido em chamada paga: {{ fmt.numero(previa.referencias_ficam.dado_pago) }}</li>
+</ul>
+<p class="aviso" role="status">A remoção é definitiva. As chamadas pagas e os arquivos brutos ficam guardados.</p>
+<form method="post" action="/termos/{{ codigo }}/apagar-resultados" class="termos-apagar">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="assinatura" value="{{ previa.assinatura }}">
+  <label>Digite o código do termo para confirmar <input type="text" name="confirmacao" required autocomplete="off"></label>
+  <button type="submit" class="botao perigo">Apagar resultados</button>
+</form>
+{% endif %}
+{% if promovidas %}
+<p>Inclui as consultas livres promovidas a este termo: {{ promovidas|join(", ") }}.</p>
+{% endif %}
+<p><a href="/termos/{{ codigo }}">Voltar ao termo</a></p>
+{% endblock %}

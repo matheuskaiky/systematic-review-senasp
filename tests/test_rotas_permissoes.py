@@ -65,6 +65,8 @@ REGRAS = (
     ("POST", "/termos/{codigo}/arquivar", "editar_termos"),
     ("POST", "/termos/{codigo}/reativar", "editar_termos"),
     ("POST", "/termos/{codigo}/corrigir", "editar_termos"),
+    ("GET", "/termos/{codigo}/apagar-resultados", "apagar_resultados_termo"),
+    ("POST", "/termos/{codigo}/apagar-resultados", "apagar_resultados_termo"),
     ("GET", "/sobre", "ver_painel"),
     ("GET", "/buscar-texto", "ver_painel"),
     ("GET", "/solucoes", "ver_painel"),
@@ -141,6 +143,7 @@ CATALOGO = {
     "ver_custos": {"modulo": "tecnico", "sensibilidade": "financeira", "depende_de": ("ver_painel",)},
     "usar_consultas_livres": {"modulo": "tecnico", "sensibilidade": "financeira", "depende_de": ("ver_painel",)},
     "editar_termos": {"modulo": "tecnico", "sensibilidade": "escrita", "depende_de": ("ver_painel",)},
+    "apagar_resultados_termo": {"modulo": "tecnico", "sensibilidade": "escrita", "depende_de": ("ver_painel",)},
 }
 
 
@@ -186,8 +189,9 @@ def test_permissoes_e_grupos_padrao_exatos():
         ("ver_registros_revisao", "Ver observações e motivos das decisões"),
         ("ver_custos", "Ver custos das execuções"),
         ("usar_consultas_livres", "Usar consultas livres nas execuções pagas (termos fora do cadastro, com código temporário)"),
-        ("editar_termos", "Criar, corrigir, arquivar e reativar termos e criar conjuntos do cadastro de busca do banco vies")]
-    assert A.PERMISSOES_ESCRITA == {"verificar_achados", "revogar_verificacao", "triar_artigos", "triar_texto_completo", "editar_termos"}
+        ("editar_termos", "Criar, corrigir, arquivar e reativar termos e criar conjuntos do cadastro de busca do banco vies"),
+        ("apagar_resultados_termo", "Apagar os resultados de um termo do banco vies (remoção definitiva)")]
+    assert A.PERMISSOES_ESCRITA == {"verificar_achados", "revogar_verificacao", "triar_artigos", "triar_texto_completo", "editar_termos", "apagar_resultados_termo"}
     assert A.PERMISSOES_PROIBIDAS_VISITANTE == A.PERMISSOES_ESCRITA | {"ver_estatisticas_usuarios", "enviar_coletas", "ver_custos",
                                                                       "ver_registros_revisao", "usar_consultas_livres"}
     assert A.GRUPOS_PADRAO == {
@@ -308,7 +312,7 @@ def _pares_registrados(app):
 
 def test_toda_rota_registrada_tem_regra_explicita(app_completo):
     pares = _pares_registrados(app_completo)
-    assert len(pares) == 102                      # os 101 pares da tabela e o HEAD que a rota de envios declara
+    assert len(pares) == 104                      # os 103 pares da tabela e o HEAD que a rota de envios declara
     sem_regra = sorted((m, p) for m, p in pares if A.regra_explicita("GET" if m == "HEAD" else m, _exemplo(p)) is None)
     assert sem_regra == []
 

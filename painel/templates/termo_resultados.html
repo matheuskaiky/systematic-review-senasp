@@ -11,6 +11,9 @@
   <button type="submit" class="botao">Corrigir texto</button>
 </form>
 {% endif %}
+{% if pode_apagar %}
+<p><a class="botao perigo" href="/termos/{{ codigo }}/apagar-resultados">Apagar resultados</a></p>
+{% endif %}
 <h2>Artigos ({{ artigos|length }})</h2>
 {% if not artigos %}
 <p class="vazio">Nenhum artigo encontrado por este termo.</p>

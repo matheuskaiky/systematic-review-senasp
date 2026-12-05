@@ -60,9 +60,10 @@ PERMISSOES = {
     "ver_custos": "Ver custos das execuções",
     "usar_consultas_livres": "Usar consultas livres nas execuções pagas (termos fora do cadastro, com código temporário)",
     "editar_termos": "Criar, corrigir, arquivar e reativar termos e criar conjuntos do cadastro de busca do banco vies",
+    "apagar_resultados_termo": "Apagar os resultados de um termo do banco vies (remoção definitiva)",
 }
 
-PERMISSOES_ESCRITA = frozenset({"verificar_achados", "revogar_verificacao", "triar_artigos", "triar_texto_completo", "editar_termos"})
+PERMISSOES_ESCRITA = frozenset({"verificar_achados", "revogar_verificacao", "triar_artigos", "triar_texto_completo", "editar_termos", "apagar_resultados_termo"})
 PERMISSOES_PROIBIDAS_VISITANTE = PERMISSOES_ESCRITA | {"ver_estatisticas_usuarios", "enviar_coletas", "ver_custos", "ver_registros_revisao", "usar_consultas_livres"}
 
 ACOES_AUDITORIA = (
@@ -119,6 +120,7 @@ CATALOGO_PERMISSOES = {
     "ver_custos": {"modulo": "tecnico", "sensibilidade": "financeira", "depende_de": ("ver_painel",)},
     "usar_consultas_livres": {"modulo": "tecnico", "sensibilidade": "financeira", "depende_de": ("ver_painel",)},
     "editar_termos": {"modulo": "tecnico", "sensibilidade": "escrita", "depende_de": ("ver_painel",)},
+    "apagar_resultados_termo": {"modulo": "tecnico", "sensibilidade": "escrita", "depende_de": ("ver_painel",)},
 }
 
 ROTULOS_SENSIBILIDADE = {
@@ -185,6 +187,8 @@ REGRAS_ROTAS = (
     ("POST", "/termos/{codigo}/arquivar", "editar_termos"),
     ("POST", "/termos/{codigo}/reativar", "editar_termos"),
     ("POST", "/termos/{codigo}/corrigir", "editar_termos"),
+    ("GET", "/termos/{codigo}/apagar-resultados", "apagar_resultados_termo"),
+    ("POST", "/termos/{codigo}/apagar-resultados", "apagar_resultados_termo"),
     ("GET", "/sobre", "ver_painel"),
     ("GET", "/buscar-texto", "ver_painel"),
     ("GET", "/solucoes", "ver_painel"),

@@ -44,7 +44,7 @@ GRUPOS_EXTRAS = {
 def test_permissoes_novas_no_catalogo():
     assert A.PERMISSOES["ver_registros_revisao"] == "Ver observações e motivos das decisões"
     assert A.PERMISSOES["ver_custos"] == "Ver custos das execuções"
-    assert list(A.PERMISSOES)[-4:] == ["ver_registros_revisao", "ver_custos", "usar_consultas_livres", "editar_termos"]   # as do RD33 vieram depois
+    assert list(A.PERMISSOES)[-5:] == ["ver_registros_revisao", "ver_custos", "usar_consultas_livres", "editar_termos", "apagar_resultados_termo"]   # as do RD33 vieram depois
     assert A.CATALOGO_PERMISSOES["ver_registros_revisao"] == {"modulo": "consulta", "sensibilidade": "dados_revisao",
                                                               "depende_de": ("ver_painel",)}
     assert A.CATALOGO_PERMISSOES["ver_custos"] == {"modulo": "tecnico", "sensibilidade": "financeira", "depende_de": ("ver_painel",)}

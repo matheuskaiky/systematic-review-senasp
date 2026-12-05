@@ -30,6 +30,14 @@ def _agora() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _texto_do_termo(c, codigo: str) -> tuple[str | None, bool]:
+    termos, _ = c.leitura.cadastro_termos()
+    texto = {t.id: t.texto for t in termos}.get(codigo)
+    if texto is not None:
+        return texto, True
+    return c.leitura.termos_temporarios().get(codigo), False
+
+
 def registrar(c):
     """Registra as rotas de leitura e edição de `/termos` no painel."""
 
@@ -64,11 +72,7 @@ def registrar(c):
         if erro is not None:
             return erro
 
-        termos, _ = c.leitura.cadastro_termos()
-        texto = {t.id: t.texto for t in termos}.get(codigo)
-        do_cadastro = texto is not None
-        if not do_cadastro:
-            texto = c.leitura.termos_temporarios().get(codigo)
+        texto, do_cadastro = _texto_do_termo(c, codigo)
         if texto is None:
             destino = c.leitura.promovido_de(codigo)
             if destino:
@@ -82,6 +86,7 @@ def registrar(c):
 
         pode_editar = "editar_termos" in c.perms(request)
         pode_corrigir = pode_editar and do_cadastro and c.leitura.consulta_de_origem(codigo) is None
+        pode_apagar = "apagar_resultados_termo" in c.perms(request) and not c.contexto.somente_leitura
         historico = c.leitura.historico_cadastro("termo", codigo) if do_cadastro else []
         ver_nomes = "ver_nomes_revisores" in c.perms(request)
         res = c.leitura.resultados_do_termo(codigo)
@@ -95,6 +100,7 @@ def registrar(c):
             pode_editar=pode_editar,
             do_cadastro=do_cadastro,
             pode_corrigir=pode_corrigir,
+            pode_apagar=pode_apagar,
             historico=historico,
             ver_nomes=ver_nomes,
         )
@@ -182,4 +188,64 @@ def registrar(c):
             c.escrever(lambda repo: repo.corrigir_termo(codigo, vs[0], _usuario(request), _agora()))
         except ErroCadastroTermos as e:
             return c.erro(request, 400, "Termo não gravado", str(e))
+        return RedirectResponse(f"/termos/{codigo}", status_code=303)
+
+    @c.app.get("/termos/{codigo}/apagar-resultados")
+    def apagar_resultados_previa_view(request: Request, codigo: str):
+        erro = _checar_banco(c, request)
+        if erro is not None:
+            return erro
+        if c.contexto.somente_leitura:
+            return c.erro(
+                request,
+                403,
+                "Modo somente leitura",
+                "O painel foi iniciado com --somente-leitura; nenhuma decisão é gravada.",
+            )
+
+        repo = c.novo_repositorio()
+        try:
+            previa = repo.previa_remocao_termo(codigo)
+        except ErroCadastroTermos as e:
+            return c.erro(request, 404, "Termo não encontrado", str(e))
+        finally:
+            repo.fechar()
+
+        texto, _ = _texto_do_termo(c, codigo)
+        return c.pagina(
+            request,
+            "termo_apagar.html",
+            codigo=codigo,
+            texto=texto or "",
+            previa=previa,
+            promovidas=previa["codigos"][1:],
+        )
+
+    @c.app.post("/termos/{codigo}/apagar-resultados")
+    async def apagar_resultados_confirmar_view(request: Request, codigo: str):
+        form, erro = await _checar_escrita_vies(request)
+        if erro is not None:
+            return erro
+
+        campos = {}
+        for nome in ("assinatura", "confirmacao"):
+            vs = form.getlist(nome)
+            if len(vs) != 1 or not isinstance(vs[0], str) or len(vs[0]) > 100:
+                return c.erro(request, 400, "Formulário inválido.", "Formulário inválido.")
+            campos[nome] = vs[0]
+
+        if campos["confirmacao"].strip() != codigo:
+            return c.erro(
+                request,
+                400,
+                "Resultados não apagados",
+                "O código digitado não confere; nada foi apagado.",
+            )
+
+        try:
+            c.escrever(
+                lambda repo: repo.apagar_resultados_termo(codigo, campos["assinatura"], _usuario(request), _agora())
+            )
+        except ErroCadastroTermos as e:
+            return c.erro(request, 400, "Resultados não apagados", str(e))
         return RedirectResponse(f"/termos/{codigo}", status_code=303)

@@ -37,3 +37,8 @@ table.negativos td:last-child { min-width: 16rem; }
 table.itens-escopo .selo { border-radius: var(--raio-md); }
 /* o selo do veredito pode trazer o motivo e quebra linha em telas estreitas, em vez de alargar a página */
 .selo.llm { border-radius: var(--raio); max-width: 100%; }
+/* veredito do modelo em tons de azul (cheio quando elegível, só contorno tracejado na quarentena); só o excluído é vermelho, com borda suave como a dos outros selos; o rótulo do indicador que traz um selo usa a largura toda do cartão, para o selo caber numa linha */
+.kpi-rotulo:has(> .selo) { max-width: none; }
+.selo.llm.ok { color: var(--tom-cobalto-tx); background: var(--tom-cobalto-fundo); border-color: var(--tom-cobalto-borda); }
+.selo.llm.alerta { color: var(--tom-cobalto-tx); background: var(--superficie); border: 1px dashed var(--tom-cobalto-borda); }
+.selo.llm.st-descartado { color: var(--perigo); background: var(--perigo-fundo); border-color: color-mix(in srgb, var(--perigo) 30%, var(--perigo-fundo)); }

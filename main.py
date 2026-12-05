@@ -242,18 +242,25 @@ def _com_trava_de_coleta(repo):
 
 
 def rodar(args, etapas):
-    livres_limpos = _conferir_consultas_livres(args)
+    banco = getattr(args, "banco", "real")
+    usa_cadastro = banco == "vies" and ("academico" in etapas or "literatura" in etapas)
+    livres_limpos = _conferir_consultas_livres(args, conferir_escolhidos=not usa_cadastro)
     if "literatura" in etapas and not getattr(args, "conjunto", None) and not livres_limpos:
         raise SystemExit("buscar-literatura precisa de --conjunto ou --consultas-livres.")
     tecnologias = _tecnologias_da_busca(args)       # valida antes de abrir o banco ou exigir chave
-    if "literatura" in etapas and getattr(args, "banco", "real") == "real" and not args.simulado:
+    if "literatura" in etapas and banco == "real" and not args.simulado:
         raise SystemExit("buscar-literatura grava no banco vies: use --banco vies (ou --simulado para testar sem custo).")
+    if "literatura" in etapas and banco == "real" and getattr(args, "conjunto", None):
+        for cj in args.conjunto:
+            if cj not in C.CONJUNTOS_LITERATURA:
+                raise SystemExit(f"--conjunto: {cj} não é conjunto de config/consultas.py.")
     if args.limite and "academico" in etapas:
         raise SystemExit(M_LIMITE_ACADEMICO)
     if getattr(args, "listar", False) and args.retomar:
         raise SystemExit(M_LISTAR_RETOMAR)
     fab = Fabrica(simulado=args.simulado)
-    repo, snap = fab.repo, S.snapshot_config(getattr(args, "banco", "real"))
+    repo = fab.repo
+    snap = None if usa_cadastro else S.snapshot_config(banco)
     # C5: na retomada, sem --de, reaproveita o --de guardado na execucao original (uma ou varias execucoes)
     de = separar_runs(args.de) or separar_runs(repo.obter_run_origem(args.retomar) if args.retomar else None)
     if args.retomar and args.limite is None:
@@ -302,11 +309,33 @@ def rodar(args, etapas):
                 return _listar_classificacao(args, repo, de, ufs, _params_classificacao(), nome_cl)
             planejar_classificacao(repo, de, set(ufs), urls, so_nao_classificadas, P.PROMPT_VERSAO, nome_cl)
     with _com_trava_de_coleta(repo):
+        vigente = None
+        if usa_cadastro:
+            repo.garantir_cadastro(C.CONJUNTOS_LITERATURA, datetime.now(timezone.utc).isoformat())
+            vigente = _cadastro_vigente(repo)
+            termos_vigentes, conjuntos_vigentes, _ = vigente
+            if "academico" in etapas and getattr(args, "termos", None):
+                ids_vigentes = {t.id for t in termos_vigentes}
+                for tid in args.termos:
+                    if tid not in ids_vigentes:
+                        raise SystemExit(f"--termos: {tid} não é termo do cadastro do banco vies.")
+            if "literatura" in etapas and getattr(args, "conjunto", None):
+                for cj in args.conjunto:
+                    if cj not in conjuntos_vigentes:
+                        raise SystemExit(f"--conjunto: {cj} não é conjunto do cadastro do banco vies.")
+            if livres_limpos:
+                escolhidos = (
+                    _termos_da_execucao(args, vigente=vigente)
+                    if "academico" in etapas
+                    else [t for _, ts in _conjuntos_da_execucao(args, vigente=vigente) for t in ts]
+                )
+                _conferir_livres_ja_escolhidas(livres_limpos, escolhidos)
+            snap = S.snapshot_config("vies", cadastro=vigente)
         run_id = repo.iniciar_execucao(args.cmd + (" [simulado]" if args.simulado else ""),
                                        snap["hash"], snap["json"], _commit_git(), args.retomar, run_origem=de,
                                        ambiente_json=_ambiente(args))
         iniciar_log(run_id, S.LOG_DIR)
-        termos = _termos_da_execucao(args)
+        termos = _termos_da_execucao(args, vigente=vigente) if "academico" in etapas else _termos_da_execucao(args)
         # where each stage reads from: from the run itself if the previous stage runs together; otherwise from --de
         origem_dl = run_id if "busca_web" in etapas else de
         origem_cl = run_id if "download" in etapas else de
@@ -320,15 +349,20 @@ def rodar(args, etapas):
                 saldo = getattr(fab.academico, "saldo", lambda: None)
                 repo.registrar_saldo(run_id, fab.academico.nome, "inicio", saldo())
                 filtros_acad = _filtros_academicos(args)
-                termos_acad = termos + _resolver_consultas_livres(repo, run_id, livres_limpos)
+                termos_acad = termos + _resolver_consultas_livres(repo, run_id, livres_limpos, vigente=vigente)
+                if banco == "vies" and termos_acad:
+                    repo.registrar_consultas_da_execucao(run_id, [(t.id, t.query) for t in termos_acad])
                 busca_academica.executar(repo, fab.bruto, fab.academico, run_id, termos_acad, filtros_acad,
                                          args.paginas or C.MAX_PAGINAS_ACADEMICO, fab.segredos, S.PAUSAS["busca_academica"])
                 repo.registrar_saldo(run_id, fab.academico.nome, "fim", saldo())
             if "literatura" in etapas:
-                conjuntos = _conjuntos_da_execucao(args)
-                termos_livres = _resolver_consultas_livres(repo, run_id, livres_limpos)
+                conjuntos = _conjuntos_da_execucao(args, vigente=vigente)
+                termos_livres = _resolver_consultas_livres(repo, run_id, livres_limpos, vigente=vigente)
                 if termos_livres:
                     conjuntos = [*conjuntos, ("livre", termos_livres)]
+                todas_lit = [t for _, ts in conjuntos for t in ts]
+                if banco == "vies" and todas_lit:
+                    repo.registrar_consultas_da_execucao(run_id, [(t.id, t.query) for t in todas_lit])
                 busca_literatura.executar(repo, fab.bruto, fab.busca_web, run_id, conjuntos, C.FILTROS_LITERATURA_WEB,
                                           fab.segredos, S.PAUSAS["busca_web"], args.limite)
             if "busca_web" in etapas:
@@ -373,8 +407,71 @@ def _termos_padrao(banco):
     return list(C.TERMOS) if banco == "real" else S.termos_do_banco(banco)
 
 
-def _termos_da_execucao(args):
-    """Resolve os termos da coleta a partir de `args`, usando o padrão do banco quando `--termos` não é dado."""
+def _conferir_cadastro_lido(termos_c, conjuntos_c) -> str:
+    """Confere os campos de texto do cadastro lido (conjuntos antes de termos) e devolve a versão."""
+    for cj in conjuntos_c:
+        for campo in ("nome", "descricao"):
+            if not isinstance(getattr(cj, campo), str):
+                ident = cj.nome if isinstance(cj.nome, str) else repr(cj.nome)
+                raise SystemExit(
+                    f"O cadastro de termos do banco vies tem um valor inválido no conjunto {ident}; corrija pelo painel."
+                )
+    for t in termos_c:
+        for campo in ("id", "texto", "idioma", "grupo", "conjunto", "pai", "variante"):
+            if not isinstance(getattr(t, campo), str):
+                ident = t.id if isinstance(t.id, str) else repr(t.id)
+                raise SystemExit(
+                    f"O cadastro de termos do banco vies tem um valor inválido no termo {ident}; corrija pelo painel."
+                )
+    return cadastro_termos.versao_cadastro(termos_c, conjuntos_c)
+
+
+def _cadastro_vigente(repo):
+    """Lê o cadastro duas vezes em sequência, valida consistência/tipos e devolve termos, conjuntos e versão."""
+    def _ler():
+        try:
+            return repo.cadastro_termos()
+        except TypeError:
+            raise SystemExit(
+                "O cadastro de termos do banco vies tem um valor inválido; corrija pelo painel."
+            ) from None
+
+    termos_1, conjuntos_1 = _ler()
+    versao_1 = _conferir_cadastro_lido(termos_1, conjuntos_1)
+    termos_2, conjuntos_2 = _ler()
+    versao_2 = _conferir_cadastro_lido(termos_2, conjuntos_2)
+    if versao_1 != versao_2:
+        raise SystemExit("O cadastro de termos do banco vies mudou durante a leitura; rode o comando de novo.")
+
+    ativos_conj = {cj.nome for cj in conjuntos_2 if not cj.arquivado}
+    termos_vigentes = [
+        Termo(t.id, t.texto, t.idioma, f"conjunto_{t.conjunto}", t.pai)
+        for t in termos_2
+        if not t.arquivado and t.conjunto in ativos_conj
+    ]
+    if not termos_vigentes:
+        raise SystemExit("O cadastro de termos do banco vies não tem termo ativo.")
+
+    por_conjunto: dict[str, list[Termo]] = {}
+    for t in termos_vigentes:
+        nome_conj = t.grupo.removeprefix("conjunto_")
+        if nome_conj in ativos_conj:
+            por_conjunto.setdefault(nome_conj, []).append(t)
+    conjuntos_vigentes = {
+        cj.nome: tuple(por_conjunto[cj.nome])
+        for cj in conjuntos_2
+        if not cj.arquivado and cj.nome in por_conjunto
+    }
+    return termos_vigentes, conjuntos_vigentes, versao_2
+
+
+def _termos_da_execucao(args, vigente=None):
+    """Resolve os termos da coleta a partir de `args`, usando o cadastro vigente no `vies` ou o padrão do banco."""
+    if vigente is not None:
+        todos_termos = vigente[0]
+        if getattr(args, "termos", None):
+            return [t for t in todos_termos if t.id in args.termos]
+        return list(todos_termos)
     banco = getattr(args, "banco", "real")
     if getattr(args, "termos", None):
         todos_termos = S.termos_do_banco(banco)
@@ -388,12 +485,21 @@ def _filtros_academicos(args):
     return dataclasses.replace(C.FILTROS_ACADEMICOS, idioma_resultados=idioma) if idioma else C.FILTROS_ACADEMICOS
 
 
-def _conjuntos_da_execucao(args):
+def _conjuntos_da_execucao(args, vigente=None):
     """Resolve os conjuntos da busca de literatura na ordem informada, sem repetições."""
-    return [(k, C.CONJUNTOS_LITERATURA[k]) for k in dict.fromkeys(args.conjunto or ())]
+    mapa = vigente[1] if vigente is not None else C.CONJUNTOS_LITERATURA
+    return [(k, mapa[k]) for k in dict.fromkeys(args.conjunto or ())]
 
 
-def _conferir_consultas_livres(args) -> list[str]:
+def _conferir_livres_ja_escolhidas(limpos: list[str], escolhidos) -> None:
+    """Recusa consulta livre que repete um termo já incluído na coleta."""
+    chaves_escolhidas = {cadastro_termos.chave_igualdade(t.query) for t in escolhidos}
+    for limpo in limpos:
+        if cadastro_termos.chave_igualdade(limpo) in chaves_escolhidas:
+            raise SystemExit(f"--consultas-livres: {limpo} já está entre os termos escolhidos.")
+
+
+def _conferir_consultas_livres(args, conferir_escolhidos: bool = True) -> list[str]:
     """Valida `--consultas-livres` antes de abrir o banco; devolve os textos limpos."""
     brutas = getattr(args, "consultas_livres", None)
     if brutas is None:
@@ -415,24 +521,23 @@ def _conferir_consultas_livres(args) -> list[str]:
         vistas.add(chave)
         limpos.append(limpo)
 
-    escolhidos = (
-        _termos_da_execucao(args)
-        if getattr(args, "cmd", None) == "academico"
-        else [t for _, ts in _conjuntos_da_execucao(args) for t in ts]
-    )
-    chaves_escolhidas = {cadastro_termos.chave_igualdade(t.query) for t in escolhidos}
-    for limpo in limpos:
-        if cadastro_termos.chave_igualdade(limpo) in chaves_escolhidas:
-            raise SystemExit(f"--consultas-livres: {limpo} já está entre os termos escolhidos.")
+    if conferir_escolhidos:
+        escolhidos = (
+            _termos_da_execucao(args)
+            if getattr(args, "cmd", None) == "academico"
+            else [t for _, ts in _conjuntos_da_execucao(args) for t in ts]
+        )
+        _conferir_livres_ja_escolhidas(limpos, escolhidos)
     return limpos
 
 
-def _resolver_consultas_livres(repo, run_id: str, livres_limpos: list[str]) -> list[Termo]:
-    """Mapeia cada consulta livre para um termo configurado igual ou um termo temporário `LX`."""
+def _resolver_consultas_livres(repo, run_id: str, livres_limpos: list[str], vigente=None) -> list[Termo]:
+    """Mapeia cada consulta livre para um termo vigente/configurado igual ou um termo temporário `LX`."""
     if not livres_limpos:
         return []
+    base = vigente[0] if vigente is not None else S.termos_do_banco("vies")
     configurados: dict[str, Termo] = {}
-    for t in S.termos_do_banco("vies"):
+    for t in base:
         configurados.setdefault(cadastro_termos.chave_igualdade(t.query), t)
     resolvidos: list[Termo] = []
     for texto in livres_limpos:
@@ -490,6 +595,10 @@ def validar_argumentos_do_pedido(argumentos) -> argparse.Namespace:
         raise ValueError(M_ARGUMENTOS_RECUSADOS)
     if ns.cmd == "buscar-literatura" and not getattr(ns, "conjunto", None) and getattr(ns, "consultas_livres", None) is None:
         raise ValueError(M_ARGUMENTOS_RECUSADOS)
+    if ns.cmd == "buscar-literatura" and getattr(ns, "conjunto", None):
+        for cj in ns.conjunto:
+            if cj not in C.CONJUNTOS_LITERATURA:
+                raise ValueError(M_ARGUMENTOS_RECUSADOS)
     if ns.cmd == "academico" and ns.paginas is not None and not (1 <= ns.paginas <= C.MAX_PAGINAS_ACADEMICO):
         raise ValueError(M_ARGUMENTOS_RECUSADOS)
     if ns.cmd == "triar-escopo":
@@ -1593,7 +1702,7 @@ def construir_parser():
         s = sub.add_parser(nome)
         s.add_argument("--retomar", help="run_id of an interrupted run (same configuration)")
         if nome == "buscar-literatura":
-            s.add_argument("--conjunto", nargs="+", choices=tuple(C.CONJUNTOS_LITERATURA),
+            s.add_argument("--conjunto", nargs="+",
                            help="conjuntos de consultas da busca de literatura, na ordem dada (repetidos contam uma vez)")
             s.add_argument("--consultas-livres", nargs="+", metavar="TEXTO", default=None,
                            help="consultas livres no banco vies (ganham código temporário LX)")

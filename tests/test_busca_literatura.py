@@ -416,8 +416,6 @@ def test_sem_conjunto_e_sem_consultas_livres_e_recusado_sem_criar_banco(ambiente
 
 
 @pytest.mark.parametrize("args", [
-    ("--conjunto", "D", "--simulado"),                                  # conjunto desconhecido
-    ("--conjunto", "a", "--simulado"),                                  # minuscula
     ("--conjunto", "--simulado"),                                       # --conjunto vazio
     ("--conjunto", "A", "--fonte", "web", "--simulado"),                # --fonte ainda nao existe
     ("--conjunto", "A", "--simulado", "--ufs", "PI"),
@@ -434,6 +432,19 @@ def test_argumentos_invalidos_sao_recusados_pelo_analisador(args, ambiente_cli, 
     with pytest.raises(SystemExit) as e:
         _cli(monkeypatch, *args)
     assert e.value.code == 2
+    assert not (ambiente_cli / "data" / "simulado.db").exists()
+
+
+@pytest.mark.parametrize("args, conjunto", [
+    (("--conjunto", "D", "--simulado"), "D"),                          # conjunto desconhecido
+    (("--conjunto", "a", "--simulado"), "a"),                          # minuscula
+    (("--conjunto", "A", "Q", "Z", "--simulado"), "Q"),                # o primeiro desconhecido, na ordem dada
+])
+def test_conjunto_fora_da_configuracao_e_recusado_sem_criar_banco(args, conjunto, ambiente_cli, monkeypatch):
+    """Sem as escolhas fixas no analisador (os conjuntos do vies vêm do cadastro), o banco real recusa pela configuração."""
+    with pytest.raises(SystemExit) as e:
+        _cli(monkeypatch, *args, "--limite", "1")
+    assert str(e.value) == f"--conjunto: {conjunto} não é conjunto de config/consultas.py."
     assert not (ambiente_cli / "data" / "simulado.db").exists()
 
 

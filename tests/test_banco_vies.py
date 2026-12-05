@@ -216,9 +216,13 @@ def test_busca_de_literatura_no_banco_real_e_recusada_e_simulada_vale(ambiente, 
 
 def test_scholar_no_vies_usa_os_termos_dos_conjuntos_e_v_termos_os_mostra(ambiente, monkeypatch, silencio):
     pedidos = _chamar(modulo_scholar, monkeypatch, "serpapi_scholar_sintetico.json")
-    _cli(monkeypatch, "academico", "--banco", "vies", "--termos", "LA1", "LB2", "T01", "--paginas", "1")
+    with pytest.raises(SystemExit) as e:                               # T01 não é termo do vies: recusado, sem chamada
+        _cli(monkeypatch, "academico", "--banco", "vies", "--termos", "LA1", "LB2", "T01", "--paginas", "1")
+    assert str(e.value) == "--termos: T01 não é termo do cadastro do banco vies."
+    assert pedidos == []
+    _cli(monkeypatch, "academico", "--banco", "vies", "--termos", "LA1", "LB2", "--paginas", "1")
     vies = sqlite3.connect(ambiente / "data" / "vies" / "busca.db")
-    assert sorted(a for (a,) in vies.execute("SELECT alvo_id FROM chamadas")) == ["LA1", "LB2"]   # T01 não é termo do vies
+    assert sorted(a for (a,) in vies.execute("SELECT alvo_id FROM chamadas")) == ["LA1", "LB2"]
     assert [p["params"]["q"] for p in pedidos] == [C.CONJUNTOS_LITERATURA["A"][0].query, C.CONJUNTOS_LITERATURA["B"][1].query]
     assert [t for (t,) in vies.execute("SELECT termo_id FROM v_termos ORDER BY termo_id")] == sorted(IDS_LITERATURA)
     assert not (ambiente / "data" / "busca.db").exists()

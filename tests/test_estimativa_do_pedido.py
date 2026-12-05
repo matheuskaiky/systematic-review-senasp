@@ -229,9 +229,9 @@ def test_o_maximo_de_paginas_vem_da_configuracao(monkeypatch):
 def _espiar(monkeypatch, nome, vistos):
     original = getattr(main, nome)
 
-    def espiao(args):
+    def espiao(*a, **k):
         vistos.append(nome)
-        return original(args)
+        return original(*a, **k)
     monkeypatch.setattr(main, nome, espiao)
 
 

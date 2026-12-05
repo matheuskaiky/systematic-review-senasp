@@ -175,7 +175,7 @@ def termos_do_banco(banco="real"):
     return [t for ts in c.CONJUNTOS_LITERATURA.values() for t in ts]
 
 
-def snapshot_config(banco="real"):
+def snapshot_config(banco="real", cadastro=None):
     """Full snapshot of this run's configuration, with a hash. No banco real o registro e o de sempre (mesmo hash); nos
     outros, os termos sao os do banco e a chave `banco` diz qual."""
     from config import consultas as c, prompts as p, vocabulario as v
@@ -195,5 +195,10 @@ def snapshot_config(banco="real"):
     }
     if banco != "real":
         conteudo["banco"] = banco
+    if banco == "vies" and cadastro is not None:
+        termos, conjuntos, versao = cadastro
+        conteudo["termos"] = termos
+        conteudo["conjuntos_literatura"] = conjuntos
+        conteudo["versao_cadastro"] = versao
     texto = json.dumps(conteudo, sort_keys=True, ensure_ascii=False, default=_plano)
     return {"json": texto, "hash": hashlib.sha256(texto.encode()).hexdigest()[:12]}

@@ -55,7 +55,7 @@ def test_modelo_professor_reproduz_colunas_e_abas():
 
 def test_ha_mais_de_um_modelo_e_o_padrao_e_o_do_projeto():
     assert {"padrao", "professor"} <= set(M.MODELOS_REFERENCIAS)
-    assert M.MODELO_REFERENCIAS_PADRAO == "padrao"
+    assert M.MODELO_REFERENCIAS_PADRAO == "professor"                     # o modelo padrão é o do professor (05/12/2026)
     m = M.MODELOS_REFERENCIAS["padrao"]
     assert [c for c, _ in m.colunas] == CABECALHOS_PROFESSOR + ["Eixo tematico", "Citacoes", "Termos", "Triagem do modelo",
                                                                 "Decisao humana"]
@@ -142,9 +142,15 @@ def test_exporta_no_modelo_do_professor(com_artigos, monkeypatch):
         list(K.CATEGORIAS_REFERENCIAS.items())[7:])}
 
 
-def test_exporta_no_modelo_padrao_sem_flag(com_artigos, monkeypatch):
+def test_sem_flag_sai_o_modelo_padrao_do_professor(com_artigos, monkeypatch):
     tmp, _ = com_artigos
     _rodar(monkeypatch, "exportar-referencias", "--simulado")
+    assert _planilha(tmp, "professor").exists() and not _planilha(tmp, "padrao").exists()
+
+
+def test_exporta_no_modelo_do_projeto(com_artigos, monkeypatch):
+    tmp, _ = com_artigos
+    _rodar(monkeypatch, "exportar-referencias", "--modelo", "padrao", "--simulado")
     abas = pd.read_excel(_planilha(tmp, "padrao"), sheet_name=None)
     assert list(abas) == ABAS_PADRAO
     colunas = abas["Colunas"]
@@ -200,7 +206,7 @@ def test_planilha_intacta_nao_muda_nada(com_artigos, monkeypatch, capsys):
 
 def test_eixo_no_modelo_padrao_ida_e_volta_e_invalido(com_artigos, monkeypatch):
     tmp, ids = com_artigos
-    _rodar(monkeypatch, "exportar-referencias", "--simulado")
+    _rodar(monkeypatch, "exportar-referencias", "--modelo", "padrao", "--simulado")
     arq = _planilha(tmp, "padrao")
     abas = pd.read_excel(arq, sheet_name=None, dtype=object)
     ref = abas["Referencias"]
@@ -209,13 +215,13 @@ def test_eixo_no_modelo_padrao_ida_e_volta_e_invalido(com_artigos, monkeypatch):
         for nome, df in abas.items():
             (ref if nome == "Referencias" else df).to_excel(w, sheet_name=nome, index=False)
     with pytest.raises(SystemExit) as e:
-        _rodar(monkeypatch, "leitura-importar", str(arq), "--simulado")
+        _rodar(monkeypatch, "leitura-importar", str(arq), "--modelo", "padrao", "--simulado")
     assert "Eixo que nao existe" in str(e.value)
     ref.loc[ref["ID"] == ids[0], "Eixo tematico"] = "Reconhecimento facial"
     with pd.ExcelWriter(arq) as w:
         for nome, df in abas.items():
             (ref if nome == "Referencias" else df).to_excel(w, sheet_name=nome, index=False)
-    _rodar(monkeypatch, "leitura-importar", str(arq), "--simulado")
+    _rodar(monkeypatch, "leitura-importar", str(arq), "--modelo", "padrao", "--simulado")
     assert _banco(tmp).execute("SELECT eixo, status_leitura FROM leitura_referencias WHERE artigo_id=?",
                                (int(ids[0]),)).fetchone() == ("Reconhecimento facial", "Nao iniciado")
 

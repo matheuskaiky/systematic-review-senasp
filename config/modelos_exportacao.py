@@ -37,11 +37,11 @@ MODELOS_REFERENCIAS = {
     ),
     "professor": ModeloPlanilhaReferencias(
         "professor",
-        "referencias_modelo_professor.xlsx",
+        "referencias_modelo_padrao.xlsx",
         _COLUNAS_PROFESSOR,
         # como nas planilhas mestre do professor: todas, e uma aba por Categoria (em ordem alfabetica; categoria nova ganha aba)
         (("Todas as Referencias", None),) + tuple((c, ("categoria", c)) for c in sorted(CATEGORIAS_REFERENCIAS)),
     ),
 }
 
-MODELO_REFERENCIAS_PADRAO = "padrao"
+MODELO_REFERENCIAS_PADRAO = "professor"

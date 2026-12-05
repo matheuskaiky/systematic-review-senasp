@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}Obras do Observatório{% endblock %}
 {% block conteudo %}
-<p class="trilha"><a href="/observatorio{{ '?' ~ query_trilha if query_trilha else '' }}">Observatório</a> › obras</p>
+<p class="trilha"><a href="/observatorio{{ '?' ~ query_trilha if query_trilha else '' }}">Observatório</a> › Obras</p>
 <h1>Obras do Observatório</h1>
 <p class="sub">Cada linha é uma obra: a referência da web que repete um artigo do Scholar entra na obra do artigo. Os filtros valem para a obra inteira e nunca tiram só um dos seus itens. Os rótulos vêm da triagem automática v2.</p>
 {% with acao = "/observatorio/obras" %}{% include "_filtros_observatorio.html" %}{% endwith %}

@@ -4,7 +4,7 @@
 {% block titulo %}Artigos{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="/static/relevancia.css"><link rel="stylesheet" href="/static/triagem_escopo.css">{% endblock %}
 {% block conteudo %}
-<p class="trilha"><a href="/literatura">Literatura</a> › artigos</p>
+<p class="trilha"><a href="/literatura">Literatura</a> › Artigos</p>
 <h1>Artigos</h1>
 <p class="sub">{% if filtros.ordem == "relevancia" %}Ordenados por relevância (Brasil + tema), do mais ao menos relevante; os empates seguem a ordem da triagem.{% else %}Ordenados como na triagem: os achados por mais de um termo ou base primeiro, depois os mais citados.{% endif %}</p>
 <form class="filtros" method="get" action="/literatura/artigos">

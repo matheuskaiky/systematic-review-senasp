@@ -4,7 +4,7 @@
 {% block titulo %}Referência W-{{ r.referencia_id }}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="/static/triagem_escopo.css">{% endblock %}
 {% block conteudo %}
-<p class="trilha"><a href="/literatura">Literatura</a> › <a href="/literatura/referencias">referências</a> › W-{{ r.referencia_id }}</p>
+<p class="trilha"><a href="/literatura">Literatura</a> › <a href="/literatura/referencias">Referências</a> › W-{{ r.referencia_id }}</p>
 <h1>{{ recente.titulo if recente and recente.titulo else r.dominio }}</h1>
 <p class="sub">Referência da busca web de viés algorítmico. O trecho, a triagem do modelo e as consultas que a acharam estão abaixo; a tela Referências mostra só as colunas do modelo de referências.</p>
 <section class="cartao"><h2>Endereço</h2>

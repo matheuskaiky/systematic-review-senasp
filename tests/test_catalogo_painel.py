@@ -108,7 +108,7 @@ def cli(demo, tmp_path):
     return TestClient(app), copia
 
 
-@pytest.mark.parametrize("modelo,arquivo,abas", [("professor", "referencias_modelo_professor.xlsx", ABAS_PROFESSOR),
+@pytest.mark.parametrize("modelo,arquivo,abas", [("professor", "referencias_modelo_padrao.xlsx", ABAS_PROFESSOR),
                                                  ("padrao", "referencias.xlsx", ABAS_PADRAO)])
 def test_download_traz_o_mesmo_catalogo_do_comando(cli, modelo, arquivo, abas):
     c, banco = cli
@@ -138,7 +138,7 @@ def test_cartao_com_os_dois_botoes_na_visao_da_literatura(cli):
     c, _ = cli
     h = c.get("/literatura").text
     assert '<h2 id="catalogo-titulo">Catálogo de referências</h2>' in h
-    assert '<a class="botao" href="/literatura/catalogo.xlsx?modelo=professor">Baixar no modelo do professor</a>' in h
+    assert '<a class="botao" href="/literatura/catalogo.xlsx?modelo=professor">Baixar no modelo padrão</a>' in h
     assert '<a class="botao secundario" href="/literatura/catalogo.xlsx?modelo=padrao">Baixar no modelo do projeto</a>' in h
 
 

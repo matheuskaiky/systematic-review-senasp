@@ -19,7 +19,7 @@ TEMPLATES = RAIZ / "painel" / "templates"
 # (template, textos dos botões na ordem; o primeiro é o principal)
 BARRAS = [
     ("literatura.html", ["Continuar a triagem", "Ver todos os artigos", "Fluxo PRISMA"]),
-    ("_literatura_secoes.html", ["Baixar no modelo do professor", "Baixar no modelo do projeto"]),
+    ("_literatura_secoes.html", ["Baixar no modelo padrão", "Baixar no modelo do projeto"]),
     ("fila_vazia.html", ["Ver todos os achados", "Ver por estado"]),
     ("triagem_vazia.html", ["Ver o fluxo PRISMA", "Ver os incluídos (texto completo)"]),
     ("admin_grupo.html", ["Editar permissões", "Comparar com uma referência"]),

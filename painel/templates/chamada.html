@@ -3,7 +3,7 @@
 {% import "_selos.html" as s %}
 {% block titulo %}Chamada {{ c.chamada_id }}{% endblock %}
 {% block conteudo %}
-<p class="trilha"><a href="/chamadas">Chamadas</a> › nº {{ c.chamada_id }}</p>
+<p class="trilha"><a href="/chamadas">Chamadas</a> › Nº {{ c.chamada_id }}</p>
 <h1>{{ c.etapa }} <small>{{ c.provedor }} · {{ c.operacao or "" }}</small></h1>
 {% set mr = rotulos.motivo_robots(c.erro) if not c.sucesso else none %}
 <p class="selos">{% if c.sucesso %}<span class="selo ok">Com sucesso</span>{% elif mr %}{{ s.robots(c.erro) }}{% else %}<span class="selo st-descartado">Falhou</span>{% endif %}

@@ -38,7 +38,7 @@ def test_aba_literatura_mostra_as_secoes_depois_dos_blocos(cli):  # noqa: F811
     assert h.index('id="multitermo"') < pos[0]                           # depois dos blocos da aba
     assert h.index('id="t-temporal"') < h.index('id="t-multitermo"')     # os blocos continuam na ordem de antes
     assert '<a href="/literatura/artigos/' in h[pos[0]:pos[1]]           # cada artigo citado leva à ficha
-    assert '<a class="botao" href="/literatura/catalogo.xlsx?modelo=professor">Baixar no modelo do professor</a>' in h
+    assert '<a class="botao" href="/literatura/catalogo.xlsx?modelo=professor">Baixar no modelo padrão</a>' in h
 
 
 def test_a_pagina_literatura_continua_igual(cli):  # noqa: F811

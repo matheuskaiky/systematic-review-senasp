@@ -22,7 +22,7 @@ INICIAIS = {"A": (Termo("LA1", "consulta um", "pt", "conjunto_A"), Termo("LA2", 
 
 @pytest.fixture
 def p(demo, tmp_path, monkeypatch):  # noqa: F811
-    cli, contas, ids, copia = _montar(demo, tmp_path, estimar=lambda a: SimpleNamespace(chamadas_maximas=2, ja_feitas=0,
+    cli, contas, ids, copia = _montar(demo, tmp_path, estimar=lambda a, **kw: SimpleNamespace(chamadas_maximas=2, ja_feitas=0,
                                                                                        custo_maximo_usd=0.02))
     monkeypatch.setattr(ROTA, "gerar_codigo", lambda: "ABCD2345")
     monkeypatch.setattr(ROTA, "gerar_sal", lambda: "0" * 32)

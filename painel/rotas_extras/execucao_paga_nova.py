@@ -235,7 +235,7 @@ def _vigente(c):
     termos_cad, conjuntos_cad = c.leitura.cadastro_termos()
     op = cadastro_termos.opcoes_do_cadastro(termos_cad, conjuntos_cad)
     if op is None:
-        return c.contexto.termos, c.contexto.conjunto_da_consulta, c.contexto.opcoes_busca_geral
+        return c.contexto.termos, c.contexto.conjunto_da_consulta, c.contexto.opcoes_busca_geral, None
     base = c.contexto.opcoes_busca_geral
     opcoes = (
         dataclasses.replace(
@@ -246,7 +246,9 @@ def _vigente(c):
         if base is not None
         else None
     )
-    return op["termos"], op["conjunto_da_consulta"], opcoes
+    v = cadastro_termos.vigente_do_cadastro(termos_cad, conjuntos_cad)
+    vigente = v if v[0] else None
+    return op["termos"], op["conjunto_da_consulta"], opcoes, vigente
 
 
 def _render_previa(c, request: Request, *, status: int, argumentos, previa, motivos, termos=None, conjunto_da_consulta=None):
@@ -313,7 +315,7 @@ def registrar(c) -> None:
             else None
         )
 
-        termos_textos, conjunto_da_consulta, opcoes = _vigente(c)
+        termos_textos, conjunto_da_consulta, opcoes, _ = _vigente(c)
         consultas_conj: dict[str, list[tuple[str, str]]] = {}
         for tid, k_conj in conjunto_da_consulta.items():
             consultas_conj.setdefault(k_conj, []).append((tid, termos_textos.get(tid, "")))
@@ -379,7 +381,7 @@ def registrar(c) -> None:
                 c, request, status=403, argumentos=None, previa=None, motivos=(M_SEM_CONSULTAS_LIVRES,)
             )
 
-        termos_textos, conjunto_da_consulta, opcoes_busca = _vigente(c)
+        termos_textos, conjunto_da_consulta, opcoes_busca, vigente = _vigente(c)
         try:
             if cmd == "triar-escopo":
                 argumentos = parametros_coleta.comando_triagem(valores, c.contexto.opcoes_triagem)
@@ -404,12 +406,17 @@ def registrar(c) -> None:
                 termos=termos_textos, conjunto_da_consulta=conjunto_da_consulta,
             )
 
+        estimar = (
+            (lambda args: c.contexto.estimar_pedido(args, vigente=vigente))
+            if vigente is not None and c.contexto.estimar_pedido is not None
+            else c.contexto.estimar_pedido
+        )
         repo = c.novo_repositorio()
         try:
             previa = execucao_paga_painel.preparar_previa(
                 repo,
                 argumentos=argumentos,
-                estimar=c.contexto.estimar_pedido,
+                estimar=estimar,
                 config=c.contexto.execucao_paga,
                 usuario_id=usuario["usuario_id"],
                 login=usuario["login"],

@@ -17,7 +17,7 @@ from painel import navegacao  # noqa: E402
 ESTATICOS = Path(__file__).resolve().parent.parent / "painel" / "static"
 GRUPOS = {"Início": ["/"],
           "Secretarias estaduais": ["/estados", "/achados", "/solucoes", "/buscar-texto"],
-          "Literatura": ["/literatura/artigos", "/literatura/buscar", "/literatura/prisma", "/literatura"],
+          "Literatura": ["/literatura/artigos", "/literatura/buscar", "/literatura/prisma", "/termos", "/literatura"],
           "Análises": ["/observatorio", "/analises", "/triagem-escopo"],
           "Auditoria": ["/execucoes", "/metodologia", "/sobre"]}
 TODOS_OS_LINKS = [h for hs in GRUPOS.values() for h in hs]

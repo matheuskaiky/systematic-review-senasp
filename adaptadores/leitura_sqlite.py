@@ -2,11 +2,12 @@
 import contextlib
 import copy
 import json
+import re
 import sqlite3
 from pathlib import Path
 
 from adaptadores import repositorio_sqlite
-from dominio import documentos, embeddings as E, matriz
+from dominio import cadastro_termos, documentos, embeddings as E, matriz
 
 LIMITE_POR_PAGINA = 200
 FILTRO_BRASIL = ("sim", "certo", "talvez", "fora", "sem")   # opcoes do filtro `brasil` de /literatura/artigos
@@ -1160,4 +1161,51 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
                 return repositorio_sqlite.ultima_tentativa_documento_em(conn, ids_validos)
             except sqlite3.OperationalError:
                 return {}
+
+    def cadastro_termos(self):
+        """Retorna os termos e conjuntos do cadastro, ou `([], [])` se as tabelas não existirem."""
+        try:
+            linhas_conjuntos = self._consulta("SELECT nome, descricao, arquivado FROM conjuntos_termos ORDER BY nome")
+            linhas_termos = self._consulta(
+                "SELECT codigo, texto, idioma, grupo, conjunto, pai, variante, arquivado FROM termos_cadastro"
+            )
+        except sqlite3.OperationalError:
+            return [], []
+        return cadastro_termos.cadastro_de_linhas(linhas_termos, linhas_conjuntos)
+
+    def termos_temporarios(self) -> dict[str, str]:
+        """Retorna `{codigo: texto}` das consultas livres em ordem numérica de `LX`."""
+        try:
+            linhas = self._consulta("SELECT codigo, texto FROM termos_temporarios")
+        except sqlite3.OperationalError:
+            return {}
+
+        def _chave_lx(linha):
+            codigo = linha["codigo"]
+            if re.fullmatch(r"LX[1-9][0-9]*", codigo):
+                return (0, int(codigo[2:]))
+            return (1, codigo)
+
+        return {r["codigo"]: r["texto"] for r in sorted(linhas, key=_chave_lx)}
+
+    def contagens_por_termo(self) -> dict[str, tuple[int, int]]:
+        """Retorna `{codigo: (artigos, referencias)}` por dois agregados distintos."""
+        artigos: dict[str, int] = {}
+        try:
+            for r in self._consulta("SELECT termo_id, COUNT(DISTINCT artigo_id) AS n FROM ocorrencias GROUP BY termo_id"):
+                if r["termo_id"] is not None:
+                    artigos[r["termo_id"]] = int(r["n"])
+        except sqlite3.OperationalError:
+            pass
+
+        referencias: dict[str, int] = {}
+        try:
+            for r in self._consulta("SELECT consulta_id, COUNT(DISTINCT referencia_id) AS n FROM ocorrencias_web GROUP BY consulta_id"):
+                if r["consulta_id"] is not None:
+                    referencias[r["consulta_id"]] = int(r["n"])
+        except sqlite3.OperationalError:
+            pass
+
+        codigos = set(artigos) | set(referencias)
+        return {cod: (artigos.get(cod, 0), referencias.get(cod, 0)) for cod in codigos}
 

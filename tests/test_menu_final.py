@@ -24,7 +24,7 @@ REAL = [
 VIES = [
     ("inicio", "Início", [("/", "Início")]),
     ("literatura", "Literatura", [("/literatura/artigos", "Obras"), ("/literatura/buscar", "Buscar"),
-                                  ("/literatura/prisma", "PRISMA"), ("/literatura", "Visão da literatura")]),
+                                  ("/literatura/prisma", "PRISMA"), ("/termos", "Termos"), ("/literatura", "Visão da literatura")]),
     ("analises", "Análises", [("/observatorio", "Observatório"), ("/analises", "Análises"), ("/triagem-escopo", "Qualidade do modelo")]),
     ("auditoria", "Auditoria", [("/execucoes", "Execuções"), ("/metodologia", "Metodologia"), ("/sobre", "Glossário")]),
 ]
@@ -76,7 +76,7 @@ def test_grupo_aberto_e_item_atual(caminho, grupo_aberto, atual):
 def test_nova_execucao_paga_fora_do_menu():
     assert "/execucoes-pagas/nova" not in N.enderecos()
     assert N.enderecos() == ["/", "/estados", "/achados", "/solucoes", "/buscar-texto", "/literatura/artigos", "/literatura/buscar",
-                             "/literatura/prisma", "/literatura", "/observatorio", "/analises", "/triagem-escopo", "/execucoes",
+                             "/literatura/prisma", "/termos", "/literatura", "/observatorio", "/analises", "/triagem-escopo", "/execucoes",
                              "/metodologia", "/sobre"]
 
 
@@ -111,3 +111,4 @@ def test_icones_no_css_publicado():
         assert f'.menu-grupo[data-grupo="{g}"] > summary' in css
     assert '.menu-grupo[data-grupo="revisao"]' not in css
     assert ".menu-lista a[href='/literatura/buscar']" in css
+    assert ".menu-lista a[href='/termos']" in css

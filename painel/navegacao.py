@@ -21,6 +21,7 @@ _GRUPOS = (
         ("/literatura/artigos", "Obras", "/literatura/artigos", ()),
         ("/literatura/buscar", "Buscar", "/literatura/buscar", ()),
         ("/literatura/prisma", "PRISMA", "/literatura/prisma", ()),
+        ("/termos", "Termos", "/termos", ()),
         ("/literatura", "Visão da literatura", None, ()),
     )),
     ("analises", "Análises", (
@@ -69,7 +70,7 @@ def fora_do_vies(caminho: str) -> bool:
     return any(_sob(c, h) for h in SO_TAREFA_1_FORA_DO_VIES)
 
 # as telas só do banco `vies`: saem do menu nos outros bancos
-SO_VIES = frozenset({"/validacao", "/observatorio"})
+SO_VIES = frozenset({"/validacao", "/observatorio", "/termos"})
 
 # na fila de revisão, a página de um item conta como a página da fila
 _FILAS = (("/achados", "/revisao/achados"), ("/literatura/artigos", "/literatura/triagem"))

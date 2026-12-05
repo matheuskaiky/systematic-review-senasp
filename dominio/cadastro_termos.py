@@ -150,3 +150,34 @@ def versao_cadastro(termos, conjuntos) -> str:
         separators=(",", ":"),
     )
     return hashlib.sha256(canonico.encode("utf-8")).hexdigest()[:12]
+
+
+def _numero_do_codigo(codigo: str) -> int:
+    m = re.search(r"([0-9]+)$", codigo)
+    return int(m.group(1)) if m else 0
+
+
+def cadastro_de_linhas(linhas_termos, linhas_conjuntos) -> tuple[list[TermoCadastro], list[ConjuntoCadastro]]:
+    """Mapeia e ordena linhas do banco em `(termos, conjuntos)` do cadastro."""
+    conjuntos = [
+        ConjuntoCadastro(
+            nome=r["nome"],
+            descricao=r["descricao"],
+            arquivado=bool(r["arquivado"]),
+        )
+        for r in sorted(linhas_conjuntos, key=lambda r: r["nome"])
+    ]
+    termos = [
+        TermoCadastro(
+            id=r["codigo"],
+            texto=r["texto"],
+            idioma=r["idioma"],
+            grupo=r["grupo"],
+            conjunto=r["conjunto"],
+            pai=r["pai"],
+            variante=r["variante"],
+            arquivado=bool(r["arquivado"]),
+        )
+        for r in sorted(linhas_termos, key=lambda r: (r["conjunto"], _numero_do_codigo(r["codigo"]), r["codigo"]))
+    ]
+    return termos, conjuntos

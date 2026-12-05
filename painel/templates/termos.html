@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titulo %}Termos{% endblock %}
+{% block conteudo %}
+<h1>Termos</h1>
+<p class="sub">Os termos usados nas buscas desta pesquisa, por conjunto, e as consultas livres com código temporário. Os números contam os resultados já gravados no banco.</p>
+{% if not conjuntos %}
+<p class="vazio">O cadastro de termos ainda não foi criado; ele é criado na primeira execução de busca depois desta atualização.</p>
+{% else %}
+{% for cj in conjuntos %}
+<h2>Conjunto {{ cj.nome }}{% if cj.arquivado %} (arquivado){% endif %}</h2>
+<div class="tabela-rolavel"><table id="termos-{{ cj.nome }}">
+  <thead><tr><th>Código</th><th>Termo</th><th class="num">Artigos</th><th class="num">Referências</th><th>Situação</th></tr></thead>
+  <tbody>{% for t in por_conjunto.get(cj.nome, ()) %}
+    <tr><td><code>{{ t.id }}</code></td><td>{{ t.texto }}</td><td class="num">{{ contagens.get(t.id, (0, 0))[0] }}</td><td class="num">{{ contagens.get(t.id, (0, 0))[1] }}</td><td>{{ "arquivado" if t.arquivado else "ativo" }}</td></tr>
+  {% endfor %}</tbody>
+</table></div>
+{% endfor %}
+{% endif %}
+<h2>Consultas livres (códigos temporários)</h2>
+{% if not temporarios %}
+<p class="vazio">Nenhuma consulta livre registrada.</p>
+{% else %}
+<div class="tabela-rolavel"><table id="termos-livres">
+  <thead><tr><th>Código</th><th>Consulta</th><th class="num">Artigos</th><th class="num">Referências</th></tr></thead>
+  <tbody>{% for cod, texto in temporarios.items() %}
+    <tr><td><code>{{ cod }}</code></td><td>{{ texto }}</td><td class="num">{{ contagens.get(cod, (0, 0))[0] }}</td><td class="num">{{ contagens.get(cod, (0, 0))[1] }}</td></tr>
+  {% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endblock %}

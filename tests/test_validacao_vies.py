@@ -285,7 +285,7 @@ def test_so_no_banco_vies_e_so_no_menu_do_vies(banco, tmp_path):
     assert 'href="/validacao"' not in real.get("/").text
     assert '<a href="/validacao">' in _cli(banco, tmp_path).get("/triagem-escopo").text          # aba de Qualidade do modelo
     assert "/validacao" in {h for _, itens in navegacao.VISTAS for h, _ in itens}
-    assert navegacao.SO_VIES == {"/validacao", "/observatorio"}
+    assert navegacao.SO_VIES == {"/validacao", "/observatorio", "/termos"}
 
 
 def test_fluxo_completo_sem_mostrar_a_resposta_do_modelo(banco, tmp_path):

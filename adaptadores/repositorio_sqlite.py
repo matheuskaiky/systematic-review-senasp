@@ -3015,36 +3015,13 @@ class RepositorioSQLite:
 
     def cadastro_termos(self) -> tuple[list[cadastro_termos.TermoCadastro], list[cadastro_termos.ConjuntoCadastro]]:
         """Retorna os termos (ordenados por conjunto e número) e os conjuntos do cadastro."""
-        conjuntos = [
-            cadastro_termos.ConjuntoCadastro(
-                nome=r["nome"],
-                descricao=r["descricao"],
-                arquivado=bool(r["arquivado"]),
-            )
-            for r in self.conn.execute("SELECT nome, descricao, arquivado FROM conjuntos_termos ORDER BY nome").fetchall()
-        ]
+        linhas_conjuntos = self.conn.execute(
+            "SELECT nome, descricao, arquivado FROM conjuntos_termos ORDER BY nome"
+        ).fetchall()
         linhas_termos = self.conn.execute(
             "SELECT codigo, texto, idioma, grupo, conjunto, pai, variante, arquivado FROM termos_cadastro"
         ).fetchall()
-
-        def _chave_ordem(r):
-            m = re.search(r"([0-9]+)$", r["codigo"])
-            return (r["conjunto"], int(m.group(1)) if m else 0, r["codigo"])
-
-        termos = [
-            cadastro_termos.TermoCadastro(
-                id=r["codigo"],
-                texto=r["texto"],
-                idioma=r["idioma"],
-                grupo=r["grupo"],
-                conjunto=r["conjunto"],
-                pai=r["pai"],
-                variante=r["variante"],
-                arquivado=bool(r["arquivado"]),
-            )
-            for r in sorted(linhas_termos, key=_chave_ordem)
-        ]
-        return termos, conjuntos
+        return cadastro_termos.cadastro_de_linhas(linhas_termos, linhas_conjuntos)
 
     def versao_cadastro(self) -> str:
         """Retorna a versão canônica do cadastro atual."""

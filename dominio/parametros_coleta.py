@@ -49,9 +49,9 @@ _CAMPOS_TRIAGEM = (
 _COMANDOS_ESTADUAIS = ("busca-web", "baixar", "classificar", "pipeline-uf")
 _CAMPOS_ESTADUAL_POR_COMANDO = {
     "busca-web": ("banco", "ufs", "tecnologias", "perfil", "limite", "retomar"),
-    "pipeline-uf": ("banco", "ufs", "tecnologias", "perfil", "limite", "auditoria", "retomar"),
+    "pipeline-uf": ("banco", "ufs", "tecnologias", "perfil", "limite", "auditoria", "max_custo", "retomar"),
     "baixar": ("banco", "de", "ufs", "limite", "auditoria", "so_sem_pagina", "listar", "retomar"),
-    "classificar": ("banco", "de", "ufs", "limite", "so_nao_classificadas", "listar", "retomar"),
+    "classificar": ("banco", "de", "ufs", "limite", "so_nao_classificadas", "listar", "max_custo", "retomar"),
 }
 _TODOS_CAMPOS_ESTADUAL = (
     "banco",
@@ -61,11 +61,17 @@ _TODOS_CAMPOS_ESTADUAL = (
     "perfil",
     "limite",
     "auditoria",
+    "max_custo",
     "so_sem_pagina",
     "so_nao_classificadas",
     "listar",
     "retomar",
 )
+
+
+def _max_custo_valido(v) -> bool:
+    """Teto de custo (US$) válido: número finito maior que zero e no máximo `MAX_VALOR_USD`."""
+    return execucao_paga.valor_usd_valido(v) and v != 0
 
 
 class ErroParametrosColeta(ValueError):
@@ -315,7 +321,7 @@ def comando_triagem(valores, opcoes: OpcoesTriagem) -> list[str]:
         erros.append(f"--limite precisa ser um inteiro de 1 a {_LIMITE_MAX}")
 
     max_custo = valores.get("max_custo")
-    if max_custo is not None and not (execucao_paga.valor_usd_valido(max_custo) and max_custo != 0):
+    if max_custo is not None and not _max_custo_valido(max_custo):
         erros.append(f"--max-custo precisa ser um número maior que 0 e no máximo {execucao_paga.MAX_VALOR_USD}")
 
     refazer = valores.get("refazer")
@@ -453,6 +459,10 @@ def comando_estadual(cmd, valores, opcoes: OpcoesEstadual) -> list[str]:
     if "auditoria" in campos_cmd and auditoria is not None and not _int_no_intervalo(auditoria, 0, _LIMITE_MAX):
         erros.append(f"--auditoria precisa ser um inteiro de 0 a {_LIMITE_MAX}")
 
+    max_custo = valores.get("max_custo") if "max_custo" in campos_cmd else None
+    if max_custo is not None and not _max_custo_valido(max_custo):
+        erros.append(f"--max-custo precisa ser um número maior que 0 e no máximo {execucao_paga.MAX_VALOR_USD}")
+
     for k in ("so_sem_pagina", "so_nao_classificadas", "listar"):
         if k in campos_cmd:
             v = valores.get(k)
@@ -481,6 +491,8 @@ def comando_estadual(cmd, valores, opcoes: OpcoesEstadual) -> list[str]:
     args.extend(["--limite", str(limite)])
     if auditoria is not None:
         args.extend(["--auditoria", str(auditoria)])
+    if max_custo is not None:
+        args.extend(["--max-custo", repr(float(max_custo))])
     if valores.get("so_sem_pagina") is True:
         args.append("--so-sem-pagina")
     if valores.get("so_nao_classificadas") is True:

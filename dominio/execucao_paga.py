@@ -38,7 +38,8 @@ M_DISPARO_FALHOU = "Não foi possível iniciar a execução; o pedido foi marcad
 M_DISPARO_INCERTO = "Não deu para saber se a execução começou; confira a página Execuções antes de fazer outro pedido."
 M_TETO_PESQUISA = "A execução passaria do teto mensal da pesquisa."
 PREFIXO_TETO_PESQUISA = "A execução passaria do teto mensal da pesquisa:"
-COMANDOS_EXECUTAVEIS_POR_PEDIDO = ("academico", "buscar-literatura", "triar-escopo", "busca-web")
+COMANDOS_EXECUTAVEIS_POR_PEDIDO = ("academico", "buscar-literatura", "triar-escopo", "busca-web",
+                                   "baixar", "classificar", "pipeline-uf")
 
 ALFABETO_CODIGO = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
 TAMANHO_CODIGO = 8

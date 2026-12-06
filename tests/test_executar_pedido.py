@@ -46,7 +46,8 @@ def test_textos_exatos():
             EP.M_ARGUMENTOS_RECUSADOS, EP.M_NUVEM_SEM_PEDIDO, EP.M_EXECUCAO_TERMINOU, EP.M_SEM_EXECUCAO,
             EP.M_CUSTO_ILEGIVEL) == (T_INVALIDO, T_INDISPONIVEL, T_ALTERADO, T_NAO_EXECUTADO, T_ARGS, T_NUVEM,
                                      T_TERMINOU, T_SEM_EXECUCAO, T_CUSTO)
-    assert EP.COMANDOS_EXECUTAVEIS_POR_PEDIDO == ("academico", "buscar-literatura", "triar-escopo", "busca-web")
+    assert EP.COMANDOS_EXECUTAVEIS_POR_PEDIDO == ("academico", "buscar-literatura", "triar-escopo", "busca-web",
+                                                  "baixar", "classificar", "pipeline-uf")
     sub = next(a for a in main.construir_parser()._subparsers._group_actions if hasattr(a, "_choices_actions"))
     assert [a.help for a in sub._choices_actions if a.dest == "executar-pedido"] == [T_AJUDA]
 

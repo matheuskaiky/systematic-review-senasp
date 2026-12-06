@@ -321,12 +321,10 @@ def rodar(args, etapas):
             planejar_classificacao(repo, de, set(ufs), urls, so_nao_classificadas, P.PROMPT_VERSAO, nome_cl)
     precos_cl = tokens_cl = None
     if getattr(args, "max_custo", None) is not None:
-        precos_cl = _precos_triagem()
-        opcoes_cl = _opcoes_llm()
-        tokens_cl = opcoes_cl["max_tokens_saida"] if "max_tokens_saida" in opcoes_cl else opcoes_cl.get("max_tokens")
-        if (precos_cl is None or not preco_valido(precos_cl.get("entrada")) or not preco_valido(precos_cl.get("saida"))
-                or not isinstance(tokens_cl, int) or isinstance(tokens_cl, bool) or tokens_cl < 1):
+        teto_cl = _teto_da_classificacao()
+        if teto_cl is None:
             raise SystemExit(M_MAX_CUSTO_SEM_PRECO)
+        precos_cl, tokens_cl = teto_cl
     with _com_trava_de_coleta(repo):
         vigente = None
         if usa_cadastro:
@@ -651,6 +649,24 @@ def validar_argumentos_do_pedido(argumentos, vigente=None) -> argparse.Namespace
             PC.comando_estadual("busca-web", valores, opcoes_estadual_do_pedido())
         except PC.ErroParametrosColeta:
             raise ValueError(M_ARGUMENTOS_RECUSADOS) from None
+    if ns.cmd in ("baixar", "classificar", "pipeline-uf"):
+        if getattr(ns, "listar", False):
+            raise ValueError(M_ARGUMENTOS_RECUSADOS)
+        if ns.cmd != "baixar" and getattr(ns, "max_custo", None) is None:
+            raise ValueError(M_ARGUMENTOS_RECUSADOS)
+        valores = {}
+        for chave in ("banco", "de", "ufs", "tecnologias", "perfil", "limite", "auditoria", "max_custo",
+                      "so_sem_pagina", "so_nao_classificadas"):
+            val = getattr(ns, chave, None)
+            if val is None or val is False or (chave == "auditoria" and val == 0):
+                continue
+            valores[chave] = val
+        try:
+            forma = PC.comando_estadual(ns.cmd, valores, opcoes_estadual_do_pedido())
+        except PC.ErroParametrosColeta:
+            raise ValueError(M_ARGUMENTOS_RECUSADOS) from None
+        if forma != list(argumentos):
+            raise ValueError(M_ARGUMENTOS_RECUSADOS)
     if getattr(ns, "banco", "real") != "vies":
         raise ValueError(M_BANCO)
     try:
@@ -683,6 +699,8 @@ def estimativa_do_pedido(argumentos, vigente=None) -> estimativa_coleta.Estimati
             else None
         )
         return estimativa_coleta.Estimativa(chamadas_maximas, 0, custo)
+    if ns.cmd == "baixar":
+        return estimativa_coleta.Estimativa(0, 0, 0.0)
     chave_provedor = "academico" if ns.cmd == "academico" else "busca_web"
     provedor = S.PROVEDORES[chave_provedor]
     preco_bruto = S.OPCOES.get(provedor, {}).get("preco_por_requisicao_usd")
@@ -693,6 +711,14 @@ def estimativa_do_pedido(argumentos, vigente=None) -> estimativa_coleta.Estimati
             ns.limite,
             preco_por_chamada_usd=preco,
         )
+    if ns.cmd == "classificar":
+        return estimativa_coleta.Estimativa(ns.limite, 0, float(ns.max_custo) if _teto_da_classificacao() else None)
+    if ns.cmd == "pipeline-uf":
+        w = estimativa_coleta.estimar_busca_web(_consultas_busca_web(ns), ns.limite, preco_por_chamada_usd=preco)
+        if w.custo_maximo_usd is None or _teto_da_classificacao() is None:
+            return estimativa_coleta.Estimativa(w.chamadas_maximas + ns.limite, 0, None)
+        return estimativa_coleta.Estimativa(w.chamadas_maximas + ns.limite, 0,
+                                            round(w.custo_maximo_usd + float(ns.max_custo), 6))
     if ns.cmd == "academico":
         termos_est = _termos_da_execucao(ns, vigente=vigente) + [
             Termo(f"LIVRE{i}", t, "pt", "livre")
@@ -772,6 +798,18 @@ def _precos_triagem():
     if isinstance(tabela, dict) and preco_valido(tabela.get("entrada")) and preco_valido(tabela.get("saida")):
         return {"entrada": tabela["entrada"], "saida": tabela["saida"]}
     return None
+
+
+def _teto_da_classificacao():
+    """(preços, máximo de tokens de saída) do classificador para conferir o --max-custo, ou None se algum estiver inválido."""
+    precos = _precos_triagem()
+    opcoes = _opcoes_llm()
+    tokens = opcoes["max_tokens_saida"] if "max_tokens_saida" in opcoes else opcoes.get("max_tokens")
+    if precos is None or not preco_valido(precos.get("entrada")) or not preco_valido(precos.get("saida")):
+        return None
+    if not isinstance(tokens, int) or isinstance(tokens, bool) or tokens < 1:
+        return None
+    return precos, tokens
 
 
 def _config_triagem_run(lote, cfg, banco="real"):

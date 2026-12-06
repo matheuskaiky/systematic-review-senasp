@@ -340,7 +340,8 @@ def test_o_limite_usa_o_leitor_do_formulario(est, monkeypatch):
 # ---------------------------------------------------------------- main: a regra do pedido pago
 
 def test_busca_web_e_um_comando_executavel_por_pedido():
-    assert EP.COMANDOS_EXECUTAVEIS_POR_PEDIDO == ("academico", "buscar-literatura", "triar-escopo", "busca-web")
+    assert EP.COMANDOS_EXECUTAVEIS_POR_PEDIDO == ("academico", "buscar-literatura", "triar-escopo", "busca-web",
+                                                  "baixar", "classificar", "pipeline-uf")
 
 
 def test_opcoes_estadual_do_pedido_le_a_configuracao_na_hora(monkeypatch):
@@ -416,8 +417,8 @@ def test_o_pedido_recusa_a_busca_web_invalida(argumentos):
     assert str(e.value) == T_ARGS
 
 
-@pytest.mark.parametrize("cmd", ["pipeline-uf", "baixar", "classificar"])
-def test_as_outras_etapas_estaduais_continuam_fora_do_pedido(cmd):
+@pytest.mark.parametrize("cmd", ["matriz-preencher", "indexar-embeddings", "tudo"])
+def test_os_comandos_fora_do_pedido_continuam_recusados(cmd):
     with pytest.raises(ValueError) as e:
         main.validar_argumentos_do_pedido([cmd, "--banco", "vies", "--ufs", "PI", "--limite", "1"])
     assert str(e.value) == EP.M_COMANDO_NAO_EXECUTADO.format(comando=cmd)

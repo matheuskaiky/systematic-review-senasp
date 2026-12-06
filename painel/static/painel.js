@@ -580,3 +580,58 @@
   abrirParaAlvo();
   window.addEventListener("hashchange", abrirParaAlvo);
 })();
+
+/* Legendas flutuantes (UX-44): o balão de um código (.dica) abre ao passar o mouse, focar ou tocar; toque e Esc fecham. */
+(function () {
+  "use strict";
+  function posicionar(dica) {
+    const balao = dica.querySelector(".dica-balao");
+    dica.classList.remove("dica-abaixo");
+    dica.style.removeProperty("--dica-dx");
+    const r = balao.getBoundingClientRect();
+    if (r.top < 8) dica.classList.add("dica-abaixo");
+    let dx = 0;
+    if (r.left < 8) dx = 8 - r.left;
+    else if (r.right > window.innerWidth - 8) dx = window.innerWidth - 8 - r.right;
+    if (dx !== 0) dica.style.setProperty("--dica-dx", dx + "px");
+  }
+  function fecharTodos(exceto) {
+    document.querySelectorAll(".dica.dica-aberta").forEach(function (d) {
+      if (d !== exceto) d.classList.remove("dica-aberta");
+    });
+  }
+  function dicaDoAlvo(alvo) {
+    return alvo && alvo.closest ? alvo.closest(".dica") : null;
+  }
+  document.addEventListener("mouseover", function (e) {
+    const dica = dicaDoAlvo(e.target);
+    if (dica) posicionar(dica);
+  });
+  document.addEventListener("focusin", function (e) {
+    const dica = dicaDoAlvo(e.target);
+    if (dica) posicionar(dica);
+  });
+  document.addEventListener("click", function (e) {
+    const dica = dicaDoAlvo(e.target);
+    if (!dica) { fecharTodos(null); return; }
+    const abrir = !dica.classList.contains("dica-aberta");
+    fecharTodos(dica);
+    if (abrir) { posicionar(dica); dica.classList.add("dica-aberta"); }
+    else dica.classList.remove("dica-aberta");
+  });
+  document.addEventListener("mouseout", function (e) {
+    const dica = dicaDoAlvo(e.target);
+    if (dica && !dica.contains(e.relatedTarget) && !dica.contains(document.activeElement)) dica.classList.remove("dica-fechada");
+  });
+  document.addEventListener("focusout", function (e) {
+    const dica = dicaDoAlvo(e.target);
+    if (dica && !dica.matches(":hover")) dica.classList.remove("dica-fechada");
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    fecharTodos(null);
+    document.querySelectorAll(".dica").forEach(function (d) {
+      if (d.matches(":hover") || d.contains(document.activeElement)) d.classList.add("dica-fechada");
+    });
+  });
+})();

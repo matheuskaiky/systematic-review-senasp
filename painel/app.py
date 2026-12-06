@@ -27,6 +27,7 @@ from dominio.sugestoes import CAMPOS_ACHADO, chave_autor, ficha_da_decisao
 from dominio import apresentacao, autenticacao, comandos, divulgacao, escopo_execucao, prompt_execucao, referencias_busca, relevancia as relev
 from dominio.erros import BancoIndisponivel
 from dominio.servicos_painel import diff_config, localizar_evidencia, mascarar_segredos, trecho_mais_parecido
+from painel import dicas
 from painel import (
     analises_blocos,
     formatacao as fmt,
@@ -227,6 +228,7 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
     modelos.env.filters["url_segura"] = lambda u: u if str(u or "").lower().startswith(("http://", "https://")) else "#"
     modelos.env.filters["lista_json"] = _lista_json
     modelos.env.filters["versao_base"] = prompt_execucao.versao_base
+    modelos.env.globals["dicas"] = dicas
     modelos.env.filters["sufixo_banco"] = comandos.sufixo_banco
     modelos.env.globals.update(fmt=fmt, rotulos=rotulos, ctx=contexto, quote=quote, urlencode=urlencode, menu_grupos=navegacao.grupos,
                                menu_vistas=navegacao.vistas, link_entidade=link_entidade, dica_entidade=explicacao_da_entidade)

@@ -1,0 +1,22 @@
+/* Legenda flutuante de um código (termo, conjunto, sigla): o código ganha sublinhado pontilhado; passar o mouse, focar pelo
+   teclado ou tocar abre um balão com o significado. O texto fica na página (leitores de tela o leem); sem JavaScript, o
+   mouse e o teclado continuam funcionando. */
+.dica { position: relative; display: inline-block; cursor: help; border-radius: var(--raio-xs); text-decoration: underline dotted 1.5px; text-decoration-color: var(--texto-mutado); text-underline-offset: .22em; outline-offset: 2px; }
+.dica:hover, .dica:focus-visible, .dica.dica-aberta { text-decoration-color: var(--acento); color: var(--acento); }
+.dica-balao { position: absolute; z-index: 40; left: 50%; bottom: calc(100% + .6rem); width: max-content; max-width: min(22rem, calc(100vw - 2rem)); padding: .55rem .8rem;
+  border-radius: var(--raio-md); background: var(--texto); color: var(--fundo); box-shadow: var(--sombra-alta); font-family: var(--fonte-base); font-size: var(--fs-sm);
+  font-weight: 500; line-height: 1.45; letter-spacing: 0; text-align: left; text-transform: none; white-space: normal; overflow-wrap: anywhere; opacity: 0; pointer-events: none;
+  transform: translate(calc(-50% + var(--dica-dx, 0px)), 4px) scale(.98); transform-origin: 50% 100%; transition: opacity 140ms var(--ease), transform 140ms var(--ease); }
+.dica-balao::after { content: ""; position: absolute; left: calc(50% - var(--dica-dx, 0px)); top: 100%; width: 0; height: 0; margin-left: -6px; border: 6px solid transparent; border-top-color: var(--texto); }
+.dica:hover .dica-balao, .dica:focus-visible .dica-balao, .dica.dica-aberta .dica-balao { opacity: 1; transform: translate(calc(-50% + var(--dica-dx, 0px)), 0) scale(1); transition-delay: 90ms; }
+.dica.dica-abaixo .dica-balao { bottom: auto; top: calc(100% + .6rem); transform-origin: 50% 0; }
+.dica.dica-abaixo .dica-balao::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--texto); }
+@media (hover: none) and (max-width: 640px) {
+  .dica-balao { position: fixed; left: var(--esp-3); right: var(--esp-3); bottom: var(--esp-3); top: auto; width: auto; max-width: none; padding: var(--esp-3) var(--esp-4); font-size: var(--fs-md); transform: translateY(8px); }
+  .dica.dica-aberta .dica-balao { transform: translateY(0); }
+  .dica-balao::after { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .dica-balao { transition: none; } }
+.dica-titulo { display: block; margin-bottom: .2rem; font-weight: 700; }
+.dica-linha { display: block; }
+.dica.dica-fechada:hover .dica-balao, .dica.dica-fechada:focus-visible .dica-balao { opacity: 0; transform: translate(calc(-50% + var(--dica-dx, 0px)), 4px) scale(.98); transition-delay: 0ms; }

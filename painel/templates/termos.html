@@ -3,34 +3,34 @@
 {% block conteudo %}
 <h1>Termos</h1>
 <p class="sub">Os termos usados nas buscas desta pesquisa, por conjunto, e as consultas livres com código temporário. Os números contam os resultados já gravados no banco.</p>
-{% if pode_editar and conjuntos_ativos %}
-<form method="post" action="/termos/novo" class="termos-novo">
+{% if pode_editar and conjuntos %}<div class="termos-cadastrar">
+{% if conjuntos_ativos %}<section class="cartao" id="novo-termo"><h2>Novo termo</h2><form method="post" action="/termos/novo" class="termos-novo">
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <label>Conjunto <select name="conjunto">
     {% for cj in conjuntos_ativos %}<option value="{{ cj.nome }}">{{ cj.nome }}</option>{% endfor %}
   </select></label>
   <label>Texto do termo <input type="text" name="texto" maxlength="300" required></label>
   <button type="submit" class="botao">Criar termo</button>
-</form>
-{% endif %}
-{% if pode_editar and conjuntos %}
-<form method="post" action="/termos/novo-conjunto" class="termos-novo-conjunto">
+</form></section>{% endif %}
+<section class="cartao" id="novo-conjunto"><h2>Novo conjunto</h2><form method="post" action="/termos/novo-conjunto" class="termos-novo-conjunto">
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <label>Descrição do conjunto novo <input type="text" name="descricao" maxlength="200" required></label>
   <button type="submit" class="botao">Criar conjunto</button>
-</form>
+</form></section>
+</div>
 {% endif %}
 {% if not conjuntos %}
 <p class="vazio">O cadastro de termos ainda não foi criado; ele é criado na primeira execução de busca depois desta atualização.</p>
 {% else %}
-{% for cj in conjuntos %}
-<h2>Conjunto {{ cj.nome }}{% if cj.arquivado %} (arquivado){% endif %}</h2>
+{% for cj in conjuntos %}{% set n_termos = por_conjunto.get(cj.nome, ())|length %}{% set a_obras, r_refs = totais.get(cj.nome, (0, 0)) %}
+<section class="conjunto-termos" id="conjunto-{{ cj.nome }}"><header class="conjunto-cabecalho"><h2>Conjunto {{ cj.nome }}{% if cj.arquivado %} (arquivado){% endif %}</h2>{% if cj.descricao and cj.descricao.strip() %}<p class="conjunto-descricao">{{ cj.descricao }}</p>{% endif %}<p class="conjunto-totais">{{ fmt.numero(n_termos) }} {{ fmt.pl(n_termos, "termo", "termos") }} · {{ fmt.numero(a_obras) }} {{ fmt.pl(a_obras, "obra distinta", "obras distintas") }} · {{ fmt.numero(r_refs) }} {{ fmt.pl(r_refs, "referência distinta", "referências distintas") }}</p></header>
 <div class="tabela-rolavel"><table id="termos-{{ cj.nome }}">
   <thead><tr><th>Código</th><th>Termo</th><th class="num">Artigos</th><th class="num">Referências</th><th>Situação</th>{% if pode_editar %}<th>Ações</th>{% endif %}</tr></thead>
   <tbody>{% for t in por_conjunto.get(cj.nome, ()) %}
-    <tr><td><a href="/termos/{{ t.id }}">{{ t.id }}</a></td><td>{{ t.texto }}</td><td class="num">{{ contagens.get(t.id, (0, 0))[0] }}</td><td class="num">{{ contagens.get(t.id, (0, 0))[1] }}</td><td>{{ "arquivado" if t.arquivado else "ativo" }}</td>{% if pode_editar %}<td><form method="post" action="/termos/{{ t.id }}/{{ 'reativar' if t.arquivado else 'arquivar' }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="botao secundario">{{ "Reativar" if t.arquivado else "Arquivar" }}</button></form></td>{% endif %}</tr>
+    <tr><td><a href="/termos/{{ t.id }}">{{ t.id }}</a></td><td>{{ t.texto }}</td><td class="num">{{ contagens.get(t.id, (0, 0))[0] }}</td><td class="num">{{ contagens.get(t.id, (0, 0))[1] }}</td><td>{% if t.arquivado %}<span class="selo neutro">Arquivado</span>{% else %}<span class="selo ok">Ativo</span>{% endif %}</td>{% if pode_editar %}<td><form method="post" action="/termos/{{ t.id }}/{{ 'reativar' if t.arquivado else 'arquivar' }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="acao-linha">{{ "Reativar" if t.arquivado else "Arquivar" }}</button></form></td>{% endif %}</tr>
   {% endfor %}</tbody>
 </table></div>
+</section>
 {% endfor %}
 {% endif %}
 <h2>Consultas livres (códigos temporários)</h2>

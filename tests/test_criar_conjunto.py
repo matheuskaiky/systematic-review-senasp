@@ -363,4 +363,5 @@ def test_formulario_logo_depois_do_de_termo(p):
     i_conj = t.index(FORM)
     assert i_termo < i_conj < t.index("<h2>Conjunto A")
     entre = t[t.index("</form>", i_termo) + len("</form>"):i_conj]
-    assert entre.strip() == ""                                                  # nada entre os dois formulários
+    # entre os dois formulários só a troca de cartão (cada cadastro no seu cartão, lado a lado)
+    assert re.sub(r"\s+", "", entre) == '</section><sectionclass="cartao"id="novo-conjunto"><h2>Novoconjunto</h2>'

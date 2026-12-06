@@ -1494,6 +1494,30 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
         codigos = set(artigos) | set(referencias)
         return {cod: (artigos.get(cod, 0), referencias.get(cod, 0)) for cod in codigos}
 
+    def totais_por_conjunto(self) -> dict[str, tuple[int, int]]:
+        """Retorna `{conjunto: (obras distintas, referências distintas)}` pelos códigos de cada conjunto no cadastro; um termo
+        promovido conta para o código para o qual foi promovido, e a mesma obra achada por dois termos conta uma vez."""
+        artigos = self._contar_com_fallback(
+            "SELECT tc.conjunto AS cod, COUNT(DISTINCT o.artigo_id) AS n "
+            "FROM ocorrencias o LEFT JOIN termos_temporarios t ON t.codigo = o.termo_id "
+            "JOIN termos_cadastro tc ON tc.codigo = COALESCE(t.promovido_para, o.termo_id) GROUP BY tc.conjunto",
+            "SELECT tc.conjunto AS cod, COUNT(DISTINCT o.artigo_id) AS n "
+            "FROM ocorrencias o JOIN termos_cadastro tc ON tc.codigo = o.termo_id GROUP BY tc.conjunto",
+        )
+        referencias = self._contar_com_fallback(
+            "SELECT tc.conjunto AS cod, COUNT(DISTINCT ow.referencia_id) AS n "
+            "FROM ocorrencias_web ow LEFT JOIN termos_temporarios t ON t.codigo = ow.consulta_id "
+            "JOIN termos_cadastro tc ON tc.codigo = COALESCE(t.promovido_para, ow.consulta_id) GROUP BY tc.conjunto",
+            "SELECT tc.conjunto AS cod, COUNT(DISTINCT ow.referencia_id) AS n "
+            "FROM ocorrencias_web ow JOIN termos_cadastro tc ON tc.codigo = ow.consulta_id GROUP BY tc.conjunto",
+        )
+        try:
+            conjuntos = {l["conjunto"] for l in self._consulta("SELECT DISTINCT conjunto FROM termos_cadastro")
+                         if l["conjunto"] is not None}
+        except sqlite3.OperationalError:
+            return {}
+        return {cj: (artigos.get(cj, 0), referencias.get(cj, 0)) for cj in conjuntos}
+
     def _consultar_com_fallback(self, sql_com_join: str, sql_sem_join: str, codigo: str) -> list[dict]:
         try:
             return self._consulta(sql_com_join, (codigo,))

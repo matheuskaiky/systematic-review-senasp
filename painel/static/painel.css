@@ -518,7 +518,7 @@ main { --pad-x: max(clamp(var(--esp-4), 2.6vw, 2.25rem), calc((100% - var(--larg
 .banner .marca { position: relative; display: block; min-width: 0; padding: 0 0 0 2rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--bn-texto); text-decoration: none; font-family: var(--fonte-titulo); font-size: var(--fs-md); font-weight: 600; line-height: 1.5rem; }
 .banner .marca br { display: none; }
 .banner .marca small { margin-left: .5rem; font-family: var(--fonte-base); font-size: var(--fs-xs); font-weight: 600; opacity: .72; }
-.banner .marca::before { content: ""; position: absolute; left: 0; top: 50%; width: 1.5rem; height: 1.5rem; transform: translateY(-50%); }
+.banner .marca::before { content: ""; position: absolute; left: 0; top: 50%; width: 1.5rem; height: 1.5rem; transform: translateY(calc(-50% - 1px)); }
 html.icones-ok .banner .marca::before { content: "\e000"; content: "\e000" / ""; display: grid; place-items: center; font-family: var(--fonte-icones); font-size: 1.35rem; line-height: 1; color: var(--acento-solido); }
 html.icones-ok .banner-demo .marca::before, html.icones-ok .banner-simulado .marca::before { color: inherit; }
 .banner .banner-teste { flex: none; color: var(--texto); }
@@ -932,6 +932,20 @@ details.vg-definicoes > dl > dt:first-child { margin-top: 0; }
 .lista-contagens { margin: 0; padding: 0; list-style: none; }
 .lista-contagens > li { display: flex; justify-content: space-between; gap: var(--esp-3); padding: var(--esp-1) 0; border-bottom: 1px solid var(--borda); }
 .proximo-passo { margin: var(--esp-4) 0; font-weight: 600; }
+
+/* página Termos (UX-59): cadastros em cartões, cabeçalho de cada conjunto e ação discreta da linha */
+.termos-cadastrar { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--esp-4); align-items: start; margin: 0 0 var(--esp-6); }
+.termos-cadastrar > .cartao { margin: 0; }
+.conjunto-termos { margin: 0 0 var(--esp-6); }
+.conjunto-cabecalho { margin: 0 0 var(--esp-3); }
+.conjunto-cabecalho h2 { margin: 0; }
+.conjunto-descricao { margin: var(--esp-1) 0 0; color: var(--texto-suave); }
+.conjunto-totais { margin: var(--esp-1) 0 0; font-size: var(--fs-sm); color: var(--texto-suave); }
+.acao-linha { min-height: 1.5rem; padding: 0 var(--esp-1); border: 0; background: none; color: var(--texto-suave); font: inherit; font-size: var(--fs-sm); text-decoration: underline; cursor: pointer; }
+.acao-linha:hover, .acao-linha:focus-visible { color: var(--acento); }
+@media (max-width: 760px) {
+  .termos-cadastrar { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* Contorno luminoso (D197): aro em degradê, claro no alto à esquerda e embaixo à direita, nos campos de texto e no botão principal; nada em campo ou botão desativado */
 

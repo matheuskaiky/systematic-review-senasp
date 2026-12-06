@@ -407,3 +407,17 @@ details.vg-definicoes > dl > dt:first-child { margin-top: 0; }
 .lista-contagens { margin: 0; padding: 0; list-style: none; }
 .lista-contagens > li { display: flex; justify-content: space-between; gap: var(--esp-3); padding: var(--esp-1) 0; border-bottom: 1px solid var(--borda); }
 .proximo-passo { margin: var(--esp-4) 0; font-weight: 600; }
+
+/* página Termos (UX-59): cadastros em cartões, cabeçalho de cada conjunto e ação discreta da linha */
+.termos-cadastrar { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--esp-4); align-items: start; margin: 0 0 var(--esp-6); }
+.termos-cadastrar > .cartao { margin: 0; }
+.conjunto-termos { margin: 0 0 var(--esp-6); }
+.conjunto-cabecalho { margin: 0 0 var(--esp-3); }
+.conjunto-cabecalho h2 { margin: 0; }
+.conjunto-descricao { margin: var(--esp-1) 0 0; color: var(--texto-suave); }
+.conjunto-totais { margin: var(--esp-1) 0 0; font-size: var(--fs-sm); color: var(--texto-suave); }
+.acao-linha { min-height: 1.5rem; padding: 0 var(--esp-1); border: 0; background: none; color: var(--texto-suave); font: inherit; font-size: var(--fs-sm); text-decoration: underline; cursor: pointer; }
+.acao-linha:hover, .acao-linha:focus-visible { color: var(--acento); }
+@media (max-width: 760px) {
+  .termos-cadastrar { grid-template-columns: minmax(0, 1fr); }
+}

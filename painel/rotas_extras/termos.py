@@ -50,6 +50,7 @@ def registrar(c):
         termos, conjuntos = c.leitura.cadastro_termos()
         temporarios = c.leitura.termos_temporarios()
         contagens = c.leitura.contagens_por_termo()
+        totais = c.leitura.totais_por_conjunto()
 
         por_conjunto: dict[str, list] = {}
         for termo in termos:
@@ -63,6 +64,7 @@ def registrar(c):
             por_conjunto=por_conjunto,
             temporarios=temporarios,
             contagens=contagens,
+            totais=totais,
             pode_editar=("editar_termos" in c.perms(request)),
         )
 

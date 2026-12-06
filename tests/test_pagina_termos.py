@@ -109,15 +109,15 @@ def test_conjuntos_termos_e_contagens(p):
     assert _secoes(t) == ["Conjunto A", "Conjunto B", T_LIVRES]
     cab, linhas = _linhas(t, "termos-A")
     assert cab == CABECALHO
-    assert linhas == [["LA1", "inteligência artificial segurança pública", str(art.get("LA1", 0)), str(ref.get("LA1", 0)), "ativo"],
-                      ["LA2", "polícia preditiva", str(art.get("LA2", 0)), str(ref.get("LA2", 0)), "ativo"]]
-    assert _linhas(t, "termos-B")[1] == [["LB1", "reconhecimento facial", str(art.get("LB1", 0)), str(ref.get("LB1", 0)), "ativo"]]
+    assert linhas == [["LA1", "inteligência artificial segurança pública", str(art.get("LA1", 0)), str(ref.get("LA1", 0)), "Ativo"],
+                      ["LA2", "polícia preditiva", str(art.get("LA2", 0)), str(ref.get("LA2", 0)), "Ativo"]]
+    assert _linhas(t, "termos-B")[1] == [["LB1", "reconhecimento facial", str(art.get("LB1", 0)), str(ref.get("LB1", 0)), "Ativo"]]
 
 
 def test_contagens_sem_resultados_sao_zero(p):
     cli, copia = p
     _carregar(copia, {"C": (Termo("LC9", "termo sem resultado nenhum", "pt", "conjunto_C"),)})
-    assert _linhas(cli.get("/termos").text, "termos-C")[1] == [["LC9", "termo sem resultado nenhum", "0", "0", "ativo"]]
+    assert _linhas(cli.get("/termos").text, "termos-C")[1] == [["LC9", "termo sem resultado nenhum", "0", "0", "Ativo"]]
 
 
 def test_contagem_e_por_obra_distinta(p):
@@ -169,7 +169,7 @@ def test_arquivado_aparece_com_a_situacao(p):
     _sql(copia, "UPDATE termos_cadastro SET arquivado = 1 WHERE codigo = 'LA2'")
     _sql(copia, "UPDATE conjuntos_termos SET arquivado = 1 WHERE nome = 'B'")
     t = cli.get("/termos").text
-    assert _linhas(t, "termos-A")[1][1][4] == "arquivado"
+    assert _linhas(t, "termos-A")[1][1][4] == "Arquivado"
     assert _secoes(t) == ["Conjunto A", "Conjunto B (arquivado)", T_LIVRES]
 
 
@@ -234,7 +234,8 @@ def test_leitura_usa_a_mesma_regra_do_repositorio(p, monkeypatch):
 
 
 def test_consultas_da_pagina(p, monkeypatch):
-    """Poucas consultas: o cadastro, os temporários e as contagens (duas agregações), sem consulta por termo."""
+    """Poucas consultas: o cadastro, os temporários, as contagens por termo e os totais por conjunto (quatro agregações), sem
+    consulta por termo."""
     cli, copia = p
     _carregar(copia)
     vezes = []
@@ -247,6 +248,6 @@ def test_consultas_da_pagina(p, monkeypatch):
         return orig(self, sql, args)
     monkeypatch.setattr(LeituraPainelSQLite, "_consulta", contar)
     cli.get("/termos")
-    assert len([s for s in vezes if "COUNT(DISTINCT" in s.upper()]) == 2          # duas agregações, nunca uma por termo
+    assert len([s for s in vezes if "COUNT(DISTINCT" in s.upper()]) == 4          # quatro agregações, nunca uma por termo
     assert len([s for s in vezes if "termos_cadastro" in s or "conjuntos_termos" in s or "termos_temporarios" in s
-                or "ocorrencias" in s]) == 5
+                or "ocorrencias" in s]) == 8                    # + os totais por conjunto: duas agregações e a lista dos conjuntos

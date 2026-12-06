@@ -164,15 +164,14 @@ def _avisar_cota_diaria(e, cmd, run_id):
                     "dele). Comando: python main.py %s ... --retomar %s", e, run_id, cmd, run_id)
 
 
-def _listar_download(args, repo, de, ufs):
-    """--listar de `baixar`: mostra o que SERIA baixado. So le o banco: nada e baixado nem gravado (nem a execucao)."""
-    cands, decisao, _ = planejar_download(repo, de, C.POLITICA_DOWNLOAD, set(ufs), 0, "", args.so_sem_pagina,
-                                          args.so_falha, args.urls)
+def listagem_download(repo, de, ufs, limite, so_sem_pagina, so_falha=None, urls=None) -> dict:
+    """O que `baixar` faria: candidatos, descartes, páginas escolhidas e a tentativa anterior de cada par. Só lê o banco."""
+    cands, decisao, _ = planejar_download(repo, de, C.POLITICA_DOWNLOAD, set(ufs), 0, "", so_sem_pagina, so_falha, urls)
     ultimas = repo.ultimas_tentativas_download()
     escolhidas, vistas = [], set()
     for c, ok, _motivo in sorted(decisao, key=lambda d: (d[0].url_id, d[0].uf)):
         if ok:
-            if args.limite and c.url_id not in vistas and len(vistas) >= args.limite:
+            if limite and c.url_id not in vistas and len(vistas) >= limite:
                 break
             vistas.add(c.url_id)
             escolhidas.append(c)
@@ -180,46 +179,69 @@ def _listar_download(args, repo, de, ufs):
     for _, ok, motivo in decisao:
         if not ok:
             descartes[motivo] = descartes.get(motivo, 0) + 1
+    return {
+        "candidatos": len(cands),
+        "descartes": dict(sorted(descartes.items())),
+        "paginas": len(vistas),
+        "itens": [{"url_id": c.url_id, "uf": c.uf, "dominio": c.dominio,
+                   "tentativa_anterior": ":".join(ultimas[c.url_id]) if c.url_id in ultimas else "nunca_tentada"}
+                  for c in escolhidas],
+    }
+
+
+def listagem_classificacao(repo, de, ufs, limite, so_nao_classificadas, urls, params, classificador_nome) -> dict:
+    """O que `classificar` faria: itens que entram (página, trecho ou sem texto) e quantos são usáveis. Só lê o banco."""
+    itens = planejar_classificacao(repo, de, set(ufs), urls, so_nao_classificadas, params.versao_prompt, classificador_nome)
+    linhas, usaveis = [], 0
+    for i in itens:
+        if i.texto_path:
+            texto = "pagina"
+        elif params.usar_snippet_se_falhar and (i.titulo or i.snippet):
+            texto = "snippet"
+        else:
+            texto = "sem_texto"
+        if texto != "sem_texto":
+            if limite and usaveis >= limite:
+                break
+            usaveis += 1
+        linhas.append({"url_id": i.url_id, "uf": i.uf, "dominio": dominio_de(i.url), "texto": texto})
+    return {"usaveis": usaveis, "itens": linhas}
+
+
+def _listar_download(args, repo, de, ufs):
+    """--listar de `baixar`: mostra o que SERIA baixado. So le o banco: nada e baixado nem gravado (nem a execucao)."""
+    r = listagem_download(repo, de, ufs, args.limite, args.so_sem_pagina, args.so_falha, args.urls)
     filtros = [f for f, v in (("--so-sem-pagina", args.so_sem_pagina), (f"--so-falha {args.so_falha}", args.so_falha),
                               ("--urls " + " ".join(str(u) for u in args.urls or []), args.urls)) if v] or ["nenhum"]
     print(f"Execuções de entrada (--de): {', '.join(de)} | filtros de resgate: {', '.join(filtros)}")
-    print(f"Candidatos depois dos filtros: {len(cands)} | descartados na seleção: "
-          + (", ".join(f"{m} {n}" for m, n in sorted(descartes.items())) or "0"))
-    print(f"Seriam baixadas: {len(vistas)} páginas ({len(escolhidas)} pares URL/UF; uma página serve a todas as UFs em que "
+    print(f"Candidatos depois dos filtros: {r['candidatos']} | descartados na seleção: "
+          + (", ".join(f"{m} {n}" for m, n in r["descartes"].items()) or "0"))
+    print(f"Seriam baixadas: {r['paginas']} páginas ({len(r['itens'])} pares URL/UF; uma página serve a todas as UFs em que "
           f"aparece; por --limite: {args.limite or 'sem limite'}). Nada foi baixado nem gravado.")
     if args.auditoria:
         print("A amostra de --auditoria depende do run_id da execução e não é mostrada aqui.")
     print("url_id  UF  domínio  motivo  tentativa anterior (resultado:motivo)")
-    for c in escolhidas:
-        antes = ":".join(ultimas[c.url_id]) if c.url_id in ultimas else "nunca_tentada"
-        print(f"{c.url_id:>6}  {c.uf}  {c.dominio}  selecionada  {antes}")
+    for i in r["itens"]:
+        print(f"{i['url_id']:>6}  {i['uf']}  {i['dominio']}  selecionada  {i['tentativa_anterior']}")
 
 
 def _listar_classificacao(args, repo, de, ufs, params, classificador_nome):
     """--listar de `classificar`: mostra o que SERIA classificado. So le o banco: nenhuma chamada e nenhuma gravacao."""
-    itens = planejar_classificacao(repo, de, set(ufs), args.urls, args.so_nao_classificadas, params.versao_prompt,
-                                   classificador_nome)
-    linhas, usaveis = [], 0
-    for i in itens:
-        if i.texto_path:
-            motivo = "pagina"
-        elif params.usar_snippet_se_falhar and (i.titulo or i.snippet):
-            motivo = "snippet"
-        else:
-            motivo = "sem_texto (seria ignorado)"
-        if motivo != "sem_texto (seria ignorado)":
-            if args.limite and usaveis >= args.limite:
-                break
-            usaveis += 1
-        linhas.append((i, motivo))
+    r = listagem_classificacao(repo, de, ufs, args.limite, args.so_nao_classificadas, args.urls, params, classificador_nome)
     filtros = [f for f, v in (("--so-nao-classificadas", args.so_nao_classificadas),
                               ("--urls " + " ".join(str(u) for u in args.urls or []), args.urls)) if v] or ["nenhum"]
     print(f"Execuções de entrada (--de): {', '.join(de)} | filtros: {', '.join(filtros)} | prompt {params.versao_prompt}")
-    print(f"Seriam classificados: {usaveis} itens (por --limite: {args.limite or 'sem limite'}). "
+    print(f"Seriam classificados: {r['usaveis']} itens (por --limite: {args.limite or 'sem limite'}). "
           "Nenhuma chamada foi feita e nada foi gravado.")
     print("url_id  UF  domínio  motivo (texto enviado)")
-    for i, motivo in linhas:
-        print(f"{i.url_id:>6}  {i.uf}  {dominio_de(i.url)}  {motivo}")
+    for i in r["itens"]:
+        motivo = "sem_texto (seria ignorado)" if i["texto"] == "sem_texto" else i["texto"]
+        print(f"{i['url_id']:>6}  {i['uf']}  {i['dominio']}  {motivo}")
+
+
+def _nome_do_classificador() -> str:
+    """O mesmo `nome` que o adaptador do classificador configurado monta (`provedor:modelo`)."""
+    return f"{S.PROVEDORES['classificador']}:{_opcoes_llm()['modelo']}"
 
 
 def _limite(texto):
@@ -585,6 +607,19 @@ def opcoes_triagem_do_pedido() -> PC.OpcoesTriagem:
     )
 
 
+def _valores_estaduais_do_ns(ns) -> dict:
+    """Os valores de um comando estadual lidos do namespace: sem os que não foram informados, sem as caixas desligadas e
+    sem `--auditoria 0` (o padrão)."""
+    valores = {}
+    for chave in ("banco", "de", "ufs", "tecnologias", "perfil", "limite", "auditoria", "max_custo",
+                  "so_sem_pagina", "so_nao_classificadas"):
+        val = getattr(ns, chave, None)
+        if val is None or val is False or (chave == "auditoria" and val == 0):
+            continue
+        valores[chave] = val
+    return valores
+
+
 def validar_argumentos_do_pedido(argumentos, vigente=None) -> argparse.Namespace:
     """Valida a lista de argumentos de um pedido pago e devolve o namespace da CLI."""
     if not isinstance(argumentos, list) or not argumentos or not all(isinstance(x, str) for x in argumentos):
@@ -654,13 +689,7 @@ def validar_argumentos_do_pedido(argumentos, vigente=None) -> argparse.Namespace
             raise ValueError(M_ARGUMENTOS_RECUSADOS)
         if ns.cmd != "baixar" and getattr(ns, "max_custo", None) is None:
             raise ValueError(M_ARGUMENTOS_RECUSADOS)
-        valores = {}
-        for chave in ("banco", "de", "ufs", "tecnologias", "perfil", "limite", "auditoria", "max_custo",
-                      "so_sem_pagina", "so_nao_classificadas"):
-            val = getattr(ns, chave, None)
-            if val is None or val is False or (chave == "auditoria" and val == 0):
-                continue
-            valores[chave] = val
+        valores = _valores_estaduais_do_ns(ns)
         try:
             forma = PC.comando_estadual(ns.cmd, valores, opcoes_estadual_do_pedido())
         except PC.ErroParametrosColeta:
@@ -697,6 +726,38 @@ def validar_argumentos_do_pedido(argumentos, vigente=None) -> argparse.Namespace
     except SystemExit:
         raise ValueError(M_ARGUMENTOS_RECUSADOS) from None
     return ns
+
+
+def listagem_estadual(argumentos, repo) -> dict:
+    """A prévia sem custo de um pedido de `baixar` ou `classificar`: confere a lista no formato do pedido, confere se as
+    execuções de entrada existem e devolve o que o comando faria. Não grava nada e não abre a rede."""
+    if not isinstance(argumentos, list) or not argumentos or not all(isinstance(x, str) for x in argumentos):
+        raise ValueError(M_ARGUMENTOS_RECUSADOS)
+    if argumentos[0] not in ("baixar", "classificar"):
+        raise ValueError(M_ARGUMENTOS_RECUSADOS)
+    try:
+        ns = construir_parser().parse_args(list(argumentos))
+    except SystemExit:
+        raise ValueError(M_ARGUMENTOS_RECUSADOS) from None
+    if getattr(ns, "simulado", False) or getattr(ns, "retomar", None) is not None or getattr(ns, "listar", False):
+        raise ValueError(M_ARGUMENTOS_RECUSADOS)
+    try:
+        forma = PC.comando_estadual(ns.cmd, _valores_estaduais_do_ns(ns), opcoes_estadual_do_pedido())
+    except PC.ErroParametrosColeta:
+        raise ValueError(M_ARGUMENTOS_RECUSADOS) from None
+    if forma != list(argumentos):
+        raise ValueError(M_ARGUMENTOS_RECUSADOS)
+    try:
+        repo.validar_runs_origem(ns.de)
+    except SystemExit as e:
+        raise ValueError(e.code) from None
+    if ns.cmd == "baixar":
+        listagem = listagem_download(repo, ns.de, ns.ufs, ns.limite, bool(ns.so_sem_pagina))
+    else:
+        listagem = listagem_classificacao(
+            repo, ns.de, ns.ufs, ns.limite, bool(ns.so_nao_classificadas), None, _params_classificacao(),
+            _nome_do_classificador() if ns.so_nao_classificadas else None)
+    return {"comando": ns.cmd, "de": list(ns.de), "ufs": list(ns.ufs), "limite": ns.limite, **listagem}
 
 
 def estimativa_do_pedido(argumentos, vigente=None) -> estimativa_coleta.Estimativa:
@@ -1455,6 +1516,7 @@ def abrir_painel(a, fab):
         opcoes_triagem=opcoes_triagem_do_pedido() if painel_vies_pago else None,
         opcoes_estadual=opcoes_estadual_do_pedido() if painel_vies_pago else None,
         estimar_pedido=estimativa_do_pedido if painel_vies_pago else None,
+        listar_pedido=listagem_estadual if painel_vies_pago else None,
         embeddings_chave=(S.OPCOES[S.PROVEDORES["embeddings"]]["modelo"], S.OPCOES[S.PROVEDORES["embeddings"]]["dimensao"]),
     )
     if servidor:

@@ -926,6 +926,13 @@ details.vg-definicoes > dl > dt:first-child { margin-top: 0; }
 .vg-def-texto { margin: 0 0 var(--esp-1); }
 .vg-def-meta { display: flex; flex-wrap: wrap; gap: var(--esp-1) var(--esp-4); margin: 0; font-size: var(--fs-sm); color: var(--texto-suave); }
 
+/* página resumida da triagem (UX-57d) */
+.be-duvida { fill: var(--alerta); }
+.historia-aviso { margin: var(--esp-2) 0 0; font-size: var(--fs-sm); color: var(--texto-suave); }
+.lista-contagens { margin: 0; padding: 0; list-style: none; }
+.lista-contagens > li { display: flex; justify-content: space-between; gap: var(--esp-3); padding: var(--esp-1) 0; border-bottom: 1px solid var(--borda); }
+.proximo-passo { margin: var(--esp-4) 0; font-weight: 600; }
+
 /* Contorno luminoso (D197): aro em degradê, claro no alto à esquerda e embaixo à direita, nos campos de texto e no botão principal; nada em campo ou botão desativado */
 
 /* função: aro do campo de texto */

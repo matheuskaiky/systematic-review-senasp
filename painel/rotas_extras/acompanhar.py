@@ -3,8 +3,9 @@ import json
 
 from fastapi import Request
 from fastapi.responses import HTMLResponse
+from markupsafe import Markup
 
-from painel import execucao_visual
+from painel import execucao_visual, graficos
 from painel.rotulos import TECNOLOGIAS
 
 
@@ -39,11 +40,21 @@ def registrar(c):
         if e is None:
             return c.erro(request, 404, "Execução não encontrada", f"Não existe a execução “{run_id[:60]}”.")
         fam = execucao_visual.familia(e["comando"])
-        h = execucao_visual.historia(e["comando"], e["status"], e["funil"], c.leitura.resumo_visual(run_id), _metricas(e["metricas_json"]))
+        metricas = _metricas(e["metricas_json"])
+        situacao = execucao_visual.situacao(e["status"], e["iniciado_em"], e["finalizado_em"])
+        if fam == "triar-escopo":
+            rt = c.leitura.resumo_triagem(run_id, 5)
+            destinos = rt["destinos"]
+            resumo = {"triados": sum(destinos.values()), "elegiveis": destinos["elegivel"],
+                      "quarentena": destinos["quarentena"], "excluidos": destinos["excluido"]}
+            h = execucao_visual.historia(e["comando"], e["status"], e["funil"], resumo, metricas)
+            t = execucao_visual.triagem(rt, c.contexto.recortes_vies)
+            barra = Markup(graficos.barra_empilhada(t["barra"], t["total"], "Destino dos itens lidos pela triagem"))
+            return c.pagina(request, "acompanhar.html", e=e, h=h, lista=None, situacao=situacao, triagem=t, barra=barra)
+        h = execucao_visual.historia(e["comando"], e["status"], e["funil"], c.leitura.resumo_visual(run_id), metricas)
         lista = c.leitura.encontrados(run_id, fam, 50)
         if lista is not None:
             for item in lista["itens"]:
                 if item["tipo"] == "achado":
                     item["detalhe"] = TECNOLOGIAS.get(item["detalhe"], item["detalhe"])
-        situacao = execucao_visual.situacao(e["status"], e["iniciado_em"], e["finalizado_em"])
         return c.pagina(request, "acompanhar.html", e=e, h=h, lista=lista, situacao=situacao)

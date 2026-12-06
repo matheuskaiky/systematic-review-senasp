@@ -1,6 +1,7 @@
 """Página da execução em linguagem simples (UX-57): a frase e as etapas por tipo de comando, e a situação da execução.
 Funções puras: os números e as palavras no singular ou no plural vêm de `painel.formatacao`."""
 from painel import formatacao as fmt
+from painel.rotulos_escopo import CATEGORIAS, ESCOPOS
 
 FAMILIAS = ("busca-web", "baixar", "classificar", "pipeline-uf", "tudo", "academico", "buscar-literatura", "triar-escopo",
             "matriz-buscar-documentos", "matriz-preencher", "matriz-metadados", "indexar-embeddings")
@@ -121,3 +122,56 @@ def situacao(status, iniciado_em, finalizado_em) -> str:
     if status == "interrompida":
         return f"Parou antes do fim em {fmt.data_hora(iniciado_em)}."
     return f"Situação: {status}."
+
+
+DESTINOS_TRIAGEM = (("elegivel", "be-conf", "Dentro do tema"), ("quarentena", "be-duvida", "Em dúvida"),
+                    ("excluido", "be-desc", "Fora do tema"))
+CONFIANCA_TRIAGEM = {"alta": "confiança alta", "media": "confiança média", "baixa": "confiança baixa"}
+
+
+def _lista(valor):
+    return valor if isinstance(valor, list) else []
+
+
+def _rotulo_motivo(chave):
+    """O motivo de saída em palavras simples; sem motivo vira "sem motivo informado"; desconhecido fica como está."""
+    if not isinstance(chave, str) or not chave:
+        return "sem motivo informado"
+    return CATEGORIAS.get(chave, chave)
+
+
+def _item_triagem(i):
+    """Um exemplo da triagem: título, frase do modelo, confiança e motivo em palavras simples."""
+    confianca = i.get("confianca")
+    motivo = i.get("motivo")
+    return {"tipo": i.get("tipo"), "id": i.get("id"), "titulo": i.get("titulo"),
+            "frase": i.get("justificativa") if isinstance(i.get("justificativa"), str) else "",
+            "confianca": CONFIANCA_TRIAGEM.get(confianca, "") if isinstance(confianca, str) else "",
+            "motivo": CATEGORIAS.get(motivo, motivo) if isinstance(motivo, str) and motivo else ""}
+
+
+def triagem(resumo, recortes) -> dict:
+    """O modelo da página da triagem: a barra dos três destinos, o aviso e o próximo passo, os motivos de saída, os temas
+    das que ficaram (eixo, recorte, Brasil ou exterior) e os exemplos de cada destino. Valor inválido conta zero."""
+    r = resumo if isinstance(resumo, dict) else {}
+    destinos = r.get("destinos") if isinstance(r.get("destinos"), dict) else {}
+    contagem = {chave: _n(destinos, chave) for chave, _, _ in DESTINOS_TRIAGEM}
+    nao = _n(r, "nao_conferidas")
+    quarentena = contagem["quarentena"]
+    recortes = recortes if isinstance(recortes, dict) else {}
+    exemplos = r.get("exemplos") if isinstance(r.get("exemplos"), dict) else {}
+    return {
+        "barra": [(contagem[chave], classe, rotulo) for chave, classe, rotulo in DESTINOS_TRIAGEM],
+        "total": sum(contagem.values()),
+        "aviso": "" if nao == 0 else (f"{fmt.numero(nao)} {fmt.pl(nao, 'resposta do modelo não passou', 'respostas do modelo não passaram')}"
+                                      " na conferência automática."),
+        "proximo": "" if quarentena == 0 else (f"{fmt.numero(quarentena)} {fmt.pl(quarentena, 'item em dúvida aguarda', 'itens em dúvida aguardam')}"
+                                               " a decisão de uma pessoa."),
+        "motivos": [(_rotulo_motivo(m.get("chave")), _n(m, "n")) for m in _lista(r.get("motivos")) if isinstance(m, dict)],
+        "eixos": [(e.get("chave"), _n(e, "n")) for e in _lista(r.get("eixos")) if isinstance(e, dict)],
+        "recortes": [(recortes.get(c.get("chave"), c.get("chave")), _n(c, "n")) for c in _lista(r.get("recortes")) if isinstance(c, dict)],
+        "escopos": [(ESCOPOS.get(e.get("chave"), e.get("chave")), _n(e, "n")) for e in _lista(r.get("escopos")) if isinstance(e, dict)],
+        "exemplos": [{"chave": chave, "nome": rotulo, "n": contagem[chave],
+                      "itens": [_item_triagem(i) for i in _lista(exemplos.get(chave)) if isinstance(i, dict)]}
+                     for chave, _, rotulo in DESTINOS_TRIAGEM],
+    }

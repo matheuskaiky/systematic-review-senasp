@@ -363,10 +363,7 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
             return {"total": total, "itens": [self._item_referencia(l["referencia_id"], l["dominio"], l["url_original"], titulos)
                                               for l in linhas]}
         if familia == "triar-escopo":
-            de = ("FROM triagem_escopo t LEFT JOIN artigos a ON t.fonte = 'artigo' AND a.artigo_id = t.item_id "
-                  "LEFT JOIN referencias_web r ON t.fonte = 'referencia' AND r.referencia_id = t.item_id "
-                  "WHERE t.run_id = ? AND t.status = 'elegivel' AND ((t.fonte = 'artigo' AND a.artigo_id IS NOT NULL) "
-                  "OR (t.fonte = 'referencia' AND r.referencia_id IS NOT NULL))")
+            de = self.DE_TRIAGEM_VALIDA + " AND t.status = 'elegivel'"
             total = self._um("SELECT COUNT(*) AS n " + de, (run_id,))["n"]
             linhas = self._consulta("SELECT t.fonte, t.item_id, a.titulo AS titulo_artigo, r.dominio, r.url_original " + de +
                                     " ORDER BY t.id LIMIT ?", (run_id, limite))
@@ -386,6 +383,72 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
         return {"total": total, "itens": [{"tipo": "artigo", "id": l["artigo_id"], "titulo": l["titulo_artigo"],
                                            "detalhe": self._detalhe_documento(l["formato"], l["n_paginas"]), "trecho": None}
                                           for l in linhas]}
+
+    # As linhas da triagem que contam: o item ainda existe na fonte (artigo ou referência). Sem filtro de status.
+    DE_TRIAGEM_VALIDA = ("FROM triagem_escopo t LEFT JOIN artigos a ON t.fonte = 'artigo' AND a.artigo_id = t.item_id "
+                         "LEFT JOIN referencias_web r ON t.fonte = 'referencia' AND r.referencia_id = t.item_id "
+                         "WHERE t.run_id = ? AND ((t.fonte = 'artigo' AND a.artigo_id IS NOT NULL) "
+                         "OR (t.fonte = 'referencia' AND r.referencia_id IS NOT NULL))")
+
+    def resumo_triagem(self, run_id, por_destino=5):
+        """Resumo da triagem para a página simples: destinos, motivos, temas e exemplos, em 7 consultas fixas.
+        Tabela ausente = o resumo vazio; outra falha sobe."""
+        if type(por_destino) is not int or not 0 <= por_destino <= 20:
+            raise ValueError("por_destino inválido: use um inteiro de 0 a 20")
+        try:
+            return self._resumo_triagem(run_id, por_destino)
+        except sqlite3.OperationalError as exc:
+            if "no such table" in str(exc):
+                return {"destinos": {"elegivel": 0, "quarentena": 0, "excluido": 0}, "nao_conferidas": 0, "motivos": [],
+                        "eixos": [], "recortes": [], "escopos": [], "exemplos": {"elegivel": [], "quarentena": [], "excluido": []}}
+            raise
+
+    def _resumo_triagem(self, run_id, por_destino):
+        destinos = {"elegivel": 0, "quarentena": 0, "excluido": 0}
+        nao_conferidas = 0
+        for l in self._consulta("SELECT t.status AS status, COUNT(*) AS n, "
+                                "SUM(CASE WHEN t.valido = 0 THEN 1 ELSE 0 END) AS nao " + self.DE_TRIAGEM_VALIDA +
+                                " GROUP BY t.status", (run_id,)):
+            if l["status"] in destinos:
+                destinos[l["status"]] = l["n"]
+            nao_conferidas += l["nao"] or 0
+        motivos = self._agrupar_triagem("SELECT t.categoria_motivo AS chave, COUNT(*) AS n " + self.DE_TRIAGEM_VALIDA +
+                                        " AND t.status = 'excluido' GROUP BY t.categoria_motivo", run_id, sem_chave=True)
+        eixos = self._agrupar_triagem("SELECT t.eixo AS chave, COUNT(*) AS n " + self.DE_TRIAGEM_VALIDA +
+                                      " AND t.status = 'elegivel' GROUP BY t.eixo", run_id)
+        recortes = self._agrupar_triagem("SELECT t.recorte AS chave, COUNT(*) AS n " + self.DE_TRIAGEM_VALIDA +
+                                         " AND t.status = 'elegivel' GROUP BY t.recorte", run_id)
+        escopos = self._agrupar_triagem("SELECT t.escopo_geografico AS chave, COUNT(*) AS n " + self.DE_TRIAGEM_VALIDA +
+                                        " AND t.status = 'elegivel' GROUP BY t.escopo_geografico", run_id)
+        linhas = self._consulta(
+            "SELECT * FROM (SELECT t.status AS status, t.id AS id, t.fonte AS fonte, t.item_id AS item_id, "
+            "t.justificativa AS justificativa, t.confianca AS confianca, t.categoria_motivo AS motivo, "
+            "a.titulo AS titulo_artigo, r.dominio AS dominio, r.url_original AS url_original, "
+            "ROW_NUMBER() OVER (PARTITION BY t.status ORDER BY t.id) AS posicao " + self.DE_TRIAGEM_VALIDA +
+            ") AS ranking WHERE ranking.posicao <= ? AND ranking.status IN ('elegivel', 'quarentena', 'excluido') "
+            "ORDER BY ranking.status, ranking.posicao", (run_id, por_destino))
+        titulos = self._titulos_de_referencias([l["item_id"] for l in linhas if l["fonte"] == "referencia"])
+        exemplos = {"elegivel": [], "quarentena": [], "excluido": []}
+        for l in linhas:
+            if l["fonte"] == "artigo":
+                titulo = l["titulo_artigo"]
+            else:
+                titulo = self._item_referencia(l["item_id"], l["dominio"], l["url_original"], titulos)["titulo"]
+            exemplos[l["status"]].append({"tipo": l["fonte"], "id": l["item_id"], "titulo": titulo,
+                                          "justificativa": l["justificativa"], "confianca": l["confianca"],
+                                          "motivo": l["motivo"] or None})
+        return {"destinos": destinos, "nao_conferidas": nao_conferidas, "motivos": motivos, "eixos": eixos,
+                "recortes": recortes, "escopos": escopos, "exemplos": exemplos}
+
+    def _agrupar_triagem(self, sql, run_id, sem_chave=False):
+        """Contagens por chave exatamente como guardada (sem aparar nem juntar). Nula ou só espaços é "em branco": some,
+        a não ser com sem_chave (vira "")."""
+        soma = {}
+        for l in self._consulta(sql, (run_id,)):
+            chave = l["chave"] if isinstance(l["chave"], str) and l["chave"].strip() else ""
+            if chave or sem_chave:
+                soma[chave] = soma.get(chave, 0) + l["n"]
+        return [{"chave": k, "n": n} for k, n in sorted(soma.items(), key=lambda kv: (-kv[1], kv[0]))]
 
     @staticmethod
     def _item_achado(l):

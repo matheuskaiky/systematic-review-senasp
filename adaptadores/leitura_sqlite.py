@@ -85,6 +85,9 @@ def _idioma_da_chamada(parametros_json):
     return "so_portugues" if lr == "lang_pt" else "outro"
 
 
+MAX_EXECUCOES_DE_ENTRADA = 20
+
+
 class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTriagemEscopo, LeituraAnalises, LeituraTermosCobertura,
                           LeituraTermosRuido, LeituraSolucoes):
     def __init__(self, caminho):
@@ -235,6 +238,20 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
         for l in linhas:
             l["runs_origem"] = separar_runs(l["run_origem"])        # `run_origem` guarda varias, separadas por virgula
         return linhas
+
+    def execucoes_de_entrada(self, comandos) -> list[dict]:
+        """Execuções concluídas cujo comando é exatamente um de `comandos` (as simuladas ficam de fora), da mais nova para a
+        mais velha, no máximo `MAX_EXECUCOES_DE_ENTRADA`. Sem a tabela de execuções, nenhuma."""
+        marcas = ", ".join("?" for _ in comandos)
+        try:
+            return self._consulta(
+                "SELECT run_id, comando, finalizado_em FROM execucoes "
+                f"WHERE status = ? AND comando IN ({marcas}) "
+                "ORDER BY finalizado_em DESC, run_id DESC LIMIT ?",
+                ("concluida", *comandos, MAX_EXECUCOES_DE_ENTRADA),
+            )
+        except sqlite3.OperationalError:
+            return []
 
     def situacao_execucoes(self, escopos) -> dict:
         """Execuções em andamento e a última concluída, dos escopos informados (ver `escopo_execucao`)."""

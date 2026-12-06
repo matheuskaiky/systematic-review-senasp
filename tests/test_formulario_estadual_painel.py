@@ -243,7 +243,7 @@ def test_formulario_da_busca_estadual_invalido(est, campos, motivos):
 
 
 @pytest.mark.parametrize("comandos", [["busca-web", "busca-web"], ["busca-web", "academico"], ["Busca-web"], ["busca_web"],
-                                      ["pipeline-uf", "busca-web"], ["baixar"], ["classificar"]], ids=repr)
+                                      ["pipeline-uf", "busca-web"], ["Baixar"], ["classificar", "busca-web"]], ids=repr)
 def test_comando_estadual_invalido(est, comandos):
     campos = [("comando", c) for c in comandos] + [("ufs", "PI"), ("limite", "2")]
     _recusado(est, _postar(est.cli, campos), [T_FORMULARIO_INVALIDO])

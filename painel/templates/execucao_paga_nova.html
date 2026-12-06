@@ -16,12 +16,12 @@
 {% if triagem %}
 <nav class="abas" aria-label="Tipo de execução"><a href="/execucoes-pagas/nova?aba=busca"{% if aba == "busca" %} aria-current="true"{% endif %}>Busca de artigos</a><a href="/execucoes-pagas/nova?aba=triagem"{% if aba == "triagem" %} aria-current="true"{% endif %}>Triagem</a></nav>
 {% endif %}
-{% macro run_link(run) %}{% if pode_seguir("/execucoes/" ~ run) %}<a href="/execucoes/{{ run }}"><code>{{ run }}</code></a>{% else %}<code>{{ run }}</code>{% endif %}{% endmacro %}{% macro campos_estaduais() %}<fieldset class="ep-opcoes">
+{% macro run_link(run) %}{% if pode_seguir("/execucoes/" ~ run) %}<a href="/execucoes/{{ run }}"><code>{{ run }}</code></a>{% else %}<code>{{ run }}</code>{% endif %}{% endmacro %}{% macro campo_de(execucoes, legenda) %}<fieldset class="ep-opcoes"><legend>{{ legenda }}</legend>{% for e in execucoes %}<label class="ep-opcao"><input type="checkbox" name="de" value="{{ e.run_id }}"{% if motivo %} disabled{% endif %}><span class="ep-termo">{{ e.run_id }}</span><span>{{ e.comando }} · terminada em {{ fmt.data_hora(e.finalizado_em) }}</span></label>{% endfor %}</fieldset>{% endmacro %}{% macro campo_ufs() %}<fieldset class="ep-opcoes">
       <legend>UFs (marque ao menos uma; enquanto não houver protocolo final de busca, poucas por vez)</legend>
       {% for sigla, nome in ufs_estadual %}
       <label class="ep-opcao"><input type="checkbox" name="ufs" value="{{ sigla }}"{% if motivo %} disabled{% endif %}><span class="ep-termo">{{ sigla }}</span><span>{{ nome }}</span></label>
       {% endfor %}
-    </fieldset>
+    </fieldset>{% endmacro %}{% macro campos_estaduais() %}{{ campo_ufs() }}
     <fieldset class="ep-opcoes">
       <legend>Tecnologias (sem nenhuma marcada, valem todas)</legend>
       {% for chave, nome in tecnologias_estadual %}
@@ -110,6 +110,31 @@
     <label class="ep-campo-curto">No máximo N itens por etapa (obrigatório) <input type="number" name="limite" min="1" required{% if motivo %} disabled{% endif %}></label>
     <label class="ep-campo-curto">Teto de custo da classificação, em US$ (obrigatório) <input type="text" name="max_custo" inputmode="decimal" required{% if motivo %} disabled{% endif %}></label>
     <div class="ep-acoes"><button type="submit" class="botao"{% if motivo %} disabled{% endif %}>Ver a prévia da busca com download e classificação</button></div>
+  </form>
+</section>
+<section class="cartao ep-cartao">
+  <h2>Download das páginas</h2>
+  <form method="post" action="/execucoes-pagas/nova">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="comando" value="baixar">
+    {% if entrada_baixar %}{{ campo_de(entrada_baixar, "Execuções de entrada (buscas estaduais concluídas; marque ao menos uma)") }}{% else %}<p class="vazio">Nenhuma execução concluída serve de entrada para esta etapa.</p>{% endif %}
+    {{ campo_ufs() }}
+    <label class="ep-campo-curto">No máximo N URLs (obrigatório) <input type="number" name="limite" min="1" required{% if motivo %} disabled{% endif %}></label>
+    <label class="ep-opcao"><input type="checkbox" name="so_sem_pagina" value="1"{% if motivo %} disabled{% endif %}><span>Pular as URLs que já têm página com texto em alguma execução</span></label>
+    <div class="ep-acoes"><button type="submit" class="botao"{% if motivo %} disabled{% endif %}>Ver a prévia do download</button></div>
+  </form>
+</section>
+<section class="cartao ep-cartao">
+  <h2>Classificação das páginas</h2>
+  <form method="post" action="/execucoes-pagas/nova">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="comando" value="classificar">
+    {% if entrada_classificar %}{{ campo_de(entrada_classificar, "Execuções de entrada (downloads concluídos; marque ao menos uma)") }}{% else %}<p class="vazio">Nenhuma execução concluída serve de entrada para esta etapa.</p>{% endif %}
+    {{ campo_ufs() }}
+    <label class="ep-campo-curto">No máximo N classificações (obrigatório) <input type="number" name="limite" min="1" required{% if motivo %} disabled{% endif %}></label>
+    <label class="ep-campo-curto">Teto de custo da classificação, em US$ (obrigatório) <input type="text" name="max_custo" inputmode="decimal" required{% if motivo %} disabled{% endif %}></label>
+    <label class="ep-opcao"><input type="checkbox" name="so_nao_classificadas" value="1"{% if motivo %} disabled{% endif %}><span>Pular os pares já classificados com o mesmo prompt e o mesmo classificador</span></label>
+    <div class="ep-acoes"><button type="submit" class="botao"{% if motivo %} disabled{% endif %}>Ver a prévia da classificação</button></div>
   </form>
 </section>
 {% endif %}

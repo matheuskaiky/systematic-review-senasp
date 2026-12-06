@@ -21,7 +21,7 @@ M_SEM_CONSULTAS_LIVRES = "Seu grupo não tem permissão para usar consultas livr
 _CAMPOS_FORMULARIO = (
     "comando", "termos", "paginas", "conjunto", "limite",
     "fonte", "amostra", "semente", "lote", "max_custo", "estratificar", "refazer",
-    "ufs", "tecnologias", "perfil",
+    "ufs", "tecnologias", "perfil", "de", "so_sem_pagina", "so_nao_classificadas",
 )
 _MAX_TAMANHO_CAMPO = 100
 _MAX_CONSULTAS_LIVRES = 6000
@@ -115,6 +115,25 @@ def _max_custo_do_formulario(form, valores) -> None:
         valores["max_custo"] = vs
 
 
+def _booleano_do_formulario(form, nome, valores) -> None:
+    """Lê uma caixa de verdadeiro ou falso para `valores` (no lugar): um `1` vira verdadeiro; outro valor não vazio, o texto
+    aparado; vazio, nada; repetido, a lista dos valores aparados."""
+    vs = form.getlist(nome)
+    if len(vs) == 1:
+        t = vs[0].strip()
+        if t != "":
+            valores[nome] = True if t == "1" else t
+    elif len(vs) > 1:
+        valores[nome] = [v.strip() for v in vs]
+
+
+_CMDS_ESTADUAIS_FORMULARIO = ("busca-web", "pipeline-uf", "baixar", "classificar")
+# execuções que servem de entrada (`--de`) de cada etapa: o download lê as buscas estaduais e o pipeline; a classificação, os
+# downloads e o pipeline
+ENTRADA_BAIXAR = ("busca-web", "pipeline-uf")
+ENTRADA_CLASSIFICAR = ("baixar", "pipeline-uf")
+
+
 def _valores_do_formulario(form, *, aceita_triagem: bool = False, aceita_estadual: bool = False) -> tuple[str, dict]:
     for campo in _CAMPOS_FORMULARIO:
         for v in form.getlist(campo):
@@ -128,33 +147,41 @@ def _valores_do_formulario(form, *, aceita_triagem: bool = False, aceita_estadua
     cmds = form.getlist("comando")
     permitidos = ["academico", "buscar-literatura"]
     if aceita_estadual:
-        permitidos.append("busca-web")
-        permitidos.append("pipeline-uf")
+        permitidos.extend(_CMDS_ESTADUAIS_FORMULARIO)
     if aceita_triagem:
         permitidos.append("triar-escopo")
     if len(cmds) != 1 or cmds[0].strip() not in permitidos:
         raise ValueError(M_FORMULARIO)
 
     cmd = cmds[0].strip()
-    if cmd in ("busca-web", "pipeline-uf", "triar-escopo") and livres:
+    if (cmd in ("busca-web", "pipeline-uf", "baixar", "classificar", "triar-escopo")) and livres:
         raise ValueError(M_FORMULARIO)
-    if cmd in ("busca-web", "pipeline-uf"):
+    if cmd in _CMDS_ESTADUAIS_FORMULARIO:
         valores: dict = {"banco": "vies"}
-        for campo in ("ufs", "tecnologias"):
+        for campo in ("ufs", "tecnologias") if cmd in ("busca-web", "pipeline-uf") else ("ufs",):
             vs = form.getlist(campo)
             if vs:
                 valores[campo] = [v.strip() for v in vs]
-        perfis = form.getlist("perfil")
-        if len(perfis) == 1:
-            t = perfis[0].strip()
-            if t != "":
-                valores["perfil"] = t
-        elif len(perfis) > 1:
-            valores["perfil"] = [v.strip() for v in perfis]
+        if cmd in ("busca-web", "pipeline-uf"):
+            perfis = form.getlist("perfil")
+            if len(perfis) == 1:
+                t = perfis[0].strip()
+                if t != "":
+                    valores["perfil"] = t
+            elif len(perfis) > 1:
+                valores["perfil"] = [v.strip() for v in perfis]
         val, informado = _numero_do_formulario(form, "limite")
         if informado:
             valores["limite"] = val
-        if cmd == "pipeline-uf":
+        if cmd in ("baixar", "classificar"):
+            de = [v.strip() for v in form.getlist("de")]
+            if de:
+                valores["de"] = de
+        if cmd == "baixar":
+            _booleano_do_formulario(form, "so_sem_pagina", valores)
+        if cmd == "classificar":
+            _booleano_do_formulario(form, "so_nao_classificadas", valores)
+        if cmd in ("pipeline-uf", "classificar"):
             _max_custo_do_formulario(form, valores)
         return cmd, valores
 
@@ -174,13 +201,7 @@ def _valores_do_formulario(form, *, aceita_triagem: bool = False, aceita_estadua
                 valores[nome] = val
         _max_custo_do_formulario(form, valores)
         for nome in ("estratificar", "refazer"):
-            vs = form.getlist(nome)
-            if len(vs) == 1:
-                t = vs[0].strip()
-                if t != "":
-                    valores[nome] = True if t == "1" else t
-            elif len(vs) > 1:
-                valores[nome] = [v.strip() for v in vs]
+            _booleano_do_formulario(form, nome, valores)
         return cmd, valores
 
     valores = {"banco": "vies"}
@@ -364,12 +385,17 @@ def registrar(c) -> None:
         aba = "triagem" if triagem is not None and request.query_params.getlist("aba") == ["triagem"] else "busca"
         escopos = ("triagem",) if aba == "triagem" else ("geral", "estadual")
         situacao = c.leitura.situacao_execucoes(escopos)
+        busca_estadual = estadual is not None and aba == "busca"
+        entrada_baixar = c.leitura.execucoes_de_entrada(ENTRADA_BAIXAR) if busca_estadual else []
+        entrada_classificar = c.leitura.execucoes_de_entrada(ENTRADA_CLASSIFICAR) if busca_estadual else []
 
         return _sem_cache(
             c.pagina(
                 request,
                 "execucao_paga_nova.html",
                 motivo=motivo,
+                entrada_baixar=entrada_baixar,
+                entrada_classificar=entrada_classificar,
                 situacao=situacao,
                 teto_execucao=_formatar_teto(cfg.teto_execucao_usd),
                 teto_mensal=_formatar_teto(cfg.teto_mensal_global_usd),
@@ -423,16 +449,23 @@ def registrar(c) -> None:
                 argumentos = parametros_coleta.comando_triagem(valores, c.contexto.opcoes_triagem)
             elif cmd == "busca-web":
                 argumentos = parametros_coleta.comando_estadual("busca-web", valores, c.contexto.opcoes_estadual)
-            elif cmd == "pipeline-uf":
-                argumentos = parametros_coleta.comando_estadual("pipeline-uf", valores, c.contexto.opcoes_estadual)
+            elif cmd in ("pipeline-uf", "baixar", "classificar"):
+                argumentos = parametros_coleta.comando_estadual(cmd, valores, c.contexto.opcoes_estadual)
             else:
                 argumentos = parametros_coleta.comando_equivalente(cmd, valores, opcoes_busca)
         except ValueError as e:
             motivos = e.erros if isinstance(e, parametros_coleta.ErroParametrosColeta) else (str(e),)
             return _render_previa(c, request, status=400, argumentos=None, previa=None, motivos=motivos)
-        if cmd == "pipeline-uf" and "max_custo" not in valores:
+        if cmd in ("pipeline-uf", "classificar") and "max_custo" not in valores:
             return _render_previa(c, request, status=400, argumentos=None, previa=None,
                                   motivos=(M_MAX_CUSTO_OBRIGATORIO,))
+        if cmd in ("baixar", "classificar"):
+            entrada = c.leitura.execucoes_de_entrada(ENTRADA_BAIXAR if cmd == "baixar" else ENTRADA_CLASSIFICAR)
+            conhecidas = {e["run_id"] for e in entrada}
+            motivos_de = tuple(f"--de: {d} não é uma execução concluída que sirva de entrada"
+                               for d in valores["de"] if d not in conhecidas)
+            if motivos_de:
+                return _render_previa(c, request, status=400, argumentos=None, previa=None, motivos=motivos_de)
 
         usuario = request.state.usuario
         agora_dt = datetime.now(timezone.utc)

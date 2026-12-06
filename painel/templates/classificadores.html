@@ -27,9 +27,9 @@
 
 {% if not r %}
   {% if not execucoes %}
-  {% if ver_detalhes_tecnicos %}<p class="vazio">Nenhuma execução de classificação registrada. Rode <code>python main.py classificar --de &lt;run_id&gt; --ufs PI --limite 5</code>.</p>{% else %}<p class="vazio">Nenhuma execução de classificação registrada.</p>{% endif %}
+  {% if ver_detalhes_tecnicos %}<p class="vazio">Nenhuma execução de classificação registrada. Rode <code>python main.py classificar --de &lt;run_id&gt; --ufs PI --limite 5{{ ctx.banco|sufixo_banco }}</code>.</p>{% else %}<p class="vazio">Nenhuma execução de classificação registrada.</p>{% endif %}
   {% else %}
-  {% if execucoes|length < 2 %}{% if ver_detalhes_tecnicos %}<p class="vazio">Só há uma execução de classificação. Para comparar dois modelos, troque o classificador em <code>PROVEDORES</code> e rode <code>python main.py classificar --de &lt;run_id_do_download&gt;</code> de novo sobre as mesmas páginas.</p>{% else %}<p class="vazio">Só há uma execução de classificação. A comparação entre dois modelos precisa de duas.</p>{% endif %}{% endif %}
+  {% if execucoes|length < 2 %}{% if ver_detalhes_tecnicos %}<p class="vazio">Só há uma execução de classificação. Para comparar dois modelos, troque o classificador em <code>PROVEDORES</code> e rode <code>python main.py classificar --de &lt;run_id_do_download&gt;{{ ctx.banco|sufixo_banco }}</code> de novo sobre as mesmas páginas.</p>{% else %}<p class="vazio">Só há uma execução de classificação. A comparação entre dois modelos precisa de duas.</p>{% endif %}{% endif %}
   <section class="cartao"><h2>Execuções de classificação</h2>
   <div class="tabela-rolavel"><table>
     <thead><tr><th scope="col">Execução</th><th scope="col">Classificador</th><th scope="col">Versão do prompt</th><th scope="col" class="num">Classificações</th><th scope="col">Início</th><th scope="col">Relatório</th></tr></thead>

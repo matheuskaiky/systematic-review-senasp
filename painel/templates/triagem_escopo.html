@@ -37,7 +37,7 @@
   ({{ fmt.numero(resumo.n_chamadas) }} {{ fmt.pl(resumo.n_chamadas, "chamada", "chamadas") }}).{% endif %}</p>
 
 {% if not resumo.n_total %}
-{% if ver_detalhes_tecnicos %}<p class="vazio">Esta fonte ainda não tem itens avaliados{% if run %} nesta execução{% endif %}. Use a outra aba ou rode <code>python main.py triar-escopo --fonte {{ "artigos" if fonte == "artigo" else "web" }} --amostra 40 --estimar</code>.{{ nv.alternativa("triagem") }}</p>{% else %}<p class="vazio">Esta fonte ainda não tem itens avaliados{% if run %} nesta execução{% endif %}. Use a outra aba.{{ nv.alternativa("triagem") }}</p>{% endif %}
+{% if ver_detalhes_tecnicos %}<p class="vazio">Esta fonte ainda não tem itens avaliados{% if run %} nesta execução{% endif %}. Use a outra aba ou rode <code>python main.py triar-escopo --fonte {{ "artigos" if fonte == "artigo" else "web" }} --amostra 40 --estimar{{ ctx.banco|sufixo_banco }}</code>.{{ nv.alternativa("triagem") }}</p>{% else %}<p class="vazio">Esta fonte ainda não tem itens avaliados{% if run %} nesta execução{% endif %}. Use a outra aba.{{ nv.alternativa("triagem") }}</p>{% endif %}
 {% else %}
 
 <section class="kpis" aria-label="Resumo">

@@ -19,14 +19,14 @@ CHAMADA = '{{{{ nv.alternativa("{}") }}}}</p>'
 
 # (arquivo, trecho exato logo antes da chamada, aba)
 PONTOS = [
-    ("artigos.html", 'Rode <code>python main.py academico --termos T01 --paginas 1</code>.', "busca"),
+    ("artigos.html", 'Rode <code>python main.py academico --termos T01 --paginas 1{{ ctx.banco|sufixo_banco }}</code>.', "busca"),
     ("artigos.html", '{% else %}<p class="vazio">Ainda não há artigos.', "busca"),
-    ("literatura.html", 'use <code>python main.py manual-modelo</code> para as bases manuais.', "busca"),
+    ("literatura.html", 'use <code>python main.py manual-modelo{{ ctx.banco|sufixo_banco }}</code> para as bases manuais.', "busca"),
     ("literatura.html", '{% else %}<p class="vazio">Ainda não há artigos.', "busca"),
-    ("triagem_vazia.html", 'Ainda não há artigos. Rode <code>python main.py academico --termos T01 --paginas 1</code>.', "busca"),
+    ("triagem_vazia.html", 'Ainda não há artigos. Rode <code>python main.py academico --termos T01 --paginas 1{{ ctx.banco|sufixo_banco }}</code>.', "busca"),
     ("triagem_vazia.html", '{% else %}<p class="vazio">Ainda não há artigos.', "busca"),
     ("geral.html", 'Nenhuma execução registrada ainda. Rode <code>{{ b.comando_inicial }}</code>.', "busca"),
-    ("triagem_escopo.html", '--amostra 40 --estimar</code>.', "triagem"),
+    ("triagem_escopo.html", '--amostra 40 --estimar{{ ctx.banco|sufixo_banco }}</code>.', "triagem"),
     ("triagem_escopo.html", '{% endif %}. Use a outra aba.', "triagem"),
     ("triagem_escopo.html", 'esta página passa a mostrar os resultados.', "triagem"),
 ]

@@ -22,6 +22,7 @@ from composicao import Fabrica, banco_do_ambiente, banco_escolhido
 from dominio.esquemas import esquema_classificacao
 from dominio.modelos import ParametrosClassificacao
 from dominio.precos import preco_valido
+from dominio import comandos as CMD
 from dominio import prompt_execucao as PE
 from dominio.erros import ColetaEmAndamento, CotaDiariaEsgotada
 from dominio.execucao_paga import (
@@ -705,8 +706,7 @@ def estimativa_do_pedido(argumentos, vigente=None) -> estimativa_coleta.Estimati
 
 def _sufixo_banco(a):
     """O que acrescentar a um comando sugerido numa mensagem para ele rodar no mesmo banco (D111)."""
-    banco = getattr(a, "banco", "real")
-    return "" if banco == "real" else f" --banco {banco}"
+    return CMD.sufixo_banco(getattr(a, "banco", "real"))
 
 
 def _textos_termos_vies(fonte) -> dict[str, str]:

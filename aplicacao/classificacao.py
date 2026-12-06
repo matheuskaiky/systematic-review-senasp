@@ -1,7 +1,10 @@
+import json
 import logging
+import math
 import time
 from dataclasses import replace
 from dominio.modelos import EntradaClassificacao, Instrucoes
+from dominio.precos import custo_maximo_chamada_usd
 from dominio.servicos import hash_chave, evidencia_confere, evidencia_cita_termo, evidencia_cita_lgpd
 from dominio.solucoes import nome_solucao_no_texto
 from aplicacao.comum import item_gravado
@@ -11,12 +14,29 @@ from dominio.erros import CotaDiariaEsgotada
 _CONFIANCAS = ("alta", "media", "baixa")
 
 
+def _custo_da_chamada(custo, estimado):
+    """Custo a somar ao acumulado: o gravado quando e um numero valido (inteiro ou float finito, nao negativo), limitado a
+    1.000.000; senao a estimativa da chamada."""
+    if isinstance(custo, int) and not isinstance(custo, bool) and custo >= 0:
+        return min(custo, 1_000_000)
+    if isinstance(custo, float) and math.isfinite(custo) and custo >= 0:
+        return min(custo, 1_000_000)
+    return estimado
+
+
 def executar(repo, bruto, classificador, run_id, run_origem, params, ufs_nomes, segredos, pausa,
-             limite=None, ufs=None, max_falhas_por_item=None, so_nao_classificadas=False, urls=None):
+             limite=None, ufs=None, max_falhas_por_item=None, so_nao_classificadas=False, urls=None,
+             max_custo_usd=None, precos=None, tokens_saida_max=None, caracteres_por_token=None):
     """`run_origem`: uma ou mais execucoes de download (texto ou lista). `so_nao_classificadas` e `urls` filtram os itens
-    (ver `aplicacao.planejamento.planejar_classificacao`); quem decide qual classificacao vale e a leitura, nao esta funcao."""
+    (ver `aplicacao.planejamento.planejar_classificacao`); quem decide qual classificacao vale e a leitura, nao esta funcao.
+    `max_custo_usd`: teto de custo da execucao; antes de cada chamada, se o custo acumulado mais a estimativa da chamada
+    passar do teto, a etapa para e grava o motivo em `metricas_run`. Exige `precos`, `tokens_saida_max` e
+    `caracteres_por_token`."""
+    if max_custo_usd is not None and (precos is None or tokens_saida_max is None or caracteres_por_token is None):
+        raise ValueError("max_custo_usd exige precos, tokens_saida_max e caracteres_por_token")
     ignorados = desistencias = nomes_descartados = 0
     chamadas = repo.chaves_com_chamada(run_id, "classificacao")   # o --limite vale para a execucao inteira, retomadas incluidas
+    acumulado = repo.custo_execucao(run_id) if max_custo_usd is not None else 0.0
     for item in planejar_classificacao(repo, run_origem, ufs, urls, so_nao_classificadas, params.versao_prompt,
                                        classificador.nome, excluir_run=run_id):
         chave = hash_chave("classificacao", classificador.nome, params.versao_prompt, item.url_id, item.uf)
@@ -54,8 +74,21 @@ def executar(repo, bruto, classificador, run_id, run_origem, params, ufs_nomes, 
             usuario=params.usuario_template.format(uf=item.uf, nome=ufs_nomes.get(item.uf, item.uf),
                                                    url=item.url, titulo=entrada.titulo,
                                                    origem=origem, texto=texto_env))
+        if max_custo_usd is not None:
+            estimado = custo_maximo_chamada_usd((instr.sistema, instr.usuario, json.dumps(params.esquema, ensure_ascii=False)),
+                                                precos, tokens_saida_max, caracteres_por_token)
+            if acumulado + estimado > max_custo_usd:
+                logging.warning("[classify %s %s] parada antes da chamada: custo acumulado US$ %.4f + estimativa US$ %.4f "
+                                "passaria do teto de US$ %.4f (--max-custo)", item.uf, item.url_id, acumulado, estimado,
+                                max_custo_usd)
+                repo.registrar_metrica(run_id, "classificacao_parou_por_custo", 1)
+                repo.registrar_metrica(run_id, "classificacao_custo_estimado_proxima_chamada_usd", estimado)
+                repo.registrar_metrica(run_id, "classificacao_teto_custo_usd", max_custo_usd)
+                break
         res = classificador.classificar(entrada, instr)
         chamadas.add(chave)
+        if max_custo_usd is not None:
+            acumulado += _custo_da_chamada(res.chamada.custo_usd, estimado)
         cota = res.chamada.extras.get("cota_diaria_esgotada")
         with item_gravado(repo, bruto, run_id, "classificacao", "item", f"{item.url_id}:{item.uf}", chave, res.chamada,
                           segredos, uf=item.uf) as chamada_id:

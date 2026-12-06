@@ -273,6 +273,15 @@ def rodar(args, etapas):
         if anterior:
             raise SystemExit(f"Esta execução foi criada com --limite {anterior}. Ao retomar, repita --limite {anterior}: "
                              "sem ele a retomada não teria teto de chamadas.")
+    if args.retomar and args.cmd in ("classificar", "pipeline-uf"):
+        gravados = repo.argumentos_da_execucao(args.retomar)
+        if gravados is None:
+            raise SystemExit(f"Os argumentos gravados da execução {args.retomar} estão ilegíveis: "
+                             "não dá para conferir o --max-custo da retomada.")
+        anterior = gravados.get("max_custo")
+        if anterior is not None and anterior != getattr(args, "max_custo", None):
+            raise SystemExit(f"Esta execução foi criada com --max-custo {anterior}. Ao retomar, repita --max-custo {anterior}: "
+                             "sem ele a retomada não teria teto de custo.")
     if args.retomar and "literatura" in etapas:
         # a retomada nao amplia a busca (regra 11): mesmo comando e mesmos conjuntos, na mesma ordem
         gravados = repo.argumentos_da_execucao(args.retomar)
@@ -310,6 +319,14 @@ def rodar(args, etapas):
             if listar:
                 return _listar_classificacao(args, repo, de, ufs, _params_classificacao(), nome_cl)
             planejar_classificacao(repo, de, set(ufs), urls, so_nao_classificadas, P.PROMPT_VERSAO, nome_cl)
+    precos_cl = tokens_cl = None
+    if getattr(args, "max_custo", None) is not None:
+        precos_cl = _precos_triagem()
+        opcoes_cl = _opcoes_llm()
+        tokens_cl = opcoes_cl["max_tokens_saida"] if "max_tokens_saida" in opcoes_cl else opcoes_cl.get("max_tokens")
+        if (precos_cl is None or not preco_valido(precos_cl.get("entrada")) or not preco_valido(precos_cl.get("saida"))
+                or not isinstance(tokens_cl, int) or isinstance(tokens_cl, bool) or tokens_cl < 1):
+            raise SystemExit(M_MAX_CUSTO_SEM_PRECO)
     with _com_trava_de_coleta(repo):
         vigente = None
         if usa_cadastro:
@@ -381,7 +398,9 @@ def rodar(args, etapas):
                 classificacao.executar(repo, fab.bruto, fab.classificador, run_id, origem_cl, _params_classificacao(),
                                        C.UFS, fab.segredos, S.PAUSAS["classificacao"], args.limite, set(ufs),
                                        max_falhas_por_item=S.CLASSIFICACAO["max_falhas_por_item"],
-                                       so_nao_classificadas=so_nao_classificadas, urls=urls)
+                                       so_nao_classificadas=so_nao_classificadas, urls=urls,
+                                       max_custo_usd=getattr(args, "max_custo", None), precos=precos_cl,
+                                       tokens_saida_max=tokens_cl, caracteres_por_token=TE.CARACTERES_POR_TOKEN)
         except KeyboardInterrupt:
             repo.desfazer()                             # o que ficou pendente (sem confirmar) nao entra no banco
             status = "interrompida"
@@ -1761,6 +1780,8 @@ def enviar_execucoes(a, fab):
 COMANDOS_NO_POSTGRES = ("painel", "usuario-admin", "atribuir-permissoes", "divulgacao-inicial", "pg-migrar", "pg-demo", "pg-importar")
 COMANDOS_COLETA_NO_POSTGRES = ("academico", "buscar-literatura", "triar-escopo", "matriz-buscar-documentos", "matriz-preencher", "executar-pedido")
 M_COLETA_EM_ANDAMENTO = "Outra coleta está em andamento neste banco: tente de novo quando ela terminar."
+M_MAX_CUSTO_SEM_PRECO = ("--max-custo exige os preços por milhão de tokens e o máximo de tokens de saída do classificador "
+                         "em config/settings.py.")
 
 
 def construir_parser():
@@ -1799,6 +1820,9 @@ def construir_parser():
         s.add_argument("--limite", type=_limite, help="max. items per stage (testing)")
         s.add_argument("--auditoria", type=int, default=0,
                        help="N URLs descartadas pelo pre-filtro de palavras-chave tambem sao baixadas e classificadas (auditoria)")
+        if nome in ("classificar", "pipeline-uf"):
+            s.add_argument("--max-custo", type=_max_custo_positivo,
+                           help="teto de custo da execução em US$, conferido antes de cada chamada de classificação (sem teto se omitido)")
         if nome in ("baixar", "classificar"):
             s.add_argument("--urls", type=int, nargs="+", metavar="URL_ID",
                            help="so estes url_id (erro se nenhum deles for candidato nas execucoes de --de)")

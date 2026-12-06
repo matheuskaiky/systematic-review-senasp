@@ -47,6 +47,16 @@ def sintetico(monkeypatch, banco, tmp_path):
     return _cli(banco, tmp_path), itens
 
 
+def _visivel(cel):
+    """O texto visivel de uma celula: a legenda flutuante vira so o seu rotulo."""
+    return re.sub(r'<span class="dica" tabindex="0"><span class="dica-rotulo">(.*?)</span><span class="dica-balao" role="tooltip">'
+                  r'.*?</span></span></span>', r"\1", cel, flags=re.S)
+
+
+def _cels(linha):
+    return [_visivel(c) for c in re.findall(r"<td[^>]*>(.*?)</td>", linha, re.S)]
+
+
 def _linhas(html):
     """Os ids da coluna Itens de cada linha da tabela, na ordem."""
     corpo = html.split("<tbody>", 1)[1].split("</tbody>", 1)[0] if "<tbody>" in html else ""
@@ -167,7 +177,7 @@ def test_colunas_da_obra_que_junta_web_e_scholar(sintetico):
     cab = re.findall(r"<th[^>]*>([^<]+)</th>", html)
     assert cab == ["Título", "Fontes", "Conjuntos", "Ângulo", "Relevância", "Eixo", "Divergência", "Itens", "Documento"]
     linha = html.split("<tbody>", 1)[1].split("</tr>", 1)[0]
-    celulas = re.findall(r"<td[^>]*>(.*?)</td>", linha, re.S)
+    celulas = _cels(linha)
     assert celulas[0] == '<a href="/literatura/artigos/3">Artigo 3</a>'
     assert celulas[1:7] == ["Web e Scholar", "A + C", "Viés algorítmico", "Alta", "E1",
                             "Membros divergem em: ângulo predominante"]
@@ -182,7 +192,7 @@ def test_colunas_da_obra_que_junta_web_e_scholar(sintetico):
 def test_rotulos_das_colunas(sintetico, consulta, valores):
     cli, _ = sintetico
     linha = cli.get(f"/observatorio/obras?{consulta}").text.split("<tbody>", 1)[1].split("</tr>", 1)[0]
-    assert re.findall(r"<td[^>]*>(.*?)</td>", linha, re.S)[1:7] == valores
+    assert _cels(linha)[1:7] == valores
 
 
 def test_relevancia_sem_triagem_valida_e_possivel_duplicata(sintetico):
@@ -190,7 +200,7 @@ def test_relevancia_sem_triagem_valida_e_possivel_duplicata(sintetico):
     itens["lista"] = _itens([], [_art(1, url="https://x.org/p"), _art(2, url="https://x.org/p")],
                             {("artigo", 1): _t("alta", "vies_algoritmico", "E1")})
     linhas = cli.get("/observatorio/obras?universo=todas").text.split("<tbody>", 1)[1].split("<tr")[1:]
-    c1, c2 = (re.findall(r"<td[^>]*>(.*?)</td>", l, re.S) for l in linhas)
+    c1, c2 = (_cels(l) for l in linhas)
     assert c1[4] == "Alta" and c2[4] == "Sem triagem válida"
     assert c1[6] == c2[6] == "Possível duplicata: outro artigo do Scholar tem a mesma URL"
 
@@ -209,7 +219,7 @@ def test_documento_com_endereco_que_nao_e_http(sintetico):
     cli, itens = sintetico
     itens["lista"] = _itens([_web(1, url="javascript:alert(1)")], [], {("referencia", 1): _t()})
     linha = cli.get("/observatorio/obras").text.split("<tbody>", 1)[1].split("</tr>", 1)[0]
-    assert re.findall(r"<td[^>]*>(.*?)</td>", linha, re.S)[8] == ""
+    assert _cels(linha)[8] == ""
     assert "javascript:" not in linha
 
 
@@ -307,7 +317,7 @@ def test_obra_sem_titulo(sintetico):
     itens["lista"] = _itens([_web(1)], [], {("referencia", 1): _t()})
     itens["lista"][0]["titulo"] = ""
     linha = cli.get("/observatorio/obras").text.split("<tbody>", 1)[1].split("</tr>", 1)[0]
-    assert re.findall(r"<td[^>]*>(.*?)</td>", linha, re.S)[0] == '<a href="/literatura/referencias/web/1">Sem título</a>'
+    assert _cels(linha)[0] == '<a href="/literatura/referencias/web/1">Sem título</a>'
 
 
 def test_sub_e_aviso(sintetico):
@@ -413,7 +423,7 @@ def test_titulo_so_de_espacos(sintetico, titulo, esperado):
     itens["lista"] = _itens([_web(1)], [], {("referencia", 1): _t()})
     itens["lista"][0]["titulo"] = titulo
     linha = cli.get("/observatorio/obras").text.split("<tbody>", 1)[1].split("</tr>", 1)[0]
-    assert re.findall(r"<td[^>]*>(.*?)</td>", linha, re.S)[0] == f'<a href="/literatura/referencias/web/1">{esperado}</a>'
+    assert _cels(linha)[0] == f'<a href="/literatura/referencias/web/1">{esperado}</a>'
 
 
 @pytest.mark.parametrize("eixo, esperado", [("", "Sem eixo"), (None, "Sem eixo"), ("E2", "E2")])
@@ -421,7 +431,7 @@ def test_eixo_vazio(sintetico, eixo, esperado):
     cli, itens = sintetico
     itens["lista"] = _itens([_web(1)], [], {("referencia", 1): _t(eixo=eixo)})
     linha = cli.get("/observatorio/obras").text.split("<tbody>", 1)[1].split("</tr>", 1)[0]
-    assert re.findall(r"<td[^>]*>(.*?)</td>", linha, re.S)[5] == esperado
+    assert _cels(linha)[5] == esperado
 
 
 # ---------- retrabalho R1 ----------
@@ -454,7 +464,7 @@ def test_relevancia_desconhecida_aparece_como_esta(sintetico, relevancia, espera
     itens["lista"] = _itens([_web(1)], [], {("referencia", 1): _t()})
     itens["lista"][0]["relevancia"] = relevancia
     linha = cli.get("/observatorio/obras?universo=todas").text.split("<tbody>", 1)[1].split("</tr>", 1)[0]
-    assert re.findall(r"<td[^>]*>(.*?)</td>", linha, re.S)[4] == esperado
+    assert _cels(linha)[4] == esperado
 
 
 def test_rotulos_das_combinacoes_uma_vez_por_resposta(sintetico, monkeypatch):
@@ -476,7 +486,7 @@ def test_documento_com_endereco_inesperado_nao_derruba_a_lista(sintetico, url):
     r = cli.get("/observatorio/obras")
     assert r.status_code == 200
     linha = r.text.split("<tbody>", 1)[1].split("</tr>", 1)[0]
-    assert re.findall(r"<td[^>]*>(.*?)</td>", linha, re.S)[8] == ""
+    assert _cels(linha)[8] == ""
 
 
 def test_documento_http_maiusculo_continua_valendo(sintetico):
@@ -484,7 +494,7 @@ def test_documento_http_maiusculo_continua_valendo(sintetico):
     itens["lista"] = _itens([_web(1)], [], {("referencia", 1): _t()})
     itens["lista"][0]["url"] = "HTTPS://X.example/a?b=1&c=2"
     linha = cli.get("/observatorio/obras").text.split("<tbody>", 1)[1].split("</tr>", 1)[0]
-    assert re.findall(r"<td[^>]*>(.*?)</td>", linha, re.S)[8] == \
+    assert _cels(linha)[8] == \
         '<a href="HTTPS://X.example/a?b=1&amp;c=2" rel="noopener noreferrer" target="_blank">abrir</a>'
 
 

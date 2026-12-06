@@ -141,8 +141,9 @@ def test_pagina_da_referencia_mostra_consultas_por_extenso_e_a_triagem(banco, tm
     assert '<a href="https://comum.org/x" rel="noopener noreferrer" target="_blank">https://comum.org/x</a>' in html
     for rotulo, valor in (("Relevância", "Média"), ("Tipo de fonte", "Relatório técnico / literatura cinzenta"),
                           ("País/escopo", "Brasil / SP"), ("Tópicos e palavras-chave", "Reconhecimento facial; viés racial"),
-                          ("Eixo de exploração", EIXO), ("Justificativa", "trata de viés")):
+                          ("Justificativa", "trata de viés")):
         assert f"<dt>{rotulo}</dt><dd>{valor}</dd>" in html
+    assert f'<dt>Eixo de exploração</dt><dd><span class="dica" tabindex="0"><span class="dica-rotulo">{EIXO}</span>' in html
     assert f'<a href="/execucoes/{run}?configuracao=1#configuracao"><code>{run}</code></a> · prompt v2' in html
 
 

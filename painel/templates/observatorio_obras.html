@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "_dica.html" as dc with context %}
 {% block titulo %}Obras do Observatório{% endblock %}
 {% block conteudo %}
 <p class="trilha"><a href="/observatorio{{ '?' ~ query_trilha if query_trilha else '' }}">Observatório</a> › Obras</p>
@@ -14,7 +15,7 @@
   <thead><tr><th scope="col">Título</th><th scope="col">Fontes</th><th scope="col">Conjuntos</th><th scope="col">Ângulo</th><th scope="col">Relevância</th><th scope="col">Eixo</th><th scope="col">Divergência</th><th scope="col">Itens</th><th scope="col">Documento</th></tr></thead>
   <tbody>
   {% for r in linhas %}
-    <tr><td><a href="{{ r.link_representante }}">{{ r.titulo }}</a></td><td>{{ r.fontes }}</td><td>{{ r.conjuntos }}</td><td>{{ r.angulo }}</td><td>{{ r.relevancia }}</td><td>{{ r.eixo }}</td><td>{{ r.divergencia }}</td><td>{% for m in r.membros %}<a href="{{ m.link }}">{{ m.id }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</td><td>{% if r.url|url_segura != "#" %}<a href="{{ r.url|url_segura }}" rel="noopener noreferrer" target="_blank">abrir</a>{% endif %}</td></tr>
+    <tr><td><a href="{{ r.link_representante }}">{{ r.titulo }}</a></td><td>{{ r.fontes }}</td><td>{{ dc.combinacao(r.conjuntos) }}</td><td>{{ r.angulo }}</td><td>{{ r.relevancia }}</td><td>{{ dc.eixo(r.eixo) }}</td><td>{{ r.divergencia }}</td><td>{% for m in r.membros %}<a href="{{ m.link }}">{{ m.id }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</td><td>{% if r.url|url_segura != "#" %}<a href="{{ r.url|url_segura }}" rel="noopener noreferrer" target="_blank">abrir</a>{% endif %}</td></tr>
   {% endfor %}
   </tbody>
 </table></div>

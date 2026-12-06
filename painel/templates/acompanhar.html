@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block extra_head %}{% if e.status == "em_andamento" %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% block titulo %}Acompanhar a execução{% endblock %}
+{% block conteudo %}
+<h1>Acompanhar a execução</h1>
+<p class="sub">{{ situacao }}</p>
+<section class="cartao historia" id="historia"><h2>O que esta execução fez</h2><p class="historia-frase">{{ h.frase }}</p><div class="kpis etapas-visuais">{% for et in h.etapas %}<div class="kpi"><span class="kpi-valor">{{ fmt.numero(et.valor) }}</span><span class="kpi-rotulo">{{ et.rotulo }}</span></div>{% endfor %}</div></section>
+<section class="cartao encontrados" id="encontrados"><h2>O que foi encontrado</h2>
+{% if lista is none %}<p class="vazio">Este tipo de execução não produz uma lista de itens encontrados.</p>
+{% elif not lista.itens %}<p class="vazio">{% if e.status == "em_andamento" %}Nada encontrado até agora.{% else %}Nada foi encontrado nesta execução.{% endif %}</p>
+{% else %}{% if lista.total > lista.itens|length %}<p class="sub">Mostrando os primeiros {{ lista.itens|length }} de {{ fmt.numero(lista.total) }}.</p>{% endif %}
+<ol class="lista-encontrados">{% for i in lista.itens %}{% set url = {"achado": "/achados/", "artigo": "/literatura/artigos/", "referencia": "/literatura/referencias/web/"}[i.tipo] ~ i.id %}<li>{% if pode_seguir(url) %}<a href="{{ url }}">{{ i.titulo }}</a>{% else %}{{ i.titulo }}{% endif %}{% if i.detalhe %} <span class="apoio">{{ i.detalhe }}</span>{% endif %}{% if i.trecho %}<blockquote>{{ i.trecho }}</blockquote>{% endif %}</li>{% endfor %}</ol>{% endif %}
+</section>
+{% if pode_seguir("/execucoes/" ~ e.run_id) %}<p class="ir-tecnico"><a href="/execucoes/{{ e.run_id }}">Ver os detalhes técnicos desta execução (auditoria)</a></p>{% endif %}
+{% endblock %}

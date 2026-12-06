@@ -291,6 +291,130 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
             "SELECT run_id FROM execucoes WHERE instr(',' || run_origem || ',', ',' || ? || ',') > 0 ORDER BY iniciado_em, rowid", (run_id,))]
         return e
 
+    # ---------- a execução em linguagem simples (UX-57) ----------
+    CONTAGENS_RESUMO = (
+        ("ufs_com_achados", "SELECT COUNT(DISTINCT a.uf) AS n FROM achados a JOIN classificacoes c ON c.classificacao_id = a.classificacao_id "
+                            "WHERE c.run_id = ? AND a.uf IS NOT NULL AND TRIM(a.uf) <> ''"),
+        ("artigos_retornados", "SELECT COUNT(*) AS n FROM ocorrencias WHERE run_id = ?"),
+        ("artigos_novos", "SELECT COUNT(*) AS n FROM artigos WHERE primeira_vez_run = ?"),
+        ("referencias_retornadas", "SELECT COUNT(*) AS n FROM ocorrencias_web WHERE run_id = ?"),
+        ("referencias_distintas", "SELECT COUNT(DISTINCT referencia_id) AS n FROM ocorrencias_web WHERE run_id = ?"),
+        ("triados", "SELECT COUNT(*) AS n FROM triagem_escopo WHERE run_id = ?"),
+        ("elegiveis", "SELECT COUNT(*) AS n FROM triagem_escopo WHERE run_id = ? AND status = 'elegivel'"),
+        ("quarentena", "SELECT COUNT(*) AS n FROM triagem_escopo WHERE run_id = ? AND status = 'quarentena'"),
+        ("excluidos", "SELECT COUNT(*) AS n FROM triagem_escopo WHERE run_id = ? AND status = 'excluido'"),
+        ("documentos", "SELECT COUNT(*) AS n FROM artigo_documentos d JOIN chamadas c ON c.chamada_id = d.chamada_id WHERE c.run_id = ?"),
+        ("celulas", "SELECT COUNT(*) AS n FROM matriz_celulas m JOIN chamadas c ON c.chamada_id = m.chamada_id WHERE c.run_id = ?"),
+    )
+    FAMILIAS_COM_LISTA = ("classificar", "pipeline-uf", "tudo", "academico", "buscar-literatura", "triar-escopo", "matriz-buscar-documentos")
+
+    def resumo_visual(self, run_id):
+        """Contagens da página da execução (uma consulta por contagem). Tabela ausente conta zero; outra falha sobe."""
+        return {chave: self._contagem_visual(sql, (run_id,)) for chave, sql in self.CONTAGENS_RESUMO}
+
+    def _contagem_visual(self, sql, args):
+        try:
+            return self._um(sql, args)["n"]
+        except sqlite3.OperationalError as exc:
+            if "no such table" in str(exc):
+                return 0
+            raise
+
+    def encontrados(self, run_id, familia, limite=50):
+        """O que a execução encontrou: até `limite` itens e o total. None para tipos sem lista; tabela ausente = vazio."""
+        if type(limite) is not int or not 0 <= limite <= 50:
+            raise ValueError("limite inválido: use um inteiro de 0 a 50")
+        if familia not in self.FAMILIAS_COM_LISTA:
+            return None
+        try:
+            return self._lista_visual(run_id, familia, limite)
+        except sqlite3.OperationalError as exc:
+            if "no such table" in str(exc):
+                return {"total": 0, "itens": []}
+            raise
+
+    def _lista_visual(self, run_id, familia, limite):
+        if familia in ("classificar", "pipeline-uf", "tudo"):
+            de = "FROM achados a JOIN classificacoes k ON k.classificacao_id = a.classificacao_id WHERE k.run_id = ?"
+            total = self._um("SELECT COUNT(*) AS n " + de, (run_id,))["n"]
+            linhas = self._consulta("SELECT a.achado_id, a.uf, k.cidade, a.tecnologia, a.evidencia " + de +
+                                    " ORDER BY a.achado_id LIMIT ?", (run_id, limite))
+            return {"total": total, "itens": [self._item_achado(l) for l in linhas]}
+        if familia == "academico":
+            de = "FROM ocorrencias o JOIN artigos a ON a.artigo_id = o.artigo_id WHERE o.run_id = ?"
+            total = self._um("SELECT COUNT(DISTINCT o.artigo_id) AS n " + de, (run_id,))["n"]
+            linhas = self._consulta("SELECT a.artigo_id, a.titulo, a.ano " + de + " GROUP BY a.artigo_id, a.titulo, a.ano "
+                                    "ORDER BY MIN(o.ocorrencia_id) LIMIT ?", (run_id, limite))
+            itens = [{"tipo": "artigo", "id": l["artigo_id"], "titulo": l["titulo"],
+                      "detalhe": "" if l["ano"] is None else str(l["ano"]), "trecho": None} for l in linhas]
+            return {"total": total, "itens": itens}
+        if familia == "buscar-literatura":
+            de = "FROM ocorrencias_web w JOIN referencias_web r ON r.referencia_id = w.referencia_id WHERE w.run_id = ?"
+            total = self._um("SELECT COUNT(DISTINCT w.referencia_id) AS n " + de, (run_id,))["n"]
+            linhas = self._consulta("SELECT w.referencia_id, r.dominio, r.url_original " + de + " GROUP BY w.referencia_id, "
+                                    "r.dominio, r.url_original ORDER BY MIN(w.ocorrencia_id) LIMIT ?", (run_id, limite))
+            titulos = self._titulos_de_referencias([l["referencia_id"] for l in linhas])
+            return {"total": total, "itens": [self._item_referencia(l["referencia_id"], l["dominio"], l["url_original"], titulos)
+                                              for l in linhas]}
+        if familia == "triar-escopo":
+            de = ("FROM triagem_escopo t LEFT JOIN artigos a ON t.fonte = 'artigo' AND a.artigo_id = t.item_id "
+                  "LEFT JOIN referencias_web r ON t.fonte = 'referencia' AND r.referencia_id = t.item_id "
+                  "WHERE t.run_id = ? AND t.status = 'elegivel' AND ((t.fonte = 'artigo' AND a.artigo_id IS NOT NULL) "
+                  "OR (t.fonte = 'referencia' AND r.referencia_id IS NOT NULL))")
+            total = self._um("SELECT COUNT(*) AS n " + de, (run_id,))["n"]
+            linhas = self._consulta("SELECT t.fonte, t.item_id, a.titulo AS titulo_artigo, r.dominio, r.url_original " + de +
+                                    " ORDER BY t.id LIMIT ?", (run_id, limite))
+            titulos = self._titulos_de_referencias([l["item_id"] for l in linhas if l["fonte"] == "referencia"])
+            itens = []
+            for l in linhas:
+                if l["fonte"] == "artigo":
+                    itens.append({"tipo": "artigo", "id": l["item_id"], "titulo": l["titulo_artigo"], "detalhe": "", "trecho": None})
+                else:
+                    itens.append(self._item_referencia(l["item_id"], l["dominio"], l["url_original"], titulos))
+            return {"total": total, "itens": itens}
+        de = ("FROM artigo_documentos d JOIN chamadas c ON c.chamada_id = d.chamada_id "
+              "JOIN artigos a ON a.artigo_id = d.artigo_id WHERE c.run_id = ?")
+        total = self._um("SELECT COUNT(*) AS n " + de, (run_id,))["n"]
+        linhas = self._consulta("SELECT d.artigo_id, d.formato, d.n_paginas, a.titulo AS titulo_artigo " + de +
+                                " ORDER BY d.documento_id LIMIT ?", (run_id, limite))
+        return {"total": total, "itens": [{"tipo": "artigo", "id": l["artigo_id"], "titulo": l["titulo_artigo"],
+                                           "detalhe": self._detalhe_documento(l["formato"], l["n_paginas"]), "trecho": None}
+                                          for l in linhas]}
+
+    @staticmethod
+    def _item_achado(l):
+        cidade = l["cidade"]
+        cidade = cidade.strip() if isinstance(cidade, str) else ""
+        return {"tipo": "achado", "id": l["achado_id"], "titulo": f"{l['uf']}" + (f" · {cidade}" if cidade else ""),
+                "detalhe": l["tecnologia"], "trecho": l["evidencia"]}
+
+    @staticmethod
+    def _item_referencia(referencia_id, dominio, url_original, titulos):
+        return {"tipo": "referencia", "id": referencia_id, "titulo": titulos.get(referencia_id, url_original),
+                "detalhe": dominio, "trecho": None}
+
+    @staticmethod
+    def _detalhe_documento(formato, n_paginas):
+        if formato == "pdf":
+            rotulo, unidade = "PDF", ("página", "páginas")
+        elif formato == "html":
+            rotulo, unidade = "HTML", ("seção", "seções")
+        else:
+            return str(formato)
+        if type(n_paginas) is int and n_paginas >= 1:
+            return f"{rotulo}, {n_paginas} {unidade[0] if n_paginas == 1 else unidade[1]}"
+        return rotulo
+
+    def _titulos_de_referencias(self, ids):
+        """Título de cada referência: o primeiro não vazio (depois de strip, em Python) entre as suas ocorrências, na ordem delas."""
+        marcas = ",".join("?" * len(ids)) or "NULL"
+        titulos = {}
+        for l in self._consulta(f"SELECT referencia_id, titulo FROM ocorrencias_web WHERE referencia_id IN ({marcas}) "
+                                "ORDER BY ocorrencia_id", tuple(ids)):
+            if l["referencia_id"] not in titulos and isinstance(l["titulo"], str) and l["titulo"].strip():
+                titulos[l["referencia_id"]] = l["titulo"].strip()
+        return titulos
+
     def opcoes_chamadas(self):
         return {"etapas": [l["etapa"] for l in self._consulta("SELECT DISTINCT etapa FROM chamadas ORDER BY etapa")],
                 "provedores": [l["provedor"] for l in self._consulta("SELECT DISTINCT provedor FROM chamadas ORDER BY provedor")],

@@ -31,6 +31,7 @@ REGRAS = (
     ("GET", "/execucoes/resultado.xlsx", "ver_chamadas"),
     ("GET", "/execucoes/comparar", "ver_chamadas"),
     ("GET", "/execucoes/{run_id}", "ver_chamadas"),
+    ("GET", "/acompanhar/{run_id}", LOG),
     ("GET", "/chamadas", "ver_chamadas"),
     ("GET", "/chamadas/{chamada_id}", "ver_chamadas"),
     ("GET", "/chamadas/{chamada_id}/bruto", "ver_chamadas"),
@@ -317,7 +318,7 @@ def _pares_registrados(app):
 
 def test_toda_rota_registrada_tem_regra_explicita(app_completo):
     pares = _pares_registrados(app_completo)
-    assert len(pares) == 109                      # os 108 pares da tabela e o HEAD que a rota de envios declara
+    assert len(pares) == 110                      # os 109 pares da tabela e o HEAD que a rota de envios declara
     sem_regra = sorted((m, p) for m, p in pares if A.regra_explicita("GET" if m == "HEAD" else m, _exemplo(p)) is None)
     assert sem_regra == []
 

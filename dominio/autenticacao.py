@@ -153,6 +153,7 @@ REGRAS_ROTAS = (
     ("GET", "/execucoes/resultado.xlsx", "ver_chamadas"),
     ("GET", "/execucoes/comparar", "ver_chamadas"),
     ("GET", "/execucoes/{run_id}", "ver_chamadas"),
+    ("GET", "/acompanhar/{run_id}", LOGADO),
     ("GET", "/chamadas", "ver_chamadas"),
     ("GET", "/chamadas/{chamada_id}", "ver_chamadas"),
     ("GET", "/chamadas/{chamada_id}/bruto", "ver_chamadas"),

@@ -283,6 +283,12 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
         e["descartes"] = self._consulta("SELECT motivo, n FROM v_descartes WHERE run_id=? ORDER BY n DESC", (run_id,))
         e["saldos"] = self._consulta("SELECT * FROM v_saldos WHERE run_id=? ORDER BY provedor, passada", (run_id,))
         e["retomadas"] = self._consulta("SELECT retomado_em, commit_git FROM execucoes_retomadas WHERE run_id=? ORDER BY retomada_id", (run_id,))
+        try:
+            e["contadores"] = self._consulta("SELECT chave, valor FROM metricas_run WHERE run_id=? ORDER BY chave", (run_id,))
+        except sqlite3.OperationalError as exc:
+            if "no such table" not in str(exc):
+                raise
+            e["contadores"] = []
         e["falhas_download"] = self._consulta("""SELECT COALESCE(motivo_falha, 'ok') AS motivo, COUNT(*) AS n FROM paginas
                                                  WHERE run_id=? AND extracao_ok=0 GROUP BY motivo_falha ORDER BY n DESC""", (run_id,))
         e["runs_origem"] = separar_runs(e["run_origem"])

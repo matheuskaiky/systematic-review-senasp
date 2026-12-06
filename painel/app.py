@@ -27,7 +27,7 @@ from dominio.sugestoes import CAMPOS_ACHADO, chave_autor, ficha_da_decisao
 from dominio import apresentacao, autenticacao, comandos, divulgacao, escopo_execucao, prompt_execucao, referencias_busca, relevancia as relev
 from dominio.erros import BancoIndisponivel
 from dominio.servicos_painel import diff_config, localizar_evidencia, mascarar_segredos, trecho_mais_parecido
-from painel import dicas
+from painel import dicas, execucao_tecnica
 from painel import (
     analises_blocos,
     formatacao as fmt,
@@ -791,7 +791,10 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
         # Custo da execução só é entregue a quem tem permissão ver_custos
         if "ver_custos" not in _perms(request):
             metricas.pop("custo_usd", None)
+        ver_custos = "ver_custos" in _perms(request)
         return pagina(request, "execucao.html", e=e, funil=funil, metricas=metricas,
+                      metricas_tecnicas=execucao_tecnica.metricas(_json(e["metricas_json"]), e["iniciado_em"], e["finalizado_em"], ver_custos),
+                      contadores=execucao_tecnica.contadores(e["contadores"], ver_custos),
                       abrir_configuracao=request.query_params.get("configuracao") == "1",
                       cfg=mascarar_segredos(_json(e["config_json"])), ambiente=mascarar_segredos(_json(e["ambiente_json"])),
                       custo_total=sum((c["custo_usd"] or 0) for c in e["custos"]))

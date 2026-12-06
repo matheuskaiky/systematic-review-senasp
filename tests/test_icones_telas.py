@@ -47,7 +47,7 @@ EDICOES = [
     ('execucao.html', '<h3>Páginas que não viraram texto</h3>', '<h3 data-ic="file-dashed">Páginas que não viraram texto</h3>'),
     ('execucao.html', '<h2>O que foi escolhido para baixar</h2>', '<h2 data-ic="cloud-arrow-down">O que foi escolhido para baixar</h2>'),
     ('execucao.html', '<h2>Créditos antes e depois</h2>', '<h2 data-ic="coins" data-tom="ambar">Créditos antes e depois</h2>'),
-    ('execucao.html', '<h2>Resumo da execução</h2>', '<h2 data-ic="gear-six">Resumo da execução</h2>'),
+    ('execucao.html', '<h2>Métricas da execução</h2>', '<h2 data-ic="gear-six">Métricas da execução</h2>'),
     ('comparar.html', '<h2>Funil lado a lado</h2>', '<h2 data-ic="funnel">Funil lado a lado</h2>'),
     ('comparar.html', '<h2>O que mudou na configuração</h2>', '<h2 data-ic="git-diff">O que mudou na configuração</h2>'),
 ]

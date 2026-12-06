@@ -65,7 +65,7 @@ def _carregar_andamento(c, request: Request, pedido_id: str):
         "custo_texto": formatacao.moeda_usd(agregado["custo_usd"]) if ver_custo else None,
         "ultima_chamada_texto": formatacao.data_hora(agregado["ultima_chamada_em"]),
     }
-    return (pid, dados), None
+    return (pid, dados, pedido["run_id"]), None
 
 
 def registrar(c) -> None:
@@ -77,12 +77,13 @@ def registrar(c) -> None:
         resultado, erro = _carregar_andamento(c, request, pedido_id)
         if erro is not None:
             return erro
-        pid, dados = resultado
+        pid, dados, run_id = resultado
         return execucao_paga_nova._sem_cache(
             c.pagina(
                 request,
                 "execucao_paga_andamento.html",
                 pedido_id=pid,
+                run_id=run_id,
                 ver_custos_do_pedido=(dados["custo_usd"] is not None),
                 **dados,
             )
@@ -93,5 +94,5 @@ def registrar(c) -> None:
         resultado, erro = _carregar_andamento(c, request, pedido_id)
         if erro is not None:
             return erro
-        _, dados = resultado
+        _, dados, _ = resultado
         return execucao_paga_nova._sem_cache(JSONResponse(dados))

@@ -3,6 +3,7 @@
 {% block conteudo %}
 <h1>Andamento da execução paga</h1>
 <p class="sub">Pedido nº {{ pedido_id }}.</p>
+{%- if run_id and pode_seguir("/acompanhar/" ~ run_id) %}<p class="ir-simples"><a href="/acompanhar/{{ run_id }}">Ver a versão resumida desta execução</a></p>{% endif %}
 <div class="kpis ep-numeros" id="andamento" data-andamento-url="/execucoes-pagas/pedidos/{{ pedido_id }}/andamento" data-proxima-em-s="{{ proxima_em_s if proxima_em_s is not none else '' }}">
 <div class="kpi"><span class="kpi-valor" id="andamento-estado">{{ estado_rotulo }}</span><span class="kpi-rotulo">Situação</span></div>
 <div class="kpi"><span class="kpi-valor" id="andamento-chamadas">{{ chamadas }}</span><span class="kpi-rotulo">Chamadas feitas</span></div>

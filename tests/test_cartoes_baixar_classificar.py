@@ -141,7 +141,14 @@ T_SO_NAO_CLASS = "Pular os pares já classificados com o mesmo prompt e o mesmo 
 
 
 def _botao(texto, d=""):
-    return f'<div class="ep-acoes"><button type="submit" class="botao"{d}>{texto}</button></div>'
+    """Os botões do cartão, sem os espaços entre marcações (como `_junto`): a prévia e, logo depois, o que seria feito (a
+    listagem sem custo)."""
+    return (f'<div class="ep-acoes"><button type="submit" class="botao"{d}>{texto}</button>'
+            f'<button type="submit" class="botao secundario" formaction="/nova-execucao/listagem" formnovalidate{d}>'
+            'Ver o que seria feito</button></div>')
+
+
+B_LISTAGEM = '<button type="submit" class="botao secundario" formaction="/nova-execucao/listagem" formnovalidate>'
 
 
 def _pecas_baixar(csrf, runs, d=""):
@@ -363,7 +370,7 @@ def test_cartao_do_download(demo, tmp_path):
          f'<input type="checkbox" name="de" value="{W1}">', f'<input type="checkbox" name="de" value="{P1}">']
         + _controles(_fieldsets(_secao(t, H2_WEB))[0])
         + ['<input type="number" name="limite" min="1" required>', '<input type="checkbox" name="so_sem_pagina" value="1">',
-           '<button type="submit" class="botao">'])
+           '<button type="submit" class="botao">', B_LISTAGEM])
     assert "disabled" not in sec and VAZIO not in sec
 
 
@@ -379,7 +386,8 @@ def test_cartao_da_classificacao(demo, tmp_path):
         + _controles(_fieldsets(_secao(t, H2_WEB))[0])
         + ['<input type="number" name="limite" min="1" required>',
            '<input type="text" name="max_custo" inputmode="decimal" required>',
-           '<input type="checkbox" name="so_nao_classificadas" value="1">', '<button type="submit" class="botao">'])
+           '<input type="checkbox" name="so_nao_classificadas" value="1">', '<button type="submit" class="botao">',
+           B_LISTAGEM])
     assert "disabled" not in sec and VAZIO not in sec
 
 
@@ -431,7 +439,7 @@ def test_sem_concessao_os_cartoes_vem_todos_desativados(demo, tmp_path):
     t, csrf = r.text, _csrf(cli)
     _confere_cartao(t, H2_BAIXAR, _pecas_baixar(csrf, [W1, P1], " disabled"))
     _confere_cartao(t, H2_CLASS, _pecas_class(csrf, [B1, P1], " disabled"))
-    for h2, n in ((H2_BAIXAR, 2 + 3 + 1 + 1 + 1), (H2_CLASS, 2 + 3 + 1 + 1 + 1 + 1)):
+    for h2, n in ((H2_BAIXAR, 2 + 3 + 1 + 1 + 2), (H2_CLASS, 2 + 3 + 1 + 1 + 1 + 2)):
         visiveis = [c for c in _controles(_secao(t, h2)) if 'type="hidden"' not in c]
         assert len(visiveis) == n and all(c.endswith(" disabled>") for c in visiveis), visiveis
 
@@ -441,7 +449,7 @@ def test_cartoes_so_com_classes_que_ja_existem(demo, tmp_path):
     t = cli.get(URL).text
     classes = lambda s: set(c for v in re.findall(r'class="([^"]*)"', s) for c in v.split())
     antes = classes(t[:t.index(H2_BAIXAR)]) | classes(t[t.index(_secao(t, H2_CLASS)) + len(_secao(t, H2_CLASS)):])
-    assert classes(_secao(t, H2_BAIXAR)) | classes(_secao(t, H2_CLASS)) <= antes | {"vazio"}
+    assert classes(_secao(t, H2_BAIXAR)) | classes(_secao(t, H2_CLASS)) <= antes | {"vazio", "secundario"}
 
 
 @pytest.mark.parametrize("concessao", [True, False], ids=["com-concessao", "sem-concessao"])

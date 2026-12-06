@@ -121,7 +121,7 @@
     {{ campo_ufs() }}
     <label class="ep-campo-curto">No máximo N URLs (obrigatório) <input type="number" name="limite" min="1" required{% if motivo %} disabled{% endif %}></label>
     <label class="ep-opcao"><input type="checkbox" name="so_sem_pagina" value="1"{% if motivo %} disabled{% endif %}><span>Pular as URLs que já têm página com texto em alguma execução</span></label>
-    <div class="ep-acoes"><button type="submit" class="botao"{% if motivo %} disabled{% endif %}>Ver a prévia do download</button></div>
+    <div class="ep-acoes"><button type="submit" class="botao"{% if motivo %} disabled{% endif %}>Ver a prévia do download</button> <button type="submit" class="botao secundario" formaction="/nova-execucao/listagem" formnovalidate{% if motivo %} disabled{% endif %}>Ver o que seria feito</button></div>
   </form>
 </section>
 <section class="cartao ep-cartao">
@@ -134,7 +134,7 @@
     <label class="ep-campo-curto">No máximo N classificações (obrigatório) <input type="number" name="limite" min="1" required{% if motivo %} disabled{% endif %}></label>
     <label class="ep-campo-curto">Teto de custo da classificação, em US$ (obrigatório) <input type="text" name="max_custo" inputmode="decimal" required{% if motivo %} disabled{% endif %}></label>
     <label class="ep-opcao"><input type="checkbox" name="so_nao_classificadas" value="1"{% if motivo %} disabled{% endif %}><span>Pular os pares já classificados com o mesmo prompt e o mesmo classificador</span></label>
-    <div class="ep-acoes"><button type="submit" class="botao"{% if motivo %} disabled{% endif %}>Ver a prévia da classificação</button></div>
+    <div class="ep-acoes"><button type="submit" class="botao"{% if motivo %} disabled{% endif %}>Ver a prévia da classificação</button> <button type="submit" class="botao secundario" formaction="/nova-execucao/listagem" formnovalidate{% if motivo %} disabled{% endif %}>Ver o que seria feito</button></div>
   </form>
 </section>
 {% endif %}

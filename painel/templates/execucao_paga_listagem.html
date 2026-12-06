@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block titulo %}O que seria feito{% endblock %}
+{% block conteudo %}
+<h1>O que seria feito</h1>
+<p class="sub">Prévia sem custo: nada foi baixado, classificado nem gravado.</p>
+{% if motivos %}
+<ul class="aviso" id="motivos-da-listagem">
+  {% for motivo in motivos %}<li>{{ motivo }}</li>{% endfor %}
+</ul>
+{% elif listagem %}
+<p class="ep-rotulo">Comando equivalente na linha de comando</p>
+<pre class="comando"><code id="comando-equivalente">{{ comando_texto }}</code></pre>
+{% if comando == "baixar" %}
+<div class="kpis ep-numeros"><div class="kpi"><span class="kpi-valor">{{ listagem.paginas }}</span><span class="kpi-rotulo">Páginas que seriam baixadas</span></div><div class="kpi"><span class="kpi-valor">{{ listagem["itens"]|length }}</span><span class="kpi-rotulo">Pares URL e UF</span></div><div class="kpi"><span class="kpi-valor">{{ listagem.candidatos }}</span><span class="kpi-rotulo">Candidatos depois dos filtros</span></div></div>
+{% if listagem.descartes %}
+<p>Descartadas na seleção: {% for motivo, n in listagem.descartes.items() %}{{ motivo }} {{ n }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+{% else %}
+<p>Nenhuma URL descartada na seleção.</p>
+{% endif %}
+{% else %}
+<div class="kpis ep-numeros"><div class="kpi"><span class="kpi-valor">{{ listagem.usaveis }}</span><span class="kpi-rotulo">Itens que seriam classificados</span></div></div>
+{% endif %}
+{% if linhas %}
+<div class="tabela-rolavel"><table class="tabela">
+<thead><tr><th>URL</th><th>UF</th><th>Domínio</th>{% if comando == "baixar" %}<th>Tentativa anterior</th>{% else %}<th>Texto enviado</th>{% endif %}</tr></thead>
+<tbody>
+{% for i in linhas %}<tr><td>{{ i.url_id }}</td><td>{{ i.uf }}</td><td>{{ i.dominio }}</td><td>{% if comando == "baixar" %}{% if i.tentativa_anterior == "nunca_tentada" %}Nunca tentada{% else %}{{ i.tentativa_anterior }}{% endif %}{% else %}{% if i.texto == "pagina" %}Página{% elif i.texto == "snippet" %}Trecho da busca{% elif i.texto == "sem_texto" %}Sem texto (seria ignorado){% else %}{{ i.texto }}{% endif %}{% endif %}</td></tr>
+{% endfor %}
+</tbody>
+</table></div>
+{% if total_linhas > linhas|length %}<p class="ep-dica">Mostrando as primeiras {{ linhas|length }} de {{ total_linhas }} linhas.</p>{% endif %}
+{% else %}
+<p class="vazio">Nada seria feito com estes parâmetros.</p>
+{% endif %}
+{% endif %}
+{% if pode_seguir("/nova-execucao") %}<p class="barra-acoes"><a class="botao" href="/nova-execucao">Voltar para Nova execução</a></p>{% endif %}
+{% endblock %}

@@ -205,6 +205,7 @@ REGRAS_ROTAS = (
     ("POST", "/nova-execucao", LOGADO),
     ("GET", "/nova-execucao/", LOGADO),
     ("POST", "/nova-execucao/", LOGADO),
+    ("POST", "/nova-execucao/listagem", LOGADO),
     ("GET", "/execucoes-pagas/nova", LOGADO),
     ("POST", "/execucoes-pagas/nova", LOGADO),
     ("POST", "/execucoes-pagas/confirmar", LOGADO),

@@ -34,10 +34,11 @@ def test_regra_da_existencia(k, esperado):
 
 
 def test_as_rotas_usam_a_regra_unica():
-    """As quatro verificações antigas viram a regra única; nenhuma cópia da condição sobra no painel."""
+    """As quatro verificações antigas viram a regra única (e a rota da listagem sem custo usa a mesma); nenhuma cópia da
+    condição sobra no painel."""
     fontes = {p: p.read_text(encoding="utf-8") for p in (RAIZ / "painel").rglob("*.py")}
     assert not [p for p, s in fontes.items() if 'banco != "vies" or c.contexto.execucao_paga is None' in s]
-    assert sum(s.count("c.contexto.tem_execucao_paga()") for s in fontes.values()) == 4
+    assert sum(s.count("c.contexto.tem_execucao_paga()") for s in fontes.values()) == 5
 
 
 # ---------------------------------------------------------------- o link

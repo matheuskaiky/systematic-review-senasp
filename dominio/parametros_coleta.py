@@ -391,6 +391,80 @@ def _validar_lista_opcoes(
         erros.append(f"--{flag}: {_mostrar_valor(r)} repetida")
 
 
+_COMANDOS_MATRIZ = ("matriz-buscar-documentos", "matriz-preencher")
+_CAMPOS_MATRIZ_POR_COMANDO = {
+    "matriz-buscar-documentos": ("banco", "limite", "ids", "max_custo", "leitura_api", "repetir_falhas"),
+    "matriz-preencher": ("banco", "limite", "ids", "max_custo", "refazer", "sem_contexto"),
+}
+_TODOS_CAMPOS_MATRIZ = ("banco", "limite", "ids", "max_custo", "refazer", "sem_contexto", "leitura_api", "repetir_falhas")
+_BOOLEANOS_MATRIZ = ("refazer", "sem_contexto", "leitura_api", "repetir_falhas")
+
+
+def comando_matriz(cmd, valores) -> list[str]:
+    """Valida `valores` para `matriz-buscar-documentos` ou `matriz-preencher` no banco vies e devolve a lista canônica de
+    argumentos da CLI. Junta todos os erros, na ordem: chaves, banco, limite/ids, max_custo, booleanos."""
+    if not isinstance(cmd, str) or cmd not in _COMANDOS_MATRIZ:
+        raise ErroParametrosColeta((f"comando desconhecido: {_mostrar_valor(cmd)}",))
+    if not isinstance(valores, dict):
+        raise ErroParametrosColeta(("os parâmetros precisam ser um dicionário",))
+
+    campos = _CAMPOS_MATRIZ_POR_COMANDO[cmd]
+    erros: list[str] = []
+    for k in valores:
+        if isinstance(k, str) and k in campos:
+            continue
+        if isinstance(k, str) and k in _TODOS_CAMPOS_MATRIZ:
+            erros.append(f"--{k.replace('_', '-')} não vale para {cmd}")
+        else:
+            erros.append(f"parâmetro desconhecido: {_mostrar_valor(k)}")
+
+    banco = valores.get("banco")
+    if banco is None:
+        erros.append("--banco é obrigatório")
+    elif not _texto_em(banco, ("vies",)):
+        erros.append(f"--banco inválido: {_mostrar_valor(banco)}; use um de: vies")
+
+    limite = valores.get("limite")
+    ids = valores.get("ids")
+    if limite is None and ids is None:
+        erros.append("informe --limite ou --ids")
+    elif limite is not None and ids is not None:
+        erros.append("--limite e --ids não valem juntos")
+    elif limite is not None:
+        if not _int_no_intervalo(limite, 1, _LIMITE_MAX):
+            erros.append(f"--limite precisa ser um inteiro de 1 a {_LIMITE_MAX}")
+    elif not (isinstance(ids, list) and ids and all(_int_no_intervalo(i, 1, _LIMITE_MAX) for i in ids)):
+        erros.append(f"--ids precisa ser uma lista de inteiros de 1 a {_LIMITE_MAX}")
+    else:
+        erros.extend(f"--ids: {_mostrar_valor(r)} repetido" for r in _repetidos_em_ordem(ids))
+
+    max_custo = valores.get("max_custo")
+    if max_custo is None:
+        erros.append("--max-custo é obrigatório")
+    elif not _max_custo_valido(max_custo):
+        erros.append(f"--max-custo precisa ser um número maior que 0 e no máximo {execucao_paga.MAX_VALOR_USD}")
+
+    booleanos = [k for k in campos if k in _BOOLEANOS_MATRIZ]
+    for k in booleanos:
+        v = valores.get(k)
+        if v is not None and not isinstance(v, bool):
+            erros.append(f"--{k.replace('_', '-')} precisa ser verdadeiro ou falso: {_mostrar_valor(v)}")
+
+    if erros:
+        raise ErroParametrosColeta(tuple(erros))
+
+    args: list[str] = [cmd, "--banco", banco]
+    if limite is not None:
+        args.extend(["--limite", str(limite)])
+    else:
+        args.extend(["--ids", ",".join(str(i) for i in ids)])
+    args.extend(["--max-custo", repr(float(max_custo))])
+    for k in booleanos:
+        if valores.get(k) is True:
+            args.append(f"--{k.replace('_', '-')}")
+    return args
+
+
 def comando_estadual(cmd, valores, opcoes: OpcoesEstadual) -> list[str]:
     """Valida `valores` para um comando estadual segundo `opcoes` e devolve os argumentos da CLI."""
     if not isinstance(cmd, str) or cmd not in _COMANDOS_ESTADUAIS:

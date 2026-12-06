@@ -47,7 +47,8 @@ def test_textos_exatos():
             EP.M_CUSTO_ILEGIVEL) == (T_INVALIDO, T_INDISPONIVEL, T_ALTERADO, T_NAO_EXECUTADO, T_ARGS, T_NUVEM,
                                      T_TERMINOU, T_SEM_EXECUCAO, T_CUSTO)
     assert EP.COMANDOS_EXECUTAVEIS_POR_PEDIDO == ("academico", "buscar-literatura", "triar-escopo", "busca-web",
-                                                  "baixar", "classificar", "pipeline-uf")
+                                                  "baixar", "classificar", "pipeline-uf",
+                                                  "matriz-buscar-documentos", "matriz-preencher")
     sub = next(a for a in main.construir_parser()._subparsers._group_actions if hasattr(a, "_choices_actions"))
     assert [a.help for a in sub._choices_actions if a.dest == "executar-pedido"] == [T_AJUDA]
 
@@ -578,8 +579,8 @@ def test_falha_ao_marcar_o_pedido_nao_esconde_o_erro_original(cli, monkeypatch):
 
 
 @pytest.mark.parametrize("argumentos, mensagem", [
-    (["matriz-preencher", "--banco", "vies", "--limite", "1"], "cmd"),
-    (["matriz-preencher", "--paginas", "x"], "cmd"),                               # comando vem antes dos argumentos
+    (["matriz-metadados", "--banco", "vies", "--limite", "1"], "cmd"),
+    (["matriz-metadados", "--paginas", "x"], "cmd"),                               # comando vem antes dos argumentos
     (["triar-escopo", "--paginas", "x"], "args"),                                  # a triagem é executável: argumento errado
     (["academico", "--banco", "vies", "--paginas", "x"], "args"),
     (["academico", "--banco", "real", "--termos", "T01", "--paginas", "1"], "banco"),

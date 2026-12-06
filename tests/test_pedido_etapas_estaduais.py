@@ -62,7 +62,8 @@ def sem_fabrica(monkeypatch):
 
 def test_as_tres_etapas_estaduais_entram_na_lista_na_ordem():
     assert EP.COMANDOS_EXECUTAVEIS_POR_PEDIDO == ("academico", "buscar-literatura", "triar-escopo", "busca-web",
-                                                  "baixar", "classificar", "pipeline-uf")
+                                                  "baixar", "classificar", "pipeline-uf",
+                                                  "matriz-buscar-documentos", "matriz-preencher")
 
 
 # ================================================================ 2. comando_estadual com max_custo

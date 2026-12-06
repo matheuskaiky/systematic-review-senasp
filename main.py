@@ -667,6 +667,19 @@ def validar_argumentos_do_pedido(argumentos, vigente=None) -> argparse.Namespace
             raise ValueError(M_ARGUMENTOS_RECUSADOS) from None
         if forma != list(argumentos):
             raise ValueError(M_ARGUMENTOS_RECUSADOS)
+    if ns.cmd in ("matriz-buscar-documentos", "matriz-preencher"):
+        valores = {}
+        for chave in ("banco", "limite", "ids", "max_custo", "refazer", "sem_contexto", "leitura_api", "repetir_falhas"):
+            val = getattr(ns, chave, None)
+            if val is None or val is False:
+                continue
+            valores[chave] = val
+        try:
+            forma = PC.comando_matriz(ns.cmd, valores)
+        except PC.ErroParametrosColeta:
+            raise ValueError(M_ARGUMENTOS_RECUSADOS) from None
+        if forma != list(argumentos):
+            raise ValueError(M_ARGUMENTOS_RECUSADOS)
     if getattr(ns, "banco", "real") != "vies":
         raise ValueError(M_BANCO)
     try:
@@ -701,6 +714,10 @@ def estimativa_do_pedido(argumentos, vigente=None) -> estimativa_coleta.Estimati
         return estimativa_coleta.Estimativa(chamadas_maximas, 0, custo)
     if ns.cmd == "baixar":
         return estimativa_coleta.Estimativa(0, 0, 0.0)
+    if ns.cmd == "matriz-buscar-documentos" and not ns.leitura_api:
+        return estimativa_coleta.Estimativa(None, 0, 0.0)
+    if ns.cmd in ("matriz-buscar-documentos", "matriz-preencher"):
+        return estimativa_coleta.Estimativa(None, 0, float(ns.max_custo) if _precos_triagem() is not None else None)
     chave_provedor = "academico" if ns.cmd == "academico" else "busca_web"
     provedor = S.PROVEDORES[chave_provedor]
     preco_bruto = S.OPCOES.get(provedor, {}).get("preco_por_requisicao_usd")
@@ -1113,6 +1130,8 @@ def matriz_buscar_documentos(a, fab):
         leitor_api = fab.leitor_pdf if a.leitura_api else None
         status = "concluida"
         try:
+            if getattr(a, "pedido", None) is not None:
+                repo.vincular_run_pedido_execucao_paga(pedido_id=a.pedido, run_id=run_id)
             resultados = matriz_app.obter_documentos(
                 repo, fab.bruto, fab.fetcher, fab.extrator_pdf, fab.extrator_html,
                 run_id, artigos, leitor_api=leitor_api, segredos=fab.segredos,
@@ -1311,6 +1330,8 @@ def matriz_preencher(a, fab):
         }
         status = "concluida"
         try:
+            if getattr(a, "pedido", None) is not None:
+                repo.vincular_run_pedido_execucao_paga(pedido_id=a.pedido, run_id=run_id)
             resultados = matriz_app.preencher(
                 repo, fab.bruto, fab.preenchedor_matriz, run_id, artigos_ids, colunas, cfg,
                 segredos=fab.segredos, pausa=0.0 if a.simulado else CM.PAUSA_SEGUNDOS,
@@ -2142,6 +2163,10 @@ def executar_pedido(a):
     try:
         if ns.cmd == "triar-escopo":
             triar_escopo(ns)
+        elif ns.cmd == "matriz-buscar-documentos":
+            matriz_buscar_documentos(ns, Fabrica())
+        elif ns.cmd == "matriz-preencher":
+            matriz_preencher(ns, Fabrica())
         else:
             rodar(ns, ETAPAS[ns.cmd])
     except BaseException as e:

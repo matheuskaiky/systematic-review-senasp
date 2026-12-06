@@ -37,7 +37,8 @@ def _v(*resto):
 
 def test_triar_escopo_entra_na_lista_dos_comandos_executaveis():
     assert EP.COMANDOS_EXECUTAVEIS_POR_PEDIDO == ("academico", "buscar-literatura", "triar-escopo", "busca-web",
-                                                  "baixar", "classificar", "pipeline-uf")
+                                                  "baixar", "classificar", "pipeline-uf",
+                                                  "matriz-buscar-documentos", "matriz-preencher")
 
 
 # ---------------------------------------------------------------- regra única: aceitos
@@ -151,8 +152,8 @@ def test_a_regra_da_triagem_e_o_contrato_comando_triagem(monkeypatch):
 
 def test_os_outros_comandos_continuam_recusados():
     with pytest.raises(ValueError) as e:
-        main.validar_argumentos_do_pedido(["matriz-preencher", "--limite", "1"])
-    assert str(e.value) == T_NAO_EXECUTADO.format(comando="matriz-preencher")
+        main.validar_argumentos_do_pedido(["matriz-metadados", "--limite", "1"])
+    assert str(e.value) == T_NAO_EXECUTADO.format(comando="matriz-metadados")
 
 
 # ---------------------------------------------------------------- estimativa (sem banco, sem rede, sem fábrica)

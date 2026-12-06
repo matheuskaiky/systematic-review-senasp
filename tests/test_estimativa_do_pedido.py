@@ -172,10 +172,10 @@ def test_segue_a_validacao_unica_dos_argumentos(monkeypatch):
     (["academico", None], T_ARGS),
     (["academico", "--banco", b"vies"], T_ARGS),
     (["indexar-embeddings", "--banco", "vies", "--limite", "1"], T_NAO_EXECUTADO.format(comando="indexar-embeddings")),
-    (["matriz-preencher", "--banco", "vies", "--limite", "1"], T_NAO_EXECUTADO.format(comando="matriz-preencher")),
+    (["matriz-metadados", "--banco", "vies", "--limite", "1"], T_NAO_EXECUTADO.format(comando="matriz-metadados")),
     (["executar-pedido", "--pedido", "1"], T_NAO_EXECUTADO.format(comando="executar-pedido")),
     (["--banco", "vies", "academico"], T_NAO_EXECUTADO.format(comando="--banco")),
-    (["matriz-preencher", "--simulado"], T_NAO_EXECUTADO.format(comando="matriz-preencher")),   # comando antes de tudo
+    (["matriz-metadados", "--simulado"], T_NAO_EXECUTADO.format(comando="matriz-metadados")),   # comando antes de tudo
     (["academico", "--banco", "vies", "--paginas", "x"], T_ARGS),
     (["academico", "--banco", "vies", "--paginas", "0"], T_ARGS),                     # páginas: só de 1 ao máximo
     (["academico", "--banco", "vies", "--paginas", "-1"], T_ARGS),

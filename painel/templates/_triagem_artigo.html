@@ -2,6 +2,7 @@
 {%- set n_ocorr = a.n_termos + a.n_bases_manuais -%}
 {%- set triados = tri.incluidos + tri.excluidos -%}
 {% import "_selos.html" as s %}
+{% import "_dica.html" as dc with context %}
 {% from "_guia.html" import ajuda_termo %}
 {% from "_fila_lateral.html" import fila_lateral %}
 <div class="area-revisao">
@@ -47,7 +48,7 @@
       <article class="cartao"><h2>Onde foi encontrado</h2>
         {% if a.ocorrencias %}<h3>Google Scholar</h3><ul class="lista-simples">{% for o in a.ocorrencias %}<li><strong>{{ o.termo_id }}</strong> {{ ctx.termos.get(o.termo_id, "")|replace('"', '') }}
           <small>· posição {{ o.posicao or "?" }}{% if o.pagina %}, página {{ o.pagina }}{% endif %}{% if o.citacoes_no_momento is not none %} · {{ o.citacoes_no_momento }} citações na época{% endif %} · execução {% if pode_seguir("/execucoes/" ~ o.run_id) %}<a href="/execucoes/{{ o.run_id }}"><code>{{ o.run_id }}</code></a>{% else %}<code>{{ o.run_id }}</code>{% endif %}</small></li>{% endfor %}</ul>{% endif %}
-        {% if a.manuais %}<h3>Buscas manuais</h3><ul class="lista-simples">{% for m in a.manuais %}<li><strong>{{ m.base }}</strong> · {{ m.termo_id }}{% if m.data_busca %} · {{ m.data_busca }}{% endif %}{% if m.posicao %} · posição {{ m.posicao }}{% endif %}</li>{% endfor %}</ul>{% endif %}
+        {% if a.manuais %}<h3>Buscas manuais</h3><ul class="lista-simples">{% for m in a.manuais %}<li><strong>{{ m.base }}</strong> · {{ dc.dica(m.termo_id, [ctx.termos[m.termo_id]] if m.termo_id in ctx.termos and ctx.termos[m.termo_id] else [], "Termo " ~ m.termo_id) }}{% if m.data_busca %} · {{ m.data_busca }}{% endif %}{% if m.posicao %} · posição {{ m.posicao }}{% endif %}</li>{% endfor %}</ul>{% endif %}
       </article>
 
       {% if a.historico %}<article class="cartao"><h2>Histórico de decisões</h2>

@@ -3,6 +3,7 @@ das consultas, dos conjuntos e das ferramentas. Funcoes puras: recebem os result
 blocos no formato dos outros (`painel.analises_blocos._bloco`). Todo titulo que afirma algo so afirma quando os numeros
 sustentam; senao, o titulo e neutro."""
 from dominio import analises_vies as AV
+from painel import dicas
 from painel import formatacao as fmt, graficos, graficos_analises as g, rotulos
 from painel.analises_blocos import _bloco, _href, _pct
 
@@ -362,6 +363,11 @@ def bloco_paises(itens):
 
 
 # ---------------------------------------------------------------- consultas e conjuntos
+def _celula_conjunto(cj, mapa, textos):
+    """A célula Conjunto: o código do conjunto com a legenda das consultas dele (o mesmo componente das outras legendas)."""
+    return dicas.html_dica(cj, dicas.linhas_conjunto(cj, mapa, textos), f"Conjunto {cj}")
+
+
 def bloco_consultas(itens, ids_por_conjunto, textos):
     """A parte elegivel dos itens que cada consulta achou; a de menor parte e a candidata a ajuste."""
     linhas = AV.consultas(itens, ids_por_conjunto)
@@ -383,8 +389,9 @@ def bloco_consultas(itens, ids_por_conjunto, textos):
                   f"{', '.join(p['consulta'] for p in piores)}")
     graf = g.barras_proporcao(prop, titulo, "Parte dos itens achados por cada consulta com relevância alta ou média",
                               rotulo_parte="Alta ou média", rotulo_resto="Baixa ou fora do escopo")
+    mapa = {consulta: cj for cj, ids in ids_por_conjunto.items() for consulta in ids}
     tabela = {"cabecalho": ["Consulta", "Conjunto", "Web", "Scholar", "Só ela achou", "Alta", "Alta ou média", "Fora do escopo"],
-              "linhas": [[f"{l['consulta']} · {textos.get(l['consulta'], '')}", l["conjunto"], fmt.numero(l["web"]),
+              "linhas": [[f"{l['consulta']} · {textos.get(l['consulta'], '')}", _celula_conjunto(l["conjunto"], mapa, textos), fmt.numero(l["web"]),
                           fmt.numero(l["scholar"]), fmt.numero(l["exclusivos"]), fmt.numero(l["alta"]), fmt.numero(l["elegiveis"]),
                           fmt.numero(l["fora"])] for l in linhas]}
     texto = (["Uma consulta com pouca parte de relevância alta ou média, segundo o modelo, é candidata a ajuste antes de "

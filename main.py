@@ -704,7 +704,8 @@ def validar_argumentos_do_pedido(argumentos, vigente=None) -> argparse.Namespace
             raise ValueError(M_ARGUMENTOS_RECUSADOS)
     if ns.cmd in ("matriz-buscar-documentos", "matriz-preencher"):
         valores = {}
-        for chave in ("banco", "limite", "ids", "max_custo", "refazer", "sem_contexto", "leitura_api", "repetir_falhas"):
+        for chave in ("banco", "limite", "ids", "max_custo", "refazer", "sem_contexto", "leitura_api", "repetir_falhas",
+                      "doi_aberto", "core"):
             val = getattr(ns, chave, None)
             if val is None or val is False:
                 continue

@@ -1,6 +1,6 @@
 """Pedido pago da matriz (`matriz-buscar-documentos` e `matriz-preencher`) no banco `vies`: o construtor puro
 `dominio.parametros_coleta.comando_matriz` valida os valores e devolve a lista canônica de argumentos; o pedido só é
-aceito quando a sua lista é igual a essa forma canônica, com `--max-custo` obrigatório; a estimativa não abre o banco nem
+aceito quando a sua lista é igual a essa forma canônica, com `--max-custo` obrigatório quando há chamada paga; a estimativa não abre o banco nem
 a rede; `executar-pedido` despacha as duas funções da CLI, e cada uma liga a sua execução ao pedido."""
 import argparse
 import copy
@@ -163,7 +163,7 @@ def test_campo_do_outro_comando_nao_vale(cmd, chave, valor, erro):
 
 
 @pytest.mark.parametrize("cmd", [PRE, BUS])
-@pytest.mark.parametrize("chave", ["core", "doi_aberto", "pausa", "simulado", "retomar", "x", "Banco", "max-custo",
+@pytest.mark.parametrize("chave", ["pausa", "simulado", "retomar", "x", "Banco", "max-custo",
                                    "ufs", "de", "pedido", 1, None, ("banco",), pytest.param(G, id="G")], ids=_id)
 def test_chave_desconhecida(cmd, chave):
     assert _erros(cmd, {**_b(), chave: True}) == [f"parâmetro desconhecido: {_mostrar(chave)}"]
@@ -172,7 +172,7 @@ def test_chave_desconhecida(cmd, chave):
 def test_erros_das_chaves_na_ordem_da_entrada():
     v = {"x": 1, "leitura_api": True, "core": True, **_b(), "repetir_falhas": False}
     assert _erros(PRE, v) == ["parâmetro desconhecido: 'x'", f"--leitura-api não vale para {PRE}",
-                              "parâmetro desconhecido: 'core'", f"--repetir-falhas não vale para {PRE}"]
+                              f"--core não vale para {PRE}", f"--repetir-falhas não vale para {PRE}"]
 
 
 # ================================================================ 4. comando_matriz: banco
@@ -243,10 +243,10 @@ def test_ids_repetidos(cmd, ids, erros):
 
 # ================================================================ 6. comando_matriz: max_custo e bandeiras
 
-@pytest.mark.parametrize("cmd", [PRE, BUS])
+@pytest.mark.parametrize("cmd, extra", [(PRE, {}), (BUS, {"leitura_api": True})], ids=["preencher", "busca-com-leitura"])
 @pytest.mark.parametrize("modo", ["ausente", "None"])
-def test_max_custo_obrigatorio(cmd, modo):
-    v = {"banco": "vies", "limite": 1} if modo == "ausente" else _b(max_custo=None)
+def test_max_custo_obrigatorio(cmd, extra, modo):
+    v = {"banco": "vies", "limite": 1, **extra} if modo == "ausente" else _b(max_custo=None, **extra)
     assert _erros(cmd, v) == [T_MAX_OBRIGATORIO]
 
 
@@ -292,14 +292,14 @@ def test_ordem_dos_erros_na_busca_de_documentos():
                               "parâmetro desconhecido: 'pausa'",
                               T_BANCO_OBRIGATORIO,
                               T_LIMITE,
-                              T_MAX_OBRIGATORIO,
                               "--leitura-api precisa ser verdadeiro ou falso: 0",
                               "--repetir-falhas precisa ser verdadeiro ou falso: 'n'"]
 
 
-@pytest.mark.parametrize("cmd", [PRE, BUS])
-def test_dicionario_vazio_da_os_tres_obrigatorios(cmd):
-    assert _erros(cmd, {}) == [T_BANCO_OBRIGATORIO, T_LIMITE_OU_IDS, T_MAX_OBRIGATORIO]
+@pytest.mark.parametrize("cmd, erros", [(PRE, [T_BANCO_OBRIGATORIO, T_LIMITE_OU_IDS, T_MAX_OBRIGATORIO]),
+                                        (BUS, [T_BANCO_OBRIGATORIO, T_LIMITE_OU_IDS])])
+def test_dicionario_vazio_da_os_obrigatorios(cmd, erros):
+    assert _erros(cmd, {}) == erros
 
 
 def test_ids_repetidos_entre_os_outros_erros():
@@ -357,8 +357,6 @@ def _bus(*resto):
     # bandeiras que o pedido não carrega
     _pre("--simulado"),
     _bus("--simulado"),
-    _bus("--core"),
-    _bus("--doi-aberto"),
     _bus("--pausa", "1.0"),                                                  # o padrão escrito: fora da forma canônica
     _bus("--pausa", "0"),
     _pre("--pausa", "1.0"),                                                  # o preencher nem tem --pausa
@@ -375,9 +373,8 @@ def _bus(*resto):
     _pre("--ref"),                                                           # abreviação de --refazer
     _bus("--leit"),                                                          # abreviação de --leitura-api
     [PRE, "--banco", "vies", "--limite", "1", "--max", "0.5"],               # abreviação de --max-custo
-    # --max-custo obrigatório, na grafia canônica
+    # --max-custo obrigatório (na busca de documentos, só com a leitura paga), na grafia canônica
     [PRE, "--banco", "vies", "--limite", "1"],
-    [BUS, "--banco", "vies", "--limite", "1"],
     [BUS, "--banco", "vies", "--limite", "1", "--leitura-api"],
     [PRE, "--banco", "vies", "--limite", "1", "--max-custo", "1"],           # canônico: 1.0
     [PRE, "--banco", "vies", "--limite", "1", "--max-custo", "0.50"],
@@ -486,8 +483,8 @@ def test_estimativa_da_busca_sem_leitura_paga_e_zero(sem_fabrica, monkeypatch, a
 
 @pytest.mark.parametrize("argumentos", [
     [PRE, "--banco", "vies", "--limite", "1"],
-    [BUS, "--banco", "vies", "--limite", "1"],
-    _bus("--core"),
+    [BUS, "--banco", "vies", "--limite", "1", "--leitura-api"],
+    _bus("--core", "--doi-aberto"),
 ], ids=lambda v: " ".join(v))
 def test_estimativa_recusa_como_a_validacao(sem_fabrica, monkeypatch, argumentos):
     monkeypatch.setattr(main, "_precos_triagem", lambda: dict(PRECOS))

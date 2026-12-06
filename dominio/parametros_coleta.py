@@ -392,12 +392,18 @@ def _validar_lista_opcoes(
 
 
 _COMANDOS_MATRIZ = ("matriz-buscar-documentos", "matriz-preencher")
+MAX_ARTIGOS_POR_BUSCA = 100     # amostra pequena e dirigida (regra 11): a busca de documentos não passa disso por execução
 _CAMPOS_MATRIZ_POR_COMANDO = {
-    "matriz-buscar-documentos": ("banco", "limite", "ids", "max_custo", "leitura_api", "repetir_falhas"),
+    "matriz-buscar-documentos": ("banco", "limite", "ids", "max_custo", "leitura_api", "repetir_falhas", "doi_aberto", "core"),
     "matriz-preencher": ("banco", "limite", "ids", "max_custo", "refazer", "sem_contexto"),
 }
-_TODOS_CAMPOS_MATRIZ = ("banco", "limite", "ids", "max_custo", "refazer", "sem_contexto", "leitura_api", "repetir_falhas")
-_BOOLEANOS_MATRIZ = ("refazer", "sem_contexto", "leitura_api", "repetir_falhas")
+_TODOS_CAMPOS_MATRIZ = ("banco", "limite", "ids", "max_custo", "refazer", "sem_contexto", "leitura_api", "repetir_falhas",
+                        "doi_aberto", "core")
+_BOOLEANOS_MATRIZ = ("refazer", "sem_contexto", "leitura_api", "repetir_falhas", "doi_aberto", "core")
+
+
+def _texto_limite_de_artigos() -> str:
+    return f"a busca de documentos vale para no máximo {MAX_ARTIGOS_POR_BUSCA} artigos por execução"
 
 
 def comando_matriz(cmd, valores) -> list[str]:
@@ -433,14 +439,20 @@ def comando_matriz(cmd, valores) -> list[str]:
     elif limite is not None:
         if not _int_no_intervalo(limite, 1, _LIMITE_MAX):
             erros.append(f"--limite precisa ser um inteiro de 1 a {_LIMITE_MAX}")
+        elif cmd == "matriz-buscar-documentos" and limite > MAX_ARTIGOS_POR_BUSCA:
+            erros.append(_texto_limite_de_artigos())
     elif not (isinstance(ids, list) and ids and all(_int_no_intervalo(i, 1, _LIMITE_MAX) for i in ids)):
         erros.append(f"--ids precisa ser uma lista de inteiros de 1 a {_LIMITE_MAX}")
     else:
         erros.extend(f"--ids: {_mostrar_valor(r)} repetido" for r in _repetidos_em_ordem(ids))
+        if cmd == "matriz-buscar-documentos" and len(ids) > MAX_ARTIGOS_POR_BUSCA:
+            erros.append(_texto_limite_de_artigos())
 
     max_custo = valores.get("max_custo")
+    exige_teto = cmd == "matriz-preencher" or valores.get("leitura_api") is True
     if max_custo is None:
-        erros.append("--max-custo é obrigatório")
+        if exige_teto:
+            erros.append("--max-custo é obrigatório")
     elif not _max_custo_valido(max_custo):
         erros.append(f"--max-custo precisa ser um número maior que 0 e no máximo {execucao_paga.MAX_VALOR_USD}")
 
@@ -458,7 +470,8 @@ def comando_matriz(cmd, valores) -> list[str]:
         args.extend(["--limite", str(limite)])
     else:
         args.extend(["--ids", ",".join(str(i) for i in ids)])
-    args.extend(["--max-custo", repr(float(max_custo))])
+    if max_custo is not None:
+        args.extend(["--max-custo", repr(float(max_custo))])
     for k in booleanos:
         if valores.get(k) is True:
             args.append(f"--{k.replace('_', '-')}")

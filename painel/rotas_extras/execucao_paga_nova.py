@@ -23,6 +23,7 @@ _CAMPOS_FORMULARIO = (
     "comando", "termos", "paginas", "conjunto", "limite",
     "fonte", "amostra", "semente", "lote", "max_custo", "estratificar", "refazer",
     "ufs", "tecnologias", "perfil", "de", "so_sem_pagina", "so_nao_classificadas",
+    "ids", "doi_aberto", "core", "repetir_falhas", "leitura_api",
 )
 _MAX_TAMANHO_CAMPO = 100
 _MAX_CONSULTAS_LIVRES = 6000
@@ -146,7 +147,7 @@ def _valores_do_formulario(form, *, aceita_triagem: bool = False, aceita_estadua
         raise ValueError(M_FORMULARIO)
 
     cmds = form.getlist("comando")
-    permitidos = ["academico", "buscar-literatura"]
+    permitidos = ["academico", "buscar-literatura", "matriz-buscar-documentos"]
     if aceita_estadual:
         permitidos.extend(_CMDS_ESTADUAIS_FORMULARIO)
     if aceita_triagem:
@@ -155,8 +156,26 @@ def _valores_do_formulario(form, *, aceita_triagem: bool = False, aceita_estadua
         raise ValueError(M_FORMULARIO)
 
     cmd = cmds[0].strip()
-    if (cmd in ("busca-web", "pipeline-uf", "baixar", "classificar", "triar-escopo")) and livres:
+    if (cmd in ("busca-web", "pipeline-uf", "baixar", "classificar", "triar-escopo", "matriz-buscar-documentos")) and livres:
         raise ValueError(M_FORMULARIO)
+    if cmd == "matriz-buscar-documentos":
+        raws = form.getlist("ids")
+        if len(raws) > parametros_coleta.MAX_ARTIGOS_POR_BUSCA:
+            raise ValueError(M_FORMULARIO)
+        valores = {"banco": "vies"}
+        ids = []
+        for bruto in raws:
+            n = _inteiro_canonico(bruto.strip())
+            if n is None or n < 1:
+                raise ValueError(M_FORMULARIO)
+            ids.append(n)
+        if ids:
+            valores["ids"] = ids
+        for nome in ("leitura_api", "repetir_falhas", "doi_aberto", "core"):
+            _booleano_do_formulario(form, nome, valores)
+        _max_custo_do_formulario(form, valores)
+        return cmd, valores
+
     if cmd in _CMDS_ESTADUAIS_FORMULARIO:
         valores: dict = {"banco": "vies"}
         for campo in ("ufs", "tecnologias") if cmd in ("busca-web", "pipeline-uf") else ("ufs",):
@@ -486,6 +505,8 @@ def registrar(c) -> None:
                 argumentos = parametros_coleta.comando_triagem(valores, c.contexto.opcoes_triagem)
             elif cmd == "busca-web":
                 argumentos = parametros_coleta.comando_estadual("busca-web", valores, c.contexto.opcoes_estadual)
+            elif cmd == "matriz-buscar-documentos":
+                argumentos = parametros_coleta.comando_matriz(cmd, valores)
             elif cmd in ("pipeline-uf", "baixar", "classificar"):
                 argumentos = parametros_coleta.comando_estadual(cmd, valores, c.contexto.opcoes_estadual)
             else:

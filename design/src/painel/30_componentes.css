@@ -376,3 +376,7 @@ details.como-ler-pagina > p { margin: var(--esp-2) 0 0; color: var(--texto-suave
 .ficha-remover { display: inline-grid; place-items: center; min-width: 1.5rem; min-height: 1.5rem; border-radius: var(--raio-pilula); color: var(--texto-suave); text-decoration: none; }
 .ficha-remover:hover { background: var(--superficie); color: var(--texto); }
 .limpar-filtros { font-size: var(--fs-sm); }
+
+/* visor do PDF do artigo (RD35): o cartão no fim da página do artigo */
+.pdf-artigo { margin-top: var(--esp-4); }
+.pdf-visor { display: block; width: 100%; height: 80vh; min-height: 24rem; border: 1px solid var(--borda); border-radius: var(--raio-sm); background: var(--superficie); }

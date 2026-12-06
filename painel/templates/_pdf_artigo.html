@@ -1,0 +1,6 @@
+{# Visor do PDF do artigo (RD35): o cartão no fim da página, só quando o documento mais recente é um PDF e a pessoa pode abri-lo. #}
+{% if matriz.documento and matriz.documento.formato == "pdf" and pode_seguir("/literatura/artigos/" ~ a.artigo_id ~ "/documento.pdf") %}{% set url = "/literatura/artigos/" ~ a.artigo_id ~ "/documento.pdf" %}<section class="cartao pdf-artigo" id="pdf">
+  <h2>PDF do artigo</h2>
+  <iframe class="pdf-visor" src="{{ url }}" title="PDF do artigo nº {{ a.artigo_id }}" loading="lazy"></iframe>
+  <p class="explica"><a href="{{ url }}" target="_blank" rel="noopener">Abrir o PDF em outra aba</a></p>
+</section>{% endif %}

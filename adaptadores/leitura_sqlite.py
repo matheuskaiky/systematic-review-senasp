@@ -1022,6 +1022,20 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
         ]
         return cel
 
+    def pdf_do_artigo(self, artigo_id):
+        """Caminho guardado do documento mais recente do artigo, quando ele é um PDF; None sem documento, com HTML ou sem a tabela."""
+        try:
+            linha = self._um(
+                "SELECT formato, raw_path FROM artigo_documentos WHERE artigo_id = ? ORDER BY documento_id DESC LIMIT 1",
+                (artigo_id,))
+        except sqlite3.OperationalError as exc:
+            if "no such table" in str(exc):
+                return None
+            raise
+        if linha is None or linha["formato"] != "pdf":
+            return None
+        return linha["raw_path"]
+
     def matriz_do_artigo(self, artigo_id):
         """Documento mais recente, colunas ativas e células de um artigo."""
         try:

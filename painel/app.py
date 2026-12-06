@@ -48,6 +48,7 @@ AVISO_BRUTO = "O arquivo bruto não foi encontrado em data/raw."
 AVISO_BRUTO_NUVEM = "O arquivo bruto fica no computador onde a coleta rodou: ele não é enviado para a nuvem."
 CSP = ("default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; "
        "base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+CSP_PDF = CSP.replace("frame-ancestors 'none'", "frame-ancestors 'self'")
 FILTROS_CHAMADAS = ("run", "etapa", "provedor", "uf", "resultado", "q")
 FILTROS_ARTIGOS = ("q", "decisao", "multi", "termo", "base", "ano_de", "ano_ate", "rel", "brasil", "ordem", "llm")
 FILTROS = ("uf", "esfera", "cidade", "tecnologia", "status", "confianca", "evidencia", "oficial", "origem", "solucao", "verificacao", "q")
@@ -455,7 +456,9 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
             # nenhum cache guarda uma resposta que grava o cookie: o CDN do Firebase usa `__session` na chave do cache, mas quem
             # chega sem ele receberia o token de outra pessoa (o CDN guarda ate respostas 404 por 10 minutos)
             resposta.headers["Cache-Control"] = "no-store"
-        resposta.headers["Content-Security-Policy"] = CSP
+        pdf_do_artigo = (re.fullmatch(r"/literatura/artigos/[0-9]+/documento\.pdf", request.url.path) is not None
+                         and resposta.status_code == 200 and resposta.headers.get("content-type", "").startswith("application/pdf"))
+        resposta.headers["Content-Security-Policy"] = CSP_PDF if pdf_do_artigo else CSP
         resposta.headers["X-Content-Type-Options"] = "nosniff"
         resposta.headers["Referrer-Policy"] = "same-origin"
         if request.url.path == "/entrar":

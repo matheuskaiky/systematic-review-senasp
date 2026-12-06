@@ -299,6 +299,24 @@ def registrar(c):
         qs = f"{base}&documento={flag}" if base else f"documento={flag}"
         return RedirectResponse(f"/literatura/artigos/{artigo_id}?{qs}#matriz", status_code=303)
 
+    @app.get("/literatura/artigos/{artigo_id}/documento.pdf")
+    def documento_pdf_artigo(request: Request, artigo_id: IdDoBanco):
+        aviso = "O arquivo do PDF não está disponível neste painel."
+        if not leitura.existe():
+            return c.sem_banco(request)
+        caminho = leitura.pdf_do_artigo(artigo_id)
+        if caminho is None:
+            return c.erro(request, 404, "PDF não encontrado", "Este artigo não tem PDF registrado.")
+        if not isinstance(caminho, str) or not caminho.strip():
+            return c.erro(request, 404, "PDF não encontrado", aviso)
+        try:
+            dados = c.bruto.ler(caminho)
+        except (OSError, ValueError):
+            return c.erro(request, 404, "PDF não encontrado", aviso)
+        return Response(dados, media_type="application/pdf",
+                        headers={"Content-Disposition": f'inline; filename="artigo_{artigo_id}.pdf"',
+                                 "Cache-Control": "private, no-store"})
+
     @app.get("/literatura/matriz/pdfs", response_class=HTMLResponse)
     def pagina_enviar_pdfs_lote(request: Request):
         if not leitura.existe():

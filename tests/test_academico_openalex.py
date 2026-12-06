@@ -604,7 +604,8 @@ def test_preco_padrao_e_vazio(monkeypatch, mod):
 
 # ---------------------------------------------------------------- catalogo de adaptadores e configuracao
 def test_registrado_no_catalogo(mod):
-    assert REGISTROS["academico"] == {"serpapi_scholar": AcademicoSerpApiScholar, "openalex_busca": mod.AcademicoOpenAlex}
+    assert REGISTROS["academico"]["openalex_busca"] is mod.AcademicoOpenAlex
+    assert REGISTROS["academico"]["serpapi_scholar"] is AcademicoSerpApiScholar
 
 
 def test_opcoes_e_padrao_inalterado():

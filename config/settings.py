@@ -47,6 +47,14 @@ OPCOES = {
         "timeout": 30,
         "preco_por_requisicao_usd": None,
     },
+    # D217: arXiv, sem chave; preço vazio até o pesquisador preenchê-lo; o manual pede 3 s entre as chamadas
+    # (https://info.arxiv.org/help/api/user-manual.html).
+    "arxiv_busca": {
+        "user_agent": "AcademicResearch-AIPublicSecurity/1.0 (contact: {email})",
+        "base_url": "http://export.arxiv.org/api/query",
+        "timeout": 30,
+        "preco_por_requisicao_usd": None,
+    },
     "requests": {
         # Decisão 67 revista (D178, 02/12/2026): como o volume é baixo, o crawler se apresenta como um navegador
         # comum (sem nome de robô nem contato); proibições explícitas no robots.txt continuam sendo obedecidas.

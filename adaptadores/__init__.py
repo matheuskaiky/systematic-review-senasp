@@ -1,5 +1,6 @@
 from adaptadores.busca_perplexity import BuscaPerplexity
 from adaptadores.busca_serpapi_google import BuscaSerpApiGoogle
+from adaptadores.academico_arxiv import AcademicoArxiv
 from adaptadores.academico_openalex import AcademicoOpenAlex
 from adaptadores.academico_serpapi_scholar import AcademicoSerpApiScholar
 from adaptadores.fetcher_requests import FetcherRequests
@@ -29,7 +30,7 @@ from adaptadores.executor_processo_local import ExecutorProcessoLocal
 
 REGISTROS = {
     "busca_web": {"perplexity_search": BuscaPerplexity, "serpapi_google": BuscaSerpApiGoogle},
-    "academico": {"serpapi_scholar": AcademicoSerpApiScholar, "openalex_busca": AcademicoOpenAlex},
+    "academico": {"serpapi_scholar": AcademicoSerpApiScholar, "openalex_busca": AcademicoOpenAlex, "arxiv_busca": AcademicoArxiv},
     "fetcher": {"requests": FetcherRequests},
     "extrator": {"padrao": ExtratorPadrao},
     "classificador": {"gemini": ClassificadorGemini, "openai_compat": ClassificadorOpenAICompat, "anthropic": ClassificadorAnthropic},

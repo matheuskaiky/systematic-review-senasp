@@ -162,8 +162,9 @@ def test_indicador_com_denominador_origem_e_definicao(cliente_demo):  # noqa: F8
             '<span class="kpi-rotulo">Achados verificados</span><span class="apoio livre">Decisão humana</span></div>') in h
     assert (f'<div class="kpi" id="vg-ind-achados"><span class="kpi-valor">{achados}</span>'
             '<span class="kpi-rotulo">Achados apontados pelo modelo</span><span class="apoio livre">Segundo o modelo</span></div>') in h
-    assert ("<dt>Achados verificados</dt><dd>Achados que uma pessoa leu e classificou. Decisão humana: Decisão registrada por uma "
-            "pessoa. Universo: Execuções marcadas para o relatório.</dd>") in h
+    assert ('<dt>Achados verificados</dt><dd><p class="vg-def-texto">Achados que uma pessoa leu e classificou.</p>'
+            '<p class="vg-def-meta"><span class="vg-def-origem"><strong>Decisão humana</strong>: Decisão registrada por uma pessoa.</span>'
+            '<span class="vg-def-universo"><strong>Universo</strong>: Execuções marcadas para o relatório.</span></p></dd>') in h
 
 
 def test_todo_indicador_da_pagina_tem_definicao(cliente_demo):  # noqa: F811
@@ -172,7 +173,8 @@ def test_todo_indicador_da_pagina_tem_definicao(cliente_demo):  # noqa: F811
     rotulos = re.findall(r'<span class="kpi-rotulo">([^<]+)</span>', h)
     assert rotulos
     for r in rotulos:
-        assert re.search(rf"<dt>{re.escape(r)}</dt><dd>[^<]+ Universo: [^<]+</dd>", h), r
+        assert re.search(rf'<dt>{re.escape(r)}</dt><dd><p class="vg-def-texto">[^<]+</p><p class="vg-def-meta">.*?'
+                         rf'<strong>Universo</strong>: [^<]+</span></p></dd>', h), r
 
 
 def test_prontidao_com_origem_calculada(cliente_demo):  # noqa: F811
@@ -302,9 +304,10 @@ def test_indicador_do_vies_com_denominador_e_definicao(vies_grupos):  # noqa: F8
     m = re.search(r'<div class="kpi" id="vg-ind-n_fora"><span class="kpi-valor">1 <small>de (\d+)</small></span>'
                   r'<span class="kpi-rotulo">Fora do escopo segundo o modelo</span><span class="apoio livre">Segundo o modelo</span></div>', h)
     assert m and int(m.group(1)) >= 1
-    assert ("<dt>Fora do escopo segundo o modelo</dt><dd>Itens que o modelo julgou fora do escopo da pesquisa. Segundo o modelo: Saída "
-            "de um modelo de linguagem; ainda não validada por pesquisadores. Universo: Referências da web e artigos do Google Scholar "
-            "das consultas configuradas.</dd>") in h
+    assert ('<dt>Fora do escopo segundo o modelo</dt><dd><p class="vg-def-texto">Itens que o modelo julgou fora do escopo da '
+            'pesquisa.</p><p class="vg-def-meta"><span class="vg-def-origem"><strong>Segundo o modelo</strong>: Saída de um modelo de '
+            'linguagem; ainda não validada por pesquisadores.</span><span class="vg-def-universo"><strong>Universo</strong>: '
+            'Referências da web e artigos do Google Scholar das consultas configuradas.</span></p></dd>') in h
 
 
 def test_titulos_dos_blocos_sem_icone_nos_dois_bancos(clientes, vies_grupos):  # noqa: F811

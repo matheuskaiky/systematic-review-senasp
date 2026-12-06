@@ -30,7 +30,7 @@ h1 { font-size: clamp(1.625rem, 1.35rem + 1.1vw, 2.125rem); font-weight: 700; le
 h1 small { font-family: var(--fonte-base); font-weight: 500; color: var(--texto-suave); font-size: var(--fs-base); letter-spacing: 0; }
 h2 { font-size: var(--fs-lg); font-weight: 600; letter-spacing: -.012em; line-height: var(--lh-tight); margin: 0 0 var(--esp-3); }
 h3 { font-size: var(--fs-md); font-weight: 600; letter-spacing: -.005em; margin: 0 0 var(--esp-2); }
-.sub { color: var(--texto-suave); font-size: var(--fs-base); line-height: 1.55; margin: 0 0 var(--esp-6); max-width: 64ch; }
+.sub { color: var(--texto-suave); font-size: var(--fs-base); line-height: 1.55; margin: 0 0 var(--esp-6); max-width: none; }
 .sub a { font-weight: 500; }
 .trilha { color: var(--texto-suave); font-size: var(--fs-md); margin: 0 0 var(--esp-3); }
 .trilha a { display: inline-flex; align-items: center; justify-content: center; min-width: 1.5rem; min-height: 1.5rem; text-decoration: none; font-weight: 500; }

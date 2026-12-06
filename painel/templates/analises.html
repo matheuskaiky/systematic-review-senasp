@@ -7,9 +7,9 @@
 {% block conteudo %}
 <h1>Análises</h1>
 {% if ctx.banco == "vies" %}<p class="sub">A busca de viés algorítmico em números: quem trouxe cada item, quanto o modelo julgou pertinente, de que tipo, sobre quais eixos e tópicos, de quando e de onde.</p>
-<details class="como-ler-pagina"><summary>Como ler esta página</summary><p>Os números descrevem o corpus recuperado por estas buscas (consultas escritas em português, nestas fontes), não a literatura em geral. Cada título diz a conclusão; a gaveta <em>Memória de cálculo</em> traz os números exatos.</p></details>
+<details class="como-ler-pagina"><summary>Entenda esta página</summary><p>Os números descrevem o corpus recuperado por estas buscas (consultas escritas em português, nestas fontes), não a literatura em geral. Cada título diz a conclusão; a gaveta <em>Memória de cálculo</em> traz os números exatos.</p></details>
 {% else %}<p class="sub">Os números do plano de análise de dados, traduzidos em gráficos.</p>
-<details class="como-ler-pagina"><summary>Como ler esta página</summary><p>Cada título diz a conclusão; a gaveta <em>Memória de cálculo</em> traz os números exatos para quem precisa citá-los. Clique em uma barra ou quadrado para ver os registros que a formam.</p></details>{% endif %}
+<details class="como-ler-pagina"><summary>Entenda esta página</summary><p>Cada título diz a conclusão; a gaveta <em>Memória de cálculo</em> traz os números exatos para quem precisa citá-los. Clique em uma barra ou quadrado para ver os registros que a formam.</p></details>{% endif %}
 
 <nav class="an-abas" aria-label="Seções das análises">
   {% for chave, nome in abas %}<a href="/analises?secao={{ chave }}"{% if chave == secao %} aria-current="page"{% endif %}>{{ nome }}</a>{% endfor %}

@@ -5,7 +5,7 @@
 {% block conteudo %}
 <h1>Buscar no texto das páginas</h1>
 <p class="sub">Procura um nome ou uma frase em <strong>todo o texto extraído</strong> das páginas já baixadas, e não só na evidência dos achados.</p>
-<details class="como-ler-pagina"><summary>Como ler esta página</summary><p>É assim que se descobre se o nome de uma solução aparece em alguma página, mesmo quando o classificador a descreveu sem citar o nome. Sem acento e sem diferença entre maiúsculas e minúsculas. Nada aqui grava dados e nenhuma busca na internet é feita.</p></details>
+<details class="como-ler-pagina"><summary>Entenda esta página</summary><p>É assim que se descobre se o nome de uma solução aparece em alguma página, mesmo quando o classificador a descreveu sem citar o nome. Sem acento e sem diferença entre maiúsculas e minúsculas. Nada aqui grava dados e nenhuma busca na internet é feita.</p></details>
 
 <form class="form-busca" method="get" action="/buscar-texto" role="search">
   <label for="q">Nome ou frase ({{ q_min }} a {{ q_max }} caracteres)
@@ -20,7 +20,7 @@
 {% if aviso %}<div class="aviso aviso-forte" role="alert">{{ aviso }}</div>{% endif %}
 
 {% if resultados is none %}
-<section class="cartao" aria-labelledby="h-como"><h2 id="h-como">Como ler</h2>
+<section class="cartao" aria-labelledby="h-como"><h2 id="h-como">Como pesquisar</h2>
   <ul>
     <li>Escreva o nome como o conhece; maiúsculas, acentos e pontuação não importam (“bo-facil” acha “BO Fácil”).</li>
     <li>Com <strong>só palavra inteira</strong>, “spia” acha “SPiA” mas não “espiando”. Sem a opção, qualquer trecho serve, e “spia” acharia as duas.</li>

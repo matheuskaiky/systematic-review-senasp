@@ -93,7 +93,7 @@ def test_pagina_sem_busca_mostra_o_formulario_e_como_ler(amb):
     assert f"Palavra ou frase ({SOL.Q_MIN} a {SOL.Q_MAX} caracteres)" in h
     assert '<input type="checkbox" id="inteira" name="inteira" value="1"> Só palavra inteira' in h
     assert '<button class="botao" type="submit">Buscar</button>' in h
-    assert '<h2 id="h-como">Como ler</h2>' in h
+    assert '<h2 id="h-como">Como pesquisar</h2>' in h
     assert all(f"<li>{t}</li>" in h for t in COMO_LER)
     assert 'id="h-obras"' not in h and 'id="h-paginas"' not in h
 

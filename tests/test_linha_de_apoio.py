@@ -31,7 +31,7 @@ DIVIDIDOS = [
     ('classificadores.html', 'Dois modelos de linguagem leram as mesmas páginas e chegaram às mesmas conclusões?',
      'Escolha duas execuções do comando <code>classificar</code>; o painel compara só as páginas que as duas classificaram (mesma URL e mesma UF). Não importa se a execução está dentro ou fora do relatório.')
 ]
-PADRAO = re.compile(r'<p class="sub">(.*?)</p>\n<details class="como-ler-pagina"><summary>Como ler esta página</summary><p>(.*?)</p></details>', re.S)
+PADRAO = re.compile(r'<p class="sub">(.*?)</p>\n<details class="como-ler-pagina"><summary>Entenda esta página</summary><p>(.*?)</p></details>', re.S)
 
 
 def _normal(s):

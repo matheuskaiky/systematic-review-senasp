@@ -75,7 +75,7 @@
     </div>
     <details class="vg-definicoes"><summary>Definições e origem dos números</summary><dl>
       {% for i in b.indicadores %}
-      <dt>{{ i.rotulo }}</dt><dd>{{ i.definicao }} {{ i.origem_rotulo }}: {{ i.validacao }} Universo: {{ i.universo }}</dd>
+      <dt>{{ i.rotulo }}</dt><dd><p class="vg-def-texto">{{ i.definicao }}</p><p class="vg-def-meta"><span class="vg-def-origem"><strong>{{ i.origem_rotulo }}</strong>: {{ i.validacao }}</span><span class="vg-def-universo"><strong>Universo</strong>: {{ i.universo }}</span></p></dd>
       {% endfor %}
     </dl></details>
     {% endif %}

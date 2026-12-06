@@ -386,3 +386,17 @@ details.como-ler-pagina > p { margin: var(--esp-2) 0 0; color: var(--texto-suave
 .lista-encontrados { margin: 0; padding: 0; list-style: none; }
 .lista-encontrados > li { padding: var(--esp-2) 0; border-bottom: 1px solid var(--borda); }
 .lista-encontrados blockquote { margin: var(--esp-1) 0 0; color: var(--texto-suave); }
+
+/* gavetas da página (UX-45): seta de ícone, abertura suave e definição em partes */
+details.como-ler-pagina > summary { display: inline-flex; align-items: center; gap: .4rem; list-style: none; }
+details.como-ler-pagina > summary::-webkit-details-marker { display: none; }
+details.como-ler-pagina > summary::before { content: "\25B8"; color: var(--acento); }
+details.como-ler-pagina[open] > summary::before { content: "\25BE"; }
+html.icones-ok details.vg-definicoes > summary::before, html.icones-ok details.como-ler-pagina > summary::before { content: %ic(caret-right)%; font-family: var(--fonte-icones); }
+html.icones-ok details.vg-definicoes[open] > summary::before, html.icones-ok details.como-ler-pagina[open] > summary::before { content: %ic(caret-down)%; }
+details.vg-definicoes[open] > dl, details.como-ler-pagina[open] > p { animation: gaveta-abre var(--dur-media) var(--ease); }
+@keyframes gaveta-abre { from { opacity: 0; transform: translateY(-.25rem); } to { opacity: 1; transform: none; } }
+details.vg-definicoes > dl > dt { margin-top: var(--esp-3); font-weight: 600; }
+details.vg-definicoes > dl > dt:first-child { margin-top: 0; }
+.vg-def-texto { margin: 0 0 var(--esp-1); }
+.vg-def-meta { display: flex; flex-wrap: wrap; gap: var(--esp-1) var(--esp-4); margin: 0; font-size: var(--fs-sm); color: var(--texto-suave); }

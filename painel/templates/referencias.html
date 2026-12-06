@@ -5,7 +5,7 @@
 <p class="trilha"><a href="/literatura">Literatura</a> › Referências</p>
 <h1>Referências</h1>
 <p class="sub">As referências da busca de literatura do banco vies: as páginas da busca web e os artigos do Scholar achados pelas consultas dos conjuntos, nas colunas do modelo de referências.</p>
-<details class="como-ler-pagina"><summary>Como ler esta página</summary><p>O tipo de fonte, o país/escopo, os tópicos, o recorte (viés algorítmico ou aplicações tecnológicas) e o local vêm da triagem do modelo (vazios até ela); a prioridade, o status e as notas, do preenchimento da planilha.</p></details>
+<details class="como-ler-pagina"><summary>Entenda esta página</summary><p>O tipo de fonte, o país/escopo, os tópicos, o recorte (viés algorítmico ou aplicações tecnológicas) e o local vêm da triagem do modelo (vazios até ela); a prioridade, o status e as notas, do preenchimento da planilha.</p></details>
 <form class="filtros" method="get" action="/literatura/referencias">
   <label>Conjunto <select name="conjunto"><option value="">Todos</option>{% for c in ctx.conjunto_da_consulta.values()|unique|sort %}<option value="{{ c }}"{% if filtros.conjunto == c %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
   <label>Fonte <select name="fonte"><option value="">Todas</option>{% for f in ("Web", "Scholar") %}<option value="{{ f }}"{% if filtros.fonte == f %} selected{% endif %}>{{ f }}</option>{% endfor %}</select></label>

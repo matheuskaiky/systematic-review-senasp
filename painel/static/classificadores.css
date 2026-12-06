@@ -15,3 +15,8 @@ table.matriz tbody tr:hover { background: transparent; }
 table.divergencias td.quebra { overflow-wrap: anywhere; min-width: 12rem; max-width: 22rem; }
 table.divergencias td.achados-links { white-space: nowrap; }
 .filtros.escolha .botao { justify-self: start; }
+
+/* Cantos em squircle nas caixas (raios --raio, --raio-md, --raio-sm, --raio-xs e --raio-lg), onde o navegador suporta; pílulas e círculos ficam redondos. Gerado por gerar_painel_css.py. */
+@supports (corner-shape: squircle) {
+  table.matriz td { corner-shape: squircle; }
+}

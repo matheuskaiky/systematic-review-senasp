@@ -273,6 +273,29 @@ def bloco_tokens():
 
 
 # ---------------------------------------------------------------------------------------------- montagem
+COMENTARIO_SQUIRCLE = ("/* Cantos em squircle nas caixas (raios --raio, --raio-md, --raio-sm, --raio-xs e --raio-lg), onde o navegador "
+                       "suporta; pílulas e círculos ficam redondos. Gerado por gerar_painel_css.py. */")
+_RE_COMENTARIO = re.compile(r"/\*.*?\*/", re.S)
+_RE_REGRA = re.compile(r"([^{}]+)\{([^{}]*)\}")
+_RE_RAIO_CAIXA = re.compile(r"(?<![\w-])border-radius:\s*var\(--raio(?:-(?:md|sm|xs|lg))?\)")
+
+
+def bloco_squircle(css: str) -> str:
+    """Bloco @supports com os seletores das regras de caixa arredondada (raio-token) do CSS dado."""
+    seletores = []
+    for sel, corpo in _RE_REGRA.findall(_RE_COMENTARIO.sub("", css)):
+        if not _RE_RAIO_CAIXA.search(corpo):
+            continue
+        for s in sel.split(","):
+            s = " ".join(s.split())
+            if s and not s.startswith("@") and s not in seletores:
+                seletores.append(s)
+    if not seletores:
+        return ""
+    return ("\n" + COMENTARIO_SQUIRCLE + "\n@supports (corner-shape: squircle) {\n  " + ", ".join(seletores)
+            + " { corner-shape: squircle; }\n}\n")
+
+
 def montar_painel():
     css_tokens, imp_txt = bloco_tokens()
     partes = sorted((RAIZ / "src" / "painel").glob("[1-9]*.css"))
@@ -282,12 +305,14 @@ def montar_painel():
         if "/*@IMPRESSAO:raiz*/" in txt:
             txt = txt.replace("/*@IMPRESSAO:raiz*/", f"  :root {{\n    color-scheme: light;\n{imp_txt}\n  }}")
         corpo.append(ocultar_do_leitor(expandir(trocar_icones(txt))).rstrip() + "\n")
-    return css_tokens + "\n" + "\n".join(corpo)
+    texto = css_tokens + "\n" + "\n".join(corpo)
+    return texto + bloco_squircle(texto)
 
 
 def montar_simples(nome):
     p = RAIZ / "src" / nome
-    return ocultar_do_leitor(expandir(trocar_icones(p.read_text(encoding="utf-8"))))
+    texto = ocultar_do_leitor(expandir(trocar_icones(p.read_text(encoding="utf-8"))))
+    return texto + bloco_squircle(texto)
 
 
 if __name__ == "__main__":

@@ -33,3 +33,8 @@ td .selo.rel-alta, td .selo.rel-media, td .selo.rel-baixa { white-space: nowrap;
 
 .ajuda-filtro { grid-column: 1 / -1; max-width: 70ch; }
 .ajuda-filtro summary { cursor: pointer; font-weight: 600; }
+
+/* Cantos em squircle nas caixas (raios --raio, --raio-md, --raio-sm, --raio-xs e --raio-lg), onde o navegador suporta; pílulas e círculos ficam redondos. Gerado por gerar_painel_css.py. */
+@supports (corner-shape: squircle) {
+  details.regra-relevancia, details.regra-relevancia > summary, details.regra-relevancia[open] > summary, .relevancia-contagem li, .relevancia-contagem a { corner-shape: squircle; }
+}

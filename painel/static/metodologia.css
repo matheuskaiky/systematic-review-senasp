@@ -57,3 +57,8 @@ body.relatorio { background: var(--superficie); color: var(--texto); color-schem
 }
 .relatorio table.achados td a { overflow-wrap: anywhere; }
 .relatorio svg.grafico { max-width: 680px; }
+
+/* Cantos em squircle nas caixas (raios --raio, --raio-md, --raio-sm, --raio-xs e --raio-lg), onde o navegador suporta; pílulas e círculos ficam redondos. Gerado por gerar_painel_css.py. */
+@supports (corner-shape: squircle) {
+  .metodologia .ressalvas, .relatorio table.achados td .selo, .aviso-nv { corner-shape: squircle; }
+}

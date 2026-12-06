@@ -42,3 +42,8 @@ table.itens-escopo .selo { border-radius: var(--raio-md); }
 .selo.llm.ok { color: var(--tom-cobalto-tx); background: var(--tom-cobalto-fundo); border-color: var(--tom-cobalto-borda); }
 .selo.llm.alerta { color: var(--tom-cobalto-tx); background: var(--superficie); border: 1px dashed var(--tom-cobalto-borda); }
 .selo.llm.st-descartado { color: var(--perigo); background: var(--perigo-fundo); border-color: color-mix(in srgb, var(--perigo) 30%, var(--perigo-fundo)); }
+
+/* Cantos em squircle nas caixas (raios --raio, --raio-md, --raio-sm, --raio-xs e --raio-lg), onde o navegador suporta; pílulas e círculos ficam redondos. Gerado por gerar_painel_css.py. */
+@supports (corner-shape: squircle) {
+  table.itens-escopo .selo, .selo.llm { corner-shape: squircle; }
+}

@@ -33,3 +33,8 @@ td.quebra { overflow-wrap: anywhere; min-width: 11rem; max-width: 26rem; }
 .presenca li { display: inline-flex; align-items: center; gap: .5rem; margin: 0; padding: .25rem .35rem .25rem .8rem; background: var(--superficie-subtil); border: 1px solid var(--borda); border-radius: var(--raio-pilula); }
 .presenca-rotulo { color: var(--texto-suave); font-size: var(--fs-md); }
 .link-original { overflow-wrap: anywhere; }
+
+/* Cantos em squircle nas caixas (raios --raio, --raio-md, --raio-sm, --raio-xs e --raio-lg), onde o navegador suporta; pílulas e círculos ficam redondos. Gerado por gerar_painel_css.py. */
+@supports (corner-shape: squircle) {
+  .trecho mark, .form-busca, .veredito { corner-shape: squircle; }
+}

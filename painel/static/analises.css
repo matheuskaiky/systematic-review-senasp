@@ -493,3 +493,8 @@ html.icones-ok .an-abas a[aria-current="page"]::before { content: var(--ab-icf, 
 
 /* nota permanente de um bloco: ressalva de método que vale sempre, em texto (sem caixa e sem ícone) */
 .an-nota { margin: 0 0 var(--esp-3); font-size: var(--fs-sm); color: var(--texto-mutado); }
+
+/* Cantos em squircle nas caixas (raios --raio, --raio-md, --raio-sm, --raio-xs e --raio-lg), onde o navegador suporta; pílulas e círculos ficam redondos. Gerado por gerar_painel_css.py. */
+@supports (corner-shape: squircle) {
+  .an-cartoes .cartao, .an-bloco, .an-memoria, .an-memoria > summary, .an-memoria[open] > summary, .an-memoria > .tabela-rolavel { corner-shape: squircle; }
+}

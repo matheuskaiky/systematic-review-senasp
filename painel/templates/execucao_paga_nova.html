@@ -16,7 +16,25 @@
 {% if triagem %}
 <nav class="abas" aria-label="Tipo de execução"><a href="/execucoes-pagas/nova?aba=busca"{% if aba == "busca" %} aria-current="true"{% endif %}>Busca de artigos</a><a href="/execucoes-pagas/nova?aba=triagem"{% if aba == "triagem" %} aria-current="true"{% endif %}>Triagem</a></nav>
 {% endif %}
-{% macro run_link(run) %}{% if pode_seguir("/execucoes/" ~ run) %}<a href="/execucoes/{{ run }}"><code>{{ run }}</code></a>{% else %}<code>{{ run }}</code>{% endif %}{% endmacro %}
+{% macro run_link(run) %}{% if pode_seguir("/execucoes/" ~ run) %}<a href="/execucoes/{{ run }}"><code>{{ run }}</code></a>{% else %}<code>{{ run }}</code>{% endif %}{% endmacro %}{% macro campos_estaduais() %}<fieldset class="ep-opcoes">
+      <legend>UFs (marque ao menos uma; enquanto não houver protocolo final de busca, poucas por vez)</legend>
+      {% for sigla, nome in ufs_estadual %}
+      <label class="ep-opcao"><input type="checkbox" name="ufs" value="{{ sigla }}"{% if motivo %} disabled{% endif %}><span class="ep-termo">{{ sigla }}</span><span>{{ nome }}</span></label>
+      {% endfor %}
+    </fieldset>
+    <fieldset class="ep-opcoes">
+      <legend>Tecnologias (sem nenhuma marcada, valem todas)</legend>
+      {% for chave, nome in tecnologias_estadual %}
+      <label class="ep-opcao"><input type="checkbox" name="tecnologias" value="{{ chave }}"{% if motivo %} disabled{% endif %}><span>{{ nome }}</span></label>
+      {% endfor %}
+    </fieldset>
+    <fieldset class="ep-opcoes">
+      <legend>Perfil das consultas</legend>
+      <label class="ep-opcao"><input type="radio" name="perfil" value="" checked{% if motivo %} disabled{% endif %}><span>Os dois perfis</span></label>
+      {% for chave, nome in perfis_estadual %}
+      <label class="ep-opcao"><input type="radio" name="perfil" value="{{ chave }}"{% if motivo %} disabled{% endif %}><span>{{ nome }}</span></label>
+      {% endfor %}
+    </fieldset>{% endmacro %}
 {% set tipo = "triagem" if aba == "triagem" else "busca" %}
 <section class="cartao ep-situacao" aria-label="Situação das execuções">
   <h2>Execuções de {{ tipo }}</h2>
@@ -78,27 +96,20 @@
   <form method="post" action="/execucoes-pagas/nova">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <input type="hidden" name="comando" value="busca-web">
-    <fieldset class="ep-opcoes">
-      <legend>UFs (marque ao menos uma; enquanto não houver protocolo final de busca, poucas por vez)</legend>
-      {% for sigla, nome in ufs_estadual %}
-      <label class="ep-opcao"><input type="checkbox" name="ufs" value="{{ sigla }}"{% if motivo %} disabled{% endif %}><span class="ep-termo">{{ sigla }}</span><span>{{ nome }}</span></label>
-      {% endfor %}
-    </fieldset>
-    <fieldset class="ep-opcoes">
-      <legend>Tecnologias (sem nenhuma marcada, valem todas)</legend>
-      {% for chave, nome in tecnologias_estadual %}
-      <label class="ep-opcao"><input type="checkbox" name="tecnologias" value="{{ chave }}"{% if motivo %} disabled{% endif %}><span>{{ nome }}</span></label>
-      {% endfor %}
-    </fieldset>
-    <fieldset class="ep-opcoes">
-      <legend>Perfil das consultas</legend>
-      <label class="ep-opcao"><input type="radio" name="perfil" value="" checked{% if motivo %} disabled{% endif %}><span>Os dois perfis</span></label>
-      {% for chave, nome in perfis_estadual %}
-      <label class="ep-opcao"><input type="radio" name="perfil" value="{{ chave }}"{% if motivo %} disabled{% endif %}><span>{{ nome }}</span></label>
-      {% endfor %}
-    </fieldset>
+    {{ campos_estaduais() }}
     <label class="ep-campo-curto">No máximo N consultas (obrigatório) <input type="number" name="limite" min="1" required{% if motivo %} disabled{% endif %}></label>
     <div class="ep-acoes"><button type="submit" class="botao"{% if motivo %} disabled{% endif %}>Ver a prévia da busca estadual</button></div>
+  </form>
+</section>
+<section class="cartao ep-cartao">
+  <h2>Busca, download e classificação por UF</h2>
+  <form method="post" action="/execucoes-pagas/nova">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="comando" value="pipeline-uf">
+    {{ campos_estaduais() }}
+    <label class="ep-campo-curto">No máximo N itens por etapa (obrigatório) <input type="number" name="limite" min="1" required{% if motivo %} disabled{% endif %}></label>
+    <label class="ep-campo-curto">Teto de custo da classificação, em US$ (obrigatório) <input type="text" name="max_custo" inputmode="decimal" required{% if motivo %} disabled{% endif %}></label>
+    <div class="ep-acoes"><button type="submit" class="botao"{% if motivo %} disabled{% endif %}>Ver a prévia da busca com download e classificação</button></div>
   </form>
 </section>
 {% endif %}

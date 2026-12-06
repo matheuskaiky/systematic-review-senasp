@@ -144,6 +144,8 @@ def test_rotulos_vem_das_opcoes_e_dos_nomes_do_painel(demo, tmp_path):
     _conceder(contas, ids["maria"])
     _entrar(cli, "maria")
     t = cli.get(URL).text
+    t = t[t.index("<h2>Busca estadual na web</h2>"):]
+    t = t[:t.index("</section>")]                                 # só o cartão da busca estadual na web
     ufs = re.findall(r'<input type="checkbox" name="ufs" value="([^"]+)"><span class="ep-termo">[^<]*</span><span>([^<]*)</span>', t)
     tecs = re.findall(r'<input type="checkbox" name="tecnologias" value="([^"]+)"><span>([^<]*)</span>', t)
     perfis = re.findall(r'<input type="radio" name="perfil" value="([^"]*)"[^>]*><span>([^<]*)</span>', t)
@@ -241,7 +243,7 @@ def test_formulario_da_busca_estadual_invalido(est, campos, motivos):
 
 
 @pytest.mark.parametrize("comandos", [["busca-web", "busca-web"], ["busca-web", "academico"], ["Busca-web"], ["busca_web"],
-                                      ["pipeline-uf"], ["baixar"], ["classificar"]], ids=repr)
+                                      ["pipeline-uf", "busca-web"], ["baixar"], ["classificar"]], ids=repr)
 def test_comando_estadual_invalido(est, comandos):
     campos = [("comando", c) for c in comandos] + [("ufs", "PI"), ("limite", "2")]
     _recusado(est, _postar(est.cli, campos), [T_FORMULARIO_INVALIDO])

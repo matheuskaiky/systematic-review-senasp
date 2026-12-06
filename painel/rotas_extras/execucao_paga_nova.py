@@ -96,6 +96,25 @@ def _confirmacao_do_formulario(form) -> tuple[int, str]:
     return pedido_id, valores["codigo"]
 
 
+M_MAX_CUSTO_OBRIGATORIO = "--max-custo é obrigatório"
+
+
+def _max_custo_do_formulario(form, valores) -> None:
+    """Lê o teto de custo do formulário para `valores` (quando informado): número com ponto ou vírgula, valor bruto se não
+    couber no padrão, lista se repetido; nada se vazio."""
+    vs = form.getlist("max_custo")
+    if len(vs) == 1:
+        t = vs[0].strip()
+        if t != "":
+            valores["max_custo"] = (
+                float(t.replace(",", "."))
+                if re.fullmatch(r"[0-9]{1,10}([.,][0-9]{1,6})?", t)
+                else vs[0]
+            )
+    elif len(vs) > 1:
+        valores["max_custo"] = vs
+
+
 def _valores_do_formulario(form, *, aceita_triagem: bool = False, aceita_estadual: bool = False) -> tuple[str, dict]:
     for campo in _CAMPOS_FORMULARIO:
         for v in form.getlist(campo):
@@ -110,15 +129,16 @@ def _valores_do_formulario(form, *, aceita_triagem: bool = False, aceita_estadua
     permitidos = ["academico", "buscar-literatura"]
     if aceita_estadual:
         permitidos.append("busca-web")
+        permitidos.append("pipeline-uf")
     if aceita_triagem:
         permitidos.append("triar-escopo")
     if len(cmds) != 1 or cmds[0].strip() not in permitidos:
         raise ValueError(M_FORMULARIO)
 
     cmd = cmds[0].strip()
-    if cmd in ("busca-web", "triar-escopo") and livres:
+    if cmd in ("busca-web", "pipeline-uf", "triar-escopo") and livres:
         raise ValueError(M_FORMULARIO)
-    if cmd == "busca-web":
+    if cmd in ("busca-web", "pipeline-uf"):
         valores: dict = {"banco": "vies"}
         for campo in ("ufs", "tecnologias"):
             vs = form.getlist(campo)
@@ -134,6 +154,8 @@ def _valores_do_formulario(form, *, aceita_triagem: bool = False, aceita_estadua
         val, informado = _numero_do_formulario(form, "limite")
         if informado:
             valores["limite"] = val
+        if cmd == "pipeline-uf":
+            _max_custo_do_formulario(form, valores)
         return cmd, valores
 
     if cmd == "triar-escopo":
@@ -150,17 +172,7 @@ def _valores_do_formulario(form, *, aceita_triagem: bool = False, aceita_estadua
             val, informado = _numero_do_formulario(form, nome)
             if informado:
                 valores[nome] = val
-        vs = form.getlist("max_custo")
-        if len(vs) == 1:
-            t = vs[0].strip()
-            if t != "":
-                valores["max_custo"] = (
-                    float(t.replace(",", "."))
-                    if re.fullmatch(r"[0-9]{1,10}([.,][0-9]{1,6})?", t)
-                    else vs[0]
-                )
-        elif len(vs) > 1:
-            valores["max_custo"] = vs
+        _max_custo_do_formulario(form, valores)
         for nome in ("estratificar", "refazer"):
             vs = form.getlist(nome)
             if len(vs) == 1:
@@ -411,11 +423,16 @@ def registrar(c) -> None:
                 argumentos = parametros_coleta.comando_triagem(valores, c.contexto.opcoes_triagem)
             elif cmd == "busca-web":
                 argumentos = parametros_coleta.comando_estadual("busca-web", valores, c.contexto.opcoes_estadual)
+            elif cmd == "pipeline-uf":
+                argumentos = parametros_coleta.comando_estadual("pipeline-uf", valores, c.contexto.opcoes_estadual)
             else:
                 argumentos = parametros_coleta.comando_equivalente(cmd, valores, opcoes_busca)
         except ValueError as e:
             motivos = e.erros if isinstance(e, parametros_coleta.ErroParametrosColeta) else (str(e),)
             return _render_previa(c, request, status=400, argumentos=None, previa=None, motivos=motivos)
+        if cmd == "pipeline-uf" and "max_custo" not in valores:
+            return _render_previa(c, request, status=400, argumentos=None, previa=None,
+                                  motivos=(M_MAX_CUSTO_OBRIGATORIO,))
 
         usuario = request.state.usuario
         agora_dt = datetime.now(timezone.utc)

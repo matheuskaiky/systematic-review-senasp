@@ -37,4 +37,7 @@
     <p>Envio de PDF disponível apenas na execução local do painel.</p>
     {% endif %}
   {% endif %}
+  {% if ctx.tem_execucao_paga() and not (matriz.documento and matriz.documento.formato == "pdf") %}
+  <form method="post" action="/nova-execucao" class="buscar-pdf"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="comando" value="matriz-buscar-documentos"><input type="hidden" name="ids" value="{{ a.artigo_id }}"><input type="hidden" name="doi_aberto" value="1"><input type="hidden" name="core" value="1"><input type="hidden" name="repetir_falhas" value="1"><button class="botao secundario" type="submit">Buscar o PDF</button><p class="explica">Procura o texto completo em fontes abertas (OpenAlex, Unpaywall e CORE). Antes de buscar, o painel mostra a prévia do pedido para você confirmar; a busca não usa leitura paga.</p></form>
+  {% endif %}
 </section>

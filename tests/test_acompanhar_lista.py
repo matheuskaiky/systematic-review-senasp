@@ -48,7 +48,7 @@ def test_lista_em_ordem_com_nome_e_situacao(demo, tmp_path):  # noqa: F811
     cli, copia = _cli(demo, tmp_path)
     h = cli.get("/acompanhar").text
     assert "<h1>Acompanhar execuções</h1>" in h
-    assert ('<p class="sub">Cada execução contada em palavras simples: o que fez e o que encontrou. Abra uma para ver a lista '
+    assert ('<p class="sub">Cada execução em versão resumida: o que fez e o que encontrou. Abra uma para ver a lista '
             'do que ela achou.</p>') in h
     con = sqlite3.connect(copia)
     runs = con.execute("SELECT run_id, comando, status, iniciado_em, finalizado_em FROM execucoes "

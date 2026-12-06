@@ -9,7 +9,7 @@
   {% if e.status == "concluida" %}<span class="selo ok">Concluída</span>{% elif e.status == "em_andamento" %}<span class="selo alerta">Em andamento (a página se atualiza sozinha a cada 5 s)</span>{% elif e.status == "falhou" %}<span class="selo st-descartado">Falhou</span>{% elif e.status == "interrompida" %}<span class="selo st-descartado">Interrompida</span>{% else %}<span class="selo st-descartado">{{ e.status }}</span>{% endif %}
   {% if e.no_relatorio %}<span class="selo ok">Dentro do relatório</span>{% else %}<span class="selo alerta">Fora do relatório</span>{% if e.motivo_exclusao %} <span class="apoio livre">{{ e.motivo_exclusao }}</span>{% endif %}{% endif %}
 </p>
-<p class="ir-simples"><a href="/acompanhar/{{ e.run_id }}">Ver esta execução em linguagem simples</a></p>
+{% if pode_seguir("/acompanhar/" ~ e.run_id) %}<p class="ir-simples"><a href="/acompanhar/{{ e.run_id }}">Ver a versão resumida desta execução</a></p>{% endif %}
 <dl class="ficha">
   <dt>Início</dt><dd>{{ fmt.data_hora(e.iniciado_em) }}{% if e.finalizado_em %} · duração {{ fmt.duracao(e.iniciado_em, e.finalizado_em) }}{% endif %}</dd>
   <dt>Configuração</dt><dd><code>{{ e.config_hash }}</code> · veja a configuração completa no fim da página</dd>

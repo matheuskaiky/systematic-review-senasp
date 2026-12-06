@@ -660,7 +660,7 @@ def test_ligacoes_entre_a_pagina_simples_e_a_tecnica(demo, tmp_path):  # noqa: F
     simples = cli.get(f"/acompanhar/{run}").text
     assert f'<p class="ir-tecnico"><a href="/execucoes/{run}">Ver os detalhes técnicos desta execução (auditoria)</a></p>' in simples
     tecnica = cli.get(f"/execucoes/{run}").text
-    assert f'<p class="ir-simples"><a href="/acompanhar/{run}">Ver esta execução em linguagem simples</a></p>' in tecnica
+    assert f'<p class="ir-simples"><a href="/acompanhar/{run}">Ver a versão resumida desta execução</a></p>' in tecnica
     assert tecnica.index('<p class="selos">') < tecnica.index('<p class="ir-simples">') < tecnica.index('<dl class="ficha">')
 
 

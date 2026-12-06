@@ -2,6 +2,6 @@
 {% block titulo %}Acompanhar execuções{% endblock %}
 {% block conteudo %}
 <h1>Acompanhar execuções</h1>
-<p class="sub">Cada execução contada em palavras simples: o que fez e o que encontrou. Abra uma para ver a lista do que ela achou.</p>
+<p class="sub">Cada execução em versão resumida: o que fez e o que encontrou. Abra uma para ver a lista do que ela achou.</p>
 <section class="cartao">{% if itens %}<ol class="lista-encontrados" id="execucoes-simples">{% for i in itens %}<li><a href="/acompanhar/{{ i.run_id }}">{{ i.nome }}</a> <span class="apoio">{{ i.situacao }}</span></li>{% endfor %}</ol>{% else %}<p class="vazio">Nenhuma execução registrada ainda.</p>{% endif %}</section>
 {% endblock %}

@@ -16,6 +16,28 @@ def familia(comando) -> str:
     return primeira if primeira in FAMILIAS else "outro"
 
 
+NOMES_DO_TIPO = {
+    "busca-web": "Pesquisa na web sobre as secretarias",
+    "baixar": "Download das páginas encontradas",
+    "classificar": "Leitura das páginas pelo modelo de IA",
+    "pipeline-uf": "Busca, download e leitura por estado",
+    "tudo": "Busca, download e leitura por estado",
+    "academico": "Busca de artigos no Google Acadêmico",
+    "buscar-literatura": "Busca de textos sobre o tema na web",
+    "triar-escopo": "Triagem de títulos e resumos pelo modelo de IA",
+    "matriz-buscar-documentos": "Busca do texto completo dos artigos",
+    "matriz-preencher": "Preenchimento da matriz de revisão pelo modelo de IA",
+    "matriz-metadados": "Busca do DOI e do resumo dos artigos",
+    "indexar-embeddings": "Preparação da busca por semelhança",
+    "outro": "Outra execução",
+}
+
+
+def nome_do_tipo(comando) -> str:
+    """O nome do tipo da execução, em palavras simples (o de familia(comando))."""
+    return NOMES_DO_TIPO[familia(comando)]
+
+
 def _n(d, chave):
     """Um número lido do banco: só um inteiro (não booleano) de 0 a 10**15 vale; o resto conta zero."""
     v = d.get(chave)

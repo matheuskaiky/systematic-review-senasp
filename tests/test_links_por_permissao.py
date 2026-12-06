@@ -28,7 +28,7 @@ SEMENTES_REAL = ([f"/revisao/achados?q={NENHUM}", f"/literatura/triagem?q={NENHU
                  + [f"/analises?secao={k}" for k, _ in ABAS])
 SEMENTES_VIES = [f"/literatura/triagem?q={NENHUM}", "/metodologia", "/validacao"] + [f"/analises?secao={k}" for k, _ in ABAS_VIES]
 # paginas que, nos dados de demonstracao, tem link para execucoes ou chamadas (garante que o percurso nao passa vazio)
-COM_RESTRITOS_REAL = {"/", "/metodologia", "/classificadores", "/buscar-texto", "/literatura/artigos/{artigo_id}", "/analises?secao=operacao"}
+COM_RESTRITOS_REAL = {"/metodologia", "/classificadores", "/buscar-texto", "/literatura/artigos/{artigo_id}", "/analises?secao=operacao"}
 COM_FILA_REAL = {"/", "/achados", "/literatura/artigos", "/analises?secao=visao", "/revisao/achados", "/literatura/triagem"}
 COM_RESTRITOS_VIES = {"/metodologia", "/literatura/artigos/{artigo_id}", "/triagem-escopo"}
 COM_FILA_VIES = {"/literatura/artigos", "/literatura/triagem"}
@@ -217,7 +217,7 @@ def test_identificador_da_execucao_fica_como_texto(clientes):
         for run in runs:
             assert f"<code>{run}</code>" in l and f'href="/execucoes/{run}' not in l, (url, run)
     l = _corpo(leitor.get("/").text)                     # na Visao Geral, as execucoes so aparecem a quem tem ver_chamadas
-    assert re.search(r'<a href="/execucoes/[^"]+"><code>', _corpo(adm.get("/").text))
+    assert re.search(r'<a href="/acompanhar/[^"]+"><code>', _corpo(adm.get("/").text))   # a Visão Geral leva à página simples
     assert "Execuções e chamadas" not in l and not re.search(r"<code>\d{8}_\d{6}_", l)
 
 

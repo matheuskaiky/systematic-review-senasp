@@ -31,7 +31,7 @@ MENU = [
     ("/achados", "binoculars", "petroleo"), ("/revisao/achados", "seal-check", "petroleo"), ("/literatura/artigos", "article", "rosa"), ("/literatura/matriz", "table", "rosa"),
     ("/literatura/referencias", "bookmarks", "rosa"), ("/literatura", "books", "rosa"), ("/literatura/triagem", "funnel", "rosa"),
     ("/observatorio", "compass", "violeta"), ("/analises", "chart-line-up", "violeta"), ("/triagem-escopo", "robot", "violeta"), ("/validacao", "user-check", "violeta"), ("/classificadores", "tag", "violeta"),
-    ("/execucoes/comparar", "git-diff", "violeta"), ("/solucoes", "lightbulb", "ambar"),
+    ("/execucoes/comparar", "git-diff", "violeta"), ("/acompanhar", "pulse", "violeta"), ("/solucoes", "lightbulb", "ambar"),
     ("/buscar-texto", "magnifying-glass", "petroleo"), ("/literatura/buscar", "magnifying-glass-plus", "rosa"), ("/termos", "list-bullets", "rosa"), ("/nova-execucao", "lightning", "rosa"), ("/execucoes", "play-circle", "ambar"), ("/chamadas", "plugs-connected", "ambar"),
     ("/metodologia", "flask", "cobalto"), ("/sobre", "database", "cobalto"),
     ("/admin/usuarios", "users", "cobalto"), ("/admin/grupos", "shield-check", "cobalto"),

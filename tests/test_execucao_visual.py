@@ -532,7 +532,7 @@ def test_rota_e_regra():
     from dominio import autenticacao as A
     regras = [(m, c, p) for m, c, p in A.REGRAS_ROTAS]
     i = regras.index(("GET", "/execucoes/{run_id}", "ver_chamadas"))
-    assert regras[i + 1] == ("GET", "/acompanhar/{run_id}", A.LOGADO)
+    assert regras[i + 2] == ("GET", "/acompanhar/{run_id}", A.LOGADO_PAINEL)
 
 
 def test_pagina_em_linguagem_simples(demo, tmp_path):  # noqa: F811

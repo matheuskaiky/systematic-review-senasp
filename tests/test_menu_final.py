@@ -18,14 +18,16 @@ REAL = [
                                               ("/solucoes", "Soluções conhecidas"), ("/buscar-texto", "Buscar no texto")]),
     ("literatura", "Literatura", [("/literatura/artigos", "Obras"), ("/literatura/buscar", "Buscar"),
                                   ("/literatura/prisma", "PRISMA"), ("/literatura", "Visão da literatura")]),
-    ("analises", "Análises", [("/analises", "Análises"), ("/triagem-escopo", "Qualidade do modelo")]),
+    ("analises", "Análises", [("/analises", "Análises"), ("/triagem-escopo", "Qualidade do modelo"),
+                              ("/acompanhar", "Acompanhar execuções")]),
     ("auditoria", "Auditoria", [("/execucoes", "Execuções"), ("/metodologia", "Metodologia"), ("/sobre", "Glossário")]),
 ]
 VIES = [
     ("inicio", "Início", [("/", "Início")]),
     ("literatura", "Literatura", [("/literatura/artigos", "Obras"), ("/literatura/buscar", "Buscar"),
                                   ("/literatura/prisma", "PRISMA"), ("/termos", "Termos"), ("/literatura", "Visão da literatura")]),
-    ("analises", "Análises", [("/observatorio", "Observatório"), ("/analises", "Análises"), ("/triagem-escopo", "Qualidade do modelo")]),
+    ("analises", "Análises", [("/observatorio", "Observatório"), ("/analises", "Análises"), ("/triagem-escopo", "Qualidade do modelo"),
+                              ("/acompanhar", "Acompanhar execuções")]),
     ("auditoria", "Auditoria", [("/execucoes", "Execuções"), ("/metodologia", "Metodologia"), ("/sobre", "Glossário")]),
 ]
 
@@ -76,7 +78,7 @@ def test_grupo_aberto_e_item_atual(caminho, grupo_aberto, atual):
 def test_nova_execucao_fora_da_lista_fixa_do_menu():
     assert "/nova-execucao" not in N.enderecos()                       # o item é condicional (execucao_paga=True)
     assert N.enderecos() == ["/", "/estados", "/achados", "/solucoes", "/buscar-texto", "/literatura/artigos", "/literatura/buscar",
-                             "/literatura/prisma", "/termos", "/literatura", "/observatorio", "/analises", "/triagem-escopo", "/execucoes",
+                             "/literatura/prisma", "/termos", "/literatura", "/observatorio", "/analises", "/triagem-escopo", "/acompanhar", "/execucoes",
                              "/metodologia", "/sobre"]
 
 

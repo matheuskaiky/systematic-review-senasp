@@ -28,6 +28,7 @@ _GRUPOS = (
         ("/observatorio", "Observatório", "/observatorio", ()),
         ("/analises", "Análises", "/analises", ()),
         ("/triagem-escopo", "Qualidade do modelo", "/triagem-escopo", ()),
+        ("/acompanhar", "Acompanhar execuções", "/acompanhar", ()),
     )),
     ("auditoria", "Auditoria", (
         ("/execucoes", "Execuções", "/execucoes", ("/execucoes/comparar",)),

@@ -404,6 +404,7 @@ main { --pad-x: max(clamp(var(--esp-4), 2.6vw, 2.25rem), calc((100% - var(--larg
 .menu-lista a[href='/validacao'] { --mi: "\e0a7"; --mi-f: "\e0a8"; --mt-fundo: var(--menu-violeta-fundo); --mt-tx: var(--menu-violeta-tx); --mt-solido: var(--menu-violeta-solido); }
 .menu-lista a[href='/classificadores'] { --mi: "\e020"; --mi-f: "\e021"; --mt-fundo: var(--menu-violeta-fundo); --mt-tx: var(--menu-violeta-tx); --mt-solido: var(--menu-violeta-solido); }
 .menu-lista a[href='/execucoes/comparar'] { --mi: "\e023"; --mi-f: "\e024"; --mt-fundo: var(--menu-violeta-fundo); --mt-tx: var(--menu-violeta-tx); --mt-solido: var(--menu-violeta-solido); }
+.menu-lista a[href='/acompanhar'] { --mi: "\e18b"; --mi-f: "\e18c"; --mt-fundo: var(--menu-violeta-fundo); --mt-tx: var(--menu-violeta-tx); --mt-solido: var(--menu-violeta-solido); }
 .menu-lista a[href='/solucoes'] { --mi: "\e026"; --mi-f: "\e027"; --mt-fundo: var(--menu-ambar-fundo); --mt-tx: var(--menu-ambar-tx); --mt-solido: var(--menu-ambar-solido); }
 .menu-lista a[href='/buscar-texto'] { --mi: "\e029"; --mi-f: "\e02a"; --mt-fundo: var(--menu-petroleo-fundo); --mt-tx: var(--menu-petroleo-tx); --mt-solido: var(--menu-petroleo-solido); }
 .menu-lista a[href='/literatura/buscar'] { --mi: "\e0da"; --mi-f: "\e0db"; --mt-fundo: var(--menu-rosa-fundo); --mt-tx: var(--menu-rosa-tx); --mt-solido: var(--menu-rosa-solido); }
@@ -450,7 +451,8 @@ main { --pad-x: max(clamp(var(--esp-4), 2.6vw, 2.25rem), calc((100% - var(--larg
 .layout:has(.menu-lista a[href='/triagem-escopo'][aria-current="page"]),
 .layout:has(.menu-lista a[href='/validacao'][aria-current="page"]),
 .layout:has(.menu-lista a[href='/classificadores'][aria-current="page"]),
-.layout:has(.menu-lista a[href='/execucoes/comparar'][aria-current="page"]) { --tom-tx: var(--tom-violeta-tx); --tom-fundo: var(--tom-violeta-fundo); --tom-borda: var(--tom-violeta-borda); --tom-solido: var(--tom-violeta-solido); --tom-solido-tx: var(--tom-violeta-solido-tx); }
+.layout:has(.menu-lista a[href='/execucoes/comparar'][aria-current="page"]),
+.layout:has(.menu-lista a[href='/acompanhar'][aria-current="page"]) { --tom-tx: var(--tom-violeta-tx); --tom-fundo: var(--tom-violeta-fundo); --tom-borda: var(--tom-violeta-borda); --tom-solido: var(--tom-violeta-solido); --tom-solido-tx: var(--tom-violeta-solido-tx); }
 .layout:has(.menu-lista a[href='/solucoes'][aria-current="page"]),
 .layout:has(.menu-lista a[href='/execucoes'][aria-current="page"]),
 .layout:has(.menu-lista a[href='/chamadas'][aria-current="page"]) { --tom-tx: var(--tom-ambar-tx); --tom-fundo: var(--tom-ambar-fundo); --tom-borda: var(--tom-ambar-borda); --tom-solido: var(--tom-ambar-solido); --tom-solido-tx: var(--tom-ambar-solido-tx); }

@@ -86,6 +86,7 @@ GRUPO_ADMIN = "Administrador"
 GRUPO_VISITANTE = "Visitante"
 SO_ADMIN = "_so_admin"
 LOGADO = "_logado"                  # qualquer usuario com sessao (nunca o visitante anonimo)
+LOGADO_PAINEL = "_logado_painel"    # quem entrou e tem ver_painel (nunca o visitante anonimo)
 
 PREFIXO_TOKEN = "srsp_"
 CARACTERES_DO_INICIO = 12           # o que a tela mostra para reconhecer o token (prefixo + 7 caracteres)
@@ -153,7 +154,8 @@ REGRAS_ROTAS = (
     ("GET", "/execucoes/resultado.xlsx", "ver_chamadas"),
     ("GET", "/execucoes/comparar", "ver_chamadas"),
     ("GET", "/execucoes/{run_id}", "ver_chamadas"),
-    ("GET", "/acompanhar/{run_id}", LOGADO),
+    ("GET", "/acompanhar", LOGADO_PAINEL),
+    ("GET", "/acompanhar/{run_id}", LOGADO_PAINEL),
     ("GET", "/chamadas", "ver_chamadas"),
     ("GET", "/chamadas/{chamada_id}", "ver_chamadas"),
     ("GET", "/chamadas/{chamada_id}/bruto", "ver_chamadas"),
@@ -404,6 +406,8 @@ def pode(grupo: str, permissoes: set[str] | list[str], exigida: str | None) -> b
         return True
     if grupo == GRUPO_ADMIN:
         return True
+    if exigida == LOGADO_PAINEL:
+        return grupo != GRUPO_VISITANTE and "ver_painel" in (permissoes or ())
     if exigida == LOGADO:
         return grupo != GRUPO_VISITANTE
     if exigida == SO_ADMIN:

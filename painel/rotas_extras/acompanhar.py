@@ -1,4 +1,4 @@
-"""Página da execução em linguagem simples (/acompanhar/{run_id}), ao lado da página técnica da auditoria."""
+"""Lista e página da execução em linguagem simples (/acompanhar e /acompanhar/{run_id}), ao lado da página técnica da auditoria."""
 import json
 
 from fastapi import Request
@@ -21,6 +21,15 @@ def _metricas(bruto):
 
 def registrar(c):
     """Registra GET /acompanhar/{run_id} em c.app."""
+
+    @c.app.get("/acompanhar", response_class=HTMLResponse)
+    def acompanhar_lista(request: Request):
+        if not c.leitura.existe():
+            return c.sem_banco(request)
+        itens = [{"run_id": e["run_id"], "nome": execucao_visual.nome_do_tipo(e["comando"]),
+                  "situacao": execucao_visual.situacao(e["status"], e["iniciado_em"], e["finalizado_em"])}
+                 for e in c.leitura.execucoes()]
+        return c.pagina(request, "acompanhar_lista.html", itens=itens)
 
     @c.app.get("/acompanhar/{run_id}", response_class=HTMLResponse)
     def acompanhar_execucao(request: Request, run_id: str):

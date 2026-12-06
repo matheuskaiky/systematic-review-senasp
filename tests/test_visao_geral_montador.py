@@ -347,9 +347,9 @@ def test_gasto_so_com_ver_custos():
 def test_linhas_das_execucoes():
     b = _bloco(VG.montar(_real(), TECNICO_CUSTOS), "execucoes")
     assert b["execucoes"] == [
-        {"run_id": "20261028_100000_a1b2", "href": "/execucoes/20261028_100000_a1b2", "comando": "pipeline-uf", "status": "concluida",
+        {"run_id": "20261028_100000_a1b2", "href": "/acompanhar/20261028_100000_a1b2", "comando": "pipeline-uf", "status": "concluida",
          "iniciado_em": "2026-10-28T10:00:00+00:00", "custo_usd": 0.5, "no_relatorio": "dentro"},
-        {"run_id": "x y/z", "href": "/execucoes/" + quote("x y/z", safe=""), "comando": "classificar", "status": "falhou",
+        {"run_id": "x y/z", "href": "/acompanhar/" + quote("x y/z", safe=""), "comando": "classificar", "status": "falhou",
          "iniciado_em": "2026-10-27T10:00:00+00:00", "custo_usd": 0.0, "no_relatorio": "fora"}]
     sem = _bloco(VG.montar(_real(), TECNICO), "execucoes")
     assert [e["custo_usd"] for e in sem["execucoes"]] == [None, None] and sem["mostrar_custo"] is False
@@ -424,7 +424,7 @@ def test_acoes_e_blocos_seguem_as_funcoes_do_servidor(monkeypatch):
     s = VG.montar(_real(), LEITOR)
     assert [a["href"] for a in _bloco(s, "links")["acoes"]] == ["/literatura/prisma", "/achados", "/analises", "/metodologia", "/sobre"]
     assert _bloco(s, "fila")["acoes"] == []                       # fila sem o GET da pagina: sem botao
-    assert _bloco(s, "execucoes")["execucoes"][0]["href"] == "/execucoes/20261028_100000_a1b2"
+    assert _bloco(s, "execucoes")["execucoes"][0]["href"] == "/acompanhar/20261028_100000_a1b2"
 
 
 def test_fila_exige_tambem_o_post_da_decisao(monkeypatch):
@@ -445,7 +445,7 @@ def test_fila_exige_tambem_o_post_da_decisao(monkeypatch):
 
 
 def test_link_da_execucao_some_sem_a_rota(monkeypatch):
-    monkeypatch.setattr(A, "pode_acessar", lambda g, p, metodo, caminho: not caminho.startswith("/execucoes/"))
+    monkeypatch.setattr(A, "pode_acessar", lambda g, p, metodo, caminho: not caminho.startswith("/acompanhar/"))
     assert [e["href"] for e in _bloco(VG.montar(_real(), TECNICO), "execucoes")["execucoes"]] == [None, None]
 
 
@@ -464,7 +464,7 @@ def test_toda_acao_e_todo_link_passam_por_pode_seguir(monkeypatch):
             assert b["acoes"] == [], b["id"]
     assert [c["href"] for c in _bloco(s, "prontidao")["cartoes"]] == [None, None]
     assert [e["href"] for e in _bloco(s, "execucoes")["execucoes"]] == [None, None]
-    assert {"/revisao/achados", "/literatura/triagem", "/estados", "/analises", "/execucoes/20261028_100000_a1b2"} <= set(vistos)
+    assert {"/revisao/achados", "/literatura/triagem", "/estados", "/analises", "/acompanhar/20261028_100000_a1b2"} <= set(vistos)
 
 
 @pytest.mark.parametrize("extra", [{}, {"nome": "Fulano"}, {"nome": "Outra Pessoa"}, {"nome": None}])

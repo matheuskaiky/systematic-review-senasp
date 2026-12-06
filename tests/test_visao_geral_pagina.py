@@ -135,7 +135,7 @@ def test_operacao_e_gasto(clis, grupo, ve_gasto):  # noqa: F811
         return
     b = _bloco(h, "execucoes")
     assert ("Gasto registrado" in b) is ve_gasto and ('<th class="num">Custo</th>' in b) is ve_gasto
-    assert re.search(r'<a href="/execucoes/[^"]+"><code>', b)
+    assert re.search(r'<a href="/acompanhar/[^"]+"><code>', b)
 
 
 def test_fila_de_revisao_para_quem_decide(clientes):  # noqa: F811
@@ -344,7 +344,7 @@ def test_tabela_das_execucoes(clis, painel):  # noqa: F811
     from painel import formatacao as fmt
     b = _bloco(clis["TecnicoComCustos"].get("/").text, "execucoes")
     e = LeituraPainelSQLite(painel[2]).execucoes_recentes(1)[0]
-    assert (f'<tr><td><a href="/execucoes/{quote(e["run_id"], safe="")}"><code>{e["run_id"]}</code></a></td><td>{e["comando"]}</td>'
+    assert (f'<tr><td><a href="/acompanhar/{quote(e["run_id"], safe="")}"><code>{e["run_id"]}</code></a></td><td>{e["comando"]}</td>'
             f'<td>{e["status"]}</td><td>{fmt.data_hora(e["iniciado_em"])}</td><td class="num">{fmt.moeda_usd(e["custo_usd"])}</td>'
             f'<td>{"dentro" if e["no_relatorio"] else "fora"}</td></tr>') in b
     assert ('<thead><tr><th>Execução</th><th>Comando</th><th>Situação</th><th>Início</th><th class="num">Custo</th>'

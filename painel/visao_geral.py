@@ -606,7 +606,7 @@ def montar(dados: dict, quem: dict) -> list[dict]:
         lista_exec = []
         for e in execucoes_raw:
             run_id = e["run_id"]
-            href = f"/execucoes/{quote(run_id, safe='')}"
+            href = f"/acompanhar/{quote(run_id, safe='')}"
             href_valido = href if navegacao.pode_seguir(href, pred) else None
             custo = e.get("custo_usd") if mostrar_custo else None
             no_rel = "dentro" if e.get("no_relatorio") == 1 else "fora"

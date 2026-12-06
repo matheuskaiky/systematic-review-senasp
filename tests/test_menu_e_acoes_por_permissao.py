@@ -177,10 +177,10 @@ def test_continuar_a_triagem_na_literatura(clientes):
 
 
 def test_partes_que_nao_oferecem_acao_continuam_iguais(clientes, painel):  # noqa: F811
-    """Quem nao entrou nao ve o arquivo do banco na faixa nem as execucoes na Visao Geral (as duas pela mesma regra)."""
+    """Quem nao entrou nao ve o arquivo do banco (a faixa nao o mostra a ninguem) nem as execucoes na Visao Geral."""
     _, _, copia, _ = painel
     h = clientes["Visitante"].get("/").text
-    assert '<span class="banner-detalhe"></span>' in h and copia.name not in h and "Execuções e chamadas" not in h
+    assert "banner-detalhe" not in h and copia.name not in h and "Execuções e chamadas" not in h
 
 
 # ---------------- desfazer ----------------

@@ -12,8 +12,8 @@ from test_formulario_triagem_painel import TRIAGEM
 
 RAIZ = Path(__file__).resolve().parent.parent
 T = RAIZ / "painel" / "templates"
-BUSCA = ' No painel, use <a href="/execucoes-pagas/nova?aba=busca">Nova execução</a>.'
-TRIAGEM_TXT = ' No painel, use <a href="/execucoes-pagas/nova?aba=triagem">Nova execução, aba Triagem</a>.'
+BUSCA = ' No painel, use <a href="/nova-execucao?aba=busca">Nova execução</a>.'
+TRIAGEM_TXT = ' No painel, use <a href="/nova-execucao?aba=triagem">Nova execução, aba Triagem</a>.'
 IMPORT = '{% import "_nova_execucao.html" as nv with context %}'
 CHAMADA = '{{{{ nv.alternativa("{}") }}}}</p>'
 
@@ -42,8 +42,8 @@ def test_macro_exato():
         '{# Alternativa no painel para uma dica "python main.py ...": a Nova execução, na aba pedida, só onde a execução paga existe\n'
         '   e para quem pode abrir a página; a aba Triagem só quando a triagem pelo painel está configurada. #}\n'
         '{% macro alternativa(aba) -%}\n'
-        '{% if ctx.tem_execucao_paga() and pode_seguir("/execucoes-pagas/nova?aba=" ~ aba) and (aba == "busca" or ctx.opcoes_triagem) %}'
-        ' No painel, use <a href="/execucoes-pagas/nova?aba={{ aba }}">Nova execução{% if aba == "triagem" %}, aba Triagem{% endif %}</a>.'
+        '{% if ctx.tem_execucao_paga() and pode_seguir("/nova-execucao?aba=" ~ aba) and (aba == "busca" or ctx.opcoes_triagem) %}'
+        ' No painel, use <a href="/nova-execucao?aba={{ aba }}">Nova execução{% if aba == "triagem" %}, aba Triagem{% endif %}</a>.'
         '{% endif %}\n'
         '{%- endmacro %}\n')
 
@@ -108,7 +108,7 @@ def test_sem_execucao_paga_nada(demo, tmp_path):  # noqa: F811
     _entrar(cli, "maria")
     for rota in ("/literatura", "/literatura/artigos", "/literatura/triagem", "/triagem-escopo"):
         t = cli.get(rota).text
-        assert "No painel, use" not in t and 'href="/execucoes-pagas/nova' not in t, rota
+        assert "No painel, use" not in t and 'href="/nova-execucao' not in t, rota
 
 
 def test_sem_login_nada(demo, tmp_path):  # noqa: F811

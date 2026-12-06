@@ -8,6 +8,7 @@ import secrets
 import shlex
 
 from fastapi import Request
+from fastapi.responses import RedirectResponse
 
 from aplicacao import execucao_paga_painel
 from aplicacao.execucao_paga_painel import limite_mensal_efetivo
@@ -343,7 +344,14 @@ def registrar(c) -> None:
     if not c.contexto.autenticacao:
         return
 
-    @c.app.get("/execucoes-pagas/nova")
+    def redirecionar_nova_execucao(request: Request):
+        destino = "/nova-execucao" + (f"?{request.url.query}" if request.url.query else "")
+        return RedirectResponse(destino, status_code=308)
+
+    for caminho in ("/execucoes-pagas/nova", "/nova-execucao/"):
+        c.app.add_api_route(caminho, redirecionar_nova_execucao, methods=["GET", "POST"], include_in_schema=False)
+
+    @c.app.get("/nova-execucao")
     def execucao_paga_nova_view(request: Request):
         if not c.contexto.tem_execucao_paga():
             return _sem_cache(c.erro(request, 404, "Página não encontrada", "O endereço não existe neste painel."))
@@ -416,7 +424,7 @@ def registrar(c) -> None:
             )
         )
 
-    @c.app.post("/execucoes-pagas/nova")
+    @c.app.post("/nova-execucao")
     async def execucao_paga_previa_view(request: Request):
         if not c.contexto.tem_execucao_paga():
             return _sem_cache(c.erro(request, 404, "Página não encontrada", "O endereço não existe neste painel."))

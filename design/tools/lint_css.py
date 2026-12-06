@@ -347,9 +347,9 @@ def checar_painel(raw):
             c, f = cor(prop(b, "color"), *cam), cor(prop(b, "background"), *cam)
             if exige(c and f, "AC", f"{b}: color/background ({tema})"):
                 exige(contraste(c, f) >= 4.5, "AC", f"contraste {b} ({tema}): {contraste(c, f):.2f}")
-                op = prop(".banner-detalhe", "opacity")
+                op = prop(".banner .marca small", "opacity")
                 if op:
-                    exige(contraste(mistura(c, f, float(op)), f) >= 4.5, "AC", f".banner-detalhe sobre {b} ({tema}) com opacity {op}")
+                    exige(contraste(mistura(c, f, float(op)), f) >= 4.5, "AC", f".banner .marca small sobre {b} ({tema}) com opacity {op}")
         for a, b in TEXTO_45:
             x, y = cor(f"var({a})", *cam), cor(f"var({b})", *cam)
             if exige(x and y, "AC", f"{a}/{b} não resolvem ({tema})"):

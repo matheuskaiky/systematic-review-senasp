@@ -359,7 +359,7 @@ def test_rota_da_metodologia_filtra_pela_regra_do_pedido(clientes, monkeypatch):
 # ---------------- uma regra so nos modelos ----------------
 SO_DE_QUEM_VE_CHAMADAS = {"execucao.html", "execucoes.html", "chamadas.html", "chamada.html", "comparar.html"}
 # links de uma página para a sua própria rota (as abas da Nova execução): quem vê a página já pode abri-la
-PROPRIA_ROTA = {"execucao_paga_nova.html": "/execucoes-pagas/nova"}
+PROPRIA_ROTA = {"execucao_paga_nova.html": "/nova-execucao"}
 
 
 def _sem_marcas(texto):

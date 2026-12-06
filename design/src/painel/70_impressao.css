@@ -10,8 +10,6 @@
   .ajuda-termo, .ajuda-balao, .escopo-guia, progress.progresso, .campo-mostrar { display: none !important; }
   /* faixa do banco: sem fundo (economiza tinta), contorno inteiro, texto escuro */
   .banner { background: none; color: var(--texto); border: 1px solid var(--borda-controle); border-radius: var(--raio-sm); padding: var(--esp-1) var(--esp-3); }
-  .banner-detalhe { opacity: 1; background: none; border: 1px solid var(--borda-controle); }
-  .banner strong::before { display: none; }
   .layout { display: block; min-height: 0; background: none; }
   main { max-width: none; width: auto; padding: var(--esp-3) 0 0; }
   main::before, main::after { display: none; }

@@ -25,7 +25,7 @@ from test_painel import demo  # noqa: F401
 
 SENHA = "senha-de-teste-123"
 DADOS_REAIS = (Path(__file__).resolve().parents[1] / "data").resolve()
-URL = "/execucoes-pagas/nova"
+URL = "/nova-execucao"
 TERMOS = {"LA1": "consulta um", "LA2": "consulta dois", "LB1": "consulta tres"}
 CONJ = {"LA1": "A", "LA2": "A", "LB1": "B"}
 CFG = ConfigExecucaoPaga(True, 5.0, 50.0, 10.0)
@@ -123,7 +123,7 @@ def _kpis(t):
 
 
 def _forms(t):
-    return re.findall(r'<form method="post" action="/execucoes-pagas/nova">(.*?)</form>', t, re.S)
+    return re.findall(r'<form method="post" action="/nova-execucao">(.*?)</form>', t, re.S)
 
 
 # ---------------------------------------------------------------- domínio: motivo da concessão

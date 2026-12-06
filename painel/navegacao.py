@@ -161,7 +161,7 @@ def grupos(caminho, em_fila=False, admin=False, banco="real", pode=None, dados_e
             for item in itens:
                 itens_iter.append(item)
                 if item[0] == "/termos":
-                    itens_iter.append(("/execucoes-pagas/nova", "Nova execução", "/execucoes-pagas/nova", ()))
+                    itens_iter.append(("/nova-execucao", "Nova execução", "/nova-execucao", ()))
         else:
             itens_iter = itens
         marcados = []

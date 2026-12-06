@@ -294,23 +294,14 @@ hr { border: 0; border-top: 1px solid var(--borda); margin: var(--esp-6) 0; }
 /* ===== Faixa do banco, estrutura da página, barra lateral, topo da página ===== */
 .banner { --bn-texto: var(--texto-banner); --bn-borda: rgba(255, 255, 255, .35); --bn-fundo-botao: rgba(255, 255, 255, .1); --bn-fundo-botao-hover: rgba(255, 255, 255, .22);
   position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: var(--esp-3); min-height: 2.75rem; padding: 0 var(--esp-5); font-size: var(--fs-sm); color: var(--bn-texto); }
-.banner strong { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .banner-real, .banner-vies { --bn-texto: var(--texto); --bn-borda: var(--borda-controle); --bn-fundo-botao: var(--superficie); --bn-fundo-botao-hover: var(--superficie-subtil);
   background: var(--superficie); color: var(--texto); border-bottom: 1px solid var(--borda); }
 .banner-simulado { background: var(--banner-simulado); color: var(--texto-banner); }
 .banner-demo { background: var(--banner-demo); color: var(--texto-banner); }
-.banner-ponto { flex: none; width: 8px; height: 8px; border-radius: var(--raio-pilula); }
-.banner-real .banner-ponto { background: var(--acento-solido); }
-.banner-vies .banner-ponto { background: var(--ok); }
-.banner-detalhe { opacity: .88; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--fonte-mono); font-size: var(--fs-xs); padding: .1rem .6rem; border-radius: var(--raio-pilula); background: var(--bn-fundo-botao); }
-html.icones-ok .banner strong::before { display: inline-block; vertical-align: -.15em; margin-right: .45rem; font-family: var(--fonte-icones); font-weight: 400; font-size: 1.2em; line-height: 1; content: "\e036"; content: "\e036" / ""; }
-html.icones-ok .banner-real strong::before, html.icones-ok .banner-vies strong::before { content: none; }
-html.icones-ok .banner-demo strong::before { content: "\e033"; content: "\e033" / ""; }
-html.icones-ok .banner-simulado strong::before { content: "\e069"; content: "\e069" / ""; }
 
 /* botão de tema, dentro da faixa do banco (fora do nav) */
 .menu-alternar { display: inline-grid; place-items: center; flex: none; width: var(--altura-controle); height: var(--altura-controle); padding: 0; cursor: pointer; border-radius: var(--raio-pilula);
-  border: 1px solid var(--bn-borda); background: var(--bn-fundo-botao); color: var(--bn-texto); font: inherit; line-height: 1; }
+  border: 0; background: none; color: var(--bn-texto); font: inherit; line-height: 1; }
 .menu-alternar:hover { background: var(--bn-fundo-botao-hover); }
 .menu-alternar:focus-visible { outline-color: var(--bn-texto); }
 .menu-alternar-icone { position: relative; display: block; width: .95rem; height: .8rem; border: 1.5px solid currentColor; border-radius: var(--raio-xs); }
@@ -417,7 +408,7 @@ main { --pad-x: max(clamp(var(--esp-4), 2.6vw, 2.25rem), calc((100% - var(--larg
 .menu-lista a[href='/buscar-texto'] { --mi: "\e029"; --mi-f: "\e02a"; --mt-fundo: var(--menu-petroleo-fundo); --mt-tx: var(--menu-petroleo-tx); --mt-solido: var(--menu-petroleo-solido); }
 .menu-lista a[href='/literatura/buscar'] { --mi: "\e0da"; --mi-f: "\e0db"; --mt-fundo: var(--menu-rosa-fundo); --mt-tx: var(--menu-rosa-tx); --mt-solido: var(--menu-rosa-solido); }
 .menu-lista a[href='/termos'] { --mi: "\e131"; --mi-f: "\e132"; --mt-fundo: var(--menu-rosa-fundo); --mt-tx: var(--menu-rosa-tx); --mt-solido: var(--menu-rosa-solido); }
-.menu-lista a[href='/execucoes-pagas/nova'] { --mi: "\e167"; --mi-f: "\e168"; --mt-fundo: var(--menu-rosa-fundo); --mt-tx: var(--menu-rosa-tx); --mt-solido: var(--menu-rosa-solido); }
+.menu-lista a[href='/nova-execucao'] { --mi: "\e167"; --mi-f: "\e168"; --mt-fundo: var(--menu-rosa-fundo); --mt-tx: var(--menu-rosa-tx); --mt-solido: var(--menu-rosa-solido); }
 .menu-lista a[href='/execucoes'] { --mi: "\e02c"; --mi-f: "\e02d"; --mt-fundo: var(--menu-ambar-fundo); --mt-tx: var(--menu-ambar-tx); --mt-solido: var(--menu-ambar-solido); }
 .menu-lista a[href='/chamadas'] { --mi: "\e02f"; --mi-f: "\e030"; --mt-fundo: var(--menu-ambar-fundo); --mt-tx: var(--menu-ambar-tx); --mt-solido: var(--menu-ambar-solido); }
 .menu-lista a[href='/metodologia'] { --mi: "\e032"; --mi-f: "\e033"; --mt-fundo: var(--menu-cobalto-fundo); --mt-tx: var(--menu-cobalto-tx); --mt-solido: var(--menu-cobalto-solido); }
@@ -453,7 +444,7 @@ main { --pad-x: max(clamp(var(--esp-4), 2.6vw, 2.25rem), calc((100% - var(--larg
 .layout:has(.menu-lista a[href='/literatura/triagem'][aria-current="page"]),
 .layout:has(.menu-lista a[href='/literatura/buscar'][aria-current="page"]),
 .layout:has(.menu-lista a[href='/termos'][aria-current="page"]),
-.layout:has(.menu-lista a[href='/execucoes-pagas/nova'][aria-current="page"]) { --tom-tx: var(--tom-rosa-tx); --tom-fundo: var(--tom-rosa-fundo); --tom-borda: var(--tom-rosa-borda); --tom-solido: var(--tom-rosa-solido); --tom-solido-tx: var(--tom-rosa-solido-tx); }
+.layout:has(.menu-lista a[href='/nova-execucao'][aria-current="page"]) { --tom-tx: var(--tom-rosa-tx); --tom-fundo: var(--tom-rosa-fundo); --tom-borda: var(--tom-rosa-borda); --tom-solido: var(--tom-rosa-solido); --tom-solido-tx: var(--tom-rosa-solido-tx); }
 .layout:has(.menu-lista a[href='/observatorio'][aria-current="page"]),
 .layout:has(.menu-lista a[href='/analises'][aria-current="page"]),
 .layout:has(.menu-lista a[href='/triagem-escopo'][aria-current="page"]),
@@ -467,7 +458,7 @@ main { --pad-x: max(clamp(var(--esp-4), 2.6vw, 2.25rem), calc((100% - var(--larg
 /* telas estreitas: a marca no topo e três grupos recolhíveis; só o da página atual vem aberto e seus links viram uma fileira que quebra linha */
 @media (max-width: 900px) {
   .layout { grid-template-columns: minmax(0, 1fr); align-content: start; background: none; }
-  .banner-detalhe { display: none; }
+  .banner .marca small { display: none; }
   .menu { position: static; max-height: none; flex-direction: row; align-items: center; overflow-x: auto; scrollbar-width: none; padding: var(--esp-2) var(--esp-3); gap: var(--esp-1); background: var(--menu-fundo); border-bottom: 1px solid var(--menu-borda); }
   .menu::after { display: none; }
   .menu .marca { display: none; }
@@ -506,7 +497,7 @@ main { --pad-x: max(clamp(var(--esp-4), 2.6vw, 2.25rem), calc((100% - var(--larg
 .banner .form-sair button { min-height: var(--altura-controle); padding: 0 var(--esp-2); border: 0; background: none; color: var(--bn-texto); font: inherit; text-decoration: underline; cursor: pointer; }
 /* telas estreitas: uma barra só (nome com reticências e tema); a conta numa fileira que rola, abaixo (depois das regras da conta) */
 @media (max-width: 900px) {
-  .banner > strong { flex: 1 1 0; }
+  .banner > .marca { flex: 1 1 0; }
   .banner .conta { order: 3; flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; margin: 0; scrollbar-width: none; }
   .banner .conta > * { flex: none; }
 }
@@ -516,12 +507,19 @@ main { --pad-x: max(clamp(var(--esp-4), 2.6vw, 2.25rem), calc((100% - var(--larg
 }
 @media (min-width: 901px) {
   .banner { flex-wrap: nowrap; }
-  .banner > strong { flex: 0 2 auto; }
-  .banner-detalhe { flex: 0 1 auto; }
+  .banner > .marca { flex: 0 2 auto; }
   .banner .conta { flex: 0 1 auto; flex-wrap: nowrap; white-space: nowrap; min-width: 0; }
   .banner .conta > a:not(.conta-nome), .banner .form-sair { flex: none; }
   .banner .conta-nome { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+/* a marca na faixa do topo (D214): ícone, nome e "UFPI · SENASP" numa linha; nos bancos de teste, um selo ao lado */
+.banner .marca { position: relative; display: block; min-width: 0; padding: 0 0 0 2rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--bn-texto); text-decoration: none; font-family: var(--fonte-titulo); font-size: var(--fs-md); font-weight: 600; line-height: 1.5rem; }
+.banner .marca br { display: none; }
+.banner .marca small { margin-left: .5rem; font-family: var(--fonte-base); font-size: var(--fs-xs); font-weight: 600; opacity: .72; }
+.banner .marca::before { content: ""; position: absolute; left: 0; top: 50%; width: 1.5rem; height: 1.5rem; transform: translateY(-50%); }
+html.icones-ok .banner .marca::before { content: "\e000"; content: "\e000" / ""; display: grid; place-items: center; font-family: var(--fonte-icones); font-size: 1.35rem; line-height: 1; color: var(--acento-solido); }
+html.icones-ok .banner-demo .marca::before, html.icones-ok .banner-simulado .marca::before { color: inherit; }
+.banner .banner-teste { flex: none; color: var(--texto); }
 
 /* ===== Componentes: cartões, indicadores, avisos, selos, botões, tabelas, filtros, listas, fichas ===== */
 
@@ -1578,7 +1576,6 @@ body:has(.layout-entrada) { display: flex; flex-direction: column; min-height: 1
 
 /* ---- cartão de entrada ---- */
 .layout-entrada main { display: grid; align-content: center; justify-items: center; gap: var(--esp-3); padding: var(--esp-3) clamp(var(--esp-4), 4vw, 3.5rem) var(--esp-4); }
-.banner-detalhe:empty { display: none; }   /* a faixa do banco na entrada não mostra o caminho do arquivo do banco */
 
 .entrada-cartao { width: min(100%, 28rem); margin: 0; padding: var(--esp-6) var(--esp-6) var(--esp-5); background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio-lg); box-shadow: var(--sombra-alta); }
 /* título da entrada */
@@ -1688,8 +1685,6 @@ html.icones-ok .entrada-formulario .botao[type="submit"]::after { content: "\e04
   .ajuda-termo, .ajuda-balao, .escopo-guia, progress.progresso, .campo-mostrar { display: none !important; }
   /* faixa do banco: sem fundo (economiza tinta), contorno inteiro, texto escuro */
   .banner { background: none; color: var(--texto); border: 1px solid var(--borda-controle); border-radius: var(--raio-sm); padding: var(--esp-1) var(--esp-3); }
-  .banner-detalhe { opacity: 1; background: none; border: 1px solid var(--borda-controle); }
-  .banner strong::before { display: none; }
   .layout { display: block; min-height: 0; background: none; }
   main { max-width: none; width: auto; padding: var(--esp-3) 0 0; }
   main::before, main::after { display: none; }

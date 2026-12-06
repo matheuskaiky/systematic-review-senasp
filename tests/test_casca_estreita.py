@@ -59,7 +59,7 @@ def test_menu_estreito_em_fileira_que_rola():
 def test_barra_estreita_depois_das_regras_da_conta():
     c = css()
     ultimo = next(x for x in blocos_estreitos() if ".banner .conta {" in x)     # o bloco proprio da barra, depois das regras da conta
-    assert regra(ultimo, ".banner > strong") == "flex: 1 1 0;"
+    assert regra(ultimo, ".banner > .marca") == "flex: 1 1 0;"
     conta = regra(ultimo, ".banner .conta")
     for decl in ("order: 3", "flex: 1 0 100%", "flex-wrap: nowrap", "overflow-x: auto"):
         assert decl in conta, decl
@@ -95,8 +95,8 @@ def celular(navegador, request):  # noqa: F811
         assert pg.goto(base + caminho, wait_until="networkidle").status == 200, caminho
         pg.wait_for_function("document.documentElement.classList.contains('icones-ok')", timeout=5000)
         saida[caminho] = pg.evaluate(MEDIR)
-    demo_inteira = pg.evaluate("""() => { const s = document.querySelector('.banner > strong'); s.textContent = 'DEMONSTRAÇÃO (dados fictícios)';
-      return s.scrollWidth <= s.clientWidth; }""")
+    demo_inteira = pg.evaluate("""() => { const s = document.querySelector('.banner .marca');
+      return s.scrollWidth <= s.clientWidth; }""")                         # a marca cabe inteira no celular
     ctx.close()
     return saida, demo_inteira
 

@@ -17,7 +17,7 @@ from test_pagina_execucao_paga_nova import _conceder, _entrar, _montar, _nunca_a
 from test_previa_execucao_paga import (CODIGO, T_FORMULARIO_INVALIDO, _csrf, _estimativa, _pedidos, _postar, _recusado,
                                        _texto)
 
-URL = "/execucoes-pagas/nova"
+URL = "/nova-execucao"
 TRIAGEM = PC.OpcoesTriagem(fontes=("artigos", "referencias"), lote_maximo=25, lote_padrao=10, max_custo_padrao_usd=0.5)
 BASE = ["triar-escopo", "--banco", "vies"]
 
@@ -35,7 +35,7 @@ def _cartao(csrf, desativado=False):
     d = " disabled" if desativado else ""
     return f"""<section class="cartao ep-cartao">
   <h2>Triagem de escopo</h2>
-  <form method="post" action="/execucoes-pagas/nova">
+  <form method="post" action="/nova-execucao">
     <input type="hidden" name="csrf" value="{csrf}">
     <input type="hidden" name="comando" value="triar-escopo">
     <fieldset class="ep-opcoes">

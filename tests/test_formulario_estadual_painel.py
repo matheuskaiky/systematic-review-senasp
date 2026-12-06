@@ -23,7 +23,7 @@ from test_pagina_execucao_paga_nova import _conceder, _entrar, _montar, _nunca_a
 from test_previa_execucao_paga import (CODIGO, T_FORMULARIO_INVALIDO, _csrf, _estimativa, _pedidos, _postar, _recusado,
                                        _texto)
 
-URL = "/execucoes-pagas/nova"
+URL = "/nova-execucao"
 ESTADUAL = PC.OpcoesEstadual(bancos=("vies",), ufs=("AC", "PI", "SP"), tecnologias=("reconhecimento_facial", "leitura_placas"),
                              perfis=("oficial", "geral"))
 BASE = ["busca-web", "--banco", "vies"]
@@ -51,7 +51,7 @@ def _cartao(csrf, desativado=False):
     d = " disabled" if desativado else ""
     return f"""<section class="cartao ep-cartao">
   <h2>Busca estadual na web</h2>
-  <form method="post" action="/execucoes-pagas/nova">
+  <form method="post" action="/nova-execucao">
     <input type="hidden" name="csrf" value="{csrf}">
     <input type="hidden" name="comando" value="busca-web">
     <fieldset class="ep-opcoes">

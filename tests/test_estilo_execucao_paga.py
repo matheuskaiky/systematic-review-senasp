@@ -74,7 +74,7 @@ def _pagina_com_css(demo, tmp_path):
     cli, contas, ids, _ = _montar(demo, tmp_path)
     _conceder(contas, ids["maria"])
     _entrar(cli, "maria")
-    r = cli.get("/execucoes-pagas/nova")
+    r = cli.get("/nova-execucao")
     assert r.status_code == 200
     css = PUBLICADA.read_text(encoding="utf-8")
     corpo = re.sub(r'<link[^>]+rel="stylesheet"[^>]*>', "", r.text)

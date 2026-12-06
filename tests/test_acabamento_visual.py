@@ -29,7 +29,7 @@ def _estreito():
 
 # ---------- C1: barra e menu compactos em telas estreitas ----------
 @pytest.mark.parametrize("seletor, propriedade, valor", [
-    (".banner-detalhe", "display", "none"),
+    (".banner .marca small", "display", "none"),
     (".menu-grupo > summary", "min-height", "2.25rem"),
     (".menu-lista a", "min-height", "2.25rem"),
     (".menu-lista a", "padding", "0 .8rem"),
@@ -40,9 +40,9 @@ def test_menu_compacto_no_estreito(seletor, propriedade, valor):
     assert _estreito()[seletor][propriedade] == valor
 
 
-def test_no_desktop_o_detalhe_tecnico_e_os_icones_do_menu_continuam():
+def test_no_desktop_o_subtitulo_da_marca_e_os_icones_do_menu_continuam():
     regras = _regras(_css("painel.css"))
-    assert regras[".banner-detalhe"].get("display") != "none"
+    assert regras[".banner .marca small"].get("display") != "none"
     assert regras.get(".menu-lista a::before", {}).get("display") != "none"
 
 

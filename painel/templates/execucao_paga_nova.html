@@ -14,7 +14,7 @@
   {% endif %}
 </div>
 {% if triagem %}
-<nav class="abas" aria-label="Tipo de execução"><a href="/execucoes-pagas/nova?aba=busca"{% if aba == "busca" %} aria-current="true"{% endif %}>Busca de artigos</a><a href="/execucoes-pagas/nova?aba=triagem"{% if aba == "triagem" %} aria-current="true"{% endif %}>Triagem</a></nav>
+<nav class="abas" aria-label="Tipo de execução"><a href="/nova-execucao?aba=busca"{% if aba == "busca" %} aria-current="true"{% endif %}>Busca de artigos</a><a href="/nova-execucao?aba=triagem"{% if aba == "triagem" %} aria-current="true"{% endif %}>Triagem</a></nav>
 {% endif %}
 {% macro run_link(run) %}{% if pode_seguir("/execucoes/" ~ run) %}<a href="/execucoes/{{ run }}"><code>{{ run }}</code></a>{% else %}<code>{{ run }}</code>{% endif %}{% endmacro %}{% macro campo_de(execucoes, legenda) %}<fieldset class="ep-opcoes"><legend>{{ legenda }}</legend>{% for e in execucoes %}<label class="ep-opcao"><input type="checkbox" name="de" value="{{ e.run_id }}"{% if motivo %} disabled{% endif %}><span class="ep-termo">{{ e.run_id }}</span><span>{{ e.comando }} · terminada em {{ fmt.data_hora(e.finalizado_em) }}</span></label>{% endfor %}</fieldset>{% endmacro %}{% macro campo_ufs() %}<fieldset class="ep-opcoes">
       <legend>UFs (marque ao menos uma; enquanto não houver protocolo final de busca, poucas por vez)</legend>
@@ -56,7 +56,7 @@
 {% if aba != "triagem" %}
 <section class="cartao ep-cartao">
   <h2>Busca acadêmica (Google Scholar)</h2>
-  <form method="post" action="/execucoes-pagas/nova">
+  <form method="post" action="/nova-execucao">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <input type="hidden" name="comando" value="academico">
     <fieldset class="ep-opcoes">
@@ -74,7 +74,7 @@
 </section>
 <section class="cartao ep-cartao">
   <h2>Busca de literatura na web</h2>
-  <form method="post" action="/execucoes-pagas/nova">
+  <form method="post" action="/nova-execucao">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <input type="hidden" name="comando" value="buscar-literatura">
     <fieldset class="ep-opcoes">
@@ -93,7 +93,7 @@
 {% if estadual %}
 <section class="cartao ep-cartao">
   <h2>Busca estadual na web</h2>
-  <form method="post" action="/execucoes-pagas/nova">
+  <form method="post" action="/nova-execucao">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <input type="hidden" name="comando" value="busca-web">
     {{ campos_estaduais() }}
@@ -103,7 +103,7 @@
 </section>
 <section class="cartao ep-cartao">
   <h2>Busca, download e classificação por UF</h2>
-  <form method="post" action="/execucoes-pagas/nova">
+  <form method="post" action="/nova-execucao">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <input type="hidden" name="comando" value="pipeline-uf">
     {{ campos_estaduais() }}
@@ -114,7 +114,7 @@
 </section>
 <section class="cartao ep-cartao">
   <h2>Download das páginas</h2>
-  <form method="post" action="/execucoes-pagas/nova">
+  <form method="post" action="/nova-execucao">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <input type="hidden" name="comando" value="baixar">
     {% if entrada_baixar %}{{ campo_de(entrada_baixar, "Execuções de entrada (buscas estaduais concluídas; marque ao menos uma)") }}{% else %}<p class="vazio">Nenhuma execução concluída serve de entrada para esta etapa.</p>{% endif %}
@@ -126,7 +126,7 @@
 </section>
 <section class="cartao ep-cartao">
   <h2>Classificação das páginas</h2>
-  <form method="post" action="/execucoes-pagas/nova">
+  <form method="post" action="/nova-execucao">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <input type="hidden" name="comando" value="classificar">
     {% if entrada_classificar %}{{ campo_de(entrada_classificar, "Execuções de entrada (downloads concluídos; marque ao menos uma)") }}{% else %}<p class="vazio">Nenhuma execução concluída serve de entrada para esta etapa.</p>{% endif %}
@@ -142,7 +142,7 @@
 {% if triagem and aba == "triagem" %}
 <section class="cartao ep-cartao">
   <h2>Triagem de escopo</h2>
-  <form method="post" action="/execucoes-pagas/nova">
+  <form method="post" action="/nova-execucao">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <input type="hidden" name="comando" value="triar-escopo">
     <fieldset class="ep-opcoes">

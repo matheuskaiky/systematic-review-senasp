@@ -50,7 +50,7 @@ def _csrf(cli):
 
 
 def _previa(p, termos="LA1"):
-    resp = p.cli.post("/execucoes-pagas/nova", data={"csrf": _csrf(p.cli), "comando": "academico", "termos": termos},
+    resp = p.cli.post("/nova-execucao", data={"csrf": _csrf(p.cli), "comando": "academico", "termos": termos},
                       follow_redirects=False)
     assert resp.status_code == 200, resp.text[:300]
     return resp
@@ -95,7 +95,7 @@ def test_sem_termo_ativo_estima_so_com_os_argumentos(p):
     c.execute("UPDATE termos_cadastro SET arquivado = 1")
     c.commit()
     c.close()
-    resp = p.cli.post("/execucoes-pagas/nova", data={"csrf": _csrf(p.cli), "comando": "academico"}, follow_redirects=False)
+    resp = p.cli.post("/nova-execucao", data={"csrf": _csrf(p.cli), "comando": "academico"}, follow_redirects=False)
     assert (resp.status_code, [kw for _, kw in p.chamadas]) == (200, [{}])        # nenhum termo ativo: como antes
 
 

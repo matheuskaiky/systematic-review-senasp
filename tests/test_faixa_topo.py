@@ -1,5 +1,5 @@
-"""Faixa do topo numa linha só em telas de computador: com o botão do menu lateral, o nome longo da pesquisa, o detalhe do
-banco e os links da conta, o botão de tema não pode cair para uma segunda linha (o nome pode ser encurtado com reticências)."""
+"""Faixa do topo numa linha só em telas de computador: com o botão do menu lateral, a marca e os links da conta, o botão de
+tema não pode cair para uma segunda linha."""
 import socket
 import threading
 import time
@@ -10,8 +10,6 @@ from test_painel import demo  # noqa: F401
 from test_matriz_painel import _montar
 from test_autenticacao import _entrar  # noqa: F401
 
-TITULO_LONGO = "Viés Algorítmico e Inteligência Artificial na Segurança Pública"
-DETALHE_LONGO = "busca.db · comandos: acrescente --banco vies"
 
 
 def _porta_livre():
@@ -64,14 +62,10 @@ def test_faixa_numa_linha_so(navegador, largura, recolhido):
     pg = ctx.new_page()
     pg.goto(base + "/literatura/matriz")
     assert pg.locator("a.conta-admin").count() == 1                             # logado como Administrador: faixa completa
-    # o pior caso real: o nome e o detalhe do banco do viés
-    pg.evaluate("""([t, d]) => {
-        const s = document.querySelector('.banner > strong'); s.textContent = t;
-        let e = document.querySelector('.banner-detalhe'); e.textContent = d; }""", [TITULO_LONGO, DETALHE_LONGO])
     pg.wait_for_timeout(50)
     topo = lambda sel: pg.locator(sel).bounding_box()["y"]                       # noqa: E731
     referencia = topo("button[data-menu-alternar]")
-    for sel in (".banner > strong", "a.conta-admin", ".form-sair button", "button[data-tema-alternar]"):
+    for sel in (".banner > .marca", "a.conta-admin", ".form-sair button", "button[data-tema-alternar]"):
         caixa = pg.locator(sel).bounding_box()
         assert caixa is not None and abs((caixa["y"] + caixa["height"] / 2) - (referencia + 16)) <= 6, (sel, largura)
     assert pg.locator(".banner").bounding_box()["height"] <= 56

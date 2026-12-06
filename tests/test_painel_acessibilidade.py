@@ -341,10 +341,10 @@ def test_contraste_de_selos_de_resultado_e_banners(indice, nome):
         fundo, texto = _cor(tema, f"{banner}|background"), _cor(tema, f"{banner}|color")
         if contraste(texto, fundo) < 4.5:
             ruins.append(f"{banner}: {contraste(texto, fundo):.2f}")
-        opacidade = float(regras[".banner-detalhe"]["opacity"])
+        opacidade = float(regras[".banner .marca small"]["opacity"])
         mistura = _misturar(texto, fundo, opacidade)
         if contraste(mistura, fundo) < 4.5:
-            ruins.append(f"{banner} .banner-detalhe: {contraste(mistura, fundo):.2f}")
+            ruins.append(f"{banner} .marca small: {contraste(mistura, fundo):.2f}")
     assert not ruins, f"tema {nome}: " + "; ".join(ruins)
 
 

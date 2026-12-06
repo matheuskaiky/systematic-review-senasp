@@ -109,7 +109,7 @@ def _recusar(monkeypatch):
 def test_previa(p, monkeypatch, login, esperado):
     _entrar(p.cli, login)
     _recusar(monkeypatch)
-    r = p.cli.post("/execucoes-pagas/nova", data={"csrf": _csrf(p.cli), "comando": "academico"}, follow_redirects=False)
+    r = p.cli.post("/nova-execucao", data={"csrf": _csrf(p.cli), "comando": "academico"}, follow_redirects=False)
     assert r.status_code == 200
     assert _lista(r, "motivos-da-previa") == esperado
     if login == "rui":
@@ -120,7 +120,7 @@ def test_previa(p, monkeypatch, login, esperado):
                                              ("rui", [PESSOA, CURTO, EP.M_EM_ANDAMENTO])])
 def test_confirmacao(p, monkeypatch, login, esperado):
     _entrar(p.cli, login)
-    r = p.cli.post("/execucoes-pagas/nova", data={"csrf": _csrf(p.cli), "comando": "academico"}, follow_redirects=False)
+    r = p.cli.post("/nova-execucao", data={"csrf": _csrf(p.cli), "comando": "academico"}, follow_redirects=False)
     pid = re.search(r'name="pedido" value="([0-9]+)"', r.text).group(1)
     _recusar(monkeypatch)                                    # o teto estoura entre a prévia e a confirmação
     r = p.cli.post("/execucoes-pagas/confirmar", data={"csrf": _csrf(p.cli), "pedido": pid, "codigo": CODIGO},

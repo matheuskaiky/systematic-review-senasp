@@ -1,6 +1,7 @@
-"""Faixa do topo: o nome da pesquisa aparece para todos; o arquivo do banco, "somente leitura" e a dica `--banco vies` so para
-quem entrou com ver_chamadas (com o login desligado, como antes). Demonstracao, simulacao e paginas de erro seguem a mesma regra.
-Os dois nomes e a regra sao um so lugar cada um, usados tambem pela Visao Geral."""
+"""Faixa do topo (D214): a marca "IA na Segurança Pública / UFPI · SENASP" aparece para todos, em todas as páginas, e nada
+mais do banco: nem o nome da pesquisa, nem o arquivo, nem "somente leitura"; nos bancos de demonstração e simulado, um selo ao
+lado da marca. O nome da pesquisa continua na Visão Geral, de um lugar só. A regra de quem vê detalhes técnicos continua valendo
+para os outros lugares que a usam."""
 import re
 import shutil
 
@@ -70,26 +71,22 @@ def _cliente(app, contas, contas_db, quem):
     return cli
 
 
+MARCA = '<a class="marca" href="/">IA na Segurança Pública<br><small>UFPI · SENASP</small></a>'
+
+
 def _faixa(html):
     return html[html.index('<header class="banner'):html.index("</header>")]
 
 
-def _forte(html):
-    return re.search(r"<strong>(.*?)</strong>", _faixa(html)).group(1)
-
-
-def _detalhe(html):
-    return re.search(r'<span class="banner-detalhe">(.*?)</span>', _faixa(html)).group(1)
-
-
-def _detalhe_completo(banco, somente_leitura):
-    return "demo.db" + (" · somente leitura" if somente_leitura else "")
-
-
-def _sem_detalhe(html):
+def _so_a_marca(html, selo=None):
+    """A faixa traz a marca uma vez e, nos bancos de teste, o selo; nada do banco nem do nome da pesquisa."""
     f = _faixa(html)
-    assert _detalhe(html) == ""
-    assert "demo.db" not in f and "somente leitura" not in f and "--banco vies" not in f
+    assert f.count(MARCA) == 1, f
+    assert "demo.db" not in f and "busca.db" not in f and "somente leitura" not in f and "--banco vies" not in f
+    assert "banner-detalhe" not in f and "banner-ponto" not in f and "<strong>" not in f
+    assert NOMES["real"] not in f and NOMES["vies"] not in f
+    selos = re.findall(r'<span class="selo banner-teste">(.*?)</span>', f)
+    assert selos == ([selo] if selo else []), selos
 
 
 # ---------------- os nomes e a regra ----------------
@@ -120,7 +117,7 @@ def test_ve_detalhes_tecnicos_segue_a_regra_de_permissao(monkeypatch):
     assert vistos == ["ver_chamadas"]
 
 
-# ---------------- faixa por quem ve ----------------
+# ---------------- faixa por quem ve: a mesma para todos ----------------
 @pytest.mark.parametrize("quem", list(QUEM))
 @pytest.mark.parametrize("somente_leitura", [False, True])
 @pytest.mark.parametrize("nome_banco", ["real", "vies"])
@@ -131,64 +128,49 @@ def test_faixa_por_quem_ve(demo, tmp_path, nome_banco, somente_leitura, quem):  
         cli = TestClient(_painel(demo, tmp_path, nome_banco, somente_leitura=True)[0], cookies=cli.cookies)
     h = cli.get("/sobre").text
     assert f'<header class="banner banner-{nome_banco}" role="banner">' in h
-    assert _forte(h) == NOMES[nome_banco]
-    if QUEM[quem][2]:
-        assert _detalhe(h) == _detalhe_completo(nome_banco, somente_leitura)
-    else:
-        _sem_detalhe(h)
+    _so_a_marca(h)
 
 
 @pytest.mark.parametrize("quem", ["anonimo", "leitor", "revisor", "administrador"])
-def test_visao_geral_tem_o_mesmo_nome_da_faixa(demo, tmp_path, quem):  # noqa: F811
+def test_visao_geral_mantem_o_nome_da_pesquisa(demo, tmp_path, quem):  # noqa: F811
     app, contas, contas_db = _painel(demo, tmp_path)
     h = _cliente(app, contas, contas_db, quem).get("/").text
-    assert _forte(h) == NOMES["real"] and h.count(NOMES["real"]) >= 2      # faixa e titulo da identificacao
-    if QUEM[quem][2]:
-        assert _detalhe(h) == "demo.db"
-    else:
-        _sem_detalhe(h)
+    _so_a_marca(h)
+    assert NOMES["real"] in h[h.index("</header>"):]                         # titulo da identificacao
 
 
 @pytest.mark.parametrize("caminho", ["/", "/sobre"])
-def test_sem_login_a_faixa_continua_completa(demo, tmp_path, caminho):  # noqa: F811
+def test_sem_login_a_faixa_e_a_mesma(demo, tmp_path, caminho):  # noqa: F811
     app, _, _ = _painel(demo, tmp_path, autenticacao=False)
-    h = TestClient(app).get(caminho).text
-    assert _forte(h) == NOMES["real"] and _detalhe(h) == "demo.db"
+    _so_a_marca(TestClient(app).get(caminho).text)
 
 
-@pytest.mark.parametrize("nome_banco,rotulo", [("demo", "DEMONSTRAÇÃO (dados fictícios)"), ("simulado", "SIMULADO")])
-def test_demonstracao_e_simulacao_mantem_o_rotulo(demo, tmp_path, nome_banco, rotulo):  # noqa: F811
+@pytest.mark.parametrize("nome_banco,selo", [("demo", "Demonstração"), ("simulado", "Simulado")])
+def test_demonstracao_e_simulacao_tem_o_selo(demo, tmp_path, nome_banco, selo):  # noqa: F811
     app, _, _ = _painel(demo, tmp_path / "local", nome_banco, autenticacao=False)
     h = TestClient(app).get("/sobre").text
     assert f'<header class="banner banner-{nome_banco}" role="banner">' in h
-    assert _forte(h) == rotulo and _detalhe(h) == "demo.db"
+    _so_a_marca(h, selo)
     app, contas, contas_db = _painel(demo, tmp_path / "login", nome_banco)
-    h = _cliente(app, contas, contas_db, "anonimo").get("/sobre").text
-    assert _forte(h) == rotulo
-    _sem_detalhe(h)
-    h = _cliente(app, contas, contas_db, "administrador").get("/sobre").text
-    assert _forte(h) == rotulo and _detalhe(h) == "demo.db"
+    for quem in ("anonimo", "administrador"):
+        _so_a_marca(_cliente(app, contas, contas_db, quem).get("/sobre").text, selo)
 
 
-# ---------------- paginas de erro ----------------
+# ---------------- paginas de erro e estados raros: a mesma faixa ----------------
 @pytest.mark.parametrize("quem,caminho,status", [
     ("administrador", "/nao-existe", 404),
     ("leitor", "/chamadas", 403),
     ("revisor", "/admin/usuarios", 403),
 ])
-def test_paginas_de_erro_seguem_a_regra(demo, tmp_path, quem, caminho, status):  # noqa: F811
+def test_paginas_de_erro_tem_a_marca(demo, tmp_path, quem, caminho, status):  # noqa: F811
     app, contas, contas_db = _painel(demo, tmp_path)
     r = _cliente(app, contas, contas_db, quem).get(caminho, follow_redirects=False)
     assert r.status_code == status
-    assert _forte(r.text) == NOMES["real"]
-    if QUEM[quem][2]:
-        assert _detalhe(r.text) == "demo.db"
-    else:
-        _sem_detalhe(r.text)
+    _so_a_marca(r.text)
 
 
 @pytest.mark.parametrize("quem", ["anonimo", "administrador"])
-def test_banco_de_contas_ocupado_nao_mostra_detalhes(demo, tmp_path, monkeypatch, quem):  # noqa: F811
+def test_banco_de_contas_ocupado_tem_a_marca(demo, tmp_path, monkeypatch, quem):  # noqa: F811
     app, contas, contas_db = _painel(demo, tmp_path)
     cli = _cliente(app, contas, contas_db, quem)
 
@@ -198,55 +180,47 @@ def test_banco_de_contas_ocupado_nao_mostra_detalhes(demo, tmp_path, monkeypatch
     monkeypatch.setattr(contas, "usuario_da_sessao", ocupado)
     monkeypatch.setattr(contas, "permissoes_do_grupo", ocupado)
     r = cli.get("/sobre")
-    assert r.status_code == 503 and _forte(r.text) == NOMES["real"]
-    _sem_detalhe(r.text)
+    assert r.status_code == 503
+    _so_a_marca(r.text)
 
 
-@pytest.mark.parametrize("autenticacao,quem,detalhe", [
-    (False, None, "demo.db"),
-    (True, "anonimo", ""),
-    (True, "administrador", "demo.db"),
-])
-def test_painel_sem_banco_segue_a_regra(demo, tmp_path, autenticacao, quem, detalhe):  # noqa: F811
+@pytest.mark.parametrize("autenticacao,quem", [(False, None), (True, "anonimo"), (True, "administrador")])
+def test_painel_sem_banco_tem_a_marca(demo, tmp_path, autenticacao, quem):  # noqa: F811
     app, contas, contas_db = _painel(demo, tmp_path, autenticacao=autenticacao, sem_banco=True)
     cli = _cliente(app, contas, contas_db, quem) if quem else TestClient(app)
     r = cli.get("/")
-    assert r.status_code == 503 and _forte(r.text) == NOMES["real"] and _detalhe(r.text) == detalhe
+    assert r.status_code == 503
+    _so_a_marca(r.text)
 
 
-@pytest.mark.parametrize("autenticacao,quem,detalhe", [
-    (False, None, "demo.db"),             # login desligado vale antes do estado da requisicao
-    (True, "anonimo", ""),
-    (True, "administrador", ""),          # /static/ nao passa pelo controle de acesso: sem estado, nada aparece
-])
-def test_pagina_sem_estado_de_acesso_nao_mostra_detalhes(demo, tmp_path, autenticacao, quem, detalhe):  # noqa: F811
+@pytest.mark.parametrize("autenticacao,quem", [(False, None), (True, "anonimo"), (True, "administrador")])
+def test_pagina_sem_estado_de_acesso_tem_a_marca(demo, tmp_path, autenticacao, quem):  # noqa: F811
     app, contas, contas_db = _painel(demo, tmp_path, autenticacao=autenticacao)
     cli = _cliente(app, contas, contas_db, quem) if quem else TestClient(app)
     r = cli.get("/static/nao-existe.css")
-    assert r.status_code == 404 and _detalhe(r.text) == detalhe
+    assert r.status_code == 404
+    _so_a_marca(r.text)
 
 
 @pytest.mark.parametrize("campo", ["grupo", "permissoes"])
 @pytest.mark.parametrize("caminho", ["/sobre", "/nao-existe"])
-def test_grupo_ou_permissoes_nulos_nao_mostram_detalhes(demo, tmp_path, monkeypatch, campo, caminho):  # noqa: F811
+def test_grupo_ou_permissoes_nulos_tem_a_marca(demo, tmp_path, monkeypatch, campo, caminho):  # noqa: F811
     app, contas, contas_db = _painel(demo, tmp_path)
     adm = _cliente(app, contas, contas_db, "administrador")
     original = contas.usuario_da_sessao
     monkeypatch.setattr(contas, "usuario_da_sessao", lambda *a, **k: (lambda u: u and {**u, campo: None})(original(*a, **k)))
-    _sem_detalhe(adm.get(caminho, follow_redirects=False).text)
+    _so_a_marca(adm.get(caminho, follow_redirects=False).text)
 
 
-# ---------------- reuso: a faixa e a Visao Geral seguem o mesmo lugar ----------------
-def test_trocar_os_nomes_muda_a_faixa_e_a_visao_geral(demo, tmp_path, monkeypatch):  # noqa: F811
+# ---------------- reuso: o nome da pesquisa vem de um lugar so (agora so na Visao Geral) ----------------
+def test_trocar_os_nomes_muda_a_visao_geral_e_nao_a_faixa(demo, tmp_path, monkeypatch):  # noqa: F811
     monkeypatch.setattr(rotulos, "NOMES_PESQUISA", {"real": "Pesquisa R de teste", "vies": "Pesquisa V de teste"})
     assert _bloco(VG.montar(_real(), ADMIN), "identificacao")["titulo"] == "Pesquisa R de teste"
     assert _bloco(VG.montar(_vies(), ADMIN), "identificacao")["titulo"] == "Pesquisa V de teste"
     app, contas, contas_db = _painel(demo, tmp_path)
     h = _cliente(app, contas, contas_db, "anonimo").get("/").text
-    assert _forte(h) == "Pesquisa R de teste" and h.count("Pesquisa R de teste") >= 2 and NOMES["real"] not in h
-    app, contas, contas_db = _painel(demo, tmp_path / "vies", "vies")
-    h = _cliente(app, contas, contas_db, "anonimo").get("/sobre").text
-    assert _forte(h) == "Pesquisa V de teste" and NOMES["vies"] not in h
+    _so_a_marca(h)
+    assert "Pesquisa R de teste" in h and "Pesquisa R de teste" not in _faixa(h) and NOMES["real"] not in h
 
 
 def test_titulo_da_identificacao_e_o_nome_da_pesquisa():
@@ -258,23 +232,23 @@ def _ids(secoes):
     return [b["id"] for s in secoes for b in s["blocos"]]
 
 
-def test_trocar_a_regra_muda_a_faixa_e_a_visao_geral(demo, tmp_path, monkeypatch):  # noqa: F811
+def test_trocar_a_regra_muda_a_visao_geral_e_nao_a_faixa(demo, tmp_path, monkeypatch):  # noqa: F811
     app, contas, contas_db = _painel(demo, tmp_path)
     adm = _cliente(app, contas, contas_db, "administrador")
     leitor = _cliente(app, contas, contas_db, "leitor")
     monkeypatch.setattr(A, "ve_detalhes_tecnicos", lambda logado, grupo, permissoes: False)
     s = VG.montar(_real(), ADMIN)
     assert [c["comando"] for c in _bloco(s, "prontidao")["cartoes"]] == [None, None] and "execucoes" not in _ids(s)
-    _sem_detalhe(adm.get("/sobre").text)
-    _sem_detalhe(adm.get("/").text)
+    _so_a_marca(adm.get("/sobre").text)
+    _so_a_marca(adm.get("/").text)
     monkeypatch.setattr(A, "ve_detalhes_tecnicos", lambda logado, grupo, permissoes: True)
     s = VG.montar(_real(), LEITOR)
     assert [c["comando"] for c in _bloco(s, "prontidao")["cartoes"]] == ["python main.py rotular", None]
     assert "execucoes" in _ids(s)
-    assert _detalhe(leitor.get("/sobre").text) == "demo.db"
+    _so_a_marca(leitor.get("/sobre").text)
 
 
-# ---------------- todas as paginas: o nome nao depende do que cada rota passa ao modelo ----------------
+# ---------------- todas as paginas: a marca nao depende do que cada rota passa ao modelo ----------------
 def _links_do_menu(html):
     nav = html[html.index("<nav"):html.index("</nav>")]
     return sorted(set(re.findall(r'<a [^>]*href="(/[^"#?]*)"', nav)))
@@ -286,23 +260,32 @@ def test_modelo_base_nao_le_o_modulo_de_rotulos():
     from pathlib import Path
     fonte = (Path(__file__).resolve().parents[1] / "painel" / "templates" / "base.html").read_text(encoding="utf-8")
     assert "rotulos" not in fonte and "BANCO REAL" not in fonte and "BANCO VIÉS" not in fonte
+    assert "nome_pesquisa" not in fonte and "banco_rotulo" not in fonte and "detalhe_banco" not in fonte
 
 
-def test_nome_da_pesquisa_em_todas_as_paginas_do_menu_real(demo, tmp_path):  # noqa: F811
+def test_marca_em_todas_as_paginas_do_menu_real(demo, tmp_path):  # noqa: F811
     app, _, _ = _painel(demo, tmp_path, autenticacao=False)
     cli = TestClient(app)
     links = _links_do_menu(cli.get("/").text)
     assert len(links) > 10
     for href in links:
         r = cli.get(href)
-        assert r.status_code == 200 and _forte(r.text) == NOMES["real"] and _detalhe(r.text) == "demo.db", href
+        assert r.status_code == 200, href
+        _so_a_marca(r.text)
 
 
-def test_nome_da_pesquisa_em_todas_as_paginas_do_menu_vies(banco, tmp_path):  # noqa: F811
+def test_marca_em_todas_as_paginas_do_menu_vies(banco, tmp_path):  # noqa: F811
     cli = _cli_vies(banco, tmp_path)
     links = _links_do_menu(cli.get("/").text)
     assert "/triagem-escopo" in links and len(links) > 8
     for href in links:
         r = cli.get(href)
         assert r.status_code == 200, href
-        assert _forte(r.text) == NOMES["vies"] and _detalhe(r.text) == "busca.db", href
+        _so_a_marca(r.text)
+
+
+def test_marca_saiu_da_barra_lateral(demo, tmp_path):  # noqa: F811
+    app, _, _ = _painel(demo, tmp_path, autenticacao=False)
+    h = TestClient(app).get("/").text
+    nav = h[h.index('<nav class="menu'):h.index("</nav>")]
+    assert 'class="marca"' not in nav

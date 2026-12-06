@@ -73,7 +73,7 @@ def test_comparacao_responde_200_com_estrutura_acessivel(ctx):
     r = cli.get(_url(a, b))
     assert r.status_code == 200
     assert r.text.count("<h1") == 1 and "<title>Comparação de classificadores" in r.text
-    assert "DEMONSTRAÇÃO (dados fictícios)" in r.text
+    assert '<span class="selo banner-teste">Demonstração</span>' in r.text
     assert "<th>" not in r.text                                  # todo cabecalho de tabela tem scope
     assert not re.search(r"<th(?=[\s>])(?![^>]*scope=)", r.text)
     assert " style=" not in r.text

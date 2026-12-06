@@ -15,14 +15,11 @@ def _cli(tmp_path, banco, somente_leitura=False):
     return TestClient(criar_app(LeituraPainelSQLite(tmp_path / "nao.db"), lambda: None, BrutoLocal(tmp_path), ctx))
 
 
-@pytest.mark.parametrize("banco, somente_leitura, detalhe", [
-    ("vies", False, "busca.db"),
-    ("vies", True, "busca.db · somente leitura"),
-    ("real", False, "busca.db"), ("real", True, "busca.db · somente leitura"),
-])
-def test_faixa_do_banco(banco, somente_leitura, detalhe, tmp_path):
+@pytest.mark.parametrize("banco, somente_leitura", [("vies", False), ("vies", True), ("real", False), ("real", True)])
+def test_faixa_nao_mostra_o_arquivo_do_banco(banco, somente_leitura, tmp_path):
     html = _cli(tmp_path, banco, somente_leitura).get("/sobre").text
-    assert f'<span class="banner-detalhe">{detalhe}</span>' in html
+    faixa = html[html.index('<header class="banner'):html.index("</header>")]
+    assert "busca.db" not in faixa and "somente leitura" not in faixa and "banner-detalhe" not in html
 
 
 

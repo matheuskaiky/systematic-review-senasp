@@ -51,7 +51,7 @@ def _criar_termo(copia):
 
 
 def _previa(p):
-    r = p.cli.post("/execucoes-pagas/nova", data={"csrf": _csrf(p.cli), "comando": "academico"}, follow_redirects=False)
+    r = p.cli.post("/nova-execucao", data={"csrf": _csrf(p.cli), "comando": "academico"}, follow_redirects=False)
     assert r.status_code == 200, r.text[:300]
     return int(re.search(r'name="pedido" value="([0-9]+)"', r.text).group(1))
 

@@ -97,7 +97,7 @@ def _cartao(t):
 def test_aba_busca_mostra_a_situacao_da_busca(p):
     cli, copia = p
     _entrar(cli, "chefe")                                                            # pode abrir /execucoes/{run}: há link
-    b = _cartao(cli.get("/execucoes-pagas/nova").text)
+    b = _cartao(cli.get("/nova-execucao").text)
     assert "<h2>Execuções de busca</h2>" in b
     assert '<li><a href="/execucoes/b-rodando"><code>b-rodando</code></a> · academico · iniciada em 05/12/2026 13:00</li>' in b
     assert ('<p>Última concluída: <a href="/execucoes/b-nova"><code>b-nova</code></a> · buscar-literatura · terminada em '
@@ -108,7 +108,7 @@ def test_aba_busca_mostra_a_situacao_da_busca(p):
 def test_aba_triagem_mostra_a_situacao_da_triagem(p):
     cli, copia = p
     _entrar(cli, "chefe")                                                            # pode abrir /execucoes/{run}: há link
-    b = _cartao(cli.get("/execucoes-pagas/nova?aba=triagem").text)
+    b = _cartao(cli.get("/nova-execucao?aba=triagem").text)
     assert "<h2>Execuções de triagem</h2>" in b
     assert '<li><a href="/execucoes/t-rodando"><code>t-rodando</code></a> · triar-escopo · iniciada em 05/12/2026 14:00</li>' in b
     assert "terminada em 03/12/2026 11:10" in b and "b-rodando" not in b
@@ -117,16 +117,16 @@ def test_aba_triagem_mostra_a_situacao_da_triagem(p):
 def test_textos_vazios(p):
     cli, copia = p
     _limpar(copia)
-    b = _cartao(cli.get("/execucoes-pagas/nova?aba=triagem").text)
+    b = _cartao(cli.get("/nova-execucao?aba=triagem").text)
     assert '<p class="vazio">Nenhuma execução de triagem em andamento.</p>' in b
     assert '<p class="vazio">Nenhuma execução de triagem concluída ainda.</p>' in b
-    b = _cartao(cli.get("/execucoes-pagas/nova").text)
+    b = _cartao(cli.get("/nova-execucao").text)
     assert '<p class="vazio">Nenhuma execução de busca em andamento.</p>' in b
 
 
 def test_cartao_logo_depois_das_abas(p):
     cli, copia = p
-    t = cli.get("/execucoes-pagas/nova").text
+    t = cli.get("/nova-execucao").text
     nav = '<nav class="abas" aria-label="Tipo de execução">'
     assert nav in t and CARTAO in t and t.index(nav) < t.index(CARTAO) < t.index("<h2>Busca acadêmica (Google Scholar)</h2>")
 
@@ -136,7 +136,7 @@ def test_sem_permissao_de_ver_execucoes_o_codigo_vem_sem_link(p, monkeypatch):
     cli, copia = p
     real = navegacao.pode_seguir
     monkeypatch.setattr(navegacao, "pode_seguir", lambda href, pode: False if str(href).startswith("/execucoes/") else real(href, pode))
-    b = _cartao(cli.get("/execucoes-pagas/nova").text)
+    b = _cartao(cli.get("/nova-execucao").text)
     assert "<li><code>b-rodando</code> · academico" in b and 'href="/execucoes/b-rodando"' not in b
 
 
@@ -145,5 +145,5 @@ def test_uma_leitura_por_pagina(p, monkeypatch):
     vistos = []
     real = LeituraPainelSQLite.situacao_execucoes
     monkeypatch.setattr(LeituraPainelSQLite, "situacao_execucoes", lambda self, e: vistos.append(tuple(e)) or real(self, e))
-    cli.get("/execucoes-pagas/nova?aba=triagem")
+    cli.get("/nova-execucao?aba=triagem")
     assert vistos == [("triagem",)]

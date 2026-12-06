@@ -16,7 +16,6 @@ body:has(.layout-entrada) { display: flex; flex-direction: column; min-height: 1
 
 /* ---- cartão de entrada ---- */
 .layout-entrada main { display: grid; align-content: center; justify-items: center; gap: var(--esp-3); padding: var(--esp-3) clamp(var(--esp-4), 4vw, 3.5rem) var(--esp-4); }
-.banner-detalhe:empty { display: none; }   /* a faixa do banco na entrada não mostra o caminho do arquivo do banco */
 
 .entrada-cartao { width: min(100%, 28rem); margin: 0; padding: var(--esp-6) var(--esp-6) var(--esp-5); background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio-lg); box-shadow: var(--sombra-alta); }
 /* título da entrada */

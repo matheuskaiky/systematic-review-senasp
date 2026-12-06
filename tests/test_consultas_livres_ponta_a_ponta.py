@@ -18,7 +18,7 @@ def test_campo_contrato_e_comando(demo, tmp_path):  # noqa: F811
     contas.definir_permissoes(gid, {"ver_painel", "ver_custos", "usar_consultas_livres"})
     _entrar(cli, "maria")
     csrf = re.search(r'name="csrf" value="([^"]+)"', cli.get("/conta").text).group(1)
-    r = cli.post("/execucoes-pagas/nova", data={"csrf": csrf, "comando": "academico",
+    r = cli.post("/nova-execucao", data={"csrf": csrf, "comando": "academico",
                                                 "consultas_livres": '  policia preditiva \n\n"reconhecimento facial" site:gov.br'},
                  follow_redirects=False)
     assert r.status_code == 200, r.text[:400]
@@ -36,7 +36,7 @@ def test_consulta_repetida_e_recusada_pelo_contrato(demo, tmp_path):  # noqa: F8
     contas.definir_permissoes(gid, {"ver_painel", "ver_custos", "usar_consultas_livres"})
     _entrar(cli, "maria")
     csrf = re.search(r'name="csrf" value="([^"]+)"', cli.get("/conta").text).group(1)
-    r = cli.post("/execucoes-pagas/nova", data={"csrf": csrf, "comando": "academico",
+    r = cli.post("/nova-execucao", data={"csrf": csrf, "comando": "academico",
                                                 "consultas_livres": "Polícia Preditiva\npolicia   preditiva"},
                  follow_redirects=False)
     assert r.status_code == 400

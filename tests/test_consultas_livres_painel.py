@@ -143,7 +143,7 @@ def _csrf(cli):
 
 
 def _previa(p, campos):
-    return p.cli.post("/execucoes-pagas/nova", data={"csrf": _csrf(p.cli), **campos}, follow_redirects=False)
+    return p.cli.post("/nova-execucao", data={"csrf": _csrf(p.cli), **campos}, follow_redirects=False)
 
 
 def _pedidos(copia):
@@ -157,13 +157,13 @@ def _pedidos(copia):
 def test_sem_a_permissao_o_campo_nao_aparece(p):
     _dar_permissao(p.contas, False)
     _entrar(p.cli, "maria")
-    assert not TEXTAREA.search(p.cli.get("/execucoes-pagas/nova").text)
+    assert not TEXTAREA.search(p.cli.get("/nova-execucao").text)
 
 
 def test_com_a_permissao_o_campo_aparece_nos_dois_cartoes(p):
     _dar_permissao(p.contas)
     _entrar(p.cli, "maria")
-    t = p.cli.get("/execucoes-pagas/nova").text
+    t = p.cli.get("/nova-execucao").text
     assert len(TEXTAREA.findall(t)) == 2
     assert t.count(T_ROTULO) == 2
     for cmd in ("academico", "buscar-literatura"):

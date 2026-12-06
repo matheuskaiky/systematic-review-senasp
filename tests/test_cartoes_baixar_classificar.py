@@ -26,7 +26,7 @@ from test_formulario_estadual_painel import ESTADUAL, M_LIMITE_OBRIGATORIO, M_UF
 from test_cartao_pipeline_uf import CARTAO_BUSCA_WEB_COM_CONCESSAO, CARTAO_BUSCA_WEB_SEM_CONCESSAO, TRIAGEM
 from test_nova_execucao_situacao import _exec, _limpar
 
-URL = "/execucoes-pagas/nova"
+URL = "/nova-execucao"
 H2_WEB = "<h2>Busca estadual na web</h2>"
 H2_PIPE = "<h2>Busca, download e classificação por UF</h2>"
 H2_BAIXAR = "<h2>Download das páginas</h2>"
@@ -145,7 +145,7 @@ def _botao(texto, d=""):
 
 
 def _pecas_baixar(csrf, runs, d=""):
-    return ['<form method="post" action="/execucoes-pagas/nova">', f'<input type="hidden" name="csrf" value="{csrf}">',
+    return ['<form method="post" action="/nova-execucao">', f'<input type="hidden" name="csrf" value="{csrf}">',
             '<input type="hidden" name="comando" value="baixar">',
             _campo_de(LEG_BAIXAR, runs, d) if runs else VAZIO, None,
             _l_limite("No máximo N URLs", d), _l_caixa("so_sem_pagina", T_SO_SEM_PAGINA, d),
@@ -153,7 +153,7 @@ def _pecas_baixar(csrf, runs, d=""):
 
 
 def _pecas_class(csrf, runs, d=""):
-    return ['<form method="post" action="/execucoes-pagas/nova">', f'<input type="hidden" name="csrf" value="{csrf}">',
+    return ['<form method="post" action="/nova-execucao">', f'<input type="hidden" name="csrf" value="{csrf}">',
             '<input type="hidden" name="comando" value="classificar">',
             _campo_de(LEG_CLASS, runs, d) if runs else VAZIO, None,
             _l_limite("No máximo N classificações", d), _l_teto(d), _l_caixa("so_nao_classificadas", T_SO_NAO_CLASS, d),

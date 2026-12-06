@@ -17,7 +17,6 @@ from test_alvos_minimos import navegador  # noqa: E402,F401
 RAIZ = Path(__file__).resolve().parent.parent
 TEMPLATES = RAIZ / "painel" / "templates"
 DICA = '<p class="explica">Neste banco, os comandos do terminal levam <code>--banco vies</code>.</p>'
-PONTO = '<span class="banner-ponto" aria-hidden="true"></span><strong>'
 
 
 def css():
@@ -31,12 +30,11 @@ def regra(texto, seletor):
 
 
 # ---------------- marcacao ----------------
-@pytest.mark.parametrize("banco, tem_ponto", [("real", True), ("vies", True), ("demo", False), ("simulado", False)])
-def test_ponto_de_cor_so_nos_bancos_de_pesquisa(demo, tmp_path, banco, tem_ponto):  # noqa: F811
+@pytest.mark.parametrize("banco", ["real", "vies", "demo", "simulado"])
+def test_faixa_sem_ponto_de_cor_nem_nome(demo, tmp_path, banco):  # noqa: F811
     app, _, _ = _painel(demo, tmp_path, banco, autenticacao=False)
     faixa = _faixa(TestClient(app).get("/sobre").text)
-    assert (PONTO in faixa) is tem_ponto
-    assert faixa.count("banner-ponto") == (1 if tem_ponto else 0)
+    assert "banner-ponto" not in faixa and "<strong>" not in faixa and "banner-detalhe" not in faixa
 
 
 @pytest.mark.parametrize("banco", ["real", "vies", "demo", "simulado"])
@@ -89,19 +87,19 @@ def test_faixa_cheia_so_na_simulacao_e_na_demonstracao():
     assert not re.search(r"\.banner-(real|vies) \{[^}]*var\(--banner-(real|vies)\)", c)
 
 
-def test_ponto_de_cor():
+def test_regras_do_ponto_e_do_detalhe_sairam():
     c = css()
-    p = regra(c, ".banner-ponto")
-    assert "width: 8px" in p and "height: 8px" in p and "border-radius: var(--raio-pilula)" in p and "flex: none" in p
-    assert regra(c, ".banner-real .banner-ponto") == "background: var(--acento-solido);"
-    assert regra(c, ".banner-vies .banner-ponto") == "background: var(--ok);"
+    assert ".banner-ponto" not in c and ".banner-detalhe" not in c and ".banner strong" not in c
 
 
 def test_botoes_e_conta_da_faixa_seguem_a_cor_da_faixa():
     c = css()
     for sel in (".menu-alternar", ".tema-alternar"):
         r = regra(c, sel)
-        assert "border: 1px solid var(--bn-borda)" in r and "background: var(--bn-fundo-botao)" in r and "color: var(--bn-texto)" in r
+        if sel == ".menu-alternar":                                   # o ícone do menu fica solto, sem círculo (UX-51)
+            assert "border: 0" in r and "background: none" in r and "color: var(--bn-texto)" in r
+        else:
+            assert "border: 1px solid var(--bn-borda)" in r and "background: var(--bn-fundo-botao)" in r and "color: var(--bn-texto)" in r
         assert "rgba(" not in r
         assert regra(c, sel + ":hover") == "background: var(--bn-fundo-botao-hover);"
     fora_da_regra_base = c.replace(c[c.index(".banner { "):c.index("}", c.index(".banner { "))], "")

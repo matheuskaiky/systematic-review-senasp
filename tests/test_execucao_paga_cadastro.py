@@ -86,7 +86,7 @@ def test_tudo_arquivado_nao_volta_para_a_configuracao():
 
 # ---------------------------------------------------------------- a página
 def test_cadastro_vazio_vale_a_configuracao(p):
-    t = p.cli.get("/execucoes-pagas/nova").text
+    t = p.cli.get("/nova-execucao").text
     assert _termos_do_cartao(t) == ["LA1", "LA2", "LB1"] and _conjuntos_do_cartao(t) == ["A", "B"]
 
 
@@ -97,9 +97,9 @@ def test_termo_novo_do_cadastro_aparece_e_e_aceito_na_previa(p):
         novo = r.criar_termo("A", "consulta nova do cadastro", "ana", AGORA)
     finally:
         r.fechar()
-    t = p.cli.get("/execucoes-pagas/nova").text
+    t = p.cli.get("/nova-execucao").text
     assert novo in _termos_do_cartao(t) and "consulta nova do cadastro" in t
-    resp = p.cli.post("/execucoes-pagas/nova", data={"csrf": _csrf(p.cli), "comando": "academico", "termos": novo},
+    resp = p.cli.post("/nova-execucao", data={"csrf": _csrf(p.cli), "comando": "academico", "termos": novo},
                       follow_redirects=False)
     assert resp.status_code == 200, resp.text[:300]
     assert f"--termos {novo}" in resp.text and f'<dt class="ep-termo">{novo}</dt><dd>consulta nova do cadastro</dd>' in resp.text
@@ -112,9 +112,9 @@ def test_termo_arquivado_some_e_e_recusado(p):
         r.arquivar_termo("LA2", "ana", AGORA)
     finally:
         r.fechar()
-    t = p.cli.get("/execucoes-pagas/nova").text
+    t = p.cli.get("/nova-execucao").text
     assert "LA2" not in _termos_do_cartao(t)
-    resp = p.cli.post("/execucoes-pagas/nova", data={"csrf": _csrf(p.cli), "comando": "academico", "termos": "LA2"},
+    resp = p.cli.post("/nova-execucao", data={"csrf": _csrf(p.cli), "comando": "academico", "termos": "LA2"},
                       follow_redirects=False)
     assert resp.status_code == 400
 
@@ -126,9 +126,9 @@ def test_conjunto_arquivado_some(p):
     c.execute("UPDATE conjuntos_termos SET arquivado = 1 WHERE nome = 'B'")
     c.commit()
     c.close()
-    t = p.cli.get("/execucoes-pagas/nova").text
+    t = p.cli.get("/nova-execucao").text
     assert _conjuntos_do_cartao(t) == ["A"] and "LB1" not in _termos_do_cartao(t)
-    resp = p.cli.post("/execucoes-pagas/nova", data={"csrf": _csrf(p.cli), "comando": "academico", "termos": "LB1"},
+    resp = p.cli.post("/nova-execucao", data={"csrf": _csrf(p.cli), "comando": "academico", "termos": "LB1"},
                       follow_redirects=False)
     assert resp.status_code == 400
 
@@ -138,13 +138,13 @@ def test_a_pagina_le_o_cadastro_a_cada_pedido(p, monkeypatch):
     vistos = []
     real = CT.opcoes_do_cadastro
     monkeypatch.setattr(CT, "opcoes_do_cadastro", lambda t, c: vistos.append(1) or real(t, c))
-    assert "LA3" not in _termos_do_cartao(p.cli.get("/execucoes-pagas/nova").text)
+    assert "LA3" not in _termos_do_cartao(p.cli.get("/nova-execucao").text)
     r = _repo(p.copia)
     try:
         r.criar_termo("A", "criado entre dois pedidos", "ana", AGORA)
     finally:
         r.fechar()
-    assert "LA3" in _termos_do_cartao(p.cli.get("/execucoes-pagas/nova").text)      # nada guardado entre pedidos
+    assert "LA3" in _termos_do_cartao(p.cli.get("/nova-execucao").text)      # nada guardado entre pedidos
     assert vistos == [1, 1]
 
 
@@ -158,7 +158,7 @@ def test_o_contrato_recebe_as_opcoes_do_cadastro(p, monkeypatch):
     vistos = []
     real = PC.comando_equivalente
     monkeypatch.setattr(PC, "comando_equivalente", lambda cmd, v, o: vistos.append(o) or real(cmd, v, o))
-    p.cli.post("/execucoes-pagas/nova", data={"csrf": _csrf(p.cli), "comando": "academico"}, follow_redirects=False)
+    p.cli.post("/nova-execucao", data={"csrf": _csrf(p.cli), "comando": "academico"}, follow_redirects=False)
     assert vistos and vistos[0].termos_por_banco == {"vies": ("LA1", "LB1")} and vistos[0].conjuntos == ("A", "B")
     from test_pagina_execucao_paga_nova import OPCOES
     assert (vistos[0].bancos, vistos[0].max_paginas, vistos[0].idiomas) == (OPCOES.bancos, OPCOES.max_paginas, OPCOES.idiomas)

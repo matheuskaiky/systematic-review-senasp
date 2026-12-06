@@ -1,23 +1,14 @@
 /* ===== Faixa do banco, estrutura da página, barra lateral, topo da página ===== */
 .banner { --bn-texto: var(--texto-banner); --bn-borda: rgba(255, 255, 255, .35); --bn-fundo-botao: rgba(255, 255, 255, .1); --bn-fundo-botao-hover: rgba(255, 255, 255, .22);
   position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: var(--esp-3); min-height: 2.75rem; padding: 0 var(--esp-5); font-size: var(--fs-sm); color: var(--bn-texto); }
-.banner strong { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .banner-real, .banner-vies { --bn-texto: var(--texto); --bn-borda: var(--borda-controle); --bn-fundo-botao: var(--superficie); --bn-fundo-botao-hover: var(--superficie-subtil);
   background: var(--superficie); color: var(--texto); border-bottom: 1px solid var(--borda); }
 .banner-simulado { background: var(--banner-simulado); color: var(--texto-banner); }
 .banner-demo { background: var(--banner-demo); color: var(--texto-banner); }
-.banner-ponto { flex: none; width: 8px; height: 8px; border-radius: var(--raio-pilula); }
-.banner-real .banner-ponto { background: var(--acento-solido); }
-.banner-vies .banner-ponto { background: var(--ok); }
-.banner-detalhe { opacity: .88; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--fonte-mono); font-size: var(--fs-xs); padding: .1rem .6rem; border-radius: var(--raio-pilula); background: var(--bn-fundo-botao); }
-html.icones-ok .banner strong::before { display: inline-block; vertical-align: -.15em; margin-right: .45rem; font-family: var(--fonte-icones); font-weight: 400; font-size: 1.2em; line-height: 1; content: %icf(database)%; }
-html.icones-ok .banner-real strong::before, html.icones-ok .banner-vies strong::before { content: none; }
-html.icones-ok .banner-demo strong::before { content: %icf(flask)%; }
-html.icones-ok .banner-simulado strong::before { content: %icf(warning)%; }
 
 /* botão de tema, dentro da faixa do banco (fora do nav) */
 .menu-alternar { display: inline-grid; place-items: center; flex: none; width: var(--altura-controle); height: var(--altura-controle); padding: 0; cursor: pointer; border-radius: var(--raio-pilula);
-  border: 1px solid var(--bn-borda); background: var(--bn-fundo-botao); color: var(--bn-texto); font: inherit; line-height: 1; }
+  border: 0; background: none; color: var(--bn-texto); font: inherit; line-height: 1; }
 .menu-alternar:hover { background: var(--bn-fundo-botao-hover); }
 .menu-alternar:focus-visible { outline-color: var(--bn-texto); }
 .menu-alternar-icone { position: relative; display: block; width: .95rem; height: .8rem; border: 1.5px solid currentColor; border-radius: var(--raio-xs); }
@@ -109,7 +100,7 @@ main { --pad-x: max(clamp(var(--esp-4), 2.6vw, 2.25rem), calc((100% - var(--larg
 /* telas estreitas: a marca no topo e três grupos recolhíveis; só o da página atual vem aberto e seus links viram uma fileira que quebra linha */
 @media (max-width: 900px) {
   .layout { grid-template-columns: minmax(0, 1fr); align-content: start; background: none; }
-  .banner-detalhe { display: none; }
+  .banner .marca small { display: none; }
   .menu { position: static; max-height: none; flex-direction: row; align-items: center; overflow-x: auto; scrollbar-width: none; padding: var(--esp-2) var(--esp-3); gap: var(--esp-1); background: var(--menu-fundo); border-bottom: 1px solid var(--menu-borda); }
   .menu::after { display: none; }
   .menu .marca { display: none; }
@@ -148,7 +139,7 @@ main { --pad-x: max(clamp(var(--esp-4), 2.6vw, 2.25rem), calc((100% - var(--larg
 .banner .form-sair button { min-height: var(--altura-controle); padding: 0 var(--esp-2); border: 0; background: none; color: var(--bn-texto); font: inherit; text-decoration: underline; cursor: pointer; }
 /* telas estreitas: uma barra só (nome com reticências e tema); a conta numa fileira que rola, abaixo (depois das regras da conta) */
 @media (max-width: 900px) {
-  .banner > strong { flex: 1 1 0; }
+  .banner > .marca { flex: 1 1 0; }
   .banner .conta { order: 3; flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; margin: 0; scrollbar-width: none; }
   .banner .conta > * { flex: none; }
 }
@@ -158,9 +149,17 @@ main { --pad-x: max(clamp(var(--esp-4), 2.6vw, 2.25rem), calc((100% - var(--larg
 }
 @media (min-width: 901px) {
   .banner { flex-wrap: nowrap; }
-  .banner > strong { flex: 0 2 auto; }
-  .banner-detalhe { flex: 0 1 auto; }
+  .banner > .marca { flex: 0 2 auto; }
   .banner .conta { flex: 0 1 auto; flex-wrap: nowrap; white-space: nowrap; min-width: 0; }
   .banner .conta > a:not(.conta-nome), .banner .form-sair { flex: none; }
   .banner .conta-nome { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+/* a marca na faixa do topo (D214): ícone, nome e "UFPI · SENASP" numa linha; nos bancos de teste, um selo ao lado */
+.banner .marca { position: relative; display: block; min-width: 0; padding: 0 0 0 2rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--bn-texto); text-decoration: none; font-family: var(--fonte-titulo); font-size: var(--fs-md); font-weight: 600; line-height: 1.5rem; }
+.banner .marca br { display: none; }
+.banner .marca small { margin-left: .5rem; font-family: var(--fonte-base); font-size: var(--fs-xs); font-weight: 600; opacity: .72; }
+.banner .marca::before { content: ""; position: absolute; left: 0; top: 50%; width: 1.5rem; height: 1.5rem; transform: translateY(-50%); }
+html.icones-ok .banner .marca::before { content: %ic(marca)%; display: grid; place-items: center; font-family: var(--fonte-icones); font-size: 1.35rem; line-height: 1; color: var(--acento-solido); }
+html.icones-ok .banner-demo .marca::before, html.icones-ok .banner-simulado .marca::before { color: inherit; }
+.banner .banner-teste { flex: none; color: var(--texto); }
+

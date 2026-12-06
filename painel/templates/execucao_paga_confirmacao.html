@@ -22,7 +22,7 @@
 {% elif resultado == "incerto" %}
 <p class="barra-acoes">{% if pode_seguir("/execucoes-pagas/pedidos/" ~ pedido_id) %}<a href="/execucoes-pagas/pedidos/{{ pedido_id }}" class="botao">Acompanhar o andamento</a>{% endif %}{% if pode_seguir("/execucoes") %}<a href="/execucoes" class="botao secundario">Ver as execuções</a>{% endif %}</p>
 {% else %}
-{% if pode_seguir("/execucoes-pagas/nova") %}<p class="ep-acoes"><a href="/execucoes-pagas/nova" class="botao secundario">Gerar uma nova prévia</a></p>{% endif %}
+{% if pode_seguir("/nova-execucao") %}<p class="ep-acoes"><a href="/nova-execucao" class="botao secundario">Gerar uma nova prévia</a></p>{% endif %}
 {% endif %}
 {% endif %}
 {% endblock %}

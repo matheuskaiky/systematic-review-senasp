@@ -54,7 +54,7 @@ def test_todas_as_paginas_respondem_200_na_demo(cliente_demo):
     for rota in ("/", "/estados", "/estados/SP", "/estados/AC", "/achados", "/achados?uf=SP&verificacao=pendente&p=2", "/achados?q=reconhecimento"):
         r = cli.get(rota)
         assert r.status_code == 200, rota
-        assert "DEMONSTRAÇÃO (dados fictícios)" in r.text
+        assert '<span class="selo banner-teste">Demonstração</span>' in r.text
     assert cli.get("/revisao/achados", follow_redirects=False).status_code == 303
 
 
@@ -441,7 +441,7 @@ def test_demo_solucoes_mostra_os_quatro_vereditos_e_a_busca_no_texto_acha_os_nom
     from dominio import solucoes as dom
     cli, ctx = _app_demo_com_solucoes(demo, tmp_path)
     r = cli.get("/solucoes")
-    assert r.status_code == 200 and "DEMONSTRAÇÃO (dados fictícios)" in r.text
+    assert r.status_code == 200 and '<span class="selo banner-teste">Demonstração</span>' in r.text
     for situacao in dom.SITUACOES:
         assert dom.rotulo_da_situacao(situacao) in r.text, situacao
     esperado = {"Rosto Seguro": dom.EM_ACHADOS, "Placa Atenta": dom.EM_ACHADOS, "Guardião Digital": dom.PAGINA_SEM_ACHADO,

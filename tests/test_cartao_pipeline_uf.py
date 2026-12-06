@@ -20,7 +20,7 @@ from test_previa_execucao_paga import (CODIGO, T_FORMULARIO_INVALIDO, _csrf, _es
                                        _texto)
 from test_formulario_estadual_painel import ESTADUAL, M_LIMITE, M_LIMITE_OBRIGATORIO, M_PERFIL, M_TEC, M_UF, M_UFS_OBRIGATORIO
 
-URL = "/execucoes-pagas/nova"
+URL = "/nova-execucao"
 TRIAGEM = PC.OpcoesTriagem(fontes=("artigos", "referencias"), lote_maximo=25, lote_padrao=10, max_custo_padrao_usd=0.5)
 BASE = ["pipeline-uf", "--banco", "vies"]
 H2_WEB = "<h2>Busca estadual na web</h2>"
@@ -34,7 +34,7 @@ SENTINELA = object()
 CARTAO_BUSCA_WEB_COM_CONCESSAO = "\n".join((
     '<section class="cartao ep-cartao">',
     '  <h2>Busca estadual na web</h2>',
-    '  <form method="post" action="/execucoes-pagas/nova">',
+    '  <form method="post" action="/nova-execucao">',
     '    <input type="hidden" name="csrf" value="{csrf}">',
     '    <input type="hidden" name="comando" value="busca-web">',
     '    <fieldset class="ep-opcoes">',
@@ -73,7 +73,7 @@ CARTAO_BUSCA_WEB_COM_CONCESSAO = "\n".join((
 CARTAO_BUSCA_WEB_SEM_CONCESSAO = "\n".join((
     '<section class="cartao ep-cartao">',
     '  <h2>Busca estadual na web</h2>',
-    '  <form method="post" action="/execucoes-pagas/nova">',
+    '  <form method="post" action="/nova-execucao">',
     '    <input type="hidden" name="csrf" value="{csrf}">',
     '    <input type="hidden" name="comando" value="busca-web">',
     '    <fieldset class="ep-opcoes">',
@@ -172,8 +172,8 @@ def test_cartao_logo_depois_da_busca_estadual(demo, tmp_path):
     fim_web = t.index(web) + len(web)
     assert re.fullmatch(r"\s*", t[fim_web:t.index(novo)])                       # nada entre os dois cartões
     assert t.count(H2) == 1 and t.count('value="pipeline-uf"') == 1
-    assert novo.count('<form method="post" action="/execucoes-pagas/nova">') == 1 and novo.count("</form>") == 1
-    pecas = ['<form method="post" action="/execucoes-pagas/nova">', f'<input type="hidden" name="csrf" value="{csrf}">',
+    assert novo.count('<form method="post" action="/nova-execucao">') == 1 and novo.count("</form>") == 1
+    pecas = ['<form method="post" action="/nova-execucao">', f'<input type="hidden" name="csrf" value="{csrf}">',
              '<input type="hidden" name="comando" value="pipeline-uf">', '<fieldset class="ep-opcoes">', _l_limite(),
              _l_teto(), _botao(), "</form>"]
     posicoes = [novo.find(p) for p in pecas]

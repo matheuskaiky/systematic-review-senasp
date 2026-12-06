@@ -48,7 +48,7 @@ def test_pagina_responde_na_demo_com_banner_secoes_e_ressalvas(ctx):
     cli, _, _ = ctx
     r = cli.get("/metodologia")
     assert r.status_code == 200
-    assert "DEMONSTRAÇÃO (dados fictícios)" in r.text
+    assert '<span class="selo banner-teste">Demonstração</span>' in r.text
     for titulo in ("Busca na literatura acadêmica", "Levantamento nas secretarias", "Classificação automática", "Verificação humana",
                    "Resultados confirmados por UF", "Custos", "Reprodutibilidade", "Ressalvas sobre os dados"):
         assert titulo in r.text, titulo

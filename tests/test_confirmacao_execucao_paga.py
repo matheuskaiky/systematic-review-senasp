@@ -55,7 +55,7 @@ def _previa(p, login="maria"):
     """Gera uma prévia pela própria página e devolve o número do pedido."""
     _conceder(p.contas, p.ids["maria"])
     _entrar(p.cli, login)
-    r = p.cli.post("/execucoes-pagas/nova", data={"csrf": _csrf(p.cli), "comando": "academico"}, follow_redirects=False)
+    r = p.cli.post("/nova-execucao", data={"csrf": _csrf(p.cli), "comando": "academico"}, follow_redirects=False)
     assert r.status_code == 200, r.text[:300]
     return int(re.search(r'name="pedido" value="([0-9]+)"', r.text).group(1))
 
@@ -104,7 +104,7 @@ def _ver_chamadas(contas):
 
 
 def _link_nova_previa(r):
-    assert re.search(r'<p class="ep-acoes"><a href="/execucoes-pagas/nova" class="botao secundario">Gerar uma nova prévia</a></p>', r.text)
+    assert re.search(r'<p class="ep-acoes"><a href="/nova-execucao" class="botao secundario">Gerar uma nova prévia</a></p>', r.text)
 
 
 # ---------------------------------------------------------------- regra, disponibilidade, segurança
@@ -149,7 +149,7 @@ def test_sem_csrf_nada_acontece(conf):
 def test_sem_ver_custos_com_concessao_confirma_e_dispara(conf):
     _conceder(conf.contas, conf.ids["rui"])
     _entrar(conf.cli, "rui")
-    r = conf.cli.post("/execucoes-pagas/nova", data={"csrf": _csrf(conf.cli), "comando": "academico"}, follow_redirects=False)
+    r = conf.cli.post("/nova-execucao", data={"csrf": _csrf(conf.cli), "comando": "academico"}, follow_redirects=False)
     assert r.status_code == 200, r.text[:300]
     pid = int(re.search(r'name="pedido" value="([0-9]+)"', r.text).group(1))
     r = _confirmar(conf.cli, [("pedido", str(pid)), ("codigo", CODIGO)])

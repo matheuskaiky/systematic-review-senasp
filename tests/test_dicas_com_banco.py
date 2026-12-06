@@ -83,3 +83,27 @@ def test_fora_do_vies_nada_muda(demo, tmp_path):  # noqa: F811
     _entrar(cli, "chefe")
     t = cli.get("/execucoes").text
     assert "<code>python main.py exportar</code>" in t and "--banco" not in t
+
+
+# ---------------------------------------------------------------- a dica da triagem de escopo vazia (montada na rota)
+def test_comando_estimar_da_triagem_termina_com_o_sufixo():
+    s = (T / "triagem_escopo.html").read_text(encoding="utf-8")
+    assert s.count('<pre class="comando">{{ comando_estimar }}' + SUF + "</pre>") == 1
+
+
+@pytest.mark.parametrize("banco, sufixo", [("vies", " --banco vies"), ("demo", "")])
+def test_triagem_de_escopo_vazia_mostra_o_comando_do_banco(demo, tmp_path, banco, sufixo):  # noqa: F811
+    import sqlite3
+    cli, contas, ids, copia = _montar(demo, tmp_path, banco=banco)
+    c = sqlite3.connect(copia)
+    try:
+        c.execute("DELETE FROM triagem_escopo")
+    except sqlite3.OperationalError:
+        pass
+    c.commit()
+    c.close()
+    _entrar(cli, "chefe")
+    t = cli.get("/triagem-escopo").text
+    esperado = ('<pre class="comando">python main.py triar-escopo --fonte artigos --amostra 60 --estratificar --estimar'
+                + sufixo + "</pre>")
+    assert esperado in t

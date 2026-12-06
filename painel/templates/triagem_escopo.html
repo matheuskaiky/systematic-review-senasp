@@ -21,7 +21,7 @@
   <p class="vazio">Nenhum item foi avaliado pelo modelo neste banco. A primeira rodada é um <strong>piloto</strong> pequeno (cerca de 100 itens: 60 artigos e 40 resultados web), para conferir se o formato
     da resposta funciona, quantos itens o modelo manda para exclusão e se você concorda com eles, antes de ampliar para todos.{% if ver_custos %}
     Comece estimando o custo, sem nenhuma chamada:</p>
-  <pre class="comando">{{ comando_estimar }}</pre>
+  <pre class="comando">{{ comando_estimar }}{{ ctx.banco|sufixo_banco }}</pre>
   <p class="explica">Depois, com a sua autorização do custo estimado, o mesmo comando sem <code>--estimar</code> grava os vereditos e esta página passa a mostrar os resultados.{{ nv.alternativa("triagem") }}</p>
   {% else %}{{ nv.alternativa("triagem") }}</p>{% endif %}
 </section>

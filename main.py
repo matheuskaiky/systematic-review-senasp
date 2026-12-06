@@ -265,6 +265,12 @@ def _com_trava_de_coleta(repo):
         raise SystemExit(M_COLETA_EM_ANDAMENTO)
 
 
+def _semear_cadastro_vies(repo) -> bool:
+    """Carrega o cadastro de termos do banco vies com os conjuntos iniciais, se ele ainda estiver vazio (ver
+    `RepositorioSQLite.garantir_cadastro`). Devolve True quando carregou."""
+    return repo.garantir_cadastro(C.CONJUNTOS_LITERATURA, datetime.now(timezone.utc).isoformat())
+
+
 def rodar(args, etapas):
     banco = getattr(args, "banco", "real")
     usa_cadastro = banco == "vies" and ("academico" in etapas or "literatura" in etapas)
@@ -350,7 +356,7 @@ def rodar(args, etapas):
     with _com_trava_de_coleta(repo):
         vigente = None
         if usa_cadastro:
-            repo.garantir_cadastro(C.CONJUNTOS_LITERATURA, datetime.now(timezone.utc).isoformat())
+            _semear_cadastro_vies(repo)
             vigente = _cadastro_vigente(repo)
             termos_vigentes, conjuntos_vigentes, _ = vigente
             if "academico" in etapas and getattr(args, "termos", None):
@@ -1546,6 +1552,13 @@ def abrir_painel(a, fab):
         elif not RepositorioSQLite.esquema_atualizado(fab.caminho_banco):
             raise SystemExit("O esquema do banco está desatualizado em relação ao código e --somente-leitura não grava. "
                              "Abra o painel sem essa opção (ou rode qualquer comando de coleta) uma vez para atualizá-lo.")
+    if getattr(a, "banco", "real") == "vies" and not a.demo and not a.simulado and not a.somente_leitura:
+        try:
+            carregou = _semear_cadastro_vies(fab.repo)
+        except ErroCadastroTermos as erro:
+            raise SystemExit(str(erro))
+        if carregou:
+            print("Cadastro de termos do banco vies carregado com os conjuntos iniciais.")
     contexto.colunas_matriz_fixas = tuple(CM.COLUNAS_FIXAS)
     if contas is not None:
         extras_app = {"contas": contas, "extrator_pdf": ExtratorPaginas()}
@@ -1870,6 +1883,22 @@ def _pg_migrar(banco="real"):
     except migrador_postgres.ErroMigracao as erro:          # mensagens fixas: nunca repetem a URL
         raise SystemExit(str(erro))
     print(("Migrações aplicadas: " + ", ".join(feitos)) if feitos else "Esquema PostgreSQL em dia: nenhuma migração pendente.")
+    if banco != "vies":
+        return
+    from adaptadores.repositorio_postgres import RepositorioPostgres
+    pool, chaves = Fabrica._pool_postgres(url, S.ESQUEMAS_POSTGRES["vies"])
+    try:
+        repo = RepositorioPostgres(pool, chaves)
+        try:
+            carregou = _semear_cadastro_vies(repo)
+        except ErroCadastroTermos as erro:
+            raise SystemExit(str(erro))
+        finally:
+            repo.fechar()
+    finally:
+        pool.close()
+    print("Cadastro de termos do banco vies carregado com os conjuntos iniciais." if carregou
+          else "Cadastro de termos do banco vies já tem termos: nada mudou.")
 
 
 def enviar_execucoes(a, fab):

@@ -18,6 +18,8 @@ T_NUVEM = "No Job da nuvem só roda executar-pedido --pedido <n> (ou um comando 
 T_SO_MIGRAR = "Este Job administrativo só roda pg-migrar; nada foi executado."
 T_INVALIDO = "JOB_ADMINISTRATIVO inválido: o único valor aceito é pg-migrar; nada foi executado."
 EM_DIA = "Esquema PostgreSQL em dia: nenhuma migração pendente."
+SEMEOU = "Cadastro de termos do banco vies carregado com os conjuntos iniciais."
+JA_TINHA = "Cadastro de termos do banco vies já tem termos: nada mudou."
 JOB = "pg-migrar-abc12"
 
 OUTROS = [
@@ -197,7 +199,7 @@ def test_v0010_a_v0014_so_criam_tabelas_e_indices():
 
 
 @pytest.mark.postgres
-def test_pg_migrar_pelo_job_administrativo_nos_dois_esquemas_e_idempotente(monkeypatch, capsys, pg_url):
+def test_pg_migrar_pelo_job_administrativo_nos_dois_esquemas_e_idempotente(ambiente_cli, monkeypatch, capsys, pg_url):
     for v in ("CLOUD_RUN_EXECUTION", "JOB_ADMINISTRATIVO", "DB_BACKEND"):
         monkeypatch.delenv(v, raising=False)
     monkeypatch.setenv("CLOUD_RUN_EXECUTION", JOB)
@@ -207,10 +209,11 @@ def test_pg_migrar_pelo_job_administrativo_nos_dois_esquemas_e_idempotente(monke
     primeira = capsys.readouterr().out
     assert primeira.startswith("Migrações aplicadas: ") and "V0014_embeddings.sql" in primeira
     _rodar(monkeypatch, "pg-migrar", "--banco", "vies")
-    assert "V0014_embeddings.sql" in capsys.readouterr().out
+    segunda = capsys.readouterr().out.splitlines()
+    assert "V0014_embeddings.sql" in segunda[0] and segunda[1:] == [SEMEOU]
     _rodar(monkeypatch, "pg-migrar", "--banco", "real")
     _rodar(monkeypatch, "pg-migrar", "--banco", "vies")
-    assert capsys.readouterr().out.splitlines() == [EM_DIA, EM_DIA]
+    assert capsys.readouterr().out.splitlines() == [EM_DIA, EM_DIA, JA_TINHA]
     assert M.pendentes(pg_url, esquema="public") == [] and M.pendentes(pg_url, esquema="vies") == []
     import psycopg
     with psycopg.connect(pg_url) as c:

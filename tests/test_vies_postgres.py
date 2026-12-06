@@ -236,10 +236,12 @@ def _main(monkeypatch, *argv):
 
 
 @pytest.mark.postgres
-def test_pg_migrar_com_banco_vies_pela_linha_de_comando(pg_url, monkeypatch, capsys):
+def test_pg_migrar_com_banco_vies_pela_linha_de_comando(ambiente_cli, pg_url, monkeypatch, capsys):
     monkeypatch.setenv("DATABASE_URL_DIRECT", pg_url)
     _main(monkeypatch, "pg-migrar", "--banco", "vies")
-    assert capsys.readouterr().out.startswith("Migrações aplicadas: V0001_compatibilidade.sql")
+    linhas = capsys.readouterr().out.splitlines()
+    assert linhas[0].startswith("Migrações aplicadas: V0001_compatibilidade.sql")
+    assert linhas[1:] == ["Cadastro de termos do banco vies carregado com os conjuntos iniciais."]
     assert "referencias_web" in _tabelas(pg_url, "vies") and _tabelas(pg_url, "public") == set()
 
 

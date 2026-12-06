@@ -29,8 +29,8 @@ CONFIG_TERMOS = [t for ts in C.CONJUNTOS_LITERATURA.values() for t in ts]
 CONFIG_QUERY = {t.id: t.query for t in CONFIG_TERMOS}
 T_ARGS = "Os argumentos do pedido não são aceitos pela linha de comando; nada foi executado."
 M_CONFIG_MUDOU = "The configuration has changed since that run. Start a new one (use --de to reuse data)."
-HASH_REAL_HOJE = "cdf3fd6d87de"          # snapshot_config("real") antes do cadastro: não pode mudar (D207)
-HASH_VIES_SEM_CADASTRO = "9ebd5d9ee84f"  # snapshot_config("vies") sem cadastro: não pode mudar
+HASH_REAL_HOJE = "4d5766dcff58"          # snapshot_config("real") antes do cadastro: não pode mudar (D207; D217 acrescentou OPCOES["openalex_busca"])
+HASH_VIES_SEM_CADASTRO = "4ec6805a7a1b"  # snapshot_config("vies") sem cadastro: não pode mudar (D217 acrescentou OPCOES["openalex_busca"])
 TEXTO_D = {"LD1": "policiamento preditivo viés racial", "LD2": "reconhecimento facial erro demográfico",
            "LD10": "algoritmo de risco reincidência"}
 

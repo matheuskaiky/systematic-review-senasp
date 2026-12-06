@@ -39,6 +39,14 @@ OPCOES = {
     # Decisão 69 (D176, 02/12/2026): plano gratuito da SerpApi, 250 buscas por mês;
     # preço por busca US$ 0 e o limite prático é a cota mensal.
     "serpapi_scholar": {"preco_por_requisicao_usd": 0.0},
+    # D217: preço vazio até o pesquisador preenchê-lo; a busca do OpenAlex custa US$ 1 por 1.000 chamadas
+    # (https://help.openalex.org/api-entities/works/search-works).
+    "openalex_busca": {
+        "user_agent": "AcademicResearch-AIPublicSecurity/1.0 (contact: {email})",
+        "base_url": "https://api.openalex.org",
+        "timeout": 30,
+        "preco_por_requisicao_usd": None,
+    },
     "requests": {
         # Decisão 67 revista (D178, 02/12/2026): como o volume é baixo, o crawler se apresenta como um navegador
         # comum (sem nome de robô nem contato); proibições explícitas no robots.txt continuam sendo obedecidas.

@@ -390,6 +390,66 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
                          "WHERE t.run_id = ? AND ((t.fonte = 'artigo' AND a.artigo_id IS NOT NULL) "
                          "OR (t.fonte = 'referencia' AND r.referencia_id IS NOT NULL))")
 
+    # (tabela de ocorrências, coluna do item, coluna do termo, tabela do item, fonte na triagem) por família de busca (UX-57e)
+    FAMILIAS_BUSCA = {
+        "academico": ("ocorrencias", "artigo_id", "termo_id", "artigos", "artigo"),
+        "buscar-literatura": ("ocorrencias_web", "referencia_id", "consulta_id", "referencias_web", "referencia"),
+    }
+
+    @staticmethod
+    def _busca_vazia():
+        return {"termos": [], "distintas": 0, "novas": 0, "ja_vistas": 0, "sem_triagem": 0}
+
+    def resumo_busca(self, run_id, familia) -> dict:
+        """Resumo de uma busca: obras por termo, obras distintas, novas nesta execução, já vistas e as que aguardam a
+        triagem do modelo. Tabela de ocorrências ou de itens ausente = vazio; sem a triagem, tudo aguarda. Outra falha sobe."""
+        if type(familia) is not str or familia not in self.FAMILIAS_BUSCA:
+            raise ValueError(f"família sem resumo de busca: {familia}")
+        occ, item, termo, tab_item, fonte = self.FAMILIAS_BUSCA[familia]
+        try:
+            termos = self._consulta(
+                f"SELECT {termo} AS codigo, COUNT(DISTINCT {item}) AS n FROM {occ} WHERE run_id = ? "
+                f"GROUP BY {termo} ORDER BY n DESC, codigo ASC", (run_id,))
+            if not termos:
+                return self._busca_vazia()
+            tot = self._consulta(
+                f"SELECT COUNT(DISTINCT o.{item}) AS distintas, "
+                f"COUNT(DISTINCT CASE WHEN i.primeira_vez_run = ? THEN o.{item} END) AS novas "
+                f"FROM {occ} o LEFT JOIN {tab_item} i ON i.{item} = o.{item} WHERE o.run_id = ?", (run_id, run_id))[0]
+        except sqlite3.OperationalError as exc:
+            if "no such table" in str(exc):
+                return self._busca_vazia()
+            raise
+        try:
+            sem = self._consulta(
+                f"SELECT COUNT(DISTINCT o.{item}) AS n FROM {occ} o WHERE o.run_id = ? AND NOT EXISTS ("
+                f"SELECT 1 FROM triagem_escopo t WHERE t.fonte = ? AND t.item_id = o.{item} AND t.uf = '' AND t.valido = 1)",
+                (run_id, fonte))[0]["n"]
+        except sqlite3.OperationalError as exc:
+            if "no such table" not in str(exc):
+                raise
+            sem = tot["distintas"]
+        distintas, novas = tot["distintas"], tot["novas"]
+        return {"termos": [{"codigo": t["codigo"], "n": t["n"]} for t in termos], "distintas": distintas, "novas": novas,
+                "ja_vistas": distintas - novas, "sem_triagem": sem}
+
+    def textos_dos_termos(self, codigos) -> dict[str, str]:
+        """`{codigo: texto}` dos códigos dados, do cadastro ou das consultas livres; o cadastro vence. Tabela ausente = nada dela."""
+        codigos = tuple(codigos)
+        if not codigos:
+            return {}
+        marcas = ", ".join("?" * len(codigos))
+        resultado = {}
+        for tabela in ("termos_temporarios", "termos_cadastro"):
+            try:
+                linhas = self._consulta(f"SELECT codigo, texto FROM {tabela} WHERE codigo IN ({marcas})", codigos)
+            except sqlite3.OperationalError as exc:
+                if "no such table" in str(exc):
+                    continue
+                raise
+            resultado.update({r["codigo"]: r["texto"] for r in linhas})
+        return resultado
+
     def resumo_triagem(self, run_id, por_destino=5):
         """Resumo da triagem para a página simples: destinos, motivos, temas e exemplos, em 7 consultas fixas.
         Tabela ausente = o resumo vazio; outra falha sobe."""

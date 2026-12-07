@@ -5,7 +5,7 @@
 <h1>Acompanhar a execução</h1>
 <p class="sub">{{ situacao }}</p>
 {% if triagem %}{% include "_acompanhar_triagem.html" %}{% else %}
-<section class="cartao historia" id="historia"><h2>O que esta execução fez</h2><p class="historia-frase">{{ h.frase }}</p><div class="kpis etapas-visuais">{% for et in h.etapas %}<div class="kpi"><span class="kpi-valor">{{ fmt.numero(et.valor) }}</span><span class="kpi-rotulo">{{ et.rotulo }}</span></div>{% endfor %}</div></section>
+<section class="cartao historia" id="historia"><h2>O que esta execução fez</h2><p class="historia-frase">{{ h.frase }}</p><div class="kpis etapas-visuais">{% for et in h.etapas %}<div class="kpi"><span class="kpi-valor">{{ fmt.numero(et.valor) }}</span><span class="kpi-rotulo">{{ et.rotulo }}</span></div>{% endfor %}</div></section>{% if busca %}{% include "_acompanhar_busca.html" %}{% endif %}
 {% if leitura_pg %}{% include "_acompanhar_leitura.html" %}{% else %}
 <section class="cartao encontrados" id="encontrados"><h2>O que foi encontrado</h2>
 {% if lista is none %}<p class="vazio">Este tipo de execução não produz uma lista de itens encontrados.</p>
@@ -15,5 +15,6 @@
 </section>
 {% endif %}
 {% endif %}
+{% if busca and busca.proximo %}<p class="proximo-passo">{{ busca.proximo }}{% if pode_seguir("/nova-execucao") %} <a href="/nova-execucao">Ir para a Nova execução</a>{% endif %}</p>{% endif %}
 {% if pode_seguir("/execucoes/" ~ e.run_id) %}<p class="ir-tecnico"><a href="/execucoes/{{ e.run_id }}">Ver os detalhes técnicos desta execução (auditoria)</a></p>{% endif %}
 {% endblock %}

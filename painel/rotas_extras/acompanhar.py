@@ -64,9 +64,19 @@ def registrar(c):
                       if l["tecnologias"] else "")
             return c.pagina(request, "acompanhar.html", e=e, h=h, lista=None, situacao=situacao, leitura_pg=l, mapa=mapa,
                             barras=barras, credito_mapa=mapa_ufs.CREDITO)
+        busca = None
+        barras_busca = ""
+        if fam in ("academico", "buscar-literatura"):
+            rb = c.leitura.resumo_busca(run_id, fam)
+            textos = {**c.contexto.termos, **c.leitura.textos_dos_termos([t["codigo"] for t in rb["termos"]])}
+            busca = execucao_visual.busca(rb, textos)
+            if busca["barras"]:
+                barras_busca = Markup(graficos.barras_horizontais(
+                    busca["barras"], "Obras por termo", "Obras distintas que cada termo trouxe nesta execução", fmt.numero,
+                    analises_blocos_vies.MARGEM_ROTULOS, analises_blocos_vies.MAX_ROTULO))
         lista = c.leitura.encontrados(run_id, fam, 50)
         if lista is not None:
             for item in lista["itens"]:
                 if item["tipo"] == "achado":
                     item["detalhe"] = TECNOLOGIAS.get(item["detalhe"], item["detalhe"])
-        return c.pagina(request, "acompanhar.html", e=e, h=h, lista=lista, situacao=situacao)
+        return c.pagina(request, "acompanhar.html", e=e, h=h, lista=lista, situacao=situacao, busca=busca, barras=barras_busca)

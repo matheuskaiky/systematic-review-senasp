@@ -177,6 +177,34 @@ def triagem(resumo, recortes) -> dict:
     }
 
 
+def busca(resumo, textos) -> dict:
+    """O modelo da página de uma busca (UX-57e): uma barra por termo, a linha de contagens e o próximo passo.
+    Rótulo = código e texto quando o texto existe; valor inválido conta zero."""
+    r = resumo if isinstance(resumo, dict) else {}
+    textos = textos if isinstance(textos, dict) else {}
+    termos = r.get("termos") if isinstance(r.get("termos"), list) else []
+    barras = []
+    for t in termos:
+        if not isinstance(t, dict):
+            continue
+        codigo = t.get("codigo")
+        if type(codigo) is not str or not codigo:
+            continue
+        texto = textos.get(codigo)
+        rotulo = f"{codigo} · {texto.strip()}" if isinstance(texto, str) and texto.strip() else codigo
+        barras.append((rotulo, _n(t, "n")))
+    d, n, j, s = _n(r, "distintas"), _n(r, "novas"), _n(r, "ja_vistas"), _n(r, "sem_triagem")
+    if d == 0:
+        return {"barras": barras, "linha": "", "proximo": ""}
+    linha = (f"Obras distintas: {fmt.numero(d)} · novas nesta execução: {fmt.numero(n)} · "
+             f"já vistas em buscas anteriores: {fmt.numero(j)}")
+    if s > 0:
+        proximo = f"{fmt.numero(s)} {fmt.pl(s, 'obra desta busca aguarda', 'obras desta busca aguardam')} a triagem do modelo."
+    else:
+        proximo = "Todas as obras desta busca já passaram pela triagem do modelo."
+    return {"barras": barras, "linha": linha, "proximo": proximo}
+
+
 def leitura(resumo, ufs, tecnologias) -> dict:
     """O modelo da página da leitura: o mapa dos estados lidos (a regra da página Estados), as tecnologias, quão confiável é,
     os exemplos por estado e o próximo passo. Valor inválido conta zero."""

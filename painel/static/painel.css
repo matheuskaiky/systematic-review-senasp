@@ -1422,6 +1422,9 @@ html.icones-ok .citado-grande::before { content: "\e0c3"; content: "\e0c3" / "";
 .acoes-decisao { display: grid; gap: var(--esp-2); }
 .fases { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12.5rem, 100%), 1fr)); gap: var(--esp-1); }
 .decisao textarea { min-height: 3.25rem; font-size: var(--fs-md); field-sizing: content; max-height: 9rem; background: var(--superficie); }
+.decisao .ficha { grid-template-columns: minmax(0, 1fr); }
+.decisao .ficha dt { padding-bottom: 0; font-size: var(--fs-sm); }
+.decisao .ficha dd { padding-top: .15rem; border-top: 0; }
 .decisao label { font-size: var(--fs-sm); color: var(--texto-suave); font-weight: 500; }
 .decisao .campo input { min-height: var(--altura-controle); padding: var(--esp-1) var(--esp-3); font-size: var(--fs-md); border-width: 1px; }
 @media (pointer: coarse) {

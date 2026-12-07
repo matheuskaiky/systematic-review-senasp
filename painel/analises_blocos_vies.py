@@ -14,7 +14,7 @@ ABAS_VIES = (
 AVISO_MODELO = ("Relevância, ângulo predominante, tipo de fonte, eixo, tópicos e país/escopo vêm da triagem automática do "
                 "modelo, ainda sem conferência humana: não são inclusão na revisão nem categorias validadas.")
 BASE_OBRAS = "cada obra uma vez (a referência da web que repete um artigo do Scholar sai), só as que ficaram no escopo"
-MARGEM_ROTULOS = 285          # rotulos longos (eixos, tipos de fonte com sufixo) cabem inteiros
+MARGEM_ROTULOS = 325          # rotulos longos (eixos, tipos de fonte com sufixo) cabem inteiros; 325 cabe um rotulo cortado de 44 caracteres
 MAX_ROTULO = 44               # rotulo livre (topico, pais, site) mais longo que isso e cortado; o inteiro fica na dica
 LIMIAR_SOBREPOSICAO = 0.2     # "se complementam" so quando menos de 20% dos itens aparecem nas duas partes
 REPOSITORIOS_DE_COPIAS = ("scribd.com", "passeidireto.com")

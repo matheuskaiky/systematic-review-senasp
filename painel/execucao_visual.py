@@ -1,6 +1,6 @@
 """Página da execução em linguagem simples (UX-57): a frase e as etapas por tipo de comando, e a situação da execução.
 Funções puras: os números e as palavras no singular ou no plural vêm de `painel.formatacao`."""
-from painel import formatacao as fmt
+from painel import formatacao as fmt, graficos
 from painel.rotulos_escopo import CATEGORIAS, ESCOPOS
 
 FAMILIAS = ("busca-web", "baixar", "classificar", "pipeline-uf", "tudo", "academico", "buscar-literatura", "triar-escopo",
@@ -175,3 +175,46 @@ def triagem(resumo, recortes) -> dict:
                       "itens": [_item_triagem(i) for i in _lista(exemplos.get(chave)) if isinstance(i, dict)]}
                      for chave, _, rotulo in DESTINOS_TRIAGEM],
     }
+
+
+def leitura(resumo, ufs, tecnologias) -> dict:
+    """O modelo da página da leitura: o mapa dos estados lidos (a regra da página Estados), as tecnologias, quão confiável é,
+    os exemplos por estado e o próximo passo. Valor inválido conta zero."""
+    r = resumo if isinstance(resumo, dict) else {}
+    ufs = ufs if isinstance(ufs, dict) else {}
+    tecnologias = tecnologias if isinstance(tecnologias, dict) else {}
+    exemplos = r.get("exemplos") if isinstance(r.get("exemplos"), dict) else {}
+    por_uf = [p for p in _lista(r.get("por_uf")) if isinstance(p, dict) and isinstance(p.get("uf"), str)]
+    linhas = {uf: {"uf": uf, "n_achados": 0, "n_confirmados": 0}
+              for uf in _lista(r.get("ufs_lidas")) if isinstance(uf, str)}
+    for p in por_uf:
+        linhas[p["uf"]] = {"uf": p["uf"], "n_achados": _n(p, "n"), "n_confirmados": _n(p, "confirmados")}
+    tecs = [(tecnologias.get(t["chave"], t["chave"]), _n(t, "n")) for t in _lista(r.get("tecnologias"))
+            if isinstance(t, dict) and isinstance(t.get("chave"), str) and t["chave"]]
+    grupos = []
+    for p in sorted(por_uf, key=lambda p: (-_n(p, "n"), p["uf"])):
+        itens = []
+        for i in _lista(exemplos.get(p["uf"])):
+            if not isinstance(i, dict):
+                continue
+            tec = i.get("tecnologia")
+            url = i.get("url")
+            cidade = i.get("cidade")
+            itens.append({"id": i.get("id"),
+                          "tecnologia": tecnologias.get(tec, tec) if isinstance(tec, str) else "",
+                          "trecho": i.get("trecho") if isinstance(i.get("trecho"), str) else "",
+                          "url": url if isinstance(url, str) and url.startswith(("http://", "https://")) else "",
+                          "oficial": bool(i.get("oficial")),
+                          "cidade": cidade.strip() if isinstance(cidade, str) else ""})
+        grupos.append({"uf": p["uf"], "nome": ufs.get(p["uf"], p["uf"]), "n": _n(p, "n"), "itens": itens})
+    n, ev = _n(r, "n"), _n(r, "evidencia_ok")
+    v, c = _n(r, "verificados"), _n(r, "confirmados")
+    confianca = "" if n == 0 else (
+        f"Em {fmt.numero(ev)} dos {fmt.numero(n)} {fmt.pl(n, 'sinal', 'sinais')}, o trecho citado pelo modelo foi encontrado na página. "
+        f"{fmt.numero(v)} {fmt.pl(v, 'já foi conferido', 'já foram conferidos')} por pessoas; "
+        f"{fmt.numero(c)} {fmt.pl(c, 'foi confirmado', 'foram confirmados')}.")
+    pendentes = n - v
+    proximo = (f"{fmt.numero(pendentes)} {fmt.pl(pendentes, 'sinal aguarda', 'sinais aguardam')} a conferência de uma pessoa."
+               if pendentes > 0 else "")
+    return {"mapa": graficos.estados_do_mapa(list(linhas.values())), "tecnologias": tecs, "confianca": confianca,
+            "grupos": grupos, "proximo": proximo}

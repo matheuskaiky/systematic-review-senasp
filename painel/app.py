@@ -670,14 +670,7 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
         if not leitura.existe():
             return sem_banco(request)
         linhas = _linhas_ufs()
-        blocos = {}
-        for l in linhas:
-            if l["n_confirmados"]:
-                blocos[l["uf"]] = ("confirmado", f"{l['n_confirmados']} {fmt.pl(l['n_confirmados'], 'achado confirmado', 'achados confirmados')}")
-            elif l["n_achados"]:
-                blocos[l["uf"]] = ("classificado", f"{l['n_achados']} {fmt.pl(l['n_achados'], 'achado', 'achados')}, nenhum confirmado ainda")
-            else:
-                blocos[l["uf"]] = ("sem-achados", "nenhum achado")
+        blocos = graficos.estados_do_mapa(linhas)
         mapa = mapa_do_brasil(blocos, "Situação por estado", "Mapa do Brasil: cada estado é pintado conforme tenha achado confirmado, só classificado ou nenhum; clique abre a página da UF")
         return pagina(request, "estados.html", linhas=linhas, mapa=mapa, credito_mapa=mapa_ufs.CREDITO)
 

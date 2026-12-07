@@ -3,7 +3,7 @@ import hashlib
 import textwrap
 from html import escape
 
-from painel import graficos_analises, mapa_ufs
+from painel import formatacao as fmt, graficos_analises, mapa_ufs
 from painel.graficos_analises import _cortar
 
 
@@ -193,3 +193,17 @@ def fluxo_prisma(fases, legenda) -> str:
     partes.append(f'<text class="legenda" x="{x_pad}" y="{y}">{escape(str(legenda))}</text>')
     altura_total = y + 24
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {largura} {altura_total}">{"".join(partes)}</svg>'
+
+
+def estados_do_mapa(linhas) -> dict:
+    """A cor e o texto de cada estado no mapa: achado confirmado, só classificado ou nenhum achado. A página Estados e a
+    página resumida de cada execução usam esta mesma regra."""
+    blocos = {}
+    for l in linhas:
+        if l["n_confirmados"]:
+            blocos[l["uf"]] = ("confirmado", f"{l['n_confirmados']} {fmt.pl(l['n_confirmados'], 'achado confirmado', 'achados confirmados')}")
+        elif l["n_achados"]:
+            blocos[l["uf"]] = ("classificado", f"{l['n_achados']} {fmt.pl(l['n_achados'], 'achado', 'achados')}, nenhum confirmado ainda")
+        else:
+            blocos[l["uf"]] = ("sem-achados", "nenhum achado")
+    return blocos

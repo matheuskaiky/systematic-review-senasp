@@ -5,8 +5,10 @@ from fastapi import Request
 from fastapi.responses import HTMLResponse
 from markupsafe import Markup
 
-from painel import execucao_visual, graficos
+from painel import analises_blocos_vies, execucao_visual, formatacao as fmt, graficos, mapa_ufs
 from painel.rotulos import TECNOLOGIAS
+
+LEITURA_FAMILIAS = ("classificar", "pipeline-uf", "tudo")
 
 
 def _metricas(bruto):
@@ -52,6 +54,16 @@ def registrar(c):
             barra = Markup(graficos.barra_empilhada(t["barra"], t["total"], "Destino dos itens lidos pela triagem"))
             return c.pagina(request, "acompanhar.html", e=e, h=h, lista=None, situacao=situacao, triagem=t, barra=barra)
         h = execucao_visual.historia(e["comando"], e["status"], e["funil"], c.leitura.resumo_visual(run_id), metricas)
+        if fam in LEITURA_FAMILIAS:
+            l = execucao_visual.leitura(c.leitura.resumo_leitura(run_id, 3), c.contexto.ufs, TECNOLOGIAS)
+            mapa = Markup(graficos.mapa_do_brasil(l["mapa"], "Estados lidos nesta execução",
+                                                  "Mapa do Brasil: cada estado lido é pintado conforme tenha achado confirmado, só classificado ou nenhum"))
+            barras = (Markup(graficos.barras_horizontais(l["tecnologias"], "Sinais por tecnologia",
+                                                         "Quantos sinais de uso de IA de cada tecnologia", fmt.numero,
+                                                         analises_blocos_vies.MARGEM_ROTULOS, analises_blocos_vies.MAX_ROTULO))
+                      if l["tecnologias"] else "")
+            return c.pagina(request, "acompanhar.html", e=e, h=h, lista=None, situacao=situacao, leitura_pg=l, mapa=mapa,
+                            barras=barras, credito_mapa=mapa_ufs.CREDITO)
         lista = c.leitura.encontrados(run_id, fam, 50)
         if lista is not None:
             for item in lista["itens"]:

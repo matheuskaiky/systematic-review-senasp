@@ -551,32 +551,8 @@ def test_pagina_em_linguagem_simples(demo, tmp_path):  # noqa: F811
                     (run,)).fetchone()
     assert [v for v, _r in itens] == [fmt.numero(x) for x in f]
     assert '<div class="kpis etapas-visuais">' in s
-    e = _secao(h, "encontrados")
-    assert e.startswith('<section class="cartao encontrados" id="encontrados"><h2>O que foi encontrado</h2>')
-    assert h.index(s) < h.index(e)
-
-
-def test_lista_de_achados_na_pagina(demo, tmp_path):  # noqa: F811
-    from painel import rotulos
-    cli, copia = _cli_e_banco(demo, tmp_path)
-    run = _run(copia, "classificar%")
-    con = sqlite3.connect(copia)
-    total = con.execute("SELECT COUNT(*) FROM achados a JOIN classificacoes k ON k.classificacao_id = a.classificacao_id "
-                        "WHERE k.run_id = ?", (run,)).fetchone()[0]
-    a_id, uf, cid, tec, ev = con.execute(
-        "SELECT a.achado_id, a.uf, k.cidade, a.tecnologia, a.evidencia FROM achados a JOIN classificacoes k "
-        "ON k.classificacao_id = a.classificacao_id WHERE k.run_id = ? ORDER BY a.achado_id LIMIT 1", (run,)).fetchone()
-    e = _secao(cli.get(f"/acompanhar/{run}").text, "encontrados")
-    lis = re.findall(r"<li>(.*?)</li>", e, re.S)
-    assert len(lis) == min(total, 50)
-    import html as H
-    assert lis[0] == (f'<a href="/achados/{a_id}">{H.escape(uf + (f" · {cid.strip()}" if (cid or "").strip() else ""))}</a> '
-                      f'<span class="apoio">{H.escape(rotulos.TECNOLOGIAS.get(tec, tec))}</span>'
-                      f'<blockquote>{H.escape(ev)}</blockquote>').replace("&#x27;", "&#39;")
-    if total > 50:
-        assert f'<p class="sub">Mostrando os primeiros 50 de {fmt.numero(total)}.</p>' in e
-    else:
-        assert "Mostrando os primeiros" not in e
+    # na leitura das páginas, a lista corrida deu lugar ao modelo próprio (onde, quão confiável, por estado)
+    assert 'id="encontrados"' not in h and h.index(s) < h.index('<section class="cartao" id="onde">')
 
 
 def test_lista_da_literatura_na_pagina(demo, tmp_path):  # noqa: F811
@@ -714,7 +690,7 @@ def test_no_navegador(demo, tmp_path):  # noqa: F811
                 pg.goto(f"http://testserver/acompanhar/{run}")
                 assert pg.locator("#historia .historia-frase").is_visible()
                 assert pg.locator("#historia .kpi").count() == 4
-                assert pg.locator("#encontrados li").count() >= 1
+                assert pg.locator("#por-estado details").count() >= 1
                 assert pg.evaluate("document.documentElement.scrollWidth") <= largura
         finally:
             b.close()

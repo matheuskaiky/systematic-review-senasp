@@ -450,6 +450,54 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
                 soma[chave] = soma.get(chave, 0) + l["n"]
         return [{"chave": k, "n": n} for k, n in sorted(soma.items(), key=lambda kv: (-kv[1], kv[0]))]
 
+    # ---------- a leitura das páginas pelo modelo (UX-57d) ----------
+    @staticmethod
+    def _leitura_vazia():
+        return {"n": 0, "evidencia_ok": 0, "verificados": 0, "confirmados": 0, "ufs_lidas": [], "por_uf": [],
+                "tecnologias": [], "exemplos": {}}
+
+    def resumo_leitura(self, run_id, por_uf=3):
+        """Resumo da leitura da execução para a página simples: totais, UFs lidas, achados por UF, tecnologias e exemplos por
+        UF, em 5 consultas fixas. "Confirmado" é verificado e não descartado. Tabela ausente = o resumo vazio; outra falha sobe."""
+        if type(por_uf) is not int or not 0 <= por_uf <= 10:
+            raise ValueError("por_uf inválido: use um inteiro de 0 a 10")
+        try:
+            return self._resumo_leitura(run_id, por_uf)
+        except sqlite3.OperationalError as exc:
+            if "no such table" in str(exc):
+                return self._leitura_vazia()
+            raise
+
+    def _resumo_leitura(self, run_id, por_uf):
+        de = ("FROM achados a JOIN classificacoes k ON k.classificacao_id = a.classificacao_id "
+              "JOIN urls u ON u.url_id = k.url_id WHERE k.run_id = ?")
+        confirmado = "a.verificado = 1 AND COALESCE(a.status_final, '') <> 'descartado'"
+        total = self._um("SELECT COUNT(*) AS n, SUM(CASE WHEN a.evidencia_confere = 1 THEN 1 ELSE 0 END) AS evidencia_ok, "
+                         "SUM(CASE WHEN a.verificado = 1 THEN 1 ELSE 0 END) AS verificados, "
+                         f"SUM(CASE WHEN {confirmado} THEN 1 ELSE 0 END) AS confirmados {de}", (run_id,))
+        lidas = [l["uf"] for l in self._consulta(
+            "SELECT DISTINCT uf FROM classificacoes WHERE run_id = ? AND uf IS NOT NULL ORDER BY uf", (run_id,))]
+        por = [{"uf": l["uf"], "n": l["n"], "verificados": l["verificados"] or 0, "confirmados": l["confirmados"] or 0}
+               for l in self._consulta(
+                   "SELECT a.uf AS uf, COUNT(*) AS n, SUM(CASE WHEN a.verificado = 1 THEN 1 ELSE 0 END) AS verificados, "
+                   f"SUM(CASE WHEN {confirmado} THEN 1 ELSE 0 END) AS confirmados {de} AND a.uf IS NOT NULL "
+                   "GROUP BY a.uf ORDER BY a.uf", (run_id,))]
+        tecnologias = [{"chave": l["chave"], "n": l["n"]} for l in self._consulta(
+            f"SELECT a.tecnologia AS chave, COUNT(*) AS n {de} AND a.tecnologia IS NOT NULL "
+            "GROUP BY a.tecnologia ORDER BY n DESC, a.tecnologia", (run_id,))]
+        linhas = self._consulta(
+            "SELECT * FROM (SELECT a.achado_id AS id, a.uf AS uf, a.tecnologia AS tecnologia, a.evidencia AS trecho, "
+            "u.url_original AS url, u.fonte_oficial AS oficial, k.cidade AS cidade, "
+            f"ROW_NUMBER() OVER (PARTITION BY a.uf ORDER BY a.achado_id) AS posicao {de}) AS ranking "
+            "WHERE ranking.posicao <= ? AND ranking.uf IS NOT NULL ORDER BY ranking.uf, ranking.posicao", (run_id, por_uf))
+        exemplos = {p["uf"]: [] for p in por}
+        for l in linhas:
+            exemplos.setdefault(l["uf"], []).append({"id": l["id"], "tecnologia": l["tecnologia"], "trecho": l["trecho"],
+                                                     "url": l["url"], "oficial": bool(l["oficial"]), "cidade": l["cidade"]})
+        return {"n": total["n"] or 0, "evidencia_ok": total["evidencia_ok"] or 0, "verificados": total["verificados"] or 0,
+                "confirmados": total["confirmados"] or 0, "ufs_lidas": lidas, "por_uf": por, "tecnologias": tecnologias,
+                "exemplos": exemplos}
+
     @staticmethod
     def _item_achado(l):
         cidade = l["cidade"]

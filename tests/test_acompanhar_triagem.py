@@ -276,7 +276,7 @@ def test_outros_tipos_nao_mudam(demo, tmp_path):  # noqa: F811
     assert 'id="motivos"' in cli.get(f"/acompanhar/{run_t}").text                      # a triagem tem o seu modelo
     run = sqlite3.connect(copia).execute("SELECT run_id FROM execucoes WHERE comando LIKE 'classificar%' LIMIT 1").fetchone()[0]
     h = cli.get(f"/acompanhar/{run}").text
-    assert 'class="kpi"' in h and 'id="encontrados"' in h and 'id="motivos"' not in h and "barra-empilhada" not in h
+    assert 'class="kpi"' in h and 'id="onde"' in h and 'id="motivos"' not in h and "barra-empilhada" not in h
 
 
 def test_estilo_publicado():

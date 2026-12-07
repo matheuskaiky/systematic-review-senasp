@@ -943,6 +943,12 @@ details.vg-definicoes > dl > dt:first-child { margin-top: 0; }
 .conjunto-totais { margin: var(--esp-1) 0 0; font-size: var(--fs-sm); color: var(--texto-suave); }
 .acao-linha { min-height: 1.5rem; padding: 0 var(--esp-1); border: 0; background: none; color: var(--texto-suave); font: inherit; font-size: var(--fs-sm); text-decoration: underline; cursor: pointer; }
 .acao-linha:hover, .acao-linha:focus-visible { color: var(--acento); }
+.conjunto-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-1) var(--esp-3); margin: var(--esp-2) 0 0; }
+.conjunto-acoes form { margin: 0; }
+.editar-descricao > summary { font-size: var(--fs-sm); color: var(--texto-suave); cursor: pointer; }
+.editar-descricao[open] { flex-basis: 100%; }
+.editar-descricao form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); margin: var(--esp-2) 0 0; }
+.editar-descricao input[type="text"] { flex: 1 1 16rem; min-width: 0; }
 @media (max-width: 760px) {
   .termos-cadastrar { grid-template-columns: minmax(0, 1fr); }
 }

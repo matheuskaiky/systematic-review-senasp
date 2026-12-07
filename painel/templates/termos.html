@@ -24,12 +24,12 @@
 {% else %}
 {% for cj in conjuntos %}{% set n_termos = por_conjunto.get(cj.nome, ())|length %}{% set a_obras, r_refs = totais.get(cj.nome, (0, 0)) %}
 <section class="conjunto-termos" id="conjunto-{{ cj.nome }}"><header class="conjunto-cabecalho"><h2>Conjunto {{ cj.nome }}{% if cj.arquivado %} (arquivado){% endif %}</h2>{% if cj.descricao and cj.descricao.strip() %}<p class="conjunto-descricao">{{ cj.descricao }}</p>{% endif %}<p class="conjunto-totais">{{ fmt.numero(n_termos) }} {{ fmt.pl(n_termos, "termo", "termos") }} · {{ fmt.numero(a_obras) }} {{ fmt.pl(a_obras, "obra distinta", "obras distintas") }} · {{ fmt.numero(r_refs) }} {{ fmt.pl(r_refs, "referência distinta", "referências distintas") }}</p>{% if pode_editar %}<div class="conjunto-acoes"><details class="editar-descricao"><summary>Editar descrição</summary><form method="post" action="/termos/conjuntos/{{ cj.nome }}/descricao"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="text" name="descricao" maxlength="200" required value="{{ cj.descricao }}"><button type="submit" class="botao pequeno">Salvar</button></form></details><form method="post" action="/termos/conjuntos/{{ cj.nome }}/{{ 'reativar' if cj.arquivado else 'arquivar' }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="acao-linha">{{ "Reativar conjunto" if cj.arquivado else "Arquivar conjunto" }}</button></form>{% if not por_conjunto.get(cj.nome) %}<form method="post" action="/termos/conjuntos/{{ cj.nome }}/apagar"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="acao-linha">Apagar conjunto vazio</button></form>{% endif %}</div>{% endif %}</header>
-<div class="tabela-rolavel"><table id="termos-{{ cj.nome }}">
+{% if por_conjunto.get(cj.nome) %}<div class="tabela-rolavel"><table id="termos-{{ cj.nome }}">
   <thead><tr><th>Código</th><th>Termo</th><th class="num">Artigos</th><th class="num">Referências</th><th>Situação</th>{% if pode_editar %}<th>Ações</th>{% endif %}</tr></thead>
   <tbody>{% for t in por_conjunto.get(cj.nome, ()) %}
     <tr><td><a href="/termos/{{ t.id }}">{{ t.id }}</a></td><td>{{ t.texto }}</td><td class="num">{{ contagens.get(t.id, (0, 0))[0] }}</td><td class="num">{{ contagens.get(t.id, (0, 0))[1] }}</td><td>{% if t.arquivado %}<span class="selo neutro">Arquivado</span>{% else %}<span class="selo ok">Ativo</span>{% endif %}</td>{% if pode_editar %}<td><form method="post" action="/termos/{{ t.id }}/{{ 'reativar' if t.arquivado else 'arquivar' }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="acao-linha">{{ "Reativar" if t.arquivado else "Arquivar" }}</button></form></td>{% endif %}</tr>
   {% endfor %}</tbody>
-</table></div>
+</table></div>{% else %}<p class="vazio">Nenhum termo neste conjunto.</p>{% endif %}
 </section>
 {% endfor %}
 {% endif %}

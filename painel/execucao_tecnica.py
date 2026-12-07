@@ -48,9 +48,12 @@ def metricas(m, iniciado_em, finalizado_em, ver_custos) -> list[tuple[str, str]]
         ("Chamadas", _texto_contagem(chamadas)),
         ("Com sucesso", "—" if sucesso is None or chamadas is None else f"{fmt.numero(sucesso)} ({fmt.pct(sucesso, chamadas)})"),
         ("Com falha", "—" if falhas is None or chamadas is None else f"{fmt.numero(falhas)} ({fmt.pct(falhas, chamadas)})"),
-        ("Tokens de entrada", _texto_contagem(_contagem(d, "tokens_entrada"))),
-        ("Tokens de saída", _texto_contagem(_contagem(d, "tokens_saida"))),
     ]
+    if not (_contagem(d, "tokens_entrada") == 0 and _contagem(d, "tokens_saida") == 0):
+        linhas.extend([
+            ("Tokens de entrada", _texto_contagem(_contagem(d, "tokens_entrada"))),
+            ("Tokens de saída", _texto_contagem(_contagem(d, "tokens_saida"))),
+        ])
     latencia = _numero(d, "latencia_media_ms")
     linhas.append(("Latência média", "—" if latencia is None else f"{fmt.numero(round(latencia))} ms"))
     linhas.append(("Duração", fmt.duracao(iniciado_em, finalizado_em)))
@@ -78,6 +81,16 @@ def contador(valor) -> str:
     if float(valor).is_integer():
         return fmt.numero(int(valor))
     return fmt.decimal(valor, 2)
+
+
+def com_tokens(linhas) -> bool:
+    """True quando alguma etapa usou tokens: entrada ou saída lida por `_contagem` como inteiro positivo."""
+    if not isinstance(linhas, list):
+        return False
+    for linha in linhas:
+        if isinstance(linha, dict) and any((_contagem(linha, c) or 0) > 0 for c in ("tokens_entrada", "tokens_saida")):
+            return True
+    return False
 
 
 def contadores(linhas, ver_custos) -> list[tuple[str, str]]:

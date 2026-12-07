@@ -788,6 +788,7 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
         return pagina(request, "execucao.html", e=e, funil=funil, metricas=metricas,
                       metricas_tecnicas=execucao_tecnica.metricas(_json(e["metricas_json"]), e["iniciado_em"], e["finalizado_em"], ver_custos),
                       contadores=execucao_tecnica.contadores(e["contadores"], ver_custos),
+                      com_tokens=execucao_tecnica.com_tokens(e.get("custos")),
                       abrir_configuracao=request.query_params.get("configuracao") == "1",
                       cfg=mascarar_segredos(_json(e["config_json"])), ambiente=mascarar_segredos(_json(e["ambiente_json"])),
                       custo_total=sum((c["custo_usd"] or 0) for c in e["custos"]))

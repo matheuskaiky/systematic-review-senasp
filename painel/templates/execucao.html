@@ -24,9 +24,9 @@
 
 <section class="cartao"><h2>{% if ver_custos %}Custo e latência{% else %}Latência{% endif %} por etapa</h2>
   {% if e.custos %}<div class="tabela-rolavel"><table>
-    <thead><tr><th>Etapa</th><th>Provedor</th><th class="num">Chamadas</th><th class="num">Falhas</th><th class="num">Sucesso</th><th class="num">Tokens (entrada / saída)</th>{% if ver_custos %}<th class="num">Custo</th>{% endif %}<th class="num">Latência</th></tr></thead>
+    <thead><tr><th>Etapa</th><th>Provedor</th><th class="num">Chamadas</th><th class="num">Falhas</th><th class="num">Sucesso</th>{% if com_tokens %}<th class="num">Tokens (entrada / saída)</th>{% endif %}{% if ver_custos %}<th class="num">Custo</th>{% endif %}<th class="num">Latência</th></tr></thead>
     <tbody>{% for c in e.custos %}<tr><td>{{ c.etapa }}</td><td>{{ c.provedor }}</td><td class="num">{{ fmt.numero(c.n_chamadas) }}</td>
-      <td class="num">{{ fmt.numero(c.n_falhas) }}</td><td class="num">{{ fmt.pct(c.n_ok, c.n_chamadas) }}</td><td class="num">{{ fmt.numero(c.tokens_entrada) }} / {{ fmt.numero(c.tokens_saida) }}</td>{% if ver_custos %}<td class="num">{{ fmt.moeda_usd(c.custo_usd) }}</td>{% endif %}<td class="num">{{ fmt.numero(c.latencia_media_ms) }} ms</td></tr>{% endfor %}</tbody></table></div>
+      <td class="num">{{ fmt.numero(c.n_falhas) }}</td><td class="num">{{ fmt.pct(c.n_ok, c.n_chamadas) }}</td>{% if com_tokens %}<td class="num">{{ fmt.numero(c.tokens_entrada) }} / {{ fmt.numero(c.tokens_saida) }}</td>{% endif %}{% if ver_custos %}<td class="num">{{ fmt.moeda_usd(c.custo_usd) }}</td>{% endif %}<td class="num">{{ fmt.numero(c.latencia_media_ms) }} ms</td></tr>{% endfor %}</tbody></table></div>
     <p><a href="/chamadas?run={{ e.run_id }}">Ver as chamadas desta execução</a></p>
   {% else %}<p class="vazio">Nenhuma chamada registrada.</p>{% endif %}</section>
 <section class="cartao"><h2>Falhas</h2>

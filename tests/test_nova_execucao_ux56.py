@@ -33,6 +33,15 @@ SUB_TRIAGEM = ("Escolha a fonte e o tamanho da amostra, ajuste o custo máximo e
                "comando equivalente e o custo máximo, e nada é executado sem o código de confirmação.")
 
 
+TIPOS_BUSCA = ("academico", "buscar-literatura", "busca-web", "pipeline-uf", "baixar", "classificar")
+
+
+def _busca_toda(cli, estadual):
+    """A aba Busca de cada tipo disponível, uma página por tipo, na ordem dos cartões, juntas num texto só."""
+    tipos = TIPOS_BUSCA if estadual is not None else TIPOS_BUSCA[:2]
+    return "".join(cli.get(f"{URL}?aba=busca&tipo={t}").text for t in tipos)
+
+
 def _pagina(demo, tmp_path, triagem=TRIAGEM, conceder=True, login="maria", config=None, estadual=None, limite=4.0):
     extra = {"config": config} if config is not None else {}
     cli, contas, ids, copia = _montar(demo, tmp_path, triagem=triagem, estadual=estadual, estimar=lambda a: _estimativa(1, 0.5),
@@ -202,7 +211,7 @@ def test_sem_triagem_a_barra_vem_depois_dos_tetos(demo, tmp_path):  # noqa: F811
     cli, _ = _pagina(demo, tmp_path, triagem=None)
     t = cli.get(URL).text
     barra = '<section class="ep-situacao" aria-label="Execuções de busca">'
-    assert t.count(barra) == 1 and "<nav" not in t.split("</h1>")[1].split("</main>")[0]
+    assert t.count(barra) == 1 and '<nav class="abas' not in t.split("</h1>")[1].split("</main>")[0]
     assert t.index('<div class="kpis ep-tetos">') < t.index(barra) < t.index('<section class="cartao ep-cartao')
     entre = t[t.index('<div class="kpis ep-tetos">'):t.index(barra)]
     assert "<section" not in entre and "<form" not in entre                     # nada entre os tetos e a barra
@@ -220,7 +229,7 @@ def test_sem_triagem_a_barra_vem_depois_dos_tetos(demo, tmp_path):  # noqa: F811
 @pytest.mark.parametrize("conceder", [False, True], ids=["sem-concessao", "com-concessao"])
 def test_cartoes_travados_so_sem_concessao(demo, tmp_path, triagem, estadual, consulta, n, conceder):  # noqa: F811
     cli, _ = _pagina(demo, tmp_path, triagem=triagem, estadual=estadual, conceder=conceder)
-    t = cli.get(URL + consulta).text
+    t = cli.get(URL + consulta).text if consulta else _busca_toda(cli, estadual)
     secoes = re.findall(r'<section class="cartao ep-cartao[^"]*">', t)
     assert len(secoes) == n
     if conceder:
@@ -234,7 +243,7 @@ def test_cartoes_travados_so_sem_concessao(demo, tmp_path, triagem, estadual, co
 
 def test_chave_geral_desligada_tambem_trava(demo, tmp_path):  # noqa: F811
     cli, _ = _pagina(demo, tmp_path, config=ConfigExecucaoPaga(False, 5.0, 50.0, 10.0))
-    t = cli.get(URL).text
+    t = _busca_toda(cli, None)
     assert 'id="execucao-bloqueada"' in t
     assert re.findall(r'<section class="cartao ep-cartao[^"]*">', t) == ['<section class="cartao ep-cartao ep-bloqueado">'] * 2
 
@@ -295,7 +304,7 @@ def test_rotulo_e_ajuda_apontam_para_o_campo(demo, tmp_path):  # noqa: F811
 
 def test_aba_busca_sem_grade(demo, tmp_path):  # noqa: F811
     cli, _ = _pagina(demo, tmp_path, estadual=ESTADUAL)
-    t = cli.get(URL).text
+    t = _busca_toda(cli, ESTADUAL)
     assert "ep-grade" not in t and "ep-entrada" not in t and "ep-ajuda" not in t
     assert t.count('<label class="ep-campo-curto">') == 8                     # as buscas ficam como estão
 
@@ -429,27 +438,31 @@ MEDIR_TRAVADO = """() => { const ef = el => { let o = 1; for (let x = el; x && x
       .map(l => ({texto: l.textContent.trim(), borda: getComputedStyle(l).borderTopColor}))}; }"""
 
 
+CONSULTAS_FORMULARIOS = [f"?aba=busca&tipo={t}" for t in TIPOS_BUSCA] + ["?aba=triagem"]
+
+
 @pytest.mark.parametrize("largura, tema", TELAS)
-@pytest.mark.parametrize("consulta", ["", "?aba=triagem"])
+@pytest.mark.parametrize("consulta", CONSULTAS_FORMULARIOS)
 def test_formularios_travados_parecem_desativados(demo, tmp_path, largura, tema, consulta):  # noqa: F811
     cli, _ = _pagina(demo, tmp_path, triagem=TRIAGEM_P, estadual=ESTADUAL, conceder=False)
     m = _medir(_html(cli, URL + consulta), largura, tema, MEDIR_TRAVADO)
     tags = {a["tag"].split(":")[0] for a in m["alvos"]}
     assert {"INPUT", "LABEL", "BUTTON"} <= tags and m["dentro"]
-    if consulta:
+    if consulta == "?aba=triagem":
         assert {"SUMMARY", "TEXTAREA"} <= tags                                       # o prompt da triagem
     for a in m["alvos"]:
         assert a["op"] <= 0.6, a
         assert a["cursor"] == "not-allowed" or a["cursorTile"] == "not-allowed", a
-    assert m["marcados"], m                                                           # Artigos, Os dois perfis
-    if consulta:
+    if consulta.endswith(("busca-web", "pipeline-uf")) or consulta == "?aba=triagem":
+        assert m["marcados"], m                                                       # Artigos, Os dois perfis
+    if consulta == "?aba=triagem":
         assert [x["texto"] for x in m["marcados"]] == ["Artigos"]
     for x in m["marcados"]:
         assert x["borda"] == m["acento"], x                                          # a opção marcada segue escolhida
 
 
 @pytest.mark.parametrize("largura, tema", TELAS)
-@pytest.mark.parametrize("consulta", ["", "?aba=triagem"])
+@pytest.mark.parametrize("consulta", CONSULTAS_FORMULARIOS)
 def test_com_concessao_nada_fica_apagado(demo, tmp_path, largura, tema, consulta):  # noqa: F811
     cli, _ = _pagina(demo, tmp_path, triagem=TRIAGEM_P, estadual=ESTADUAL)
     m = _medir(_html(cli, URL + consulta), largura, tema, MEDIR_TRAVADO)

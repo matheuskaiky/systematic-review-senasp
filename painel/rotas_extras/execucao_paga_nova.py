@@ -318,6 +318,18 @@ def _vigente(c):
 
 MAX_LINHAS_LISTAGEM = 200
 
+# os tipos de busca da aba Busca, na ordem dos cartões: (tipo, título, descrição); os quatro últimos só com a busca estadual
+TIPOS_BUSCA = (
+    ("academico", "Busca acadêmica (Google Scholar)", "Termos do cadastro no Google Acadêmico, por páginas de resultados."),
+    ("buscar-literatura", "Busca de literatura na web", "Conjuntos de consultas na web, em busca de artigos e documentos."),
+    ("busca-web", "Busca estadual na web", "Sites das secretarias estaduais, por UF, tecnologia e perfil."),
+    ("pipeline-uf", "Busca, download e classificação por UF",
+     "A busca estadual seguida do download e da classificação das páginas."),
+    ("baixar", "Download das páginas", "Baixa as páginas das buscas estaduais concluídas."),
+    ("classificar", "Classificação das páginas", "Classifica as páginas baixadas com o modelo de linguagem."),
+)
+TIPOS_BUSCA_ESTADUAIS = ("busca-web", "pipeline-uf", "baixar", "classificar")
+
 
 def _execucoes_desconhecidas(c, cmd, valores) -> list[str]:
     """Um motivo por execução de entrada (`--de`) que não está na lista da etapa, na ordem do formulário."""
@@ -441,9 +453,14 @@ def registrar(c) -> None:
         aba = "triagem" if triagem is not None and request.query_params.getlist("aba") == ["triagem"] else "busca"
         escopos = ("triagem",) if aba == "triagem" else ("geral", "estadual")
         situacao = c.leitura.situacao_execucoes(escopos)
-        busca_estadual = estadual is not None and aba == "busca"
-        entrada_baixar = c.leitura.execucoes_de_entrada(ENTRADA_BAIXAR) if busca_estadual else []
-        entrada_classificar = c.leitura.execucoes_de_entrada(ENTRADA_CLASSIFICAR) if busca_estadual else []
+        tipos_busca = [(t, titulo, descricao) for t, titulo, descricao in TIPOS_BUSCA
+                       if estadual is not None or t not in TIPOS_BUSCA_ESTADUAIS]
+        pedidos_tipo = request.query_params.getlist("tipo")
+        tipo_busca = pedidos_tipo[0] if len(pedidos_tipo) == 1 and pedidos_tipo[0] in {t for t, _, _ in tipos_busca} \
+            else "academico"
+        entrada_baixar = c.leitura.execucoes_de_entrada(ENTRADA_BAIXAR) if aba == "busca" and tipo_busca == "baixar" else []
+        entrada_classificar = (c.leitura.execucoes_de_entrada(ENTRADA_CLASSIFICAR)
+                               if aba == "busca" and tipo_busca == "classificar" else [])
 
         return _sem_cache(
             c.pagina(
@@ -452,6 +469,8 @@ def registrar(c) -> None:
                 motivo=motivo,
                 entrada_baixar=entrada_baixar,
                 entrada_classificar=entrada_classificar,
+                tipo_busca=tipo_busca,
+                tipos_busca=tipos_busca,
                 situacao=situacao,
                 teto_execucao=_formatar_teto(cfg.teto_execucao_usd),
                 teto_mensal=_formatar_teto(cfg.teto_mensal_global_usd),

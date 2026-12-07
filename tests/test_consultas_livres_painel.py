@@ -154,16 +154,21 @@ def _pedidos(copia):
         conn.close()
 
 
+def _academica_e_literatura(cli):
+    """A aba Busca com a busca acadêmica escolhida e, depois, com a busca de literatura, juntas num texto só."""
+    return cli.get("/nova-execucao").text + cli.get("/nova-execucao?aba=busca&tipo=buscar-literatura").text
+
+
 def test_sem_a_permissao_o_campo_nao_aparece(p):
     _dar_permissao(p.contas, False)
     _entrar(p.cli, "maria")
-    assert not TEXTAREA.search(p.cli.get("/nova-execucao").text)
+    assert not TEXTAREA.search(_academica_e_literatura(p.cli))
 
 
 def test_com_a_permissao_o_campo_aparece_nos_dois_cartoes(p):
     _dar_permissao(p.contas)
     _entrar(p.cli, "maria")
-    t = p.cli.get("/nova-execucao").text
+    t = _academica_e_literatura(p.cli)
     assert len(TEXTAREA.findall(t)) == 2
     assert t.count(T_ROTULO) == 2
     for cmd in ("academico", "buscar-literatura"):

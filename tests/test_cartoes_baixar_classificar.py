@@ -195,6 +195,14 @@ def _pagina(demo, tmp_path, estimar=None, concessao=True, triagem=TRIAGEM, estad
     return cli, contas, ids, copia
 
 
+def _estaduais(cli):
+    """A aba Busca de cada tipo estadual (busca na web, com download e classificação, download e classificação), uma página
+    por tipo, na ordem dos cartões, juntas num texto só."""
+    rs = [cli.get(f"{URL}?aba=busca&tipo={t}") for t in ("busca-web", "pipeline-uf", "baixar", "classificar")]
+    assert [r.status_code for r in rs] == [200] * 4
+    return "".join(r.text for r in rs)
+
+
 @pytest.fixture
 def pag(demo, tmp_path, monkeypatch):
     vistos = []
@@ -346,23 +354,20 @@ def test_leitura_no_postgres_igual_ao_sqlite(pg_url, tmp_path):
 
 def test_cartoes_depois_da_busca_com_download_e_classificacao(demo, tmp_path):
     cli, *_ = _pagina(demo, tmp_path)
-    r = cli.get(URL)
-    assert r.status_code == 200
-    t = r.text
+    t = _estaduais(cli)
     ordem = [H2_WEB, H2_PIPE, H2_BAIXAR, H2_CLASS]
     posicoes = [t.find(h) for h in ordem]
     assert -1 not in posicoes and posicoes == sorted(posicoes)
     for h in (H2_BAIXAR, H2_CLASS):
         assert t.count(h) == 1, h
-    for antes, depois in ((H2_PIPE, H2_BAIXAR), (H2_BAIXAR, H2_CLASS)):
-        a, b = _secao(t, antes), _secao(t, depois)
-        assert re.fullmatch(r"\s*", t[t.index(a) + len(a):t.index(b)]), (antes, depois)       # nada entre os cartões
+    for antes, depois in (("pipeline-uf", "baixar"), ("baixar", "classificar")):       # cartões vizinhos na navegação
+        assert re.search(rf'tipo={antes}"[^\n]*</a>\n  <a href="/nova-execucao\?aba=busca&amp;tipo={depois}"', t), (antes, depois)
     assert t.count('value="baixar"') == 1 and t.count('value="classificar"') == 1
 
 
 def test_cartao_do_download(demo, tmp_path):
     cli, *_ = _pagina(demo, tmp_path)
-    t = cli.get(URL).text
+    t = _estaduais(cli)
     sec = _confere_cartao(t, H2_BAIXAR, _pecas_baixar(_csrf(cli), [W1, P1]))
     assert len(_fieldsets(_secao(t, H2_BAIXAR))) == 2                           # entradas e UFs: sem tecnologias nem perfil
     assert 'name="tecnologias"' not in sec and 'name="perfil"' not in sec and 'name="max_custo"' not in sec
@@ -377,7 +382,7 @@ def test_cartao_do_download(demo, tmp_path):
 
 def test_cartao_da_classificacao(demo, tmp_path):
     cli, *_ = _pagina(demo, tmp_path)
-    t = cli.get(URL).text
+    t = _estaduais(cli)
     sec = _confere_cartao(t, H2_CLASS, _pecas_class(_csrf(cli), [B1, P1]))
     assert len(_fieldsets(_secao(t, H2_CLASS))) == 2
     assert 'name="tecnologias"' not in sec and 'name="perfil"' not in sec and 'name="so_sem_pagina"' not in sec
@@ -394,7 +399,7 @@ def test_cartao_da_classificacao(demo, tmp_path):
 
 def test_rotulo_da_execucao_de_entrada(demo, tmp_path):
     cli, *_ = _pagina(demo, tmp_path)
-    sec = _junto(_secao(cli.get(URL).text, H2_BAIXAR))
+    sec = _junto(_secao(_estaduais(cli), H2_BAIXAR))
     assert ('<label class="ep-opcao"><input type="checkbox" name="de" value="20261205_101500_a1b2c3">'
             '<span class="ep-termo">20261205_101500_a1b2c3</span><span>busca-web · terminada em 05/12/2026 10:20</span></label>'
             ) in sec
@@ -407,7 +412,7 @@ def test_execucoes_de_entrada_na_ordem_da_leitura(demo, tmp_path, monkeypatch):
              {"run_id": "20261231_235959_000001", "comando": "busca-web [simulado]", "finalizado_em": "2026-12-31T23:59:59+00:00"}]
     monkeypatch.setattr(LeituraPainelSQLite, "execucoes_de_entrada", lambda self, comandos: list(lista))
     cli, *_ = _pagina(demo, tmp_path)
-    t = cli.get(URL).text
+    t = _estaduais(cli)
     for h2 in (H2_BAIXAR, H2_CLASS):
         sec = _junto(_secao(t, h2))
         assert re.findall(r'<input type="checkbox" name="de" value="([^"]*)"><span class="ep-termo">([^<]*)</span><span>([^<]*)</span>',
@@ -422,7 +427,7 @@ def test_execucoes_de_entrada_na_ordem_da_leitura(demo, tmp_path, monkeypatch):
 ], ids=["nenhuma", "sem-download", "sem-busca"])
 def test_sem_execucoes_de_entrada(demo, tmp_path, execucoes, vazios):
     cli, *_ = _pagina(demo, tmp_path, execucoes=execucoes)
-    t = cli.get(URL).text
+    t = _estaduais(cli)
     csrf = _csrf(cli)
     for h2, pecas in ((H2_BAIXAR, _pecas_baixar), (H2_CLASS, _pecas_class)):
         sec = _junto(_secao(t, h2))
@@ -435,9 +440,8 @@ def test_sem_execucoes_de_entrada(demo, tmp_path, execucoes, vazios):
 
 def test_sem_concessao_os_cartoes_vem_todos_desativados(demo, tmp_path):
     cli, *_ = _pagina(demo, tmp_path, concessao=False)
-    r = cli.get(URL)
-    assert r.status_code == 200 and 'id="execucao-bloqueada"' in r.text
-    t, csrf = r.text, _csrf(cli)
+    t, csrf = _estaduais(cli), _csrf(cli)
+    assert t.count('id="execucao-bloqueada"') == 4
     _confere_cartao(t, H2_BAIXAR, _pecas_baixar(csrf, [W1, P1], " disabled"))
     _confere_cartao(t, H2_CLASS, _pecas_class(csrf, [B1, P1], " disabled"))
     for h2, n in ((H2_BAIXAR, 2 + 3 + 1 + 1 + 2), (H2_CLASS, 2 + 3 + 1 + 1 + 1 + 2)):
@@ -447,7 +451,7 @@ def test_sem_concessao_os_cartoes_vem_todos_desativados(demo, tmp_path):
 
 def test_cartoes_so_com_classes_que_ja_existem(demo, tmp_path):
     cli, *_ = _pagina(demo, tmp_path)
-    t = cli.get(URL).text
+    t = _estaduais(cli)
     classes = lambda s: set(c for v in re.findall(r'class="([^"]*)"', s) for c in v.split())
     antes = classes(t[:t.index(H2_BAIXAR)]) | classes(t[t.index(_secao(t, H2_CLASS)) + len(_secao(t, H2_CLASS)):])
     assert classes(_secao(t, H2_BAIXAR)) | classes(_secao(t, H2_CLASS)) <= antes | {"vazio", "secundario"}
@@ -456,7 +460,7 @@ def test_cartoes_so_com_classes_que_ja_existem(demo, tmp_path):
 @pytest.mark.parametrize("concessao", [True, False], ids=["com-concessao", "sem-concessao"])
 def test_cartoes_da_busca_estadual_e_do_pipeline_continuam_identicos(demo, tmp_path, concessao):
     cli, *_ = _pagina(demo, tmp_path, concessao=concessao)
-    t = cli.get(URL).text
+    t = _estaduais(cli)
     csrf = _csrf(cli)
     web = CARTAO_BUSCA_WEB_COM_CONCESSAO if concessao else CARTAO_BUSCA_WEB_SEM_CONCESSAO
     pipe = CARTAO_PIPELINE_COM_CONCESSAO if concessao else CARTAO_PIPELINE_SEM_CONCESSAO
@@ -468,7 +472,7 @@ def test_cartoes_da_busca_estadual_e_do_pipeline_continuam_identicos(demo, tmp_p
 def test_a_pagina_le_as_entradas_dos_dois_cartoes(demo, tmp_path, monkeypatch):
     chamadas = _espiar_leitura(monkeypatch)
     cli, *_ = _pagina(demo, tmp_path)
-    assert cli.get(URL).status_code == 200
+    _estaduais(cli)
     assert sorted(chamadas) == sorted([ENTRADA_BAIXAR, ENTRADA_CLASS])
     chamadas.clear()
     t = cli.get(URL + "?aba=triagem").text                                      # na aba Triagem, nem cartão nem leitura
@@ -642,7 +646,8 @@ def test_entrada_alem_das_20_mais_novas_e_recusada(demo, tmp_path, monkeypatch):
                                       execucoes=tuple(novas) + (velha,))
     monkeypatch.setattr(ROTA, "gerar_codigo", lambda: CODIGO)
     monkeypatch.setattr(ROTA, "gerar_sal", lambda: "0" * 32)
-    assert velha[0] not in cli.get(URL).text
+    lista = cli.get(URL + "?aba=busca&tipo=baixar").text
+    assert velha[0] not in lista and novas[0][0] in lista
     _recusado(SimpleNamespace(copia=copia, vistos=vistos), _postar(cli, [("comando", "baixar"), ("de", velha[0])] + OK_B),
               [M_DE(velha[0])])
     r = _postar(cli, [("comando", "baixar"), ("de", novas[0][0])] + OK_B)

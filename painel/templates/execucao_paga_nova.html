@@ -41,6 +41,10 @@
   <p><strong>Última concluída:</strong> {% if situacao.ultima %}{{ run_link(situacao.ultima.run_id) }} · {{ situacao.ultima.comando }} · terminada em {{ fmt.data_hora(situacao.ultima.finalizado_em) }}{% else %}nenhuma ainda{% endif %}</p>
 </section>
 {% if aba != "triagem" %}
+<nav class="ep-tipos" aria-label="Tipo de busca">{% for t, titulo, descricao in tipos_busca %}
+  <a href="/nova-execucao?aba=busca&amp;tipo={{ t }}"{% if t == tipo_busca %} aria-current="true"{% endif %}><strong>{{ titulo }}</strong><span>{{ descricao }}</span></a>{% endfor %}
+</nav>
+{% if tipo_busca == "academico" %}
 <section class="cartao ep-cartao{% if motivo %} ep-bloqueado{% endif %}">
   <h2>Busca acadêmica (Google Scholar)</h2>
   <form method="post" action="/nova-execucao">
@@ -59,6 +63,8 @@
     <div class="ep-acoes"><button type="submit" class="botao"{% if motivo %} disabled{% endif %}>Ver a prévia da busca acadêmica</button></div>
   </form>
 </section>
+{% endif %}
+{% if tipo_busca == "buscar-literatura" %}
 <section class="cartao ep-cartao{% if motivo %} ep-bloqueado{% endif %}">
   <h2>Busca de literatura na web</h2>
   <form method="post" action="/nova-execucao">
@@ -77,7 +83,9 @@
     <div class="ep-acoes"><button type="submit" class="botao"{% if motivo %} disabled{% endif %}>Ver a prévia da busca de literatura</button></div>
   </form>
 </section>
+{% endif %}
 {% if estadual %}
+{% if tipo_busca == "busca-web" %}
 <section class="cartao ep-cartao{% if motivo %} ep-bloqueado{% endif %}">
   <h2>Busca estadual na web</h2>
   <form method="post" action="/nova-execucao">
@@ -88,6 +96,8 @@
     <div class="ep-acoes"><button type="submit" class="botao"{% if motivo %} disabled{% endif %}>Ver a prévia da busca estadual</button></div>
   </form>
 </section>
+{% endif %}
+{% if tipo_busca == "pipeline-uf" %}
 <section class="cartao ep-cartao{% if motivo %} ep-bloqueado{% endif %}">
   <h2>Busca, download e classificação por UF</h2>
   <form method="post" action="/nova-execucao">
@@ -99,6 +109,8 @@
     <div class="ep-acoes"><button type="submit" class="botao"{% if motivo %} disabled{% endif %}>Ver a prévia da busca com download e classificação</button></div>
   </form>
 </section>
+{% endif %}
+{% if tipo_busca == "baixar" %}
 <section class="cartao ep-cartao{% if motivo %} ep-bloqueado{% endif %}">
   <h2>Download das páginas</h2>
   <form method="post" action="/nova-execucao">
@@ -111,6 +123,8 @@
     <div class="ep-acoes"><button type="submit" class="botao"{% if motivo %} disabled{% endif %}>Ver a prévia do download</button> <button type="submit" class="botao secundario" formaction="/nova-execucao/listagem" formnovalidate{% if motivo %} disabled{% endif %}>Ver o que seria feito</button></div>
   </form>
 </section>
+{% endif %}
+{% if tipo_busca == "classificar" %}
 <section class="cartao ep-cartao{% if motivo %} ep-bloqueado{% endif %}">
   <h2>Classificação das páginas</h2>
   <form method="post" action="/nova-execucao">
@@ -124,6 +138,7 @@
     <div class="ep-acoes"><button type="submit" class="botao"{% if motivo %} disabled{% endif %}>Ver a prévia da classificação</button> <button type="submit" class="botao secundario" formaction="/nova-execucao/listagem" formnovalidate{% if motivo %} disabled{% endif %}>Ver o que seria feito</button></div>
   </form>
 </section>
+{% endif %}
 {% endif %}
 {% endif %}
 {% if triagem and aba == "triagem" %}

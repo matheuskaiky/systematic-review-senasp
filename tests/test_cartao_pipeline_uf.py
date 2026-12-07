@@ -145,6 +145,13 @@ def _ambos(demo, tmp_path, estimar=None, concessao=True, triagem=TRIAGEM, estadu
     return cli, contas, ids, copia
 
 
+def _paginas(cli):
+    """A aba Busca com a busca estadual na web escolhida e, depois, com a busca com download e classificação."""
+    rs = [cli.get(URL + "?aba=busca&tipo=busca-web"), cli.get(URL + "?aba=busca&tipo=pipeline-uf")]
+    assert [r.status_code for r in rs] == [200, 200]
+    return rs[0].text, rs[1].text
+
+
 @pytest.fixture
 def pip(demo, tmp_path, monkeypatch):
     vistos = []
@@ -164,14 +171,11 @@ def pip(demo, tmp_path, monkeypatch):
 
 def test_cartao_logo_depois_da_busca_estadual(demo, tmp_path):
     cli, *_ = _ambos(demo, tmp_path)
-    r = cli.get(URL)
-    assert r.status_code == 200
-    t = r.text
+    t_web, t = _paginas(cli)
     csrf = _csrf(cli)
-    web, novo = _secao(t, H2_WEB), _secao(t, H2)
-    assert t.index(H2_WEB) < t.index(H2)
-    fim_web = t.index(web) + len(web)
-    assert re.fullmatch(r"\s*", t[fim_web:t.index(novo)])                       # nada entre os dois cartões
+    web, novo = _secao(t_web, H2_WEB), _secao(t, H2)
+    # na navegação dos tipos, o cartão desta busca vem logo depois do da busca estadual na web
+    assert re.search(r'tipo=busca-web"><strong>[^\n]*</a>\n  <a href="/nova-execucao\?aba=busca&amp;tipo=pipeline-uf"', t)
     assert t.count(H2) == 1 and t.count('value="pipeline-uf"') == 1
     assert novo.count('<form method="post" action="/nova-execucao">') == 1 and novo.count("</form>") == 1
     pecas = ['<form method="post" action="/nova-execucao">', f'<input type="hidden" name="csrf" value="{csrf}">',
@@ -193,26 +197,26 @@ def test_cartao_logo_depois_da_busca_estadual(demo, tmp_path):
 
 def test_cartao_so_com_classes_que_ja_existem(demo, tmp_path):
     cli, *_ = _ambos(demo, tmp_path)
-    t = cli.get(URL).text
+    t_web, t = _paginas(cli)
     classes = lambda s: set(c for v in re.findall(r'class="([^"]*)"', s) for c in v.split())
-    assert classes(_secao(t, H2)) <= classes(_secao(t, H2_WEB))
+    assert classes(_secao(t, H2)) <= classes(_secao(t_web, H2_WEB))
 
 
 @pytest.mark.parametrize("concessao", [True, False], ids=["com-concessao", "sem-concessao"])
 def test_cartao_da_busca_estadual_continua_identico(demo, tmp_path, concessao):
     cli, *_ = _ambos(demo, tmp_path, concessao=concessao)
-    r = cli.get(URL)
+    t_web, t = _paginas(cli)
     esperado = CARTAO_BUSCA_WEB_COM_CONCESSAO if concessao else CARTAO_BUSCA_WEB_SEM_CONCESSAO
-    assert ('id="execucao-bloqueada"' in r.text) is (not concessao)
-    assert esperado.replace("{csrf}", _csrf(cli)) in r.text
-    assert _secao(r.text, H2)                                                   # e o cartão novo está na página
+    assert ('id="execucao-bloqueada"' in t_web) is (not concessao)
+    assert esperado.replace("{csrf}", _csrf(cli)) in t_web
+    assert _secao(t, H2)                                                        # e o cartão novo está no seu tipo
 
 
 def test_sem_concessao_o_cartao_vem_todo_desativado(demo, tmp_path):
     cli, *_ = _ambos(demo, tmp_path, concessao=False)
-    r = cli.get(URL)
-    assert r.status_code == 200 and 'id="execucao-bloqueada"' in r.text
-    web, novo = _secao(r.text, H2_WEB), _secao(r.text, H2)
+    t_web, t = _paginas(cli)
+    assert 'id="execucao-bloqueada"' in t and 'id="execucao-bloqueada"' in t_web
+    web, novo = _secao(t_web, H2_WEB), _secao(t, H2)
     for p in (_l_limite(" disabled"), _l_teto(" disabled"), _botao(" disabled"),
               '<input type="hidden" name="comando" value="pipeline-uf">'):
         assert novo.count(p) == 1, p

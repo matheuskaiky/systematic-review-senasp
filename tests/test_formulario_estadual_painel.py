@@ -107,20 +107,21 @@ def test_cartao_da_busca_estadual_depois_da_literatura(demo, tmp_path):
     cli, contas, ids, _ = _montar(demo, tmp_path, estadual=ESTADUAL, triagem=triagem)
     _conceder(contas, ids["maria"])
     _entrar(cli, "maria")
-    r = cli.get(URL)
-    assert r.status_code == 200
-    assert _cartao(_csrf(cli)) in _sem_linhas_vazias(r.text)
+    rs = [cli.get(f"{URL}?aba=busca&tipo={t}") for t in ("academico", "buscar-literatura", "busca-web")]   # um tipo por página
+    assert [r.status_code for r in rs] == [200, 200, 200]
+    t = "".join(r.text for r in rs)
+    assert _cartao(_csrf(cli)) in _sem_linhas_vazias(rs[2].text)
     ordem = ["<h2>Busca acadêmica (Google Scholar)</h2>", "<h2>Busca de literatura na web</h2>", "<h2>Busca estadual na web</h2>"]
-    posicoes = [r.text.find(x) for x in ordem]
+    posicoes = [t.find(x) for x in ordem]
     assert -1 not in posicoes and posicoes == sorted(posicoes)              # na aba Busca de artigos, a estadual por último
-    assert "<h2>Triagem de escopo</h2>" not in r.text
-    assert r.text.count('value="busca-web"') == 1
+    assert "<h2>Triagem de escopo</h2>" not in t
+    assert t.count('value="busca-web"') == 1
 
 
 def test_sem_concessao_o_cartao_vem_todo_desativado(demo, tmp_path):
     cli, contas, ids, _ = _montar(demo, tmp_path, estadual=ESTADUAL)
     _entrar(cli, "maria")                                     # sem concessão: a página mostra o motivo
-    r = cli.get(URL)
+    r = cli.get(URL + "?aba=busca&tipo=busca-web")
     assert r.status_code == 200 and 'id="execucao-bloqueada"' in r.text
     assert _cartao(_csrf(cli), desativado=True) in _sem_linhas_vazias(r.text)
 
@@ -144,7 +145,7 @@ def test_rotulos_vem_das_opcoes_e_dos_nomes_do_painel(demo, tmp_path):
     cli, contas, ids, _ = _montar(demo, tmp_path, estadual=outra)
     _conceder(contas, ids["maria"])
     _entrar(cli, "maria")
-    t = cli.get(URL).text
+    t = cli.get(URL + "?aba=busca&tipo=busca-web").text
     t = t[t.index("<h2>Busca estadual na web</h2>"):]
     t = t[:t.index("</section>")]                                 # só o cartão da busca estadual na web
     ufs = re.findall(r'<input type="checkbox" name="ufs" value="([^"]+)"><span class="ep-termo">[^<]*</span><span>([^<]*)</span>', t)
@@ -544,7 +545,7 @@ def test_cartao_estadual_no_navegador(demo, tmp_path, largura):  # noqa: F811
     cli, contas, ids, _ = _montar(demo, tmp_path, estadual=reais)
     _conceder(contas, ids["maria"])
     _entrar(cli, "maria")
-    r = cli.get(URL)
+    r = cli.get(URL + "?aba=busca&tipo=busca-web")
     css = Path("painel/static/painel.css").read_text(encoding="utf-8")
     pagina = re.sub(r'<link[^>]+rel="stylesheet"[^>]*>', "", r.text).replace("</head>", "<style>" + css + "</style></head>", 1)
     with sync_playwright() as p:

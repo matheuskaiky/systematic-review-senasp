@@ -84,8 +84,13 @@ def _abas(t):
     return re.findall(r'<a href="([^"]+)"( aria-current="true")?>([^<]+)</a>', bloco)
 
 
+def _com_literatura(get, caminho):
+    """A página pedida (a busca acadêmica escolhida) seguida da mesma página com a busca de literatura escolhida."""
+    return get(caminho).text + get(caminho + ("&" if "?" in caminho else "?") + "tipo=buscar-literatura").text
+
+
 def test_aba_busca_por_padrao(p):
-    t = p.get("/nova-execucao").text
+    t = _com_literatura(p.get, "/nova-execucao")
     assert _abas(t) == [("/nova-execucao?aba=busca", ' aria-current="true"', "Busca de artigos"),
                         ("/nova-execucao?aba=triagem", "", "Triagem")]
     assert all(h in t for h in H2_BUSCAS) and H2_TRIAGEM not in t
@@ -100,7 +105,7 @@ def test_aba_triagem(p):
 
 @pytest.mark.parametrize("q", ["?aba=outra", "?aba=", "?aba=TRIAGEM", "?aba=triagem&aba=busca", "?aba=triagem&aba=triagem", "?aba=busca"])
 def test_aba_invalida_vale_busca(p, q):
-    t = p.get("/nova-execucao" + q).text
+    t = _com_literatura(p.get, "/nova-execucao" + q)
     assert all(h in t for h in H2_BUSCAS) and H2_TRIAGEM not in t
     assert _abas(t)[0][1] == ' aria-current="true"'
 
@@ -118,7 +123,7 @@ def test_sem_triagem_nao_ha_abas(demo, tmp_path):  # noqa: F811
     cli, contas, ids, copia = _montar(demo, tmp_path, triagem=None)
     _conceder(contas, ids["maria"])
     _entrar(cli, "maria")
-    t = cli.get("/nova-execucao?aba=triagem").text
+    t = _com_literatura(cli.get, "/nova-execucao?aba=triagem")
     assert NAV not in t and all(h in t for h in H2_BUSCAS) and H2_TRIAGEM not in t
 
 
@@ -127,7 +132,7 @@ def test_estadual_na_aba_busca_e_fora_da_triagem(demo, tmp_path):  # noqa: F811
     cli, contas, ids, copia = _montar(demo, tmp_path, triagem=TRIAGEM, estadual=ESTADUAL)
     _conceder(contas, ids["maria"])
     _entrar(cli, "maria")
-    assert "<h2>Busca estadual na web</h2>" in cli.get("/nova-execucao").text
+    assert "<h2>Busca estadual na web</h2>" in cli.get("/nova-execucao?aba=busca&tipo=busca-web").text
     t = cli.get("/nova-execucao?aba=triagem").text
     assert re.findall(r"<h2>([^<]+)</h2>", t.split(NAV)[1]) == ["Triagem de escopo"]                  # só a triagem
     assert '<section class="ep-situacao" aria-label="Execuções de triagem">' in t.split(NAV)[1]

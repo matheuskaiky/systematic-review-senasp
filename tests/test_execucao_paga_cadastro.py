@@ -85,8 +85,13 @@ def test_tudo_arquivado_nao_volta_para_a_configuracao():
 
 
 # ---------------------------------------------------------------- a página
+def _academica_e_literatura(cli):
+    """A aba Busca com a busca acadêmica escolhida e, depois, com a busca de literatura, juntas num texto só."""
+    return cli.get("/nova-execucao").text + cli.get("/nova-execucao?aba=busca&tipo=buscar-literatura").text
+
+
 def test_cadastro_vazio_vale_a_configuracao(p):
-    t = p.cli.get("/nova-execucao").text
+    t = _academica_e_literatura(p.cli)
     assert _termos_do_cartao(t) == ["LA1", "LA2", "LB1"] and _conjuntos_do_cartao(t) == ["A", "B"]
 
 
@@ -126,7 +131,7 @@ def test_conjunto_arquivado_some(p):
     c.execute("UPDATE conjuntos_termos SET arquivado = 1 WHERE nome = 'B'")
     c.commit()
     c.close()
-    t = p.cli.get("/nova-execucao").text
+    t = _academica_e_literatura(p.cli)
     assert _conjuntos_do_cartao(t) == ["A"] and "LB1" not in _termos_do_cartao(t)
     resp = p.cli.post("/nova-execucao", data={"csrf": _csrf(p.cli), "comando": "academico", "termos": "LB1"},
                       follow_redirects=False)

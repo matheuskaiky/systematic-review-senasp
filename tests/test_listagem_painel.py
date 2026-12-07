@@ -198,10 +198,18 @@ def _ok(lst):
 
 # ---------------------------------------------------------------- A. o botão nos dois cartões
 
+def _todos_os_tipos(cli):
+    """A aba Busca de cada tipo de busca, uma página por tipo, na ordem dos cartões, juntas num texto só."""
+    rs = [cli.get(f"{URL_NOVA}?aba=busca&tipo={t}")
+          for t in ("academico", "buscar-literatura", "busca-web", "pipeline-uf", "baixar", "classificar")]
+    assert [r.status_code for r in rs] == [200] * 6
+    return "".join(r.text for r in rs)
+
+
 @pytest.mark.parametrize("concessao", [True, False], ids=["com-concessao", "sem-concessao"])
 def test_botao_nos_cartoes_do_download_e_da_classificacao(demo, tmp_path, monkeypatch, concessao):
     cli, *_ = _painel(demo, tmp_path, monkeypatch, lambda a, r: LISTAGEM_BAIXAR, concessao=concessao)
-    t = cli.get(URL_NOVA).text
+    t = _todos_os_tipos(cli)
     d = "" if concessao else " disabled"
     linhas = t.split("\n")
     for h2, primario in ((H2_BAIXAR, "Ver a prévia do download"), (H2_CLASS, "Ver a prévia da classificação")):
@@ -215,7 +223,7 @@ def test_botao_nos_cartoes_do_download_e_da_classificacao(demo, tmp_path, monkey
 @pytest.mark.parametrize("concessao", [True, False], ids=["com-concessao", "sem-concessao"])
 def test_cartoes_da_busca_estadual_e_do_pipeline_sem_o_botao(demo, tmp_path, monkeypatch, concessao):
     cli, *_ = _painel(demo, tmp_path, monkeypatch, lambda a, r: LISTAGEM_BAIXAR, concessao=concessao)
-    t = cli.get(URL_NOVA).text
+    t = _todos_os_tipos(cli)
     csrf = _csrf(cli)
     web = CARTAO_BUSCA_WEB_COM_CONCESSAO if concessao else CARTAO_BUSCA_WEB_SEM_CONCESSAO
     pipe = CARTAO_PIPELINE_COM_CONCESSAO if concessao else CARTAO_PIPELINE_SEM_CONCESSAO

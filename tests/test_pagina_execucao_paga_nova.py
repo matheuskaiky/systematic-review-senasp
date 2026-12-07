@@ -26,6 +26,7 @@ from test_painel import demo  # noqa: F401
 SENHA = "senha-de-teste-123"
 DADOS_REAIS = (Path(__file__).resolve().parents[1] / "data").resolve()
 URL = "/nova-execucao"
+URL_LIT = URL + "?aba=busca&tipo=buscar-literatura"                 # a aba Busca com a busca de literatura escolhida
 TERMOS = {"LA1": "consulta um", "LA2": "consulta dois", "LB1": "consulta tres"}
 CONJ = {"LA1": "A", "LA2": "A", "LB1": "B"}
 CFG = ConfigExecucaoPaga(True, 5.0, 50.0, 10.0)
@@ -165,7 +166,7 @@ def test_sem_ver_custos_com_concessao_ve_a_pagina_e_os_formularios_ativos(painel
     assert r.status_code == 200 and f"<h1>{T_TITULO}</h1>" in r.text and r.headers["cache-control"] == "no-store"
     assert _kpis(r.text) == TETOS + [(R_LIMITE, "US$ 4,0000")] and 'id="execucao-bloqueada"' not in r.text
     assert f'<div class="ep-acoes">{B_ATIVO}{T_BOTAO_ACAD}</button></div>' in r.text
-    assert f'<div class="ep-acoes">{B_ATIVO}{T_BOTAO_LIT}</button></div>' in r.text
+    assert f'<div class="ep-acoes">{B_ATIVO}{T_BOTAO_LIT}</button></div>' in cli.get(URL_LIT).text
 
 
 def test_sem_nenhuma_permissao_e_sem_concessao_ve_o_motivo(painel):
@@ -228,9 +229,10 @@ def test_formularios_com_termos_e_conjuntos(painel):
     cli, contas, ids, _ = painel
     _conceder(contas, ids["maria"])
     _entrar(cli, "maria")
-    r = cli.get(URL)
-    assert r.status_code == 200
-    t = _texto(r)
+    r, r_lit = cli.get(URL), cli.get(URL_LIT)
+    assert r.status_code == 200 and r_lit.status_code == 200
+    todas = r.text + r_lit.text                              # um tipo de busca por página
+    t = _texto(r) + _texto(r_lit)
     for texto in (T_TITULO, T_INTRO, T_ACAD, T_LIT, T_LEG_TERMOS, T_PAGINAS, T_LEG_CONJ, T_LIMITE, T_BOTAO_ACAD,
                   T_BOTAO_LIT):
         assert texto in t, texto
@@ -238,12 +240,12 @@ def test_formularios_com_termos_e_conjuntos(painel):
     assert f'<p class="sub">{html.escape(T_INTRO)}</p>' in r.text
     assert re.search(r'<div class="kpis ep-tetos">\s*<div class="kpi">', r.text)
     assert _kpis(r.text) == TETOS + [(R_LIMITE, "US$ 4,0000")]
-    assert r.text.count('<section class="cartao ep-cartao">') == 2
-    assert r.text.count('<fieldset class="ep-opcoes">') == 2
-    assert r.text.count('<label class="ep-campo-curto">') == 2
+    assert todas.count('<section class="cartao ep-cartao">') == 2
+    assert todas.count('<fieldset class="ep-opcoes">') == 2
+    assert todas.count('<label class="ep-campo-curto">') == 2
     ordem = ["<h1>Nova execução</h1>", '<p class="sub">', 'class="kpis ep-tetos"', T_ACAD, T_LIT]
-    assert [r.text.find(x) for x in ordem] == sorted(r.text.find(x) for x in ordem) and -1 not in [r.text.find(x) for x in ordem]
-    forms = _forms(r.text)
+    assert [todas.find(x) for x in ordem] == sorted(todas.find(x) for x in ordem) and -1 not in [todas.find(x) for x in ordem]
+    forms = _forms(todas)
     assert len(forms) == 2
     acad, lit = forms
     assert re.search(r'<input type="hidden" name="comando" value="academico">', acad)
@@ -259,20 +261,20 @@ def test_formularios_com_termos_e_conjuntos(painel):
     assert re.findall(r'<input type="checkbox" name="termos" value="([^"]+)"', acad) == ["LA1", "LA2", "LB1"]
     for i, texto in TERMOS.items():
         assert (f'<label class="ep-opcao"><input type="checkbox" name="termos" value="{i}"><span class="ep-termo">{i}</span>'
-                f'<span>{texto}</span></label>') in r.text, i
+                f'<span>{texto}</span></label>') in todas, i
     paginas = re.findall(r'<input type="number" name="paginas" min="1" max="3"[^>]*>', acad)
     assert len(paginas) == 1 and "value" not in paginas[0]   # começa vazio
     assert re.findall(r'<input type="checkbox" name="conjunto" value="([^"]+)"', lit) == ["A", "B"]
     assert ('<label class="ep-opcao"><input type="checkbox" name="conjunto" value="A"><span class="ep-opcao-corpo">'
             '<span>Conjunto A (2 consultas)</span><span class="ep-legenda">'
             '<span class="ep-legenda-item"><span class="ep-termo">LA1</span> consulta um</span>'
-            '<span class="ep-legenda-item"><span class="ep-termo">LA2</span> consulta dois</span></span></span></label>') in r.text
+            '<span class="ep-legenda-item"><span class="ep-termo">LA2</span> consulta dois</span></span></span></label>') in todas
     assert ('<label class="ep-opcao"><input type="checkbox" name="conjunto" value="B"><span class="ep-opcao-corpo">'
             '<span>Conjunto B (1 consulta)</span><span class="ep-legenda">'
-            '<span class="ep-legenda-item"><span class="ep-termo">LB1</span> consulta tres</span></span></span></label>') in r.text
+            '<span class="ep-legenda-item"><span class="ep-termo">LB1</span> consulta tres</span></span></span></label>') in todas
     limite = re.findall(r'<input type="number" name="limite" min="1"[^>]*>', lit)
     assert len(limite) == 1 and "value" not in limite[0]     # começa vazio
-    assert "execucao-bloqueada" not in r.text
+    assert "execucao-bloqueada" not in todas
 
 
 def test_textos_dos_termos_sao_escapados(demo, tmp_path):
@@ -318,11 +320,15 @@ def test_cada_teto_e_conferido_sozinho(demo, tmp_path, teto):
     assert _kpis(cli.get(URL).text)[:2] == [("Teto por execução", "US$ 5,0000"), ("Teto mensal da pesquisa", T_NAO_CONF)]
 
 
-def _bloqueada(r, motivo):
-    t = _texto(r)
-    m = re.search(r'<p class="aviso" id="execucao-bloqueada">(.*?)</p>', r.text, re.S)
-    assert m and html.unescape(m.group(1)).strip() == motivo
-    forms = _forms(r.text)
+def _bloqueada(rs, motivo):
+    """`rs`: a aba Busca com a busca acadêmica e com a de literatura escolhidas (um tipo de busca por página)."""
+    forms = []
+    for r in rs:
+        t = _texto(r)
+        m = re.search(r'<p class="aviso" id="execucao-bloqueada">(.*?)</p>', r.text, re.S)
+        assert m and html.unescape(m.group(1)).strip() == motivo
+        assert R_LIMITE not in t and _kpis(r.text) == TETOS                 # sem limite mostrado
+        forms += _forms(r.text)
     assert len(forms) == 2
     for f in forms:
         campos = re.findall(r"<(?:input|button)\b[^>]*>", f)
@@ -330,7 +336,6 @@ def _bloqueada(r, motivo):
         assert visiveis and all(" disabled" in c for c in visiveis), visiveis
         assert re.findall(r"<button\b[^>]*>", f) == [B_DESATIVADO]   # desativado: a mesma pílula, apagada pela folha de estilo
         assert "checked" not in f
-    assert R_LIMITE not in t and _kpis(r.text) == TETOS                     # sem limite mostrado
 
 
 @pytest.mark.parametrize("ajuste, motivo", [("sem", EP.M_AUSENTE), ("revogada", EP.M_REVOGADA)])
@@ -340,7 +345,7 @@ def test_sem_concessao_valida_o_formulario_fica_desativado(painel, ajuste, motiv
         _conceder(contas, ids["maria"])
         contas.revogar_execucao_paga(ids["maria"], "vies", "m", "chefe", datetime.now(timezone.utc).isoformat())
     _entrar(cli, "maria")
-    _bloqueada(cli.get(URL), motivo)
+    _bloqueada([cli.get(URL), cli.get(URL_LIT)], motivo)
 
 
 def test_o_estado_da_concessao_vem_do_dominio(painel, monkeypatch):
@@ -349,8 +354,8 @@ def test_o_estado_da_concessao_vem_do_dominio(painel, monkeypatch):
     vistos = []
     monkeypatch.setattr(EP, "estado_concessao", lambda conc, ativo, agora: vistos.append((conc["banco"], ativo)) or "vencida")
     _entrar(cli, "maria")
-    _bloqueada(cli.get(URL), EP.M_VENCIDA)
-    assert vistos == [("vies", True)]
+    _bloqueada([cli.get(URL), cli.get(URL_LIT)], EP.M_VENCIDA)
+    assert vistos == [("vies", True)] * 2                   # uma leitura por página
 
 
 def test_chave_geral_desligada_vem_antes_da_concessao(demo, tmp_path, monkeypatch):
@@ -360,7 +365,7 @@ def test_chave_geral_desligada_vem_antes_da_concessao(demo, tmp_path, monkeypatc
     original = type(contas).concessao_execucao_paga
     monkeypatch.setattr(type(contas), "concessao_execucao_paga",
                         lambda self, *a, **k: lidas.append(a) or original(self, *a, **k))
-    _bloqueada(cli.get(URL), EP.M_DESLIGADO)
+    _bloqueada([cli.get(URL), cli.get(URL_LIT)], EP.M_DESLIGADO)
     assert lidas == []                                       # a concessão nem é lida
 
 

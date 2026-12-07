@@ -9,7 +9,8 @@ TEMPLATES = ("execucao_paga_nova.html", "execucao_paga_previa.html", "execucao_p
              "execucao_paga_andamento.html", "execucao_paga_listagem.html")
 CLASSES = ("ep-tetos", "ep-cartao", "ep-opcoes", "ep-opcao", "ep-termo", "ep-campo-curto", "ep-acoes", "ep-numeros",
            "ep-rotulo", "ep-cartao-codigo", "ep-codigo", "ep-dica", "ep-form-codigo", "ep-opcao-corpo", "ep-legenda",
-           "ep-legenda-item", "ep-legenda-previa", "ep-situacao", "ep-bloqueado", "ep-grade", "ep-entrada", "ep-ajuda")
+           "ep-legenda-item", "ep-legenda-previa", "ep-situacao", "ep-bloqueado", "ep-grade", "ep-entrada", "ep-ajuda",
+           "ep-tipos")
 GANCHOS = ("ep-prompt",)   # classes só de marcação (sem regra própria), também exclusivas dessas páginas
 
 
@@ -69,16 +70,20 @@ MEDIR_OPCOES = """() => [...document.querySelectorAll('label.ep-opcao')].map(l =
 })"""
 
 
-def _pagina_com_css(demo, tmp_path):
-    """O HTML da página Nova execução (Maria, com concessão) com o painel.css embutido no lugar dos links de folha de estilo."""
+def _paginas_com_css(demo, tmp_path):
+    """O HTML da página Nova execução (Maria, com concessão), com a busca acadêmica e com a de literatura escolhidas (um
+    tipo de busca por página), com o painel.css embutido no lugar dos links de folha de estilo."""
     cli, contas, ids, _ = _montar(demo, tmp_path)
     _conceder(contas, ids["maria"])
     _entrar(cli, "maria")
-    r = cli.get("/nova-execucao")
-    assert r.status_code == 200
     css = PUBLICADA.read_text(encoding="utf-8")
-    corpo = re.sub(r'<link[^>]+rel="stylesheet"[^>]*>', "", r.text)
-    return corpo.replace("</head>", "<style>" + css + "</style></head>", 1)
+    paginas = []
+    for caminho in ("/nova-execucao", "/nova-execucao?aba=busca&tipo=buscar-literatura"):
+        r = cli.get(caminho)
+        assert r.status_code == 200
+        corpo = re.sub(r'<link[^>]+rel="stylesheet"[^>]*>', "", r.text)
+        paginas.append(corpo.replace("</head>", "<style>" + css + "</style></head>", 1))
+    return paginas
 
 
 @pytest.mark.parametrize("largura", [1280, 390])
@@ -86,12 +91,13 @@ def test_caixa_de_marcar_no_alto_do_cartao_de_opcao(demo, tmp_path, largura):  #
     """A caixa de marcar fica no alto do cartão de opção, junto à primeira linha, e não no meio de um cartão alto (como o de um
     conjunto com a lista das consultas)."""
     from playwright.sync_api import sync_playwright
-    pagina = _pagina_com_css(demo, tmp_path)
+    medidas = []
     with sync_playwright() as p:
         nav = p.chromium.launch()
         pg = nav.new_page(viewport={"width": largura, "height": 900})
-        pg.set_content(pagina)
-        medidas = pg.evaluate(MEDIR_OPCOES)
+        for pagina in _paginas_com_css(demo, tmp_path):
+            pg.set_content(pagina)
+            medidas += pg.evaluate(MEDIR_OPCOES)
         nav.close()
     assert len(medidas) == 5                                    # 3 termos e 2 conjuntos da configuração do teste
     assert any(m["altura"] > 1.8 * min(x["altura"] for x in medidas) for m in medidas)   # um cartão alto: o conjunto A

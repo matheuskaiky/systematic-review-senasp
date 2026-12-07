@@ -284,6 +284,8 @@ html.icones-ok .an-abas a[aria-current="page"]::before { content: var(--ab-icf, 
 .an-memoria > summary::-webkit-details-marker { display: none; }
 .an-memoria > summary::before { content: "\25B8"; flex: none; width: 1.25em; text-align: center; color: var(--acento); }
 .an-memoria[open] > summary::before { content: "\25BE"; }
+html.icones-ok .an-memoria > summary::before { content: %ic(caret-right)%; font-family: var(--fonte-icones); }
+html.icones-ok .an-memoria[open] > summary::before { content: %ic(caret-down)%; }
 .an-memoria > summary::after { content: "Mostrar"; margin-left: auto; font-size: var(--fs-sm); font-weight: 500; color: var(--texto-suave); }
 .an-memoria[open] > summary::after { content: "Ocultar"; }
 .an-memoria > summary:hover { background: var(--superficie); }

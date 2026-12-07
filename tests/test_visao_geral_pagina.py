@@ -292,7 +292,9 @@ def _ids(h):
     return re.findall(r'<div class="kpi" id="vg-ind-([a-z_]+)">', h)
 
 
-def test_todos_os_indicadores_em_ordem_nos_dois_bancos(clientes, vies_grupos):  # noqa: F811
+def test_todos_os_indicadores_em_ordem_nos_dois_bancos(clientes, vies_grupos, banco):  # noqa: F811
+    from test_divulgacao_acesso import _uma_decisao_humana
+    _uma_decisao_humana(banco)                                                    # com uma decisão humana, os números aparecem
     assert _ids(clientes["Administrador"].get("/").text) == IDS_REAL
     assert _ids(vies_grupos["Administrador"].get("/").text) == IDS_VIES
     assert _ids(vies_grupos["Visitante"].get("/").text) == ["n_obras", "n_web", "n_scholar", "n_em_ambas_fontes",

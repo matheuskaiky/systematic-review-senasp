@@ -424,6 +424,12 @@ def montar(dados: dict, quem: dict) -> list[dict]:
             _indicador("ufs_confirmadas", "humana", "UFs com achado confirmado", resumo.get("ufs_confirmadas"), dados.get("n_ufs", 27), REL, "Unidades da federação com pelo menos um achado confirmado por uma pessoa.", "C1"),
         ]
         texto_humanas = ["Achado ainda não verificado não é achado descartado: falta a leitura de uma pessoa."]
+        if not revisao.get("verificados"):
+            inds_humanas, grafico_humanas = [], None
+            vazio_humanas = ("Nenhum achado foi verificado por uma pessoa ainda; "
+                             "os números desta parte aparecem depois da primeira verificação.")
+        else:
+            vazio_humanas = None
 
         etapas = [
             ("Consultas web", resumo.get("consultas_web")),
@@ -470,6 +476,12 @@ def montar(dados: dict, quem: dict) -> list[dict]:
             _indicador("excluidos", "humana", "Excluídos", exc_tri, triados_humana, ART, "Artigos que a pessoa excluiu.", "C1"),
         ]
         texto_humanas = ["Artigo ainda sem triagem humana não é artigo excluído: falta a decisão de uma pessoa."]
+        if not triados_humana:
+            inds_humanas, grafico_humanas = [], None
+            vazio_humanas = ("Nenhum artigo passou pela triagem de uma pessoa ainda; "
+                             "os números desta parte aparecem depois da primeira decisão.")
+        else:
+            vazio_humanas = None
 
         grafico_modelo = relevancia.get("grafico")
         vazio_modelo = relevancia.get("aviso") if not grafico_modelo else None
@@ -486,6 +498,7 @@ def montar(dados: dict, quem: dict) -> list[dict]:
         texto=texto_humanas,
         indicadores=inds_humanas,
         grafico=grafico_humanas,
+        vazio=vazio_humanas,
     )
 
     if logado:

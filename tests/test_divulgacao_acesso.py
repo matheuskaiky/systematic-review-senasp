@@ -308,6 +308,7 @@ def test_visao_geral_publica_sem_denominador_do_modelo_no_banco_vies(banco, tmp_
     ctx = dataclasses.replace(_contexto("vies", False, tmp_path), autenticacao=True, hosts_permitidos=("testserver",))
     contas = ContasSQLite(tmp_path / "contas_vies.db")
     gravar_politica(contas, "vies")
+    _uma_decisao_humana(banco)
     app = criar_app(LeituraPainelSQLite(banco), lambda: RepositorioSQLite(banco), BrutoLocal(tmp_path), ctx, contas=contas)
     b = _bloco(TestClient(app).get("/").text, "decisoes_humanas")
     assert re.search(r'<div class="kpi" id="vg-ind-com_triagem_humana"><span class="kpi-valor">\d+</span>', b)
@@ -339,3 +340,15 @@ def test_caminhos_de_infraestrutura_nunca_leem_a_politica(demo, tmp_path, monkey
     assert r.status_code < 500 and not (r.status_code == 303 and "proximo=" in r.headers.get("location", ""))
     if caminho != "/entrar":                         # a pagina de entrada le a politica so para o link publico (item 6)
         assert lidas == [], caminho
+
+
+def _uma_decisao_humana(banco):
+    """Uma pessoa incluiu um artigo: sem nenhuma decisão humana, o bloco "Decisões humanas" mostra só a frase de vazio."""
+    import sqlite3 as _sq
+    from adaptadores.repositorio_sqlite import RepositorioSQLite as _R
+    art = _sq.connect(banco).execute("SELECT artigo_id FROM artigos ORDER BY artigo_id LIMIT 1").fetchone()[0]
+    r = _R(banco)
+    try:
+        r.registrar_triagem(art, "incluir", "ana", None, "", "", "titulo_resumo", None)
+    finally:
+        r.fechar()

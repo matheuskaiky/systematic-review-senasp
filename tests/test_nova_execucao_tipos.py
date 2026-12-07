@@ -184,7 +184,8 @@ def test_aba_triagem_ignora_o_tipo(demo, tmp_path, consulta):  # noqa: F811
     cli = _pagina(demo, tmp_path)
     t = cli.get(URL + consulta).text
     assert "ep-tipos" not in t and 'aria-label="Tipo de busca"' not in t
-    assert [re.search(r"<h2>(.*?)</h2>", s).group(1) for s in _secoes(t)] == ["Triagem de escopo"]
+    assert [re.search(r"<h2>(.*?)</h2>", s).group(1) for s in _secoes(t)] == ["Triagem de escopo",
+                                                                            "Índice semântico dos artigos"]
     assert t == cli.get(URL + "?aba=triagem").text
 
 

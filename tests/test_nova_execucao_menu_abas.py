@@ -134,7 +134,7 @@ def test_estadual_na_aba_busca_e_fora_da_triagem(demo, tmp_path):  # noqa: F811
     _entrar(cli, "maria")
     assert "<h2>Busca estadual na web</h2>" in cli.get("/nova-execucao?aba=busca&tipo=busca-web").text
     t = cli.get("/nova-execucao?aba=triagem").text
-    assert re.findall(r"<h2>([^<]+)</h2>", t.split(NAV)[1]) == ["Triagem de escopo"]                  # só a triagem
+    assert re.findall(r"<h2>([^<]+)</h2>", t.split(NAV)[1]) == ["Triagem de escopo", "Índice semântico dos artigos"]
     assert '<section class="ep-situacao" aria-label="Execuções de triagem">' in t.split(NAV)[1]
 
 

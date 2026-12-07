@@ -222,8 +222,8 @@ def test_sem_triagem_a_barra_vem_depois_dos_tetos(demo, tmp_path):  # noqa: F811
 @pytest.mark.parametrize("triagem, estadual, consulta, n", [
     (TRIAGEM, None, "", 2),
     (TRIAGEM, ESTADUAL, "", 6),
-    (TRIAGEM, ESTADUAL, "?aba=triagem", 1),
-    (TRIAGEM_P, None, "?aba=triagem", 1),
+    (TRIAGEM, ESTADUAL, "?aba=triagem", 2),                # a triagem e o índice semântico
+    (TRIAGEM_P, None, "?aba=triagem", 2),
     (None, ESTADUAL, "", 6),
 ])
 @pytest.mark.parametrize("conceder", [False, True], ids=["sem-concessao", "com-concessao"])
@@ -283,14 +283,14 @@ def test_grade_da_triagem(demo, tmp_path, triagem, lote_maximo, lote_padrao, tet
     grade = _grade(lote_maximo, lote_padrao, teto, not conceder)
     assert FONTE_FIM + grade + OPCOES_INICIO in t                                   # entre a Fonte e as Opções
     assert 'class="ep-campo-curto"' not in t
-    assert t.count('class="ep-entrada"') == 4
+    assert t.count('class="ep-entrada"') == 7                                      # 4 da triagem e 3 do índice semântico
 
 
 def test_rotulo_e_ajuda_apontam_para_o_campo(demo, tmp_path):  # noqa: F811
     cli, _ = _pagina(demo, tmp_path)
     t = cli.get(URL + "?aba=triagem").text
     blocos = re.findall(r'<div class="ep-entrada">(.*?)</div>', t)
-    assert len(blocos) == 4
+    assert len(blocos) == 7
     vistos = []
     for b in blocos:
         rot = re.search(r'<label for="([^"]+)">', b).group(1)
@@ -299,7 +299,7 @@ def test_rotulo_e_ajuda_apontam_para_o_campo(demo, tmp_path):  # noqa: F811
         assert rot == campo.group(1) and campo.group(2) == ajuda == rot + "-ajuda"
         assert t.count(f'id="{rot}"') == 1 and t.count(f'id="{ajuda}"') == 1
         vistos.append(rot)
-    assert vistos == ["tr-amostra", "tr-semente", "tr-lote", "tr-custo"]
+    assert vistos == ["tr-amostra", "tr-semente", "tr-lote", "tr-custo", "ix-limite", "ix-lote", "ix-custo"]
 
 
 def test_aba_busca_com_grade(demo, tmp_path):  # noqa: F811
@@ -473,7 +473,8 @@ def test_com_concessao_nada_fica_apagado(demo, tmp_path, largura, tema, consulta
 
 MEDIR_GRADE = """() => { const cor = v => { const s = document.createElement('span'); s.style.color = 'var(' + v + ')';
     document.body.appendChild(s); const c = getComputedStyle(s).color; s.remove(); return c; };
-  const es = [...document.querySelectorAll('.ep-grade > .ep-entrada')];
+  const tri = [...document.querySelectorAll('section.ep-cartao')].find(s => s.querySelector('input[value="triar-escopo"]'));
+  const es = [...tri.querySelectorAll('.ep-grade > .ep-entrada')];
   return {suave: cor('--texto-suave'), rolagem: """ + ROLAGEM + """, entradas: es.map(e => {
     const r = e.getBoundingClientRect(), l = e.querySelector('label'), i = e.querySelector('input'), a = e.querySelector('.ep-ajuda');
     const ri = i.getBoundingClientRect(), ra = a.getBoundingClientRect(), rl = l.getBoundingClientRect();

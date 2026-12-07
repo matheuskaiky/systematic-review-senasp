@@ -26,6 +26,12 @@ _CAMPOS_FORMULARIO = (
     "ids", "doi_aberto", "core", "repetir_falhas", "leitura_api",
 )
 _MAX_TAMANHO_CAMPO = 100
+# campos que os cartões das buscas e da triagem enviam e a indexação não tem: presentes (até vazios), recusam o formulário
+_CAMPOS_DE_OUTROS_CARTOES = (
+    "termos", "paginas", "conjunto", "fonte", "amostra", "semente", "estratificar", "refazer", "ufs", "tecnologias",
+    "perfil", "de", "so_sem_pagina", "so_nao_classificadas", "ids", "doi_aberto", "core", "repetir_falhas", "leitura_api",
+    "consultas_livres",
+)
 _MAX_CONSULTAS_LIVRES = 6000
 
 
@@ -152,12 +158,26 @@ def _valores_do_formulario(form, *, aceita_triagem: bool = False, aceita_estadua
         permitidos.extend(_CMDS_ESTADUAIS_FORMULARIO)
     if aceita_triagem:
         permitidos.append("triar-escopo")
+        permitidos.append("indexar-embeddings")
     if len(cmds) != 1 or cmds[0].strip() not in permitidos:
         raise ValueError(M_FORMULARIO)
 
     cmd = cmds[0].strip()
-    if (cmd in ("busca-web", "pipeline-uf", "baixar", "classificar", "triar-escopo", "matriz-buscar-documentos")) and livres:
+    if (cmd in ("busca-web", "pipeline-uf", "baixar", "classificar", "triar-escopo", "matriz-buscar-documentos",
+                "indexar-embeddings")) and livres:
         raise ValueError(M_FORMULARIO)
+    if cmd == "indexar-embeddings":
+        if any(form.getlist(campo) for campo in _CAMPOS_DE_OUTROS_CARTOES):
+            raise ValueError(M_FORMULARIO)
+        valores = {"banco": "vies"}
+        limite, informado = _numero_do_formulario(form, "limite")
+        if informado:
+            valores["limite"] = limite
+        lote, informado = _numero_do_formulario(form, "lote")
+        valores["lote"] = lote if informado else 100
+        _max_custo_do_formulario(form, valores)
+        return cmd, valores
+
     if cmd == "matriz-buscar-documentos":
         raws = form.getlist("ids")
         if len(raws) > parametros_coleta.MAX_ARTIGOS_POR_BUSCA:
@@ -524,6 +544,8 @@ def registrar(c) -> None:
                 argumentos = parametros_coleta.comando_triagem(valores, c.contexto.opcoes_triagem)
             elif cmd == "busca-web":
                 argumentos = parametros_coleta.comando_estadual("busca-web", valores, c.contexto.opcoes_estadual)
+            elif cmd == "indexar-embeddings":
+                argumentos = parametros_coleta.comando_indexacao(valores)
             elif cmd == "matriz-buscar-documentos":
                 argumentos = parametros_coleta.comando_matriz(cmd, valores)
             elif cmd in ("pipeline-uf", "baixar", "classificar"):

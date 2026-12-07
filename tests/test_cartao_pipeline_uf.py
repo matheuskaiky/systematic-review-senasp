@@ -248,7 +248,7 @@ def test_na_aba_triagem_o_cartao_nao_aparece(demo, tmp_path):
     for fragmento in ("Busca, download e classificação por UF", 'value="pipeline-uf"', "Máximo de itens por etapa",
                       "Teto de custo da classificação", "Ver a prévia da busca com download e classificação"):
         assert fragmento not in t, fragmento
-    assert t.count('name="max_custo"') == 1                                     # só o da triagem
+    assert t.count('name="max_custo"') == 2                                     # o da triagem e o do índice semântico
 
 
 # ---------------------------------------------------------------- prévia aceita

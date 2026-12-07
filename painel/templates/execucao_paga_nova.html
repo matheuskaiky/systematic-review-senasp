@@ -183,5 +183,19 @@
     <div class="ep-acoes"><button type="submit" class="botao"{% if motivo %} disabled{% endif %}>Ver a prévia da triagem</button></div>
   </form>
 </section>
+<section class="cartao ep-cartao{% if motivo %} ep-bloqueado{% endif %}">
+  <h2>Índice semântico dos artigos</h2>
+  <p class="explica">Gera os vetores de título e resumo dos artigos que ainda não os têm com o modelo configurado; os já indexados são pulados. A prévia mostra o comando equivalente e o custo máximo.</p>
+  <form method="post" action="/nova-execucao">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="comando" value="indexar-embeddings">
+    <div class="ep-grade">
+      <div class="ep-entrada"><label for="ix-limite">Máximo de artigos</label> <input type="number" name="limite" min="1" required id="ix-limite" aria-describedby="ix-limite-ajuda"{% if motivo %} disabled{% endif %}> <p class="ep-ajuda" id="ix-limite-ajuda">Obrigatório.</p></div>
+      <div class="ep-entrada"><label for="ix-lote">Textos por chamada</label> <input type="number" name="lote" min="1" max="100" id="ix-lote" aria-describedby="ix-lote-ajuda"{% if motivo %} disabled{% endif %}> <p class="ep-ajuda" id="ix-lote-ajuda">De 1 a 100. Vazio vale 100.</p></div>
+      <div class="ep-entrada"><label for="ix-custo">Teto de custo (US$)</label> <input type="text" name="max_custo" inputmode="decimal" required id="ix-custo" aria-describedby="ix-custo-ajuda"{% if motivo %} disabled{% endif %}> <p class="ep-ajuda" id="ix-custo-ajuda">Obrigatório.</p></div>
+    </div>
+    <div class="ep-acoes"><button type="submit" class="botao"{% if motivo %} disabled{% endif %}>Ver a prévia da indexação</button></div>
+  </form>
+</section>
 {% endif %}
 {% endblock %}

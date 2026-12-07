@@ -215,7 +215,7 @@ def test_menu_baixar_tem_os_dois_modelos(banco, tmp_path):
 def test_ultimas_execucoes_levam_a_execucao(banco, tmp_path):
     html = _cli(banco, tmp_path).get("/").text
     run = LeituraPainelSQLite(banco).execucoes_recentes(1)[0]["run_id"]
-    assert f'<td><a href="/execucoes/{run}"><code>{run}</code></a></td>' in html
+    assert f'<td><a href="/acompanhar/{run}"><code>{run}</code></a></td>' in html
 
 
 def test_ultimas_execucoes_sem_permissao_nao_aparecem(banco, tmp_path):
@@ -261,4 +261,4 @@ def test_visao_geral_do_banco_real_tambem_tem_as_execucoes_clicaveis(banco, tmp_
                    status_permitidos=set(V.STATUS), status_definicoes=dict(V.STATUS), hosts_permitidos=("testserver",))
     html = TestClient(criar_app(LeituraPainelSQLite(banco), lambda: RepositorioSQLite(banco), BrutoLocal(tmp_path), ctx)).get("/").text
     run = LeituraPainelSQLite(banco).execucoes_recentes(1)[0]["run_id"]
-    assert f'<td><a href="/execucoes/{run}"><code>{run}</code></a></td>' in html
+    assert f'<td><a href="/acompanhar/{run}"><code>{run}</code></a></td>' in html

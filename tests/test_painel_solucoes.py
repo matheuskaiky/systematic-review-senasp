@@ -195,7 +195,7 @@ def test_pagina_sem_arquivo_e_avisada(cli):
 
 def test_formulario_vazio_explica_e_nao_busca(cli):
     h = cli.get("/buscar-texto").text
-    assert "Como ler" in h and "não prova" in h and "Foram pesquisadas" not in h
+    assert "Como pesquisar" in h and "não prova" in h and "Foram pesquisadas" not in h
     for rotulo in ("Nome ou frase", "UF", "Só palavra inteira"):
         assert rotulo in h
     assert cli.get("/buscar-texto?uf=PI").status_code == 200

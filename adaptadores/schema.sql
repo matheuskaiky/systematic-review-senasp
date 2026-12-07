@@ -1448,7 +1448,9 @@ CREATE TABLE IF NOT EXISTS termos_temporarios (
     chave          TEXT NOT NULL UNIQUE,
     run_id         TEXT NOT NULL,
     criado_em      TEXT NOT NULL,
-    promovido_para TEXT
+    promovido_para TEXT,
+    dispensado_em  TEXT,
+    dispensado_por TEXT
 );
 
 CREATE TABLE IF NOT EXISTS conjuntos_termos (

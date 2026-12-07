@@ -1478,6 +1478,17 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
 
         return {r["codigo"]: r["texto"] for r in sorted(linhas, key=_chave_lx)}
 
+    def consultas_dispensadas(self) -> dict[str, str]:
+        """Retorna `{codigo: dispensado_em}` das consultas livres dispensadas e ainda não promovidas (D220)."""
+        try:
+            linhas = self._consulta(
+                "SELECT codigo, dispensado_em FROM termos_temporarios "
+                "WHERE dispensado_em IS NOT NULL AND promovido_para IS NULL"
+            )
+        except sqlite3.OperationalError:
+            return {}
+        return {r["codigo"]: r["dispensado_em"] for r in linhas}
+
     def promovido_de(self, codigo: str) -> str | None:
         """Retorna o código padrão para o qual `codigo` foi promovido, ou `None`."""
         try:

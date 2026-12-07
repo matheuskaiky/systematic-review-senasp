@@ -51,6 +51,11 @@ def registrar(c):
         temporarios = c.leitura.termos_temporarios()
         contagens = c.leitura.contagens_por_termo()
         totais = c.leitura.totais_por_conjunto()
+        dispensadas_por_codigo = c.leitura.consultas_dispensadas()
+        livres = {cod: texto for cod, texto in temporarios.items() if cod not in dispensadas_por_codigo}
+        dispensadas = [
+            (cod, texto, dispensadas_por_codigo[cod]) for cod, texto in temporarios.items() if cod in dispensadas_por_codigo
+        ]
 
         por_conjunto: dict[str, list] = {}
         for termo in termos:
@@ -65,6 +70,8 @@ def registrar(c):
             temporarios=temporarios,
             contagens=contagens,
             totais=totais,
+            livres=livres,
+            dispensadas=dispensadas,
             pode_editar=("editar_termos" in c.perms(request)),
         )
 
@@ -229,6 +236,17 @@ def registrar(c):
     @c.app.post("/termos/conjuntos/{nome}/apagar")
     async def apagar_conjunto_view(request: Request, nome: str):
         return await _alterar_conjunto(request, nome, "apagar_conjunto", "/termos")
+
+    @c.app.post("/termos/livres/{codigo}/dispensar")
+    async def dispensar_consulta_view(request: Request, codigo: str):
+        _, erro = await _checar_escrita_vies(request)
+        if erro is not None:
+            return erro
+        try:
+            c.escrever(lambda repo: repo.dispensar_consulta(codigo, _usuario(request), _agora()))
+        except ErroCadastroTermos as e:
+            return c.erro(request, 400, "Consulta não gravada", str(e))
+        return RedirectResponse("/termos#consultas-livres", status_code=303)
 
     @c.app.get("/termos/{codigo}/apagar-resultados")
     def apagar_resultados_previa_view(request: Request, codigo: str):

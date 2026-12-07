@@ -250,4 +250,4 @@ def test_consultas_da_pagina(p, monkeypatch):
     cli.get("/termos")
     assert len([s for s in vezes if "COUNT(DISTINCT" in s.upper()]) == 4          # quatro agregações, nunca uma por termo
     assert len([s for s in vezes if "termos_cadastro" in s or "conjuntos_termos" in s or "termos_temporarios" in s
-                or "ocorrencias" in s]) == 8                    # + os totais por conjunto: duas agregações e a lista dos conjuntos
+                or "ocorrencias" in s]) == 9                    # + os totais por conjunto: duas agregações e a lista dos conjuntos; + as dispensadas

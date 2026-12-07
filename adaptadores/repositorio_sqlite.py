@@ -313,7 +313,7 @@ _COLUNAS_NOVAS = {
     "resultados_web": {"cidade": "TEXT"},
     "classificacoes": {"cidade": "TEXT"},
     "triagem_escopo": {"tipo_fonte": "TEXT", "pais_escopo": "TEXT", "topicos": "TEXT", "eixo": "TEXT", "recorte": "TEXT"},
-    "termos_temporarios": {"promovido_para": "TEXT"},
+    "termos_temporarios": {"promovido_para": "TEXT", "dispensado_em": "TEXT", "dispensado_por": "TEXT"},
     "pedidos_execucao_paga": {"versao_cadastro": "TEXT"},
 }
 
@@ -3437,6 +3437,34 @@ class RepositorioSQLite:
                 )
             self.conn.execute("DELETE FROM conjuntos_termos WHERE nome = ?", (nome,))
             self.conn.commit()
+        except BaseException:
+            self.conn.rollback()
+            raise
+
+    def dispensar_consulta(self, codigo, usuario, agora) -> bool:
+        """Dispensa uma consulta livre ativa (D220): guarda quem e quando, sem apagar nada e sem histórico."""
+        self._validar_usuario_e_data(usuario, agora)
+        try:
+            if not self.conn.in_transaction:
+                self.conn.execute("BEGIN IMMEDIATE")
+            row = (
+                self.conn.execute(
+                    "SELECT codigo, promovido_para, dispensado_em FROM termos_temporarios WHERE codigo = ?", (codigo,)
+                ).fetchone()
+                if isinstance(codigo, str)
+                else None
+            )
+            if row is None or row["promovido_para"] is not None:
+                raise cadastro_termos.ErroCadastroTermos(f"Consulta livre inexistente: {codigo}.")
+            if row["dispensado_em"] is not None:
+                self.conn.commit()
+                return False
+            self.conn.execute(
+                "UPDATE termos_temporarios SET dispensado_em = ?, dispensado_por = ? WHERE codigo = ?",
+                (agora, usuario, codigo),
+            )
+            self.conn.commit()
+            return True
         except BaseException:
             self.conn.rollback()
             raise

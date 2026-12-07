@@ -11,7 +11,7 @@ from adaptadores.repositorio_sqlite import RepositorioSQLite
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 AGORA = "2026-12-04T10:00:00+00:00"
-COLUNAS = ["codigo", "texto", "chave", "run_id", "criado_em", "promovido_para"]
+COLUNAS = ["codigo", "texto", "chave", "run_id", "criado_em", "promovido_para", "dispensado_em", "dispensado_por"]
 
 
 @pytest.fixture
@@ -44,7 +44,7 @@ def test_tabela_tem_exatamente_as_colunas_na_ordem(repo):
     assert all(por_nome[n]["type"] == "TEXT" for n in COLUNAS)
     assert por_nome["codigo"]["pk"] == 1
     assert all(por_nome[n]["notnull"] == 1 for n in ("texto", "chave", "run_id", "criado_em"))
-    assert por_nome["promovido_para"]["notnull"] == 0
+    assert all(por_nome[n]["notnull"] == 0 for n in ("promovido_para", "dispensado_em", "dispensado_por"))
 
 
 def test_chave_e_unica_e_codigo_e_chave_primaria(repo):

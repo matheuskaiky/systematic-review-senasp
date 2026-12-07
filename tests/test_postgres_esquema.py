@@ -14,7 +14,7 @@ from adaptadores.postgres import traducao as T
 
 RAIZ = Path(__file__).resolve().parent.parent
 MIGRACOES = RAIZ / "adaptadores" / "postgres" / "migracoes"
-ARQUIVOS = ["V0001_compatibilidade.sql", "V0002_tabelas.sql", "V0003_soma_como_sqlite.sql", "V0004_tokens_api.sql", "V0005_envios.sql", "V0006_literatura_web.sql", "V0007_triagem_vies.sql", "V0008_validacao_vies.sql", "V0009_recorte_vies.sql", "V0010_matriz_literatura.sql", "V0011_concessoes_execucao_paga.sql", "V0012_pedidos_execucao_paga.sql", "V0013_artigo_metadados.sql", "V0014_embeddings.sql", "V0015_termos_temporarios.sql", "V0016_cadastro_termos.sql", "V0017_promocao_termos.sql", "V0018_pedido_versao_cadastro.sql", "V0019_remocoes_resultados.sql", "V0020_prompts_execucao.sql", "R_views.sql"]
+ARQUIVOS = ["V0001_compatibilidade.sql", "V0002_tabelas.sql", "V0003_soma_como_sqlite.sql", "V0004_tokens_api.sql", "V0005_envios.sql", "V0006_literatura_web.sql", "V0007_triagem_vies.sql", "V0008_validacao_vies.sql", "V0009_recorte_vies.sql", "V0010_matriz_literatura.sql", "V0011_concessoes_execucao_paga.sql", "V0012_pedidos_execucao_paga.sql", "V0013_artigo_metadados.sql", "V0014_embeddings.sql", "V0015_termos_temporarios.sql", "V0016_cadastro_termos.sql", "V0017_promocao_termos.sql", "V0018_pedido_versao_cadastro.sql", "V0019_remocoes_resultados.sql", "V0020_prompts_execucao.sql", "V0021_dispensa_consultas.sql", "R_views.sql"]
 
 
 # ====================== sem PostgreSQL ======================

@@ -54,7 +54,7 @@ def _sql(caminho, sql, args=()):
 # ---------------------------------------------------------------- esquema
 def test_coluna_nova_no_sqlite_e_na_migracao(base):
     r = base[0]
-    assert [c["name"] for c in r.conn.execute("PRAGMA table_info(termos_temporarios)")][-1] == "promovido_para"
+    assert [c["name"] for c in r.conn.execute("PRAGMA table_info(termos_temporarios)")][5] == "promovido_para"
     sql = (RAIZ / "adaptadores" / "postgres" / "migracoes" / "V0017_promocao_termos.sql").read_text(encoding="utf-8")
     comandos = [l.strip() for l in sql.splitlines() if l.strip() and not l.strip().startswith("--")]
     assert comandos == ['ALTER TABLE termos_temporarios ADD COLUMN IF NOT EXISTS promovido_para TEXT COLLATE "C";']
@@ -64,7 +64,7 @@ def test_schema_sql_declara_a_coluna_para_bancos_novos():
     import re
     texto = (RAIZ / "adaptadores" / "schema.sql").read_text(encoding="utf-8")
     bloco = re.search(r"CREATE TABLE IF NOT EXISTS termos_temporarios \((.*?)\n\);", texto, re.S).group(1)
-    assert re.search(r"\n\s*promovido_para\s+TEXT\s*$", bloco)                  # última coluna, declarada no schema.sql
+    assert re.search(r"\n\s*promovido_para\s+TEXT,\n", bloco)                   # declarada no schema.sql, antes das colunas da dispensa
 
 
 def test_banco_antigo_ganha_a_coluna_ao_abrir(tmp_path):

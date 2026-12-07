@@ -33,15 +33,24 @@
 </section>
 {% endfor %}
 {% endif %}
-<h2>Consultas livres (códigos temporários)</h2>
+<h2 id="consultas-livres">Consultas livres (códigos temporários)</h2>
 {% if not temporarios %}
 <p class="vazio">Nenhuma consulta livre registrada.</p>
+{% elif not livres %}
+<p class="vazio">Nenhuma consulta livre ativa; as dispensadas estão na lista abaixo.</p>
 {% else %}
 <div class="tabela-rolavel"><table id="termos-livres">
-  <thead><tr><th>Código</th><th>Consulta</th><th class="num">Artigos</th><th class="num">Referências</th></tr></thead>
-  <tbody>{% for cod, texto in temporarios.items() %}
-    <tr><td><a href="/termos/{{ cod }}">{{ cod }}</a></td><td>{{ texto }}</td><td class="num">{{ contagens.get(cod, (0, 0))[0] }}</td><td class="num">{{ contagens.get(cod, (0, 0))[1] }}</td></tr>
-  {% endfor %}</tbody>
+  <thead><tr><th>Código</th><th>Consulta</th><th class="num">Artigos</th><th class="num">Referências</th>{% if pode_editar %}<th>Ações</th>{% endif %}</tr></thead>
+  <tbody>{% for cod, texto in livres.items() %}
+    <tr><td><a href="/termos/{{ cod }}">{{ cod }}</a></td><td>{{ texto }}</td><td class="num">{{ contagens.get(cod, (0, 0))[0] }}</td><td class="num">{{ contagens.get(cod, (0, 0))[1] }}</td>{% if pode_editar %}<td>{% if conjuntos_ativos %}<form method="post" action="/termos/novo" class="por-no-conjunto"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="texto" value="{{ texto }}"><select name="conjunto" aria-label="Conjunto">{% for cj in conjuntos_ativos %}<option value="{{ cj.nome }}">{{ cj.nome }}</option>{% endfor %}</select><button type="submit" class="acao-linha">Pôr no conjunto</button></form>{% endif %}<form method="post" action="/termos/livres/{{ cod }}/dispensar"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="acao-linha">Dispensar</button></form></td>{% endif %}</tr>
+    {% endfor %}</tbody>
 </table></div>
 {% endif %}
+{% if dispensadas %}<details class="consultas-dispensadas"><summary>Consultas dispensadas ({{ dispensadas|length }})</summary>
+<div class="tabela-rolavel"><table id="termos-livres-dispensadas">
+  <thead><tr><th>Código</th><th>Consulta</th><th class="num">Artigos</th><th class="num">Referências</th><th>Dispensada em</th></tr></thead>
+  <tbody>{% for cod, texto, em in dispensadas %}
+    <tr><td><a href="/termos/{{ cod }}">{{ cod }}</a></td><td>{{ texto }}</td><td class="num">{{ contagens.get(cod, (0, 0))[0] }}</td><td class="num">{{ contagens.get(cod, (0, 0))[1] }}</td><td>{{ fmt.data_hora(em) }}</td></tr>
+  {% endfor %}</tbody>
+</table></div></details>{% endif %}
 {% endblock %}

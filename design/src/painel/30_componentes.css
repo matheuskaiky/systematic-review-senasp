@@ -427,3 +427,11 @@ details.vg-definicoes > dl > dt:first-child { margin-top: 0; }
 @media (max-width: 760px) {
   .termos-cadastrar { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* seta de ícone em toda gaveta sem seta própria (UX-63); especificidade zero, para que a seta de cada componente prevaleça */
+:where(details) > :where(summary) { list-style: none; cursor: pointer; }
+:where(details) > :where(summary)::-webkit-details-marker { display: none; }
+:where(details) > :where(summary:not(.botao))::before { content: "\25B8"; display: inline-block; width: 1.1em; margin-right: .25em; vertical-align: -.125em; color: var(--acento); }
+:where(details[open]) > :where(summary:not(.botao))::before { content: "\25BE"; }
+html.icones-ok :where(details) > :where(summary:not(.botao))::before { content: %ic(caret-right)%; font-family: var(--fonte-icones); }
+html.icones-ok :where(details[open]) > :where(summary:not(.botao))::before { content: %ic(caret-down)%; }

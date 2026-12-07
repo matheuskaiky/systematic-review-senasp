@@ -67,7 +67,7 @@ FIM = {e[0]: e[4] for e in EXECUCOES}
 CMD = {e[0]: e[1] for e in EXECUCOES}
 
 # O cartão da busca, download e classificação por UF exatamente como a página o mostrava antes dos cartões novos.
-_CAUDA_WEB = 3
+_CAUDA_WEB = 5
 
 
 def _cartao_pipeline(web, d):
@@ -76,8 +76,10 @@ def _cartao_pipeline(web, d):
     corpo[1] = "  " + H2_PIPE
     corpo[4] = '    <input type="hidden" name="comando" value="pipeline-uf">'
     return "\n".join(corpo + [
-        f'    <label class="ep-campo-curto">No máximo N itens por etapa (obrigatório) <input type="number" name="limite" min="1" required{d}></label>',
-        f'    <label class="ep-campo-curto">Teto de custo da classificação, em US$ (obrigatório) <input type="text" name="max_custo" inputmode="decimal" required{d}></label>',
+        '    <div class="ep-grade">',
+        f'      <div class="ep-entrada"><label for="pu-limite">Máximo de itens por etapa</label> <input type="number" name="limite" min="1" required id="pu-limite" aria-describedby="pu-limite-ajuda"{d}> <p class="ep-ajuda" id="pu-limite-ajuda">Obrigatório.</p></div>',
+        f'      <div class="ep-entrada"><label for="pu-custo">Teto de custo da classificação (US$)</label> <input type="text" name="max_custo" inputmode="decimal" required id="pu-custo" aria-describedby="pu-custo-ajuda"{d}> <p class="ep-ajuda" id="pu-custo-ajuda">Obrigatório.</p></div>',
+        '    </div>',
         f'    <div class="ep-acoes"><button type="submit" class="botao"{d}>Ver a prévia da busca com download e classificação</button></div>',
         "  </form>",
         "</section>",
@@ -115,22 +117,29 @@ def _controles(secao):
 
 
 def _rotulo_de(run_id, d=""):
-    texto = f"{CMD[run_id]} · terminada em {fmt.data_hora(FIM[run_id])}"
-    return (f'<label class="ep-opcao"><input type="checkbox" name="de" value="{run_id}"{d}><span class="ep-termo">{run_id}</span>'
-            f"<span>{texto}</span></label>")
+    texto = f'{CMD[run_id]} · terminada em <span class="ep-quando">{fmt.data_hora(FIM[run_id])}</span>'
+    return (f'<label class="ep-opcao"><input type="checkbox" name="de" value="{run_id}"{d}><span class="ep-opcao-corpo">'
+            f'<span class="ep-termo">{run_id}</span><span>{texto}</span></span></label>')
 
 
 def _campo_de(legenda, runs, d=""):
     return f'<fieldset class="ep-opcoes"><legend>{legenda}</legend>' + "".join(_rotulo_de(r, d) for r in runs) + "</fieldset>"
 
 
-def _l_limite(texto, d=""):
-    return f'<label class="ep-campo-curto">{texto} (obrigatório) <input type="number" name="limite" min="1" required{d}></label>'
+def _l_limite(campo_id, texto, d=""):
+    """O campo do máximo, sem os espaços entre marcações (como `_junto`)."""
+    return (f'<div class="ep-entrada"><label for="{campo_id}">{texto}</label><input type="number" name="limite" min="1" required '
+            f'id="{campo_id}" aria-describedby="{campo_id}-ajuda"{d}><p class="ep-ajuda" id="{campo_id}-ajuda">Obrigatório.</p></div>')
 
 
 def _l_teto(d=""):
-    return ('<label class="ep-campo-curto">Teto de custo da classificação, em US$ (obrigatório) '
-            f'<input type="text" name="max_custo" inputmode="decimal" required{d}></label>')
+    return ('<div class="ep-entrada"><label for="cl-custo">Teto de custo da classificação (US$)</label><input type="text" '
+            f'name="max_custo" inputmode="decimal" required id="cl-custo" aria-describedby="cl-custo-ajuda"{d}>'
+            '<p class="ep-ajuda" id="cl-custo-ajuda">Obrigatório.</p></div>')
+
+
+def _l_grade(*campos):
+    return '<div class="ep-grade">' + "".join(campos) + "</div>"
 
 
 def _l_caixa(nome, texto, d=""):
@@ -156,7 +165,7 @@ def _pecas_baixar(csrf, runs, d=""):
     return ['<form method="post" action="/nova-execucao">', f'<input type="hidden" name="csrf" value="{csrf}">',
             '<input type="hidden" name="comando" value="baixar">',
             _campo_de(LEG_BAIXAR, runs, d) if runs else VAZIO, None,
-            _l_limite("No máximo N URLs", d), _l_caixa("so_sem_pagina", T_SO_SEM_PAGINA, d),
+            _l_grade(_l_limite("bx-limite", "Máximo de URLs", d)), _l_caixa("so_sem_pagina", T_SO_SEM_PAGINA, d),
             _botao("Ver a prévia do download", d), "</form>"]
 
 
@@ -164,7 +173,7 @@ def _pecas_class(csrf, runs, d=""):
     return ['<form method="post" action="/nova-execucao">', f'<input type="hidden" name="csrf" value="{csrf}">',
             '<input type="hidden" name="comando" value="classificar">',
             _campo_de(LEG_CLASS, runs, d) if runs else VAZIO, None,
-            _l_limite("No máximo N classificações", d), _l_teto(d), _l_caixa("so_nao_classificadas", T_SO_NAO_CLASS, d),
+            _l_grade(_l_limite("cl-limite", "Máximo de classificações", d), _l_teto(d)), _l_caixa("so_nao_classificadas", T_SO_NAO_CLASS, d),
             _botao("Ver a prévia da classificação", d), "</form>"]
 
 
@@ -375,7 +384,8 @@ def test_cartao_do_download(demo, tmp_path):
         ['<input type="hidden" name="csrf" value="' + _csrf(cli) + '">', '<input type="hidden" name="comando" value="baixar">',
          f'<input type="checkbox" name="de" value="{W1}">', f'<input type="checkbox" name="de" value="{P1}">']
         + _controles(_fieldsets(_secao(t, H2_WEB))[0])
-        + ['<input type="number" name="limite" min="1" required>', '<input type="checkbox" name="so_sem_pagina" value="1">',
+        + ['<input type="number" name="limite" min="1" required id="bx-limite" aria-describedby="bx-limite-ajuda">',
+           '<input type="checkbox" name="so_sem_pagina" value="1">',
            '<button type="submit" class="botao">', B_LISTAGEM])
     assert "disabled" not in sec and VAZIO not in sec
 
@@ -390,8 +400,8 @@ def test_cartao_da_classificacao(demo, tmp_path):
         ['<input type="hidden" name="csrf" value="' + _csrf(cli) + '">', '<input type="hidden" name="comando" value="classificar">',
          f'<input type="checkbox" name="de" value="{B1}">', f'<input type="checkbox" name="de" value="{P1}">']
         + _controles(_fieldsets(_secao(t, H2_WEB))[0])
-        + ['<input type="number" name="limite" min="1" required>',
-           '<input type="text" name="max_custo" inputmode="decimal" required>',
+        + ['<input type="number" name="limite" min="1" required id="cl-limite" aria-describedby="cl-limite-ajuda">',
+           '<input type="text" name="max_custo" inputmode="decimal" required id="cl-custo" aria-describedby="cl-custo-ajuda">',
            '<input type="checkbox" name="so_nao_classificadas" value="1">', '<button type="submit" class="botao">',
            B_LISTAGEM])
     assert "disabled" not in sec and VAZIO not in sec
@@ -400,9 +410,9 @@ def test_cartao_da_classificacao(demo, tmp_path):
 def test_rotulo_da_execucao_de_entrada(demo, tmp_path):
     cli, *_ = _pagina(demo, tmp_path)
     sec = _junto(_secao(_estaduais(cli), H2_BAIXAR))
-    assert ('<label class="ep-opcao"><input type="checkbox" name="de" value="20261205_101500_a1b2c3">'
-            '<span class="ep-termo">20261205_101500_a1b2c3</span><span>busca-web · terminada em 05/12/2026 10:20</span></label>'
-            ) in sec
+    assert ('<label class="ep-opcao"><input type="checkbox" name="de" value="20261205_101500_a1b2c3"><span class="ep-opcao-corpo">'
+            '<span class="ep-termo">20261205_101500_a1b2c3</span><span>busca-web · terminada em <span class="ep-quando">'
+            '05/12/2026 10:20</span></span></span></label>') in sec
 
 
 def test_execucoes_de_entrada_na_ordem_da_leitura(demo, tmp_path, monkeypatch):
@@ -415,8 +425,9 @@ def test_execucoes_de_entrada_na_ordem_da_leitura(demo, tmp_path, monkeypatch):
     t = _estaduais(cli)
     for h2 in (H2_BAIXAR, H2_CLASS):
         sec = _junto(_secao(t, h2))
-        assert re.findall(r'<input type="checkbox" name="de" value="([^"]*)"><span class="ep-termo">([^<]*)</span><span>([^<]*)</span>',
-                          sec) == [(e["run_id"], e["run_id"], f'{e["comando"]} · terminada em {fmt.data_hora(e["finalizado_em"])}')
+        assert re.findall(r'<input type="checkbox" name="de" value="([^"]*)"><span class="ep-opcao-corpo"><span class="ep-termo">([^<]*)</span>'
+                          r'<span>([^<]*)<span class="ep-quando">([^<]*)</span></span></span></label>',
+                          sec) == [(e["run_id"], e["run_id"], f'{e["comando"]} · terminada em ', fmt.data_hora(e["finalizado_em"]))
                                    for e in lista]
 
 
@@ -454,7 +465,10 @@ def test_cartoes_so_com_classes_que_ja_existem(demo, tmp_path):
     t = _estaduais(cli)
     classes = lambda s: set(c for v in re.findall(r'class="([^"]*)"', s) for c in v.split())
     antes = classes(t[:t.index(H2_BAIXAR)]) | classes(t[t.index(_secao(t, H2_CLASS)) + len(_secao(t, H2_CLASS)):])
-    assert classes(_secao(t, H2_BAIXAR)) | classes(_secao(t, H2_CLASS)) <= antes | {"vazio", "secundario"}
+    # `ep-opcao-corpo` é a dos conjuntos da busca de literatura, que não está nestas páginas; `ep-quando` é a da data e
+    # hora de cada execução de entrada, só destes dois cartões
+    assert classes(_secao(t, H2_BAIXAR)) | classes(_secao(t, H2_CLASS)) <= antes | {"vazio", "secundario", "ep-opcao-corpo",
+                                                                                     "ep-quando"}
 
 
 @pytest.mark.parametrize("concessao", [True, False], ids=["com-concessao", "sem-concessao"])

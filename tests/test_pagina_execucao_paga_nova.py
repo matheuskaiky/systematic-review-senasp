@@ -39,9 +39,11 @@ T_INTRO = ("Monte a busca, confira o comando equivalente da linha de comando e o
 T_ACAD = "Busca acadêmica (Google Scholar)"
 T_LIT = "Busca de literatura na web"
 T_LEG_TERMOS = "Termos (sem nenhum marcado, valem todos os termos do banco)"
-T_PAGINAS = "Páginas por termo (de 1 a 3; vazio vale 3)"
+T_PAGINAS = "Páginas por termo"
+T_PAGINAS_AJUDA = "De 1 a 3. Vazio vale 3."
 T_LEG_CONJ = "Conjuntos de consultas"
-T_LIMITE = "No máximo N consultas (vazio vale todas)"
+T_LIMITE = "Máximo de consultas"
+T_LIMITE_AJUDA = "Vazio vale todas."
 T_BOTAO_ACAD = "Ver a prévia da busca acadêmica"
 T_BOTAO_LIT = "Ver a prévia da busca de literatura"
 TETOS = [("Teto por execução", "US$ 5,0000"), ("Teto mensal da pesquisa", "US$ 50,0000")]
@@ -233,8 +235,8 @@ def test_formularios_com_termos_e_conjuntos(painel):
     assert r.status_code == 200 and r_lit.status_code == 200
     todas = r.text + r_lit.text                              # um tipo de busca por página
     t = _texto(r) + _texto(r_lit)
-    for texto in (T_TITULO, T_INTRO, T_ACAD, T_LIT, T_LEG_TERMOS, T_PAGINAS, T_LEG_CONJ, T_LIMITE, T_BOTAO_ACAD,
-                  T_BOTAO_LIT):
+    for texto in (T_TITULO, T_INTRO, T_ACAD, T_LIT, T_LEG_TERMOS, T_PAGINAS, T_PAGINAS_AJUDA, T_LEG_CONJ, T_LIMITE,
+                  T_LIMITE_AJUDA, T_BOTAO_ACAD, T_BOTAO_LIT):
         assert texto in t, texto
     assert "<title>Nova execução" in r.text
     assert f'<p class="sub">{html.escape(T_INTRO)}</p>' in r.text
@@ -242,7 +244,7 @@ def test_formularios_com_termos_e_conjuntos(painel):
     assert _kpis(r.text) == TETOS + [(R_LIMITE, "US$ 4,0000")]
     assert todas.count('<section class="cartao ep-cartao">') == 2
     assert todas.count('<fieldset class="ep-opcoes">') == 2
-    assert todas.count('<label class="ep-campo-curto">') == 2
+    assert todas.count('<div class="ep-entrada">') == 2 and "ep-campo-curto" not in todas
     ordem = ["<h1>Nova execução</h1>", '<p class="sub">', 'class="kpis ep-tetos"', T_ACAD, T_LIT]
     assert [todas.find(x) for x in ordem] == sorted(todas.find(x) for x in ordem) and -1 not in [todas.find(x) for x in ordem]
     forms = _forms(todas)

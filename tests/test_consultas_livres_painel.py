@@ -19,7 +19,8 @@ from test_pagina_execucao_paga_nova import _conceder, _entrar, _montar, _nunca_a
 
 PERM = "usar_consultas_livres"
 T_PERM = "Usar consultas livres nas execuções pagas (termos fora do cadastro, com código temporário)"
-T_ROTULO = "Consultas livres (uma por linha; cada uma recebe um código temporário LX ao executar)"
+T_ROTULO = "Consultas livres</label>"
+T_AJUDA = "Uma por linha. Cada uma recebe um código temporário LX ao executar.</p>"
 T_SEM_PERM = "Seu grupo não tem permissão para usar consultas livres."
 T_NOTA = ("Cada consulta livre recebe um código temporário (LX…) quando a execução começa; uma consulta igual a um termo "
           "já existente usa o código dele.")
@@ -170,7 +171,7 @@ def test_com_a_permissao_o_campo_aparece_nos_dois_cartoes(p):
     _entrar(p.cli, "maria")
     t = _academica_e_literatura(p.cli)
     assert len(TEXTAREA.findall(t)) == 2
-    assert t.count(T_ROTULO) == 2
+    assert t.count(T_ROTULO) == 2 and t.count(T_AJUDA) == 2
     for cmd in ("academico", "buscar-literatura"):
         form = re.search(rf'<input type="hidden" name="comando" value="{cmd}">(.*?)</form>', t, re.S).group(1)
         assert TEXTAREA.search(form), cmd

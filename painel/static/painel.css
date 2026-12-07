@@ -1165,8 +1165,6 @@ label.ep-opcao:has(> input[type="checkbox"]), label.ep-opcao:has(> input[type="r
 .ep-opcao:has(input:checked) { border-color: var(--acento); background: var(--acento-fundo); }
 .ep-opcao:has(input:disabled) { cursor: not-allowed; opacity: .55; }
 .ep-termo { font-family: var(--fonte-mono); font-size: var(--fs-sm); font-weight: 600; color: var(--acento); flex-shrink: 0; }
-.ep-campo-curto { display: grid; gap: var(--esp-2); font-size: var(--fs-sm); font-weight: 600; color: var(--texto-suave); }
-.ep-campo-curto input { max-width: 9rem; }
 .ep-acoes { display: flex; flex-wrap: wrap; gap: var(--esp-3); margin: 0; }
 .ep-cartao .botao:disabled, .ep-form-codigo .botao:disabled { cursor: not-allowed; opacity: .45; box-shadow: none; }
 .ep-rotulo { font-size: var(--fs-sm); font-weight: 600; color: var(--texto-suave); margin: 0 0 var(--esp-2); }
@@ -1187,9 +1185,9 @@ label.ep-opcao:has(> input[type="checkbox"]), label.ep-opcao:has(> input[type="r
 .abas.vistas + .ep-situacao { margin-top: var(--esp-4); }
 .ep-situacao { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--esp-1) var(--esp-5); margin: 0 0 var(--esp-4); padding: .6rem var(--esp-4); background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); font-size: var(--fs-sm); }
 .ep-situacao p { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.ep-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--esp-4) var(--esp-5); }
+.ep-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: var(--esp-4) var(--esp-5); }
 .ep-entrada { display: grid; gap: var(--esp-2); min-width: 0; font-size: var(--fs-sm); font-weight: 600; }
-.ep-entrada input { width: 100%; min-width: 0; font-weight: 400; }
+.ep-entrada input, .ep-entrada textarea { width: 100%; min-width: 0; font-weight: 400; }
 .ep-ajuda { margin: 0; font-size: var(--fs-xs); font-weight: 400; color: var(--texto-suave); }
 .ep-bloqueado input:disabled, .ep-bloqueado textarea:disabled, .ep-bloqueado button:disabled, .ep-bloqueado summary { opacity: .55; cursor: not-allowed; }
 .ep-bloqueado label.ep-opcao:has(> input:disabled) { opacity: .55; cursor: not-allowed; }
@@ -1201,6 +1199,7 @@ label.ep-opcao:has(> input[type="checkbox"]), label.ep-opcao:has(> input[type="r
 .ep-tipos a:hover { border-color: var(--acento); }
 .ep-tipos a[aria-current="true"] { border-color: var(--acento); background: var(--acento-fundo); }
 .ep-tipos a:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.ep-quando { white-space: nowrap; }
 
 /* ===== Gráficos, mapa, prontidão, PRISMA, árvore, glossário, entidades ===== */
 svg.grafico, svg.mapa, svg.barra-empilhada { width: 100%; height: auto; display: block; }

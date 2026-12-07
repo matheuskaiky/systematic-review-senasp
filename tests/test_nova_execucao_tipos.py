@@ -95,21 +95,22 @@ def test_navegacao_dos_tipos(demo, tmp_path, consulta, escolhido, estadual):  # 
 
 # ---------------------------------------------------------------- 2. um formulário só, o do tipo escolhido
 
-# impressão digital de cada seção como era antes da escolha por cartões (todas na mesma página), com o código de
-# proteção do formulário trocado por "{csrf}": a marcação do formulário escolhido não muda
+# impressão digital de cada seção como era antes da escolha por cartões (todas na mesma página), já com os campos curtos
+# na grade e as execuções de entrada em duas linhas (a data e a hora inteiras), com o código de proteção do formulário
+# trocado por "{csrf}": a marcação do formulário escolhido não muda
 ANTES = {
-    ("academico", True): "a22d11ca576c7f4cd87006114a54a5fb0110a367cb15baa8d9e06498592448a6",
-    ("buscar-literatura", True): "a87f2a59e542ba893eaf9c39bdf2a7fe03c6872214c99869e3a93f7696467506",
-    ("busca-web", True): "d175caaf9858ae45cb90fdbdb767d13e2ce747022c660eb5fcfe921408466bf2",
-    ("pipeline-uf", True): "5a4d7ddcb15c27388b57ce8990f21ed280a516bb09ffd58c5230335a19e823c1",
-    ("baixar", True): "69d7ab7afc7c034bde8110d028131d46251ce9f06e3affb65ce7d76245e41d1b",
-    ("classificar", True): "189eb7192e18c2e61c551809c110e958e2985380189719a0558fd7d6d831ebd6",
-    ("academico", False): "c7b3beb758a416158fae15b5c34dec4254b3b5c5bb80dfdd48fac20dfe24e98a",
-    ("buscar-literatura", False): "5cae90ada22e19b76a627da09a8b67e571c2424c259d504d3c2d8e7439b68d11",
-    ("busca-web", False): "bfe49868942d3a6f12b86870482e0b0f3fe094753ac0ca688144409c2bdb35fa",
-    ("pipeline-uf", False): "da07103a515853eb9fa40757689cf5f27d0879b8864275cb391930d8847b3229",
-    ("baixar", False): "2d6bc2f2079b42ee3de9dd5e726571666ebdb1a55d2603982a8ab67aa5e693e6",
-    ("classificar", False): "2216993071ff38c2ca5aa8d7a0e946010d8dd9dc449176c59730af475742dbdb",
+    ("academico", True): "bb78f42edcae599b874b5f0987895e68d5ea60c6548946f55886d7961f451ce5",
+    ("buscar-literatura", True): "71d4fc4b773a6a6eec792fa59c355646209f6af602e9a408fd30b7df09a21d9a",
+    ("busca-web", True): "fb6535c69ce606c8711be344b061740b51b90844442222d75f4c5a52d89c1041",
+    ("pipeline-uf", True): "5504493b84d00e294cd884f1b53a3f7e85b9c01a1f72ad8ef8157e447a6b3caf",
+    ("baixar", True): "0bce574a8905db4e3c273d682cc6674e2b219985e6d39dceb1a891f55ef523a6",
+    ("classificar", True): "3e81cb1a40225ed105825550f70c2aac26fe4dcca4b167612a9f95015dc87dac",
+    ("academico", False): "58feef63fb340e43b16db975d698a4f390f4e4f0f4faeedf6bb945df63c22920",
+    ("buscar-literatura", False): "00922ee1aa1492a91b91bc4fd848f0cb839f210a81f23cee31a0d5cb00f597b2",
+    ("busca-web", False): "342b8e9eeccb4ccab4642db9c9ea4488d7657f6b78219914882a8307ecd25984",
+    ("pipeline-uf", False): "1d6ec65f2cd772e6d3a3815b6da2a3ccf151137e21df204bb8bb163f2ba9a0bb",
+    ("baixar", False): "f59f692d53265e0b4757ba5a299e21c1a41c79ccaaabc40e0b9d0e923394bb9d",
+    ("classificar", False): "b1522e7ec9a7244f215240df37e6c5fe703616cbe11642765d31b25bcd972c29",
 }
 
 

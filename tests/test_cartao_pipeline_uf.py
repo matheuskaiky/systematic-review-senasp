@@ -64,7 +64,9 @@ CARTAO_BUSCA_WEB_COM_CONCESSAO = "\n".join((
     '      <label class="ep-opcao"><input type="radio" name="perfil" value="geral"><span>Geral</span></label>',
     '      ',
     '    </fieldset>',
-    '    <label class="ep-campo-curto">No máximo N consultas (obrigatório) <input type="number" name="limite" min="1" required></label>',
+    '    <div class="ep-grade">',
+    '      <div class="ep-entrada"><label for="bw-limite">Máximo de consultas</label> <input type="number" name="limite" min="1" required id="bw-limite" aria-describedby="bw-limite-ajuda"> <p class="ep-ajuda" id="bw-limite-ajuda">Obrigatório.</p></div>',
+    '    </div>',
     '    <div class="ep-acoes"><button type="submit" class="botao">Ver a prévia da busca estadual</button></div>',
     '  </form>',
     '</section>',
@@ -103,7 +105,9 @@ CARTAO_BUSCA_WEB_SEM_CONCESSAO = "\n".join((
     '      <label class="ep-opcao"><input type="radio" name="perfil" value="geral" disabled><span>Geral</span></label>',
     '      ',
     '    </fieldset>',
-    '    <label class="ep-campo-curto">No máximo N consultas (obrigatório) <input type="number" name="limite" min="1" required disabled></label>',
+    '    <div class="ep-grade">',
+    '      <div class="ep-entrada"><label for="bw-limite">Máximo de consultas</label> <input type="number" name="limite" min="1" required id="bw-limite" aria-describedby="bw-limite-ajuda" disabled> <p class="ep-ajuda" id="bw-limite-ajuda">Obrigatório.</p></div>',
+    '    </div>',
     '    <div class="ep-acoes"><button type="submit" class="botao" disabled>Ver a prévia da busca estadual</button></div>',
     '  </form>',
     '</section>',
@@ -123,13 +127,15 @@ def _fieldsets(secao):
 
 
 def _l_limite(d=""):
-    return ('<label class="ep-campo-curto">No máximo N itens por etapa (obrigatório) '
-            f'<input type="number" name="limite" min="1" required{d}></label>')
+    return ('<div class="ep-entrada"><label for="pu-limite">Máximo de itens por etapa</label> '
+            f'<input type="number" name="limite" min="1" required id="pu-limite" aria-describedby="pu-limite-ajuda"{d}> '
+            '<p class="ep-ajuda" id="pu-limite-ajuda">Obrigatório.</p></div>')
 
 
 def _l_teto(d=""):
-    return ('<label class="ep-campo-curto">Teto de custo da classificação, em US$ (obrigatório) '
-            f'<input type="text" name="max_custo" inputmode="decimal" required{d}></label>')
+    return ('<div class="ep-entrada"><label for="pu-custo">Teto de custo da classificação (US$)</label> '
+            f'<input type="text" name="max_custo" inputmode="decimal" required id="pu-custo" aria-describedby="pu-custo-ajuda"{d}> '
+            '<p class="ep-ajuda" id="pu-custo-ajuda">Obrigatório.</p></div>')
 
 
 def _botao(d=""):
@@ -189,8 +195,8 @@ def test_cartao_logo_depois_da_busca_estadual(demo, tmp_path):
     assert re.findall(r"<(?:input|button)\b[^>]*>", novo) == (
         re.findall(r"<(?:input|button)\b[^>]*>", novo.split("<fieldset")[0])
         + re.findall(r"<(?:input|button)\b[^>]*>", "".join(_fieldsets(web)))
-        + ['<input type="number" name="limite" min="1" required>',
-           '<input type="text" name="max_custo" inputmode="decimal" required>',
+        + ['<input type="number" name="limite" min="1" required id="pu-limite" aria-describedby="pu-limite-ajuda">',
+           '<input type="text" name="max_custo" inputmode="decimal" required id="pu-custo" aria-describedby="pu-custo-ajuda">',
            '<button type="submit" class="botao">'])
     assert "disabled" not in novo
 
@@ -231,7 +237,7 @@ def test_sem_opcoes_estaduais_nenhum_dos_dois_cartoes(demo, tmp_path, triagem):
     t = cli.get(URL).text
     for fragmento in ("Busca estadual na web", "Busca, download e classificação por UF", 'value="busca-web"',
                       'value="pipeline-uf"', 'name="max_custo"', "Ver a prévia da busca com download e classificação",
-                      "No máximo N itens por etapa"):
+                      "Máximo de itens por etapa"):
         assert fragmento not in t, fragmento
 
 
@@ -239,7 +245,7 @@ def test_na_aba_triagem_o_cartao_nao_aparece(demo, tmp_path):
     cli, *_ = _ambos(demo, tmp_path)
     t = cli.get(URL + "?aba=triagem").text
     assert "<h2>Triagem de escopo</h2>" in t
-    for fragmento in ("Busca, download e classificação por UF", 'value="pipeline-uf"', "No máximo N itens por etapa",
+    for fragmento in ("Busca, download e classificação por UF", 'value="pipeline-uf"', "Máximo de itens por etapa",
                       "Teto de custo da classificação", "Ver a prévia da busca com download e classificação"):
         assert fragmento not in t, fragmento
     assert t.count('name="max_custo"') == 1                                     # só o da triagem

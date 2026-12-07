@@ -302,11 +302,11 @@ def test_rotulo_e_ajuda_apontam_para_o_campo(demo, tmp_path):  # noqa: F811
     assert vistos == ["tr-amostra", "tr-semente", "tr-lote", "tr-custo"]
 
 
-def test_aba_busca_sem_grade(demo, tmp_path):  # noqa: F811
+def test_aba_busca_com_grade(demo, tmp_path):  # noqa: F811
     cli, _ = _pagina(demo, tmp_path, estadual=ESTADUAL)
     t = _busca_toda(cli, ESTADUAL)
-    assert "ep-grade" not in t and "ep-entrada" not in t and "ep-ajuda" not in t
-    assert t.count('<label class="ep-campo-curto">') == 8                     # as buscas ficam como estão
+    assert t.count('<div class="ep-grade">') == 6 and t.count('class="ep-entrada"') == 8 and t.count('class="ep-ajuda"') == 8
+    assert "ep-campo-curto" not in t                                            # um campo por linha de grade, como a triagem
 
 
 def test_formulario_da_grade_ainda_chega_a_previa(demo, tmp_path):  # noqa: F811

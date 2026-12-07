@@ -72,7 +72,9 @@ def _cartao(csrf, desativado=False):
       <label class="ep-opcao"><input type="radio" name="perfil" value="oficial"{d}><span>Oficial</span></label>
       <label class="ep-opcao"><input type="radio" name="perfil" value="geral"{d}><span>Geral</span></label>
     </fieldset>
-    <label class="ep-campo-curto">No máximo N consultas (obrigatório) <input type="number" name="limite" min="1" required{d}></label>
+    <div class="ep-grade">
+      <div class="ep-entrada"><label for="bw-limite">Máximo de consultas</label> <input type="number" name="limite" min="1" required id="bw-limite" aria-describedby="bw-limite-ajuda"{d}> <p class="ep-ajuda" id="bw-limite-ajuda">Obrigatório.</p></div>
+    </div>
     <div class="ep-acoes"><button type="submit" class="botao"{d}>Ver a prévia da busca estadual</button></div>
   </form>
 </section>"""

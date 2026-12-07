@@ -73,6 +73,8 @@ def _tudo_verificado(d):
 
 # ---------------------------------------------------------------- adocao
 def bloco_maturidade(d):
+    if not d.get("n_achados"):
+        return _bloco("maturidade", "Ainda não há achados para mapear", aviso="Sem achados classificados ainda.")
     regioes = d.get("regioes") or {}
     tecnologias = list(rotulos.TECNOLOGIAS)
     ufs = sorted(regioes, key=lambda u: (ORDEM_REGIOES.index(regioes[u]) if regioes[u] in ORDEM_REGIOES else 99, u))
@@ -193,6 +195,8 @@ def bloco_lgpd(d):
     itens = [{"rotulo": _tec(x["tecnologia"]), "total": x["n_achados"], "parte": x["n_cita_lgpd"],
               "href": _href("/achados", tecnologia=x["tecnologia"])} for x in d.get("por_tecnologia") or []]
     tot, parte = d.get("n_achados") or 0, d.get("n_cita_lgpd") or 0
+    if not tot:
+        return _bloco("lgpd", "Sem achados para medir a citação da LGPD", aviso="Sem achados classificados ainda.")
     titulo = (f"{_pct(parte, tot)} dos achados têm um trecho que cita a proteção de dados (LGPD)" if tot
               else "Sem achados para medir a citação da LGPD")
     graf = g.barras_proporcao(itens, titulo, "Parte dos achados de cada tecnologia cujo trecho citado menciona a LGPD",
@@ -363,10 +367,9 @@ def bloco_calibracao(d):
         grupos.append({"chave": x["confianca"], "rotulo": nomes.get(x["confianca"], x["confianca"]), "n": n, "concordam": ok,
                        "ic_inf": inf, "ic_sup": sup, "href": _href("/achados", confianca=x["confianca"], verificacao="confirmado")})
     if not d.get("tem_dados_humanos"):
-        return _bloco("calibracao", "A IA sabe quando tem certeza? Ainda não dá para medir",
-                      g.barras_calibracao(grupos, "Acerto real por nível de certeza"), aviso=AVISO_SEM_HUMANOS,
+        return _bloco("calibracao", "A IA sabe quando tem certeza? Ainda não dá para medir", aviso=AVISO_SEM_HUMANOS,
                       texto=["Compara a confiança que o modelo declarou com o que a pessoa confirmou."],
-                      pares=[("Achados no total", fmt.numero(d.get("n_achados"))), ("Verificados", "0")])
+                      pares=[("Achados no total", fmt.numero(d.get("n_achados")))])
     por_conf = d.get("por_confianca") or []
     conf = sum(x.get("n_confirmados", 0) for x in por_conf)
     desc = sum(x.get("n_descartados", 0) for x in por_conf)

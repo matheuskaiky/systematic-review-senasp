@@ -262,7 +262,7 @@ def _congelado(bl):
 
 
 @pytest.mark.parametrize("d,esperado", [
-    (SEM_HUMANOS, "2c53ac5febd51014"),
+    (SEM_HUMANOS, "8ea4cd4ff605d8d4"),                                  # sem verificação humana: sem o gráfico vazio e sem "Verificados 0" (UX-58 C)
     (_calibracao((598, 0), (300, 0), (100, 0)), "63a22ea8671b154a"),     # travada: so o texto muda (R1)
     (_calibracao((19, 1), (6, 4), (3, 7)), "e2c802bc41576c6e"),          # travada: so o texto muda (R1)
     (_calibracao((30, 10), (10, 10), (5, 20)), "5a95d62da9443248"),

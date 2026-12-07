@@ -424,6 +424,9 @@ details.vg-definicoes > dl > dt:first-child { margin-top: 0; }
 .editar-descricao[open] { flex-basis: 100%; }
 .editar-descricao form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); margin: var(--esp-2) 0 0; }
 .editar-descricao input[type="text"] { flex: 1 1 16rem; min-width: 0; }
+#termos-livres td > form { display: inline-flex; align-items: center; gap: var(--esp-2); margin: 0 var(--esp-3) 0 0; vertical-align: middle; }
+#termos-livres .por-no-conjunto select { width: auto; }
+#termos-livres td:last-child { white-space: nowrap; }
 @media (max-width: 760px) {
   .termos-cadastrar { grid-template-columns: minmax(0, 1fr); }
 }

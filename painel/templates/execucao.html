@@ -64,10 +64,23 @@
   <h3>Política de download</h3>{{ arv.tabela(cfg.politica_download) }}
   <h3>Tecnologias</h3>{{ arv.tabela(cfg.tecnologias) }}
   <h3>Status e definições</h3>{{ arv.tabela(cfg.status) }}
+  {% if cfg.triagem_escopo is mapping and cfg.triagem_escopo %}{% set t = cfg.triagem_escopo %}{% set limites = {} %}{% for k in ["lote", "max_tokens_saida", "max_falhas_por_lote"] if k in t %}{% set _ = limites.update({k: t[k]}) %}{% endfor %}
+  <h3>Prompt da triagem {{ t.get("versao") or "—" }}</h3>
+  <details><summary>Prompt de sistema (artigos)</summary><pre class="comando">{{ t.get("sistema_artigo") or "—" }}</pre></details>
+  <details><summary>Prompt de sistema (páginas da web)</summary><pre class="comando">{{ t.get("sistema_web") or "—" }}</pre></details>
+  <details><summary>Modelo da mensagem do usuário</summary><pre class="comando">{{ t.get("usuario_template") or "—" }}</pre></details>
+  <h3>Limites da triagem</h3>{{ arv.tabela(limites) }}
+  {% elif cfg.matriz is mapping and cfg.matriz %}
+  <h3>Prompts da matriz</h3>{{ arv.tabela(cfg.matriz) }}
+  <p class="sub">Esta execução grava só as versões dos prompts da matriz; o texto de cada versão está no código do commit da execução.</p>
+  {% elif cfg.embeddings is mapping and cfg.embeddings %}
+  <h3>Índice semântico</h3>{{ arv.tabela(cfg.embeddings) }}
+  {% else %}
   <h3>Prompt {{ cfg.prompt_versao }}</h3>
   <details><summary>Prompt de sistema</summary><pre class="comando">{{ cfg.prompt_sistema }}</pre></details>
   <details><summary>Prompt do usuário</summary><pre class="comando">{{ cfg.prompt_usuario }}</pre></details>
   <h3>Limites da classificação</h3>{{ arv.tabela(cfg.classificacao) }}
+  {% endif %}
   <h3>Outros</h3>{{ arv.tabela({"filtros_academicos": cfg.filtros_academicos, "max_paginas_academico": cfg.max_paginas_academico}) }}
   {% else %}<p class="vazio">Configuração não registrada.</p>{% endif %}
   {% if ambiente %}<h3>Ambiente</h3>{{ arv.tabela(ambiente) }}{% endif %}

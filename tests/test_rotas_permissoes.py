@@ -64,6 +64,10 @@ REGRAS = (
     ("GET", "/termos/{codigo}", "ver_painel"),
     ("POST", "/termos/novo", "editar_termos"),
     ("POST", "/termos/novo-conjunto", "editar_termos"),
+    ("POST", "/termos/conjuntos/{nome}/descricao", "editar_termos"),
+    ("POST", "/termos/conjuntos/{nome}/arquivar", "editar_termos"),
+    ("POST", "/termos/conjuntos/{nome}/reativar", "editar_termos"),
+    ("POST", "/termos/conjuntos/{nome}/apagar", "editar_termos"),
     ("POST", "/termos/{codigo}/arquivar", "editar_termos"),
     ("POST", "/termos/{codigo}/reativar", "editar_termos"),
     ("POST", "/termos/{codigo}/corrigir", "editar_termos"),
@@ -197,7 +201,7 @@ def test_permissoes_e_grupos_padrao_exatos():
         ("ver_registros_revisao", "Ver observações e motivos das decisões"),
         ("ver_custos", "Ver custos das execuções"),
         ("usar_consultas_livres", "Usar consultas livres nas execuções pagas (termos fora do cadastro, com código temporário)"),
-        ("editar_termos", "Criar, corrigir, arquivar e reativar termos e criar conjuntos do cadastro de busca do banco vies"),
+        ("editar_termos", "Criar, corrigir, arquivar e reativar termos e criar, corrigir, arquivar, reativar e apagar (se vazios) conjuntos do cadastro de busca do banco vies"),
         ("apagar_resultados_termo", "Apagar os resultados de um termo do banco vies (remoção definitiva)")]
     assert A.PERMISSOES_ESCRITA == {"verificar_achados", "revogar_verificacao", "triar_artigos", "triar_texto_completo", "editar_termos", "apagar_resultados_termo"}
     assert A.PERMISSOES_PROIBIDAS_VISITANTE == A.PERMISSOES_ESCRITA | {"ver_estatisticas_usuarios", "enviar_coletas", "ver_custos",
@@ -320,7 +324,7 @@ def _pares_registrados(app):
 
 def test_toda_rota_registrada_tem_regra_explicita(app_completo):
     pares = _pares_registrados(app_completo)
-    assert len(pares) == 112                      # os 111 pares da tabela e o HEAD que a rota de envios declara
+    assert len(pares) == 116                      # os 115 pares da tabela e o HEAD que a rota de envios declara
     sem_regra = sorted((m, p) for m, p in pares if A.regra_explicita("GET" if m == "HEAD" else m, _exemplo(p)) is None)
     assert sem_regra == []
 

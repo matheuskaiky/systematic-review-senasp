@@ -192,6 +192,44 @@ def registrar(c):
             return c.erro(request, 400, "Termo não gravado", str(e))
         return RedirectResponse(f"/termos/{codigo}", status_code=303)
 
+    @c.app.post("/termos/conjuntos/{nome}/descricao")
+    async def corrigir_conjunto_view(request: Request, nome: str):
+        form, erro = await _checar_escrita_vies(request)
+        if erro is not None:
+            return erro
+
+        vs = form.getlist("descricao")
+        if len(vs) != 1 or not isinstance(vs[0], str) or len(vs[0]) > 1000:
+            return c.erro(request, 400, "Formulário inválido.", "Formulário inválido.")
+
+        try:
+            c.escrever(lambda repo: repo.corrigir_conjunto(nome, vs[0], _usuario(request), _agora()))
+        except ErroCadastroTermos as e:
+            return c.erro(request, 400, "Conjunto não gravado", str(e))
+        return RedirectResponse(f"/termos#conjunto-{nome}", status_code=303)
+
+    async def _alterar_conjunto(request: Request, nome: str, acao: str, destino: str):
+        _, erro = await _checar_escrita_vies(request)
+        if erro is not None:
+            return erro
+        try:
+            c.escrever(lambda repo: getattr(repo, acao)(nome, _usuario(request), _agora()))
+        except ErroCadastroTermos as e:
+            return c.erro(request, 400, "Conjunto não gravado", str(e))
+        return RedirectResponse(destino, status_code=303)
+
+    @c.app.post("/termos/conjuntos/{nome}/arquivar")
+    async def arquivar_conjunto_view(request: Request, nome: str):
+        return await _alterar_conjunto(request, nome, "arquivar_conjunto", f"/termos#conjunto-{nome}")
+
+    @c.app.post("/termos/conjuntos/{nome}/reativar")
+    async def reativar_conjunto_view(request: Request, nome: str):
+        return await _alterar_conjunto(request, nome, "reativar_conjunto", f"/termos#conjunto-{nome}")
+
+    @c.app.post("/termos/conjuntos/{nome}/apagar")
+    async def apagar_conjunto_view(request: Request, nome: str):
+        return await _alterar_conjunto(request, nome, "apagar_conjunto", "/termos")
+
     @c.app.get("/termos/{codigo}/apagar-resultados")
     def apagar_resultados_previa_view(request: Request, codigo: str):
         erro = _checar_banco(c, request)

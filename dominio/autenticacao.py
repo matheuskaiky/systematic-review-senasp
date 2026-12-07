@@ -59,7 +59,7 @@ PERMISSOES = {
     "ver_registros_revisao": "Ver observações e motivos das decisões",
     "ver_custos": "Ver custos das execuções",
     "usar_consultas_livres": "Usar consultas livres nas execuções pagas (termos fora do cadastro, com código temporário)",
-    "editar_termos": "Criar, corrigir, arquivar e reativar termos e criar conjuntos do cadastro de busca do banco vies",
+    "editar_termos": "Criar, corrigir, arquivar e reativar termos e criar, corrigir, arquivar, reativar e apagar (se vazios) conjuntos do cadastro de busca do banco vies",
     "apagar_resultados_termo": "Apagar os resultados de um termo do banco vies (remoção definitiva)",
 }
 
@@ -187,6 +187,10 @@ REGRAS_ROTAS = (
     ("GET", "/termos/{codigo}", "ver_painel"),
     ("POST", "/termos/novo", "editar_termos"),
     ("POST", "/termos/novo-conjunto", "editar_termos"),
+    ("POST", "/termos/conjuntos/{nome}/descricao", "editar_termos"),
+    ("POST", "/termos/conjuntos/{nome}/arquivar", "editar_termos"),
+    ("POST", "/termos/conjuntos/{nome}/reativar", "editar_termos"),
+    ("POST", "/termos/conjuntos/{nome}/apagar", "editar_termos"),
     ("POST", "/termos/{codigo}/arquivar", "editar_termos"),
     ("POST", "/termos/{codigo}/reativar", "editar_termos"),
     ("POST", "/termos/{codigo}/corrigir", "editar_termos"),

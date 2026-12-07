@@ -13,7 +13,7 @@ from test_pagina_execucao_paga_nova import _entrar, _montar, _nunca_abre_o_data_
 
 AGORA = "2026-12-04T22:00:00+00:00"
 PERM = "editar_termos"
-T_PERM = "Criar, corrigir, arquivar e reativar termos e criar conjuntos do cadastro de busca do banco vies"
+T_PERM = "Criar, corrigir, arquivar e reativar termos e criar, corrigir, arquivar, reativar e apagar (se vazios) conjuntos do cadastro de busca do banco vies"
 INICIAIS = {"A": (Termo("LA1", "inteligência artificial", "pt", "conjunto_A"),), "B": (Termo("LB1", "reconhecimento facial", "pt", "conjunto_B"),)}
 FORM_NOVO = '<form method="post" action="/termos/novo" class="termos-novo">'
 
@@ -213,7 +213,9 @@ def test_formularios_levam_o_token(p):
     _entrar(cli, "maria")
     t = cli.get("/termos").text
     forms = re.findall(r'<form method="post" action="(/termos/[^"]+)"[^>]*>(.*?)</form>', t, re.S)
-    assert sorted(a for a, _ in forms) == ["/termos/LA1/arquivar", "/termos/LB1/reativar", "/termos/novo", "/termos/novo-conjunto"]
+    assert sorted(a for a, _ in forms) == ["/termos/LA1/arquivar", "/termos/LB1/reativar", "/termos/conjuntos/A/arquivar",
+                                           "/termos/conjuntos/A/descricao", "/termos/conjuntos/B/arquivar",
+                                           "/termos/conjuntos/B/descricao", "/termos/novo", "/termos/novo-conjunto"]
     assert all('name="csrf" value="' in corpo for _, corpo in forms)
 
 

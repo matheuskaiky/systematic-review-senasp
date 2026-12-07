@@ -3332,6 +3332,11 @@ class RepositorioSQLite:
             nomes = [r["nome"] for r in self.conn.execute("SELECT nome FROM conjuntos_termos").fetchall()]
             if not nomes:
                 raise cadastro_termos.ErroCadastroTermos("O cadastro de termos ainda não foi criado.")
+            # letras já usadas por conjuntos apagados também não voltam (UX-61a, D219)
+            nomes += [
+                r["codigo"]
+                for r in self.conn.execute("SELECT codigo FROM historico_termos WHERE alvo = 'conjunto'").fetchall()
+            ]
             nome = cadastro_termos.proxima_letra(nomes)
             descricao_limpa = cadastro_termos.limpar_descricao_conjunto(descricao)
             self.conn.execute(
@@ -3345,6 +3350,93 @@ class RepositorioSQLite:
             )
             self.conn.commit()
             return nome
+        except BaseException:
+            self.conn.rollback()
+            raise
+
+    def _linha_conjunto(self, nome):
+        row = (
+            self.conn.execute(
+                "SELECT nome, descricao, arquivado FROM conjuntos_termos WHERE nome = ?", (nome,)
+            ).fetchone()
+            if isinstance(nome, str)
+            else None
+        )
+        if row is None:
+            raise cadastro_termos.ErroCadastroTermos(f"Conjunto inexistente: {nome}.")
+        return row
+
+    def corrigir_conjunto(self, nome, descricao, usuario, agora) -> bool:
+        """Corrige a descrição de um conjunto (a letra não muda) e grava o histórico na mesma transação."""
+        self._validar_usuario_e_data(usuario, agora)
+        try:
+            if not self.conn.in_transaction:
+                self.conn.execute("BEGIN IMMEDIATE")
+            row = self._linha_conjunto(nome)
+            descricao_limpa = cadastro_termos.limpar_descricao_conjunto(descricao)
+            if descricao_limpa == row["descricao"]:
+                self.conn.commit()
+                return False
+            self.conn.execute("UPDATE conjuntos_termos SET descricao = ? WHERE nome = ?", (descricao_limpa, nome))
+            self.conn.execute(
+                "INSERT INTO historico_termos (alvo, codigo, acao, texto_antes, texto_depois, usuario, em) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                ("conjunto", nome, "corrigir", row["descricao"], descricao_limpa, usuario, agora),
+            )
+            self.conn.commit()
+            return True
+        except BaseException:
+            self.conn.rollback()
+            raise
+
+    def _alterar_arquivado_conjunto(self, nome, arquivado: bool, acao: str, usuario, agora) -> bool:
+        self._validar_usuario_e_data(usuario, agora)
+        try:
+            if not self.conn.in_transaction:
+                self.conn.execute("BEGIN IMMEDIATE")
+            row = self._linha_conjunto(nome)
+            if bool(row["arquivado"]) == arquivado:
+                self.conn.commit()
+                return False
+            self.conn.execute(
+                "UPDATE conjuntos_termos SET arquivado = ? WHERE nome = ?",
+                (1 if arquivado else 0, nome),
+            )
+            self.conn.execute(
+                "INSERT INTO historico_termos (alvo, codigo, acao, texto_antes, texto_depois, usuario, em) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                ("conjunto", nome, acao, None, None, usuario, agora),
+            )
+            self.conn.commit()
+            return True
+        except BaseException:
+            self.conn.rollback()
+            raise
+
+    def arquivar_conjunto(self, nome, usuario, agora) -> bool:
+        """Arquiva um conjunto de forma idempotente."""
+        return self._alterar_arquivado_conjunto(nome, True, "arquivar", usuario, agora)
+
+    def reativar_conjunto(self, nome, usuario, agora) -> bool:
+        """Reativa um conjunto arquivado de forma idempotente."""
+        return self._alterar_arquivado_conjunto(nome, False, "reativar", usuario, agora)
+
+    def apagar_conjunto(self, nome, usuario, agora) -> None:
+        """Apaga um conjunto sem termos (arquivados contam) e não grava histórico (D219)."""
+        self._validar_usuario_e_data(usuario, agora)
+        try:
+            if not self.conn.in_transaction:
+                self.conn.execute("BEGIN IMMEDIATE")
+            self._linha_conjunto(nome)
+            tem_termos = self.conn.execute(
+                "SELECT 1 FROM termos_cadastro WHERE conjunto = ? LIMIT 1", (nome,)
+            ).fetchone()
+            if tem_termos is not None:
+                raise cadastro_termos.ErroCadastroTermos(
+                    f"O conjunto {nome} tem termos e não pode ser apagado; arquive-o."
+                )
+            self.conn.execute("DELETE FROM conjuntos_termos WHERE nome = ?", (nome,))
+            self.conn.commit()
         except BaseException:
             self.conn.rollback()
             raise

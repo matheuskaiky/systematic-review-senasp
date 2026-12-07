@@ -19,7 +19,7 @@ DEPOIS = "2026-12-05T11:05:00+00:00"
 INICIAIS = {"A": (Termo("LA1", "inteligência artificial", "pt", "conjunto_A"),
                   Termo("LA2", "policiamento preditivo", "pt", "conjunto_A")),
             "B": (Termo("LB1", "reconhecimento facial", "pt", "conjunto_B"),)}
-T_PERM = "Criar, corrigir, arquivar e reativar termos e criar conjuntos do cadastro de busca do banco vies"
+T_PERM = "Criar, corrigir, arquivar e reativar termos e criar, corrigir, arquivar, reativar e apagar (se vazios) conjuntos do cadastro de busca do banco vies"
 FORM = '<form method="post" action="/termos/LA1/corrigir" class="termos-corrigir">'
 
 

@@ -103,7 +103,7 @@ def test_cabecalho_do_conjunto_com_descricao_e_totais(adm):
     esperado = (f'<h2>Conjunto A</h2><p class="conjunto-descricao">{desc}</p>'
                 f'<p class="conjunto-totais">2 termos · {fmt.numero(a)} {fmt.pl(a, "obra distinta", "obras distintas")} · '
                 f'{fmt.numero(r)} {fmt.pl(r, "referência distinta", "referências distintas")}</p>')
-    assert _cabecalho(cli.get("/termos").text, "A") == esperado
+    assert _cabecalho(cli.get("/termos").text, "A").startswith(esperado + '<div class="conjunto-acoes">')   # quem edita: as ações vêm depois
 
 
 def test_singular_um_termo(adm):

@@ -14,7 +14,7 @@ from test_painel import demo  # noqa: F401
 from test_pagina_execucao_paga_nova import _conceder, _entrar, _montar, _nunca_abre_o_data_real  # noqa: F401
 
 TRIAGEM = PC.OpcoesTriagem(fontes=("artigos", "referencias"), lote_maximo=25, lote_padrao=10, max_custo_padrao_usd=0.5)
-CARTAO = '<section class="cartao ep-situacao" aria-label="Situação das execuções">'
+CARTAO = '<section class="ep-situacao" aria-label="Execuções de {}">'
 
 
 def _exec(copia, run_id, comando, status, iniciado, finalizado=None):
@@ -89,46 +89,47 @@ def test_sem_execucoes(tmp_path):
 
 
 # ---------------------------------------------------------------- página
-def _cartao(t):
-    assert CARTAO in t
-    return re.sub(r"\s+", " ", t.split(CARTAO)[1].split("</section>")[0])
+def _cartao(t, tipo="busca"):
+    assert CARTAO.format(tipo) in t
+    return re.sub(r"\s+", " ", t.split(CARTAO.format(tipo))[1].split("</section>")[0])
 
 
 def test_aba_busca_mostra_a_situacao_da_busca(p):
     cli, copia = p
     _entrar(cli, "chefe")                                                            # pode abrir /execucoes/{run}: há link
     b = _cartao(cli.get("/nova-execucao").text)
-    assert "<h2>Execuções de busca</h2>" in b
-    assert '<li><a href="/execucoes/b-rodando"><code>b-rodando</code></a> · academico · iniciada em 05/12/2026 13:00</li>' in b
-    assert ('<p>Última concluída: <a href="/execucoes/b-nova"><code>b-nova</code></a> · buscar-literatura · terminada em '
-            '02/12/2026 09:45</p>') in b
+    assert ('<p><strong>Em andamento:</strong> <a href="/execucoes/b-rodando"><code>b-rodando</code></a> · academico · '
+            'iniciada em 05/12/2026 13:00</p>') in b
+    assert ('<p><strong>Última concluída:</strong> <a href="/execucoes/b-nova"><code>b-nova</code></a> · buscar-literatura · '
+            'terminada em 02/12/2026 09:45</p>') in b
     assert "t-rodando" not in b and "outro" not in b
 
 
 def test_aba_triagem_mostra_a_situacao_da_triagem(p):
     cli, copia = p
     _entrar(cli, "chefe")                                                            # pode abrir /execucoes/{run}: há link
-    b = _cartao(cli.get("/nova-execucao?aba=triagem").text)
-    assert "<h2>Execuções de triagem</h2>" in b
-    assert '<li><a href="/execucoes/t-rodando"><code>t-rodando</code></a> · triar-escopo · iniciada em 05/12/2026 14:00</li>' in b
+    b = _cartao(cli.get("/nova-execucao?aba=triagem").text, "triagem")
+    assert ('<p><strong>Em andamento:</strong> <a href="/execucoes/t-rodando"><code>t-rodando</code></a> · triar-escopo · '
+            'iniciada em 05/12/2026 14:00</p>') in b
     assert "terminada em 03/12/2026 11:10" in b and "b-rodando" not in b
 
 
 def test_textos_vazios(p):
     cli, copia = p
     _limpar(copia)
-    b = _cartao(cli.get("/nova-execucao?aba=triagem").text)
-    assert '<p class="vazio">Nenhuma execução de triagem em andamento.</p>' in b
-    assert '<p class="vazio">Nenhuma execução de triagem concluída ainda.</p>' in b
+    b = _cartao(cli.get("/nova-execucao?aba=triagem").text, "triagem")
+    assert '<p><strong>Em andamento:</strong> nenhuma</p>' in b
+    assert '<p><strong>Última concluída:</strong> nenhuma ainda</p>' in b
     b = _cartao(cli.get("/nova-execucao").text)
-    assert '<p class="vazio">Nenhuma execução de busca em andamento.</p>' in b
+    assert '<p><strong>Em andamento:</strong> nenhuma</p>' in b
 
 
 def test_cartao_logo_depois_das_abas(p):
     cli, copia = p
     t = cli.get("/nova-execucao").text
-    nav = '<nav class="abas" aria-label="Tipo de execução">'
-    assert nav in t and CARTAO in t and t.index(nav) < t.index(CARTAO) < t.index("<h2>Busca acadêmica (Google Scholar)</h2>")
+    nav = '<nav class="abas vistas" aria-label="Tipo de execução">'
+    c = CARTAO.format("busca")
+    assert nav in t and c in t and t.index(nav) < t.index(c) < t.index("<h2>Busca acadêmica (Google Scholar)</h2>")
 
 
 def test_sem_permissao_de_ver_execucoes_o_codigo_vem_sem_link(p, monkeypatch):
@@ -137,7 +138,7 @@ def test_sem_permissao_de_ver_execucoes_o_codigo_vem_sem_link(p, monkeypatch):
     real = navegacao.pode_seguir
     monkeypatch.setattr(navegacao, "pode_seguir", lambda href, pode: False if str(href).startswith("/execucoes/") else real(href, pode))
     b = _cartao(cli.get("/nova-execucao").text)
-    assert "<li><code>b-rodando</code> · academico" in b and 'href="/execucoes/b-rodando"' not in b
+    assert "<strong>Em andamento:</strong> <code>b-rodando</code> · academico" in b and 'href="/execucoes/b-rodando"' not in b
 
 
 def test_uma_leitura_por_pagina(p, monkeypatch):

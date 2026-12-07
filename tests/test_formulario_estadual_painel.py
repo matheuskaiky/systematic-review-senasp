@@ -49,7 +49,8 @@ def M_PERFIL(v):
 def _cartao(csrf, desativado=False):
     """O cartão da busca estadual exatamente como a página o mostra com as opções `ESTADUAL`."""
     d = " disabled" if desativado else ""
-    return f"""<section class="cartao ep-cartao">
+    b = " ep-bloqueado" if desativado else ""
+    return f"""<section class="cartao ep-cartao{b}">
   <h2>Busca estadual na web</h2>
   <form method="post" action="/nova-execucao">
     <input type="hidden" name="csrf" value="{csrf}">

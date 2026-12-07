@@ -10,7 +10,7 @@ from painel import navegacao as N
 from test_painel import demo  # noqa: F401
 from test_pagina_execucao_paga_nova import _conceder, _entrar, _montar, _nunca_abre_o_data_real  # noqa: F401
 
-NAV = '<nav class="abas" aria-label="Tipo de execução">'
+NAV = '<nav class="abas vistas" aria-label="Tipo de execução">'
 H2_BUSCAS = ("<h2>Busca acadêmica (Google Scholar)</h2>", "<h2>Busca de literatura na web</h2>")
 H2_TRIAGEM = "<h2>Triagem de escopo</h2>"
 TRIAGEM = PC.OpcoesTriagem(fontes=("artigos", "referencias"), lote_maximo=25, lote_padrao=10, max_custo_padrao_usd=0.5)
@@ -111,7 +111,7 @@ def test_abas_antes_dos_cartoes(p):
     assert t.index("<h1>Nova execução</h1>") < t.index(NAV) < t.index(H2_BUSCAS[0])
     assert t.index('<div class="kpis ep-tetos">') < t.index(NAV)                      # tetos (e aviso) antes da barra
     depois = t.split(NAV)[1].split("</nav>", 1)[1]
-    assert depois.lstrip().startswith('<section class="cartao ep-situacao"')           # o cartão de situação, depois os de busca
+    assert depois.lstrip().startswith('<section class="ep-situacao"')                  # a barra de situação, depois os de busca
 
 
 def test_sem_triagem_nao_ha_abas(demo, tmp_path):  # noqa: F811
@@ -129,7 +129,8 @@ def test_estadual_na_aba_busca_e_fora_da_triagem(demo, tmp_path):  # noqa: F811
     _entrar(cli, "maria")
     assert "<h2>Busca estadual na web</h2>" in cli.get("/nova-execucao").text
     t = cli.get("/nova-execucao?aba=triagem").text
-    assert re.findall(r"<h2>([^<]+)</h2>", t.split(NAV)[1]) == ["Execuções de triagem", "Triagem de escopo"]   # situação e triagem
+    assert re.findall(r"<h2>([^<]+)</h2>", t.split(NAV)[1]) == ["Triagem de escopo"]                  # só a triagem
+    assert '<section class="ep-situacao" aria-label="Execuções de triagem">' in t.split(NAV)[1]
 
 
 def test_vies_sem_execucao_paga_nao_mostra_o_item(demo, tmp_path):  # noqa: F811

@@ -33,7 +33,8 @@ M_ESTRATIFICAR_REF = "--estratificar não vale com --fonte referencias (as refer
 def _cartao(csrf, desativado=False):
     """O cartão da triagem exatamente como a página o mostra."""
     d = " disabled" if desativado else ""
-    return f"""<section class="cartao ep-cartao">
+    b = " ep-bloqueado" if desativado else ""
+    return f"""<section class="cartao ep-cartao{b}">
   <h2>Triagem de escopo</h2>
   <form method="post" action="/nova-execucao">
     <input type="hidden" name="csrf" value="{csrf}">
@@ -43,10 +44,12 @@ def _cartao(csrf, desativado=False):
       <label class="ep-opcao"><input type="radio" name="fonte" value="artigos" checked{d}><span>Artigos</span></label>
       <label class="ep-opcao"><input type="radio" name="fonte" value="referencias"{d}><span>Referências da busca na web</span></label>
     </fieldset>
-    <label class="ep-campo-curto">Tamanho da amostra (obrigatório) <input type="number" name="amostra" min="1" required{d}></label>
-    <label class="ep-campo-curto">Semente da amostra (vazio usa a semente padrão; a mesma semente repete a mesma amostra) <input type="text" name="semente" maxlength="64"{d}></label>
-    <label class="ep-campo-curto">Itens por chamada (de 1 a 25; vazio vale 10) <input type="number" name="lote" min="1" max="25"{d}></label>
-    <label class="ep-campo-curto">Custo máximo em US$ (vazio vale US$ 0,5000) <input type="text" name="max_custo" inputmode="decimal"{d}></label>
+    <div class="ep-grade">
+      <div class="ep-entrada"><label for="tr-amostra">Tamanho da amostra</label> <input type="number" name="amostra" min="1" required id="tr-amostra" aria-describedby="tr-amostra-ajuda"{d}> <p class="ep-ajuda" id="tr-amostra-ajuda">Obrigatório. Quantos itens a triagem sorteia e avalia.</p></div>
+      <div class="ep-entrada"><label for="tr-semente">Semente da amostra</label> <input type="text" name="semente" maxlength="64" id="tr-semente" aria-describedby="tr-semente-ajuda"{d}> <p class="ep-ajuda" id="tr-semente-ajuda">Vazio usa a semente padrão. A mesma semente repete a mesma amostra.</p></div>
+      <div class="ep-entrada"><label for="tr-lote">Itens por chamada</label> <input type="number" name="lote" min="1" max="25" id="tr-lote" aria-describedby="tr-lote-ajuda"{d}> <p class="ep-ajuda" id="tr-lote-ajuda">De 1 a 25. Vazio vale 10.</p></div>
+      <div class="ep-entrada"><label for="tr-custo">Custo máximo (US$)</label> <input type="text" name="max_custo" inputmode="decimal" id="tr-custo" aria-describedby="tr-custo-ajuda"{d}> <p class="ep-ajuda" id="tr-custo-ajuda">Vazio vale US$ 0,5000.</p></div>
+    </div>
     <fieldset class="ep-opcoes">
       <legend>Opções</legend>
       <label class="ep-opcao"><input type="checkbox" name="estratificar" value="1"{d}><span>Estratificar a amostra por relevância e termo (só com artigos)</span></label>
@@ -109,10 +112,12 @@ def test_os_padroes_do_cartao_vem_das_opcoes(demo, tmp_path):
     _conceder(contas, ids["maria"])
     _entrar(cli, "maria")
     t = cli.get(URL + "?aba=triagem").text
-    assert ('<label class="ep-campo-curto">Itens por chamada (de 1 a 7; vazio vale 3) '
-            '<input type="number" name="lote" min="1" max="7"></label>') in t
-    assert ('<label class="ep-campo-curto">Custo máximo em US$ (vazio vale US$ 1,2500) '
-            '<input type="text" name="max_custo" inputmode="decimal"></label>') in t
+    assert ('<div class="ep-entrada"><label for="tr-lote">Itens por chamada</label> <input type="number" name="lote" min="1" '
+            'max="7" id="tr-lote" aria-describedby="tr-lote-ajuda"> <p class="ep-ajuda" id="tr-lote-ajuda">De 1 a 7. Vazio vale '
+            '3.</p></div>') in t
+    assert ('<div class="ep-entrada"><label for="tr-custo">Custo máximo (US$)</label> <input type="text" name="max_custo" '
+            'inputmode="decimal" id="tr-custo" aria-describedby="tr-custo-ajuda"> <p class="ep-ajuda" id="tr-custo-ajuda">Vazio '
+            'vale US$ 1,2500.</p></div>') in t
 
 
 # ---------------------------------------------------------------- prévia aceita

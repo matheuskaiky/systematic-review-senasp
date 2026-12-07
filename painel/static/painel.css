@@ -1182,6 +1182,18 @@ label.ep-opcao:has(> input[type="checkbox"]), label.ep-opcao:has(> input[type="r
 .ep-legenda-previa { display: grid; gap: var(--esp-1); margin: 0 0 var(--esp-5); padding: var(--esp-3) var(--esp-4); border: 1px solid var(--borda); border-radius: var(--raio); background: var(--superficie); }
 .ep-legenda-previa div { display: flex; align-items: baseline; gap: var(--esp-3); min-width: 0; }
 .ep-legenda-previa dd { margin: 0; overflow-wrap: anywhere; }
+.ep-tetos .kpi-valor { white-space: nowrap; min-width: 0; max-width: 100%; overflow: hidden; }
+.kpis.ep-tetos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+.abas.vistas + .ep-situacao { margin-top: var(--esp-4); }
+.ep-situacao { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--esp-1) var(--esp-5); margin: 0 0 var(--esp-4); padding: .6rem var(--esp-4); background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); font-size: var(--fs-sm); }
+.ep-situacao p { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.ep-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--esp-4) var(--esp-5); }
+.ep-entrada { display: grid; gap: var(--esp-2); min-width: 0; font-size: var(--fs-sm); font-weight: 600; }
+.ep-entrada input { width: 100%; min-width: 0; font-weight: 400; }
+.ep-ajuda { margin: 0; font-size: var(--fs-xs); font-weight: 400; color: var(--texto-suave); }
+.ep-bloqueado input:disabled, .ep-bloqueado textarea:disabled, .ep-bloqueado button:disabled, .ep-bloqueado summary { opacity: .55; cursor: not-allowed; }
+.ep-bloqueado label.ep-opcao:has(> input:disabled) { opacity: .55; cursor: not-allowed; }
+.ep-bloqueado label.ep-opcao:has(> input:checked) { border-color: var(--acento); }
 
 /* ===== Gráficos, mapa, prontidão, PRISMA, árvore, glossário, entidades ===== */
 svg.grafico, svg.mapa, svg.barra-empilhada { width: 100%; height: auto; display: block; }
@@ -2118,5 +2130,5 @@ html:not(.icones-ok) .retorno::before { visibility: hidden; }
 
 /* Cantos em squircle nas caixas (raios --raio, --raio-md, --raio-sm, --raio-xs e --raio-lg), onde o navegador suporta; pílulas e círculos ficam redondos. Gerado por gerar_painel_css.py. */
 @supports (corner-shape: squircle) {
-  .pular, code, pre.comando, kbd, .menu-alternar-icone, .menu .marca, .menu-grupo > summary, .menu-lista a, .cartao, .kpi, .aviso, .aviso-acoes a, .vazio, .solucao-destaque, .selo.solucao-nomeada, td .selo, main > .tabela-rolavel, .mapa-tabela tbody td:first-child > a, .filtros, select, input, textarea, .lista-achados li, .trecho.citado, .texto-pagina, .texto-pagina mark, button.ordenar, .menu-baixar-itens, .menu-baixar-itens a, details.vg-definicoes, details.vg-definicoes > summary, details.vg-definicoes[open] > summary, .matriz-filtros select, .matriz-pagina, .matriz-pagina mark, .pdf-visor, .dica, .dica-balao, .perm-filtros, .modulo, .perm, label.ep-opcao:has(> input[type="checkbox"]), label.ep-opcao:has(> input[type="radio"]), .ep-legenda-previa, .prontidao .cartao, span.amostra, .caixa-prisma, .verbete h3:target, pre.bruto, .campo input, .retorno, .cartao-leitura, .pergunta-guia, .citado-grande, .legenda-marca .amostra-marca, .texto-pagina.cockpit-abstract-body:focus-visible, .decisao, .fila-lateral, .fila-link, .escopo-guia > summary, .guia-interpretacao, .guia-acao, .acordeao-metodologico, details.guia-metodologico, .acordeao-metodologico > summary, details.guia-metodologico > summary, .acordeao-metodologico[open] > summary, details.guia-metodologico[open] > summary, .ajuda-balao, .entrada-cartao, .campo-mostrar, .banner { corner-shape: squircle; }
+  .pular, code, pre.comando, kbd, .menu-alternar-icone, .menu .marca, .menu-grupo > summary, .menu-lista a, .cartao, .kpi, .aviso, .aviso-acoes a, .vazio, .solucao-destaque, .selo.solucao-nomeada, td .selo, main > .tabela-rolavel, .mapa-tabela tbody td:first-child > a, .filtros, select, input, textarea, .lista-achados li, .trecho.citado, .texto-pagina, .texto-pagina mark, button.ordenar, .menu-baixar-itens, .menu-baixar-itens a, details.vg-definicoes, details.vg-definicoes > summary, details.vg-definicoes[open] > summary, .matriz-filtros select, .matriz-pagina, .matriz-pagina mark, .pdf-visor, .dica, .dica-balao, .perm-filtros, .modulo, .perm, label.ep-opcao:has(> input[type="checkbox"]), label.ep-opcao:has(> input[type="radio"]), .ep-legenda-previa, .ep-situacao, .prontidao .cartao, span.amostra, .caixa-prisma, .verbete h3:target, pre.bruto, .campo input, .retorno, .cartao-leitura, .pergunta-guia, .citado-grande, .legenda-marca .amostra-marca, .texto-pagina.cockpit-abstract-body:focus-visible, .decisao, .fila-lateral, .fila-link, .escopo-guia > summary, .guia-interpretacao, .guia-acao, .acordeao-metodologico, details.guia-metodologico, .acordeao-metodologico > summary, details.guia-metodologico > summary, .acordeao-metodologico[open] > summary, details.guia-metodologico[open] > summary, .ajuda-balao, .entrada-cartao, .campo-mostrar, .banner { corner-shape: squircle; }
 }

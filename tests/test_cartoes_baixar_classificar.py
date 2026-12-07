@@ -94,8 +94,9 @@ def _ler():
 
 
 def _secao(t, h2):
-    """A seção `<section class="cartao ep-cartao">` cujo título é `h2`, de `<section` até o `</section>` dela."""
-    m = re.search(r'<section class="cartao ep-cartao">\s*' + re.escape(h2), t)
+    """A seção `<section class="cartao ep-cartao">` (com ` ep-bloqueado` sem concessão) cujo título é `h2`, de `<section`
+    até o `</section>` dela."""
+    m = re.search(r'<section class="cartao ep-cartao(?: ep-bloqueado)?">\s*' + re.escape(h2), t)
     assert m, h2
     return t[m.start():t.index("</section>", m.start()) + len("</section>")]
 

@@ -71,7 +71,7 @@ CARTAO_BUSCA_WEB_COM_CONCESSAO = "\n".join((
 ))
 
 CARTAO_BUSCA_WEB_SEM_CONCESSAO = "\n".join((
-    '<section class="cartao ep-cartao">',
+    '<section class="cartao ep-cartao ep-bloqueado">',
     '  <h2>Busca estadual na web</h2>',
     '  <form method="post" action="/nova-execucao">',
     '    <input type="hidden" name="csrf" value="{csrf}">',
@@ -111,8 +111,9 @@ CARTAO_BUSCA_WEB_SEM_CONCESSAO = "\n".join((
 
 
 def _secao(t, h2):
-    """A seção `<section class="cartao ep-cartao">` cujo título é `h2`, de `<section` até o `</section>` dela."""
-    m = re.search(r'<section class="cartao ep-cartao">\s*' + re.escape(h2), t)
+    """A seção `<section class="cartao ep-cartao">` (com ` ep-bloqueado` sem concessão) cujo título é `h2`, de `<section`
+    até o `</section>` dela."""
+    m = re.search(r'<section class="cartao ep-cartao(?: ep-bloqueado)?">\s*' + re.escape(h2), t)
     assert m, h2
     return t[m.start():t.index("</section>", m.start()) + len("</section>")]
 

@@ -219,6 +219,16 @@ def construir_vies(caminho, raw):
         busca_academica.executar(repo, BrutoLocal(raw), _Scholar(), run, C.CONJUNTOS_LITERATURA["B"][:1],
                                  FiltrosAcademicos(por_pagina=20), 1, [], 0)
         repo.finalizar_execucao(run, "concluida")
+        # horários fixos e crescentes na ordem em que as chamadas foram feitas: a ordem "da mais recente para a mais antiga"
+        # não depende do relógio da máquina (sob carga, dois horários seguidos podiam sair trocados)
+        inicio = repo.conn.execute("SELECT iniciado_em FROM execucoes WHERE run_id = ?", (run,)).fetchone()[0]
+        ids = [r[0] for r in repo.conn.execute("SELECT chamada_id FROM chamadas WHERE run_id = ? ORDER BY chamada_id", (run,))]
+        from datetime import datetime, timedelta
+        base = datetime.fromisoformat(inicio)
+        for i, cid in enumerate(ids):
+            repo.conn.execute("UPDATE chamadas SET requisitado_em = ? WHERE chamada_id = ?",
+                              ((base + timedelta(milliseconds=i + 1)).isoformat(), cid))
+        repo.conn.commit()
     finally:
         repo.fechar()
         logging.disable(logging.NOTSET)

@@ -48,7 +48,7 @@ def test_textos_exatos():
                                      T_TERMINOU, T_SEM_EXECUCAO, T_CUSTO)
     assert EP.COMANDOS_EXECUTAVEIS_POR_PEDIDO == ("academico", "buscar-literatura", "triar-escopo", "busca-web",
                                                   "baixar", "classificar", "pipeline-uf",
-                                                  "matriz-buscar-documentos", "matriz-preencher")
+                                                  "matriz-buscar-documentos", "matriz-preencher", "indexar-embeddings")
     sub = next(a for a in main.construir_parser()._subparsers._group_actions if hasattr(a, "_choices_actions"))
     assert [a.help for a in sub._choices_actions if a.dest == "executar-pedido"] == [T_AJUDA]
 

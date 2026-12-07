@@ -702,6 +702,20 @@ def validar_argumentos_do_pedido(argumentos, vigente=None) -> argparse.Namespace
             raise ValueError(M_ARGUMENTOS_RECUSADOS) from None
         if forma != list(argumentos):
             raise ValueError(M_ARGUMENTOS_RECUSADOS)
+    if ns.cmd == "indexar-embeddings":
+        if getattr(ns, "estimar", False):
+            raise ValueError(M_ARGUMENTOS_RECUSADOS)
+        valores = {}
+        for chave in ("banco", "limite", "ids", "lote", "max_custo"):
+            val = getattr(ns, chave, None)
+            if val is not None:
+                valores[chave] = val
+        try:
+            forma = PC.comando_indexacao(valores)
+        except PC.ErroParametrosColeta:
+            raise ValueError(M_ARGUMENTOS_RECUSADOS) from None
+        if forma != list(argumentos):
+            raise ValueError(M_ARGUMENTOS_RECUSADOS)
     if ns.cmd in ("matriz-buscar-documentos", "matriz-preencher"):
         valores = {}
         for chave in ("banco", "limite", "ids", "max_custo", "refazer", "sem_contexto", "leitura_api", "repetir_falhas",
@@ -770,6 +784,10 @@ def listagem_estadual(argumentos, repo) -> dict:
 def estimativa_do_pedido(argumentos, vigente=None) -> estimativa_coleta.Estimativa:
     """Calcula o custo máximo estimado de um pedido pago a partir dos argumentos, sem abrir banco nem rede."""
     ns = validar_argumentos_do_pedido(argumentos, vigente=vigente)
+    if ns.cmd == "indexar-embeddings":
+        n = ns.limite if ns.limite is not None else len(ns.ids)
+        custo = float(ns.max_custo) if _preco_embeddings() is not None else None
+        return estimativa_coleta.Estimativa(-(-n // ns.lote), 0, custo)
     if ns.cmd == "triar-escopo":
         n = min(x for x in (ns.amostra, ns.limite) if x is not None)
         lote = ns.lote if ns.lote is not None else TE.LOTE_PADRAO_VIES
@@ -1269,6 +1287,17 @@ def matriz_metadados(a, fab):
         logging.info("Run %s: %s", run_id, status)
 
 
+def _preco_embeddings():
+    """O preço de entrada dos embeddings, se for um número positivo, finito e que cabe em float; senão None."""
+    preco = S.OPCOES[S.PROVEDORES["embeddings"]].get("preco_entrada_por_m")
+    if isinstance(preco, bool) or not isinstance(preco, (int, float)):
+        return None
+    try:
+        return preco if math.isfinite(preco) and preco > 0 else None
+    except OverflowError:
+        return None
+
+
 def indexar_embeddings(a, fab):
     """Gera os vetores de embeddings (título e resumo) dos artigos selecionados, com teto de custo obrigatório."""
     if isinstance(a.lote, bool) or not isinstance(a.lote, int) or not (1 <= a.lote <= 100):
@@ -1280,8 +1309,8 @@ def indexar_embeddings(a, fab):
         )
     if not a.estimar and a.max_custo is None:
         raise SystemExit("Informe --max-custo (teto em US$): a indexação chama a API de embeddings, que é paga.")
-    preco = S.OPCOES[S.PROVEDORES["embeddings"]].get("preco_entrada_por_m")
-    if isinstance(preco, bool) or not isinstance(preco, (int, float)) or not math.isfinite(preco) or preco <= 0:
+    preco = _preco_embeddings()
+    if preco is None:
         raise SystemExit("Preço dos embeddings não configurado em config/settings.py: o custo não pode ser estimado nem limitado.")
 
     repo = fab.repo
@@ -1326,6 +1355,8 @@ def indexar_embeddings(a, fab):
         iniciar_log(run_id, S.LOG_DIR)
         status = "concluida"
         try:
+            if getattr(a, "pedido", None) is not None:
+                repo.vincular_run_pedido_execucao_paga(pedido_id=a.pedido, run_id=run_id)
             res = embeddings_app.indexar(
                 repo,
                 fab.bruto,
@@ -2259,6 +2290,8 @@ def executar_pedido(a):
             matriz_buscar_documentos(ns, Fabrica())
         elif ns.cmd == "matriz-preencher":
             matriz_preencher(ns, Fabrica())
+        elif ns.cmd == "indexar-embeddings":
+            indexar_embeddings(ns, Fabrica())
         else:
             rodar(ns, ETAPAS[ns.cmd])
     except BaseException as e:

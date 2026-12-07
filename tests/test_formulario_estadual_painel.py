@@ -348,7 +348,7 @@ def test_o_limite_usa_o_leitor_do_formulario(est, monkeypatch):
 def test_busca_web_e_um_comando_executavel_por_pedido():
     assert EP.COMANDOS_EXECUTAVEIS_POR_PEDIDO == ("academico", "buscar-literatura", "triar-escopo", "busca-web",
                                                   "baixar", "classificar", "pipeline-uf",
-                                                  "matriz-buscar-documentos", "matriz-preencher")
+                                                  "matriz-buscar-documentos", "matriz-preencher", "indexar-embeddings")
 
 
 def test_opcoes_estadual_do_pedido_le_a_configuracao_na_hora(monkeypatch):
@@ -424,7 +424,7 @@ def test_o_pedido_recusa_a_busca_web_invalida(argumentos):
     assert str(e.value) == T_ARGS
 
 
-@pytest.mark.parametrize("cmd", ["matriz-metadados", "indexar-embeddings", "tudo"])
+@pytest.mark.parametrize("cmd", ["matriz-metadados", "tudo"])
 def test_os_comandos_fora_do_pedido_continuam_recusados(cmd):
     with pytest.raises(ValueError) as e:
         main.validar_argumentos_do_pedido([cmd, "--banco", "vies", "--ufs", "PI", "--limite", "1"])

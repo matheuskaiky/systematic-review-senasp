@@ -74,7 +74,7 @@ def sem_fabrica(monkeypatch):
 def test_os_dois_comandos_da_matriz_entram_no_fim_da_lista():
     assert EP.COMANDOS_EXECUTAVEIS_POR_PEDIDO == ("academico", "buscar-literatura", "triar-escopo", "busca-web",
                                                   "baixar", "classificar", "pipeline-uf",
-                                                  "matriz-buscar-documentos", "matriz-preencher")
+                                                  "matriz-buscar-documentos", "matriz-preencher", "indexar-embeddings")
 
 
 # ================================================================ 2. comando_matriz: saídas válidas

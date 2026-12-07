@@ -40,7 +40,7 @@ M_TETO_PESQUISA = "A execução passaria do teto mensal da pesquisa."
 PREFIXO_TETO_PESQUISA = "A execução passaria do teto mensal da pesquisa:"
 COMANDOS_EXECUTAVEIS_POR_PEDIDO = ("academico", "buscar-literatura", "triar-escopo", "busca-web",
                                    "baixar", "classificar", "pipeline-uf", "matriz-buscar-documentos",
-                                   "matriz-preencher")
+                                   "matriz-preencher", "indexar-embeddings")
 
 ALFABETO_CODIGO = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
 TAMANHO_CODIGO = 8

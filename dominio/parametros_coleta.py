@@ -406,6 +406,32 @@ def _texto_limite_de_artigos() -> str:
     return f"a busca de documentos vale para no máximo {MAX_ARTIGOS_POR_BUSCA} artigos por execução"
 
 
+def _max_custo_canonico(v) -> str:
+    """A grafia canônica de `--max-custo` na lista de argumentos do pedido."""
+    return repr(float(v))
+
+
+def _erros_limite_ou_ids(limite, ids, maximo_artigos=None) -> list[str]:
+    """Os erros de `--limite` ou `--ids` (um dos dois). Com `maximo_artigos`, um limite ou uma lista maior que ele é
+    um erro a mais, depois dos erros de repetição."""
+    if limite is None and ids is None:
+        return ["informe --limite ou --ids"]
+    if limite is not None and ids is not None:
+        return ["--limite e --ids não valem juntos"]
+    if limite is not None:
+        if not _int_no_intervalo(limite, 1, _LIMITE_MAX):
+            return [f"--limite precisa ser um inteiro de 1 a {_LIMITE_MAX}"]
+        if maximo_artigos is not None and limite > maximo_artigos:
+            return [_texto_limite_de_artigos()]
+        return []
+    if not (isinstance(ids, list) and ids and all(_int_no_intervalo(i, 1, _LIMITE_MAX) for i in ids)):
+        return [f"--ids precisa ser uma lista de inteiros de 1 a {_LIMITE_MAX}"]
+    erros = [f"--ids: {_mostrar_valor(r)} repetido" for r in _repetidos_em_ordem(ids)]
+    if maximo_artigos is not None and len(ids) > maximo_artigos:
+        erros.append(_texto_limite_de_artigos())
+    return erros
+
+
 def comando_matriz(cmd, valores) -> list[str]:
     """Valida `valores` para `matriz-buscar-documentos` ou `matriz-preencher` no banco vies e devolve a lista canônica de
     argumentos da CLI. Junta todos os erros, na ordem: chaves, banco, limite/ids, max_custo, booleanos."""
@@ -432,21 +458,8 @@ def comando_matriz(cmd, valores) -> list[str]:
 
     limite = valores.get("limite")
     ids = valores.get("ids")
-    if limite is None and ids is None:
-        erros.append("informe --limite ou --ids")
-    elif limite is not None and ids is not None:
-        erros.append("--limite e --ids não valem juntos")
-    elif limite is not None:
-        if not _int_no_intervalo(limite, 1, _LIMITE_MAX):
-            erros.append(f"--limite precisa ser um inteiro de 1 a {_LIMITE_MAX}")
-        elif cmd == "matriz-buscar-documentos" and limite > MAX_ARTIGOS_POR_BUSCA:
-            erros.append(_texto_limite_de_artigos())
-    elif not (isinstance(ids, list) and ids and all(_int_no_intervalo(i, 1, _LIMITE_MAX) for i in ids)):
-        erros.append(f"--ids precisa ser uma lista de inteiros de 1 a {_LIMITE_MAX}")
-    else:
-        erros.extend(f"--ids: {_mostrar_valor(r)} repetido" for r in _repetidos_em_ordem(ids))
-        if cmd == "matriz-buscar-documentos" and len(ids) > MAX_ARTIGOS_POR_BUSCA:
-            erros.append(_texto_limite_de_artigos())
+    maximo = MAX_ARTIGOS_POR_BUSCA if cmd == "matriz-buscar-documentos" else None
+    erros.extend(_erros_limite_ou_ids(limite, ids, maximo))
 
     max_custo = valores.get("max_custo")
     exige_teto = cmd == "matriz-preencher" or valores.get("leitura_api") is True
@@ -471,10 +484,59 @@ def comando_matriz(cmd, valores) -> list[str]:
     else:
         args.extend(["--ids", ",".join(str(i) for i in ids)])
     if max_custo is not None:
-        args.extend(["--max-custo", repr(float(max_custo))])
+        args.extend(["--max-custo", _max_custo_canonico(max_custo)])
     for k in booleanos:
         if valores.get(k) is True:
             args.append(f"--{k.replace('_', '-')}")
+    return args
+
+
+_CAMPOS_INDEXACAO = ("banco", "limite", "ids", "lote", "max_custo")
+
+
+def comando_indexacao(valores) -> list[str]:
+    """Valida `valores` para `indexar-embeddings` no banco vies e devolve a lista canônica de argumentos da CLI. Junta
+    todos os erros, na ordem: chaves, banco, limite/ids, lote, max_custo."""
+    if not isinstance(valores, dict):
+        raise ErroParametrosColeta(("os parâmetros precisam ser um dicionário",))
+    erros: list[str] = []
+    for k in valores:
+        if isinstance(k, str) and k in _CAMPOS_INDEXACAO:
+            continue
+        if isinstance(k, str) and k in _TODOS_CAMPOS_MATRIZ:
+            erros.append(f"--{k.replace('_', '-')} não vale para indexar-embeddings")
+        else:
+            erros.append(f"parâmetro desconhecido: {_mostrar_valor(k)}")
+
+    banco = valores.get("banco")
+    if banco is None:
+        erros.append("--banco é obrigatório")
+    elif not _texto_em(banco, ("vies",)):
+        erros.append(f"--banco inválido: {_mostrar_valor(banco)}; use um de: vies")
+
+    limite = valores.get("limite")
+    ids = valores.get("ids")
+    erros.extend(_erros_limite_ou_ids(limite, ids))
+
+    lote = valores.get("lote")
+    if not _int_no_intervalo(lote, 1, 100):
+        erros.append("--lote precisa ser um inteiro de 1 a 100")
+
+    max_custo = valores.get("max_custo")
+    if max_custo is None:
+        erros.append("--max-custo é obrigatório")
+    elif not _max_custo_valido(max_custo):
+        erros.append(f"--max-custo precisa ser um número maior que 0 e no máximo {execucao_paga.MAX_VALOR_USD}")
+
+    if erros:
+        raise ErroParametrosColeta(tuple(erros))
+
+    args: list[str] = ["indexar-embeddings", "--banco", banco]
+    if limite is not None:
+        args.extend(["--limite", str(limite)])
+    else:
+        args.extend(["--ids", ",".join(str(i) for i in ids)])
+    args.extend(["--lote", str(lote), "--max-custo", _max_custo_canonico(max_custo)])
     return args
 
 

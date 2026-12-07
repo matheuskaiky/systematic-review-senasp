@@ -38,7 +38,7 @@ def _v(*resto):
 def test_triar_escopo_entra_na_lista_dos_comandos_executaveis():
     assert EP.COMANDOS_EXECUTAVEIS_POR_PEDIDO == ("academico", "buscar-literatura", "triar-escopo", "busca-web",
                                                   "baixar", "classificar", "pipeline-uf",
-                                                  "matriz-buscar-documentos", "matriz-preencher")
+                                                  "matriz-buscar-documentos", "matriz-preencher", "indexar-embeddings")
 
 
 # ---------------------------------------------------------------- regra única: aceitos

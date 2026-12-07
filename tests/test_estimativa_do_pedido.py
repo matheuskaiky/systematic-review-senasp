@@ -171,7 +171,7 @@ def test_segue_a_validacao_unica_dos_argumentos(monkeypatch):
     ([1], T_ARGS),
     (["academico", None], T_ARGS),
     (["academico", "--banco", b"vies"], T_ARGS),
-    (["indexar-embeddings", "--banco", "vies", "--limite", "1"], T_NAO_EXECUTADO.format(comando="indexar-embeddings")),
+    (["indexar-embeddings", "--banco", "vies", "--limite", "1"], T_ARGS),          # sem --lote e --max-custo canônicos
     (["matriz-metadados", "--banco", "vies", "--limite", "1"], T_NAO_EXECUTADO.format(comando="matriz-metadados")),
     (["executar-pedido", "--pedido", "1"], T_NAO_EXECUTADO.format(comando="executar-pedido")),
     (["--banco", "vies", "academico"], T_NAO_EXECUTADO.format(comando="--banco")),

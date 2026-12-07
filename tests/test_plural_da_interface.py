@@ -81,8 +81,8 @@ def test_nenhum_plural_generico_nas_strings_do_painel():
 FRASES = [
     ("painel/analises_blocos.py", '''f"Achado por {x['faixa']} {fmt.pl(x['n_termos_min'], 'termo', 'termos')}"'''),
     ("painel/analises_blocos.py", '''f"{fmt.numero(d['n_discordancias'])} {fmt.pl(d['n_discordancias'], 'achado', 'achados')} com decisões diferentes {fmt.pl(d['n_discordancias'], 'espera', 'esperam')} a reunião de consenso'''),
-    ("painel/app.py", '''f"{l['n_confirmados']} {fmt.pl(l['n_confirmados'], 'achado confirmado', 'achados confirmados')}"'''),
-    ("painel/app.py", '''f"{l['n_achados']} {fmt.pl(l['n_achados'], 'achado', 'achados')}, nenhum confirmado ainda"'''),
+    ("painel/graficos.py", '''f"{l['n_confirmados']} {fmt.pl(l['n_confirmados'], 'achado confirmado', 'achados confirmados')}"'''),
+    ("painel/graficos.py", '''f"{l['n_achados']} {fmt.pl(l['n_achados'], 'achado', 'achados')}, nenhum confirmado ainda"'''),
     ("painel/relatorio.py", '''f"{l['n_confirmados']} {fmt.pl(l['n_confirmados'], 'achado confirmado', 'achados confirmados')}"'''),
     ("painel/relatorio.py", '''f"{l['n_achados']} {fmt.pl(l['n_achados'], 'achado', 'achados')}, nenhum confirmado ainda"'''),
     ("painel/relatorio.py", '''{fmt.numero(lit["sem_ano"])} {fmt.pl(lit["sem_ano"], "artigo sem ano identificado não aparece", "artigos sem ano identificado não aparecem")} no gráfico.'''),

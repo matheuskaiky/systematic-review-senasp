@@ -1200,6 +1200,16 @@ label.ep-opcao:has(> input[type="checkbox"]), label.ep-opcao:has(> input[type="r
 .ep-tipos a[aria-current="true"] { border-color: var(--acento); background: var(--acento-fundo); }
 .ep-tipos a:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 .ep-quando { white-space: nowrap; }
+.ep-opcoes.ep-com-filtro { grid-template-columns: minmax(0, 1fr); }
+.ep-com-filtro .ep-opcao[hidden] { display: none; }
+.ep-com-filtro > .ep-opcoes-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); grid-auto-rows: max-content; gap: var(--esp-2); max-height: 18rem; overflow-y: auto; }
+.ep-filtro { width: 100%; max-width: 24rem; min-height: var(--tap); }
+.ep-fichas { display: flex; flex-wrap: wrap; gap: var(--esp-1); margin: 0; padding: 0; list-style: none; }
+.ep-fichas:empty { display: none; }
+.ep-ficha { display: inline-flex; align-items: center; gap: var(--esp-1); padding: 0 var(--esp-2); border: 1px solid var(--acento); border-radius: var(--raio-pilula); background: var(--acento-fundo); font-size: var(--fs-sm); }
+.ep-ficha-remover { min-width: 1.5rem; min-height: 1.5rem; padding: 0; border: 0; border-radius: var(--raio-pilula); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.ep-ficha-remover:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.ep-contagem { font-weight: 400; color: var(--texto-suave); white-space: nowrap; }
 
 /* ===== Gráficos, mapa, prontidão, PRISMA, árvore, glossário, entidades ===== */
 svg.grafico, svg.mapa, svg.barra-empilhada { width: 100%; height: auto; display: block; }

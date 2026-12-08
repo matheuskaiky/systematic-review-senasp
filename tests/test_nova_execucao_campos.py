@@ -193,6 +193,7 @@ RESIDUO = {
 
 
 def _residuo(s, csrf):
+    s = s.replace('<fieldset class="ep-opcoes" data-escolha>', '<fieldset class="ep-opcoes">')   # o atributo das listas longas
     s = re.sub(r'    <div class="ep-grade">\n(?:      <div class="ep-entrada">[^\n]*</div>\n)+    </div>\n', "@GRADE@\n", s)
     s = re.sub(r'    <div class="ep-entrada">[^\n]*</div>\n', "@LIVRES@\n", s)
     s = re.sub(r'<span class="ep-quando">([^<]*)</span>', r"\1", s)

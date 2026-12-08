@@ -55,7 +55,7 @@ def _cartao(csrf, desativado=False):
   <form method="post" action="/nova-execucao">
     <input type="hidden" name="csrf" value="{csrf}">
     <input type="hidden" name="comando" value="busca-web">
-    <fieldset class="ep-opcoes">
+    <fieldset class="ep-opcoes" data-escolha>
       <legend>UFs (marque ao menos uma; enquanto não houver protocolo final de busca, poucas por vez)</legend>
       <label class="ep-opcao"><input type="checkbox" name="ufs" value="AC"{d}><span class="ep-termo">AC</span><span>Acre</span></label>
       <label class="ep-opcao"><input type="checkbox" name="ufs" value="PI"{d}><span class="ep-termo">PI</span><span>Piauí</span></label>

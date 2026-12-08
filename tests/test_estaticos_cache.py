@@ -17,7 +17,8 @@ def cli(demo, tmp_path_factory):  # noqa: F811
     return TestClient(app)
 
 
-@pytest.mark.parametrize("arquivo", ["painel.css", "painel.js", "analises.css", "copiar.js", "metodologia.css", "andamento.js"])
+@pytest.mark.parametrize("arquivo", ["painel.css", "painel.js", "analises.css", "copiar.js", "metodologia.css", "andamento.js",
+                                     "nova_execucao.js"])
 def test_css_e_js_sempre_conferidos(cli, arquivo):
     r = cli.get(f"/static/{arquivo}")
     assert r.status_code == 200 and r.headers["cache-control"] == "no-cache" and r.headers.get("etag")

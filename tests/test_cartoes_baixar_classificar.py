@@ -109,7 +109,7 @@ def _junto(s):
 
 
 def _fieldsets(secao):
-    return re.findall(r'<fieldset class="ep-opcoes">.*?</fieldset>', _junto(secao), re.S)
+    return re.findall(r'<fieldset class="ep-opcoes"(?: data-escolha)?>.*?</fieldset>', _junto(secao), re.S)
 
 
 def _controles(secao):

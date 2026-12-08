@@ -243,7 +243,7 @@ def test_formularios_com_termos_e_conjuntos(painel):
     assert re.search(r'<div class="kpis ep-tetos">\s*<div class="kpi">', r.text)
     assert _kpis(r.text) == TETOS + [(R_LIMITE, "US$ 4,0000")]
     assert todas.count('<section class="cartao ep-cartao">') == 2
-    assert todas.count('<fieldset class="ep-opcoes">') == 2
+    assert todas.count('<fieldset class="ep-opcoes">') == 1 and todas.count('<fieldset class="ep-opcoes" data-escolha>') == 1
     assert todas.count('<div class="ep-entrada">') == 2 and "ep-campo-curto" not in todas
     ordem = ["<h1>Nova execução</h1>", '<p class="sub">', 'class="kpis ep-tetos"', T_ACAD, T_LIT]
     assert [todas.find(x) for x in ordem] == sorted(todas.find(x) for x in ordem) and -1 not in [todas.find(x) for x in ordem]

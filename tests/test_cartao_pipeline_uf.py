@@ -37,7 +37,7 @@ CARTAO_BUSCA_WEB_COM_CONCESSAO = "\n".join((
     '  <form method="post" action="/nova-execucao">',
     '    <input type="hidden" name="csrf" value="{csrf}">',
     '    <input type="hidden" name="comando" value="busca-web">',
-    '    <fieldset class="ep-opcoes">',
+    '    <fieldset class="ep-opcoes" data-escolha>',
     '      <legend>UFs (marque ao menos uma; enquanto não houver protocolo final de busca, poucas por vez)</legend>',
     '      ',
     '      <label class="ep-opcao"><input type="checkbox" name="ufs" value="AC"><span class="ep-termo">AC</span><span>Acre</span></label>',
@@ -78,7 +78,7 @@ CARTAO_BUSCA_WEB_SEM_CONCESSAO = "\n".join((
     '  <form method="post" action="/nova-execucao">',
     '    <input type="hidden" name="csrf" value="{csrf}">',
     '    <input type="hidden" name="comando" value="busca-web">',
-    '    <fieldset class="ep-opcoes">',
+    '    <fieldset class="ep-opcoes" data-escolha>',
     '      <legend>UFs (marque ao menos uma; enquanto não houver protocolo final de busca, poucas por vez)</legend>',
     '      ',
     '      <label class="ep-opcao"><input type="checkbox" name="ufs" value="AC" disabled><span class="ep-termo">AC</span><span>Acre</span></label>',
@@ -123,7 +123,7 @@ def _secao(t, h2):
 
 
 def _fieldsets(secao):
-    return re.findall(r'<fieldset class="ep-opcoes">.*?</fieldset>', secao, re.S)
+    return re.findall(r'<fieldset class="ep-opcoes"(?: data-escolha)?>.*?</fieldset>', secao, re.S)
 
 
 def _l_limite(d=""):
@@ -185,7 +185,7 @@ def test_cartao_logo_depois_da_busca_estadual(demo, tmp_path):
     assert t.count(H2) == 1 and t.count('value="pipeline-uf"') == 1
     assert novo.count('<form method="post" action="/nova-execucao">') == 1 and novo.count("</form>") == 1
     pecas = ['<form method="post" action="/nova-execucao">', f'<input type="hidden" name="csrf" value="{csrf}">',
-             '<input type="hidden" name="comando" value="pipeline-uf">', '<fieldset class="ep-opcoes">', _l_limite(),
+             '<input type="hidden" name="comando" value="pipeline-uf">', '<fieldset class="ep-opcoes" data-escolha>', _l_limite(),
              _l_teto(), _botao(), "</form>"]
     posicoes = [novo.find(p) for p in pecas]
     assert -1 not in posicoes and posicoes == sorted(posicoes), list(zip(pecas, posicoes))

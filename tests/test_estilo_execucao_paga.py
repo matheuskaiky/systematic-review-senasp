@@ -10,8 +10,11 @@ TEMPLATES = ("execucao_paga_nova.html", "execucao_paga_previa.html", "execucao_p
 CLASSES = ("ep-tetos", "ep-cartao", "ep-opcoes", "ep-opcao", "ep-termo", "ep-acoes", "ep-numeros",
            "ep-rotulo", "ep-cartao-codigo", "ep-codigo", "ep-dica", "ep-form-codigo", "ep-opcao-corpo", "ep-legenda",
            "ep-legenda-item", "ep-legenda-previa", "ep-situacao", "ep-bloqueado", "ep-grade", "ep-entrada", "ep-ajuda",
-           "ep-tipos", "ep-quando")
+           "ep-tipos", "ep-quando", "ep-com-filtro", "ep-opcoes-lista", "ep-filtro", "ep-fichas", "ep-ficha", "ep-ficha-remover",
+           "ep-contagem")
 GANCHOS = ("ep-prompt",)   # classes só de marcação (sem regra própria), também exclusivas dessas páginas
+# classes que só o script da Nova execução põe na página (nenhum modelo as escreve)
+SO_DO_SCRIPT = ("ep-com-filtro", "ep-opcoes-lista", "ep-filtro", "ep-fichas", "ep-ficha", "ep-ficha-remover", "ep-contagem")
 
 
 def _seletores(css):
@@ -33,7 +36,7 @@ def test_classes_so_nas_paginas_de_execucao_paga():
             continue
         assert usadas == set(), arq.name
     juntas = "".join(Path("painel/templates", t).read_text(encoding="utf-8") for t in TEMPLATES)
-    assert set(re.findall(r'class="[^"]*?\b(ep-[a-z-]+)', juntas)) | set(re.findall(r'class="[^"]*\s(ep-[a-z-]+)', juntas)) == set(CLASSES) | set(GANCHOS)
+    assert set(re.findall(r'class="[^"]*?\b(ep-[a-z-]+)', juntas)) | set(re.findall(r'class="[^"]*\s(ep-[a-z-]+)', juntas)) == (set(CLASSES) - set(SO_DO_SCRIPT)) | set(GANCHOS)
 
 
 def test_botao_desativado_apagado_e_sem_sombra():

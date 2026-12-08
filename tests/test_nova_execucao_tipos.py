@@ -97,7 +97,7 @@ def test_navegacao_dos_tipos(demo, tmp_path, consulta, escolhido, estadual):  # 
 
 # impressão digital de cada seção como era antes da escolha por cartões (todas na mesma página), já com os campos curtos
 # na grade e as execuções de entrada em duas linhas (a data e a hora inteiras), com o código de proteção do formulário
-# trocado por "{csrf}": a marcação do formulário escolhido não muda
+# trocado por "{csrf}": a marcação do formulário escolhido não muda (o atributo `data-escolha` das listas longas fica de fora)
 ANTES = {
     ("academico", True): "bb78f42edcae599b874b5f0987895e68d5ea60c6548946f55886d7961f451ce5",
     ("buscar-literatura", True): "71d4fc4b773a6a6eec792fa59c355646209f6af602e9a408fd30b7df09a21d9a",
@@ -115,6 +115,7 @@ ANTES = {
 
 
 def _digital(secao, csrf):
+    secao = secao.replace('<fieldset class="ep-opcoes" data-escolha>', '<fieldset class="ep-opcoes">')
     return hashlib.sha256(secao.replace(csrf, "{csrf}").encode("utf-8")).hexdigest()
 
 

@@ -41,8 +41,15 @@ T_SUB = '<p class="sub">Prévia sem custo: nada foi baixado, classificado nem gr
 T_ROTULO = '<p class="ep-rotulo">Comando equivalente na linha de comando</p>'
 T_VAZIO = '<p class="vazio">Nada seria feito com estes parâmetros.</p>'
 T_SEM_DESCARTE = "<p>Nenhuma URL descartada na seleção.</p>"
-T_VOLTAR = '<p class="barra-acoes"><a class="botao" href="/nova-execucao">Voltar para Nova execução</a></p>'
-T_VOLTAR_MODELO = ('{% if pode_seguir("/nova-execucao") %}<p class="barra-acoes"><a class="botao" href="/nova-execucao">'
+T_VOLTAR_TEXTO = '">Voltar para Nova execução</a></p>'
+
+
+def _voltar(tipo):
+    """O botão de volta da listagem de `tipo`: leva ao cartão do mesmo tipo na aba Busca."""
+    return f'<p class="barra-acoes"><a class="botao" href="/nova-execucao?aba=busca&amp;tipo={tipo}">Voltar para Nova execução</a></p>'
+
+
+T_VOLTAR_MODELO = ('{% if pode_seguir("/nova-execucao") %}<p class="barra-acoes"><a class="botao" href="{{ volta }}">'
                    'Voltar para Nova execução</a></p>{% endif %}')
 K_PAGINAS = "Páginas que seriam baixadas"
 K_PARES = "Pares URL e UF"
@@ -184,7 +191,7 @@ def _sem_listagem(r):
 def _recusado(lst, r, motivos):
     assert r.status_code == 400 and r.headers["cache-control"] == "no-store"
     assert _motivos(r) == motivos
-    assert T_H1 in r.text and T_SUB in r.text and T_VOLTAR in r.text
+    assert T_H1 in r.text and T_SUB in r.text and T_VOLTAR_TEXTO in r.text
     _sem_listagem(r)
     assert lst.chamadas == [] and lst.vistos == [] and _pedidos(lst.copia) == []
 
@@ -431,7 +438,7 @@ def test_erro_da_listagem(lst, monkeypatch, excecao, status, motivos):
     assert r.status_code == status and r.headers["cache-control"] == "no-store"
     assert _motivos(r) == motivos
     assert "não encontrada: <b>" not in r.text                         # o motivo vem escapado
-    assert T_H1 in r.text and T_VOLTAR in r.text
+    assert T_H1 in r.text and _voltar("baixar") in r.text
     _sem_listagem(r)
     [(_, repo)] = lst.chamadas
     assert fechados.count(id(repo)) == 1
@@ -556,7 +563,7 @@ def test_pagina_do_download(lst):
     assert _motivos(r) is None and T_VAZIO not in t and "Mostrando as primeiras" not in t
     assert K_USAVEIS not in t and "Texto enviado" not in t
     ordem = [T_H1, T_SUB, T_ROTULO, 'id="comando-equivalente"', '<div class="kpis ep-numeros">', K_PAGINAS, K_PARES,
-             K_CANDIDATOS, "Descartadas na seleção", '<table class="tabela">', "</table>", T_VOLTAR]
+             K_CANDIDATOS, "Descartadas na seleção", '<table class="tabela">', "</table>", _voltar("baixar")]
     posicoes = [t.find(x) for x in ordem]
     assert -1 not in posicoes and posicoes == sorted(posicoes), list(zip(ordem, posicoes))
 
@@ -580,7 +587,7 @@ def test_pagina_da_classificacao(lst):
     assert _tabela(t) == (CAB_CLASS, LINHAS_CLASS)
     for ausente in (K_PAGINAS, K_PARES, K_CANDIDATOS, "Descartadas na seleção", T_SEM_DESCARTE, "Tentativa anterior"):
         assert ausente not in t, ausente
-    ordem = [T_H1, T_SUB, T_ROTULO, 'id="comando-equivalente"', K_USAVEIS, '<table class="tabela">', T_VOLTAR]
+    ordem = [T_H1, T_SUB, T_ROTULO, 'id="comando-equivalente"', K_USAVEIS, '<table class="tabela">', _voltar("classificar")]
     posicoes = [t.find(x) for x in ordem]
     assert -1 not in posicoes and posicoes == sorted(posicoes), list(zip(ordem, posicoes))
 
@@ -615,7 +622,7 @@ def test_no_maximo_200_linhas(lst, n, mostradas, nota):
     assert linhas == [[str(i + 1), "PI", f"d{i + 1}.gov.br", "Nunca tentada"] for i in range(mostradas)]
     assert (K_PARES, str(n)) in _kpis(t)                                   # o número de pares é o da listagem inteira
     if nota:
-        assert t.count(nota) == 1 and t.index("</table>") < t.index(nota) < t.index(T_VOLTAR)
+        assert t.count(nota) == 1 and t.index("</table>") < t.index(nota) < t.index(_voltar("baixar"))
     else:
         assert "Mostrando as primeiras" not in t
 
@@ -640,7 +647,7 @@ def test_sem_itens(lst, comando, listagem, kpis):
     assert r.status_code == 200
     assert t.count(T_VAZIO) == 1 and "<table" not in t and "Mostrando as primeiras" not in t
     assert _kpis(t) == kpis and _comando(r) is not None
-    assert t.index(T_VAZIO) < t.index(T_VOLTAR)
+    assert t.index(T_VAZIO) < t.index(_voltar(comando))
 
 
 def test_sem_itens_com_usaveis_zero_mas_linhas_sem_texto(lst):

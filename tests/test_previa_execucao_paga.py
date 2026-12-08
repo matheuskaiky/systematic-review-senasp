@@ -211,7 +211,7 @@ def test_previa_academica_grava_o_pedido_e_mostra_o_codigo(previa, monkeypatch):
     assert _motivos(r) is None and T_NADA not in t
     ordem = ["<h1>Prévia da execução paga</h1>", 'id="comando-equivalente"', "Chamadas pagas no máximo",
              "Custo máximo desta execução", "Seu uso no mês", "Uso da pesquisa no mês", 'id="codigo-de-confirmacao"',
-             "Digite o código abaixo", 'action="/execucoes-pagas/confirmar"', 'href="/nova-execucao" class="botao secundario">Voltar']
+             "Digite o código abaixo", 'action="/execucoes-pagas/confirmar"', 'href="/nova-execucao?aba=busca&amp;tipo=academico" class="botao secundario">Voltar']
     posicoes = [r.text.find(x) for x in ordem]
     assert -1 not in posicoes and posicoes == sorted(posicoes), list(zip(ordem, posicoes))
     [(pid, uid, estado, argumentos, estimativa)] = _pedidos(previa.copia)
@@ -228,7 +228,7 @@ def test_previa_academica_grava_o_pedido_e_mostra_o_codigo(previa, monkeypatch):
                       '<button type="submit" class="botao">']
     assert re.search(r"<label>Código digitado\s*<input", f)
     assert re.search(r'<button type="submit" class="botao">Confirmar e executar</button>', f)
-    assert re.search(r'<p class="ep-acoes"><a href="/nova-execucao" class="botao secundario">Voltar à nova execução paga</a></p>',
+    assert re.search(r'<p class="ep-acoes"><a href="/nova-execucao\?aba=busca&amp;tipo=academico" class="botao secundario">Voltar à nova execução paga</a></p>',
                      r.text)
 
 

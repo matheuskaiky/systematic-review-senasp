@@ -351,6 +351,18 @@ TIPOS_BUSCA = (
 TIPOS_BUSCA_ESTADUAIS = ("busca-web", "pipeline-uf", "baixar", "classificar")
 
 
+def endereco_de_volta(cmd) -> str:
+    """Para onde o botão de volta leva: ao tipo de busca do comando, à aba Triagem, ou à página inicial (qualquer valor que
+    não seja texto, ou que não seja um comando conhecido)."""
+    if not isinstance(cmd, str):
+        return "/nova-execucao"
+    if cmd in {t for t, _, _ in TIPOS_BUSCA}:
+        return f"/nova-execucao?aba=busca&tipo={cmd}"
+    if cmd in ("triar-escopo", "indexar-embeddings"):
+        return "/nova-execucao?aba=triagem"
+    return "/nova-execucao"
+
+
 def _execucoes_desconhecidas(c, cmd, valores) -> list[str]:
     """Um motivo por execução de entrada (`--de`) que não está na lista da etapa, na ordem do formulário."""
     if cmd not in ("baixar", "classificar"):
@@ -360,7 +372,8 @@ def _execucoes_desconhecidas(c, cmd, valores) -> list[str]:
     return [f"--de: {d} não é uma execução concluída que sirva de entrada" for d in valores["de"] if d not in conhecidas]
 
 
-def _render_listagem(c, request: Request, *, status: int, motivos=(), cmd=None, argumentos=None, listagem=None):
+def _render_listagem(c, request: Request, *, status: int, motivos=(), cmd=None, argumentos=None, listagem=None,
+                     volta_cmd=None):
     linhas = listagem["itens"][:MAX_LINHAS_LISTAGEM] if listagem is not None else []
     return _sem_cache(
         c.pagina(
@@ -373,12 +386,13 @@ def _render_listagem(c, request: Request, *, status: int, motivos=(), cmd=None, 
             listagem=listagem,
             linhas=linhas,
             total_linhas=len(listagem["itens"]) if listagem is not None else 0,
+            volta=endereco_de_volta(volta_cmd),
         )
     )
 
 
 def _render_previa(c, request: Request, *, status: int, argumentos, previa, motivos, termos=None, conjunto_da_consulta=None,
-                   prompt_sha=None, prompt_versao=None):
+                   prompt_sha=None, prompt_versao=None, volta_cmd=None):
     teto_pesquisa = c.contexto.execucao_paga.teto_mensal_global_usd
     return _sem_cache(
         c.pagina(
@@ -403,6 +417,7 @@ def _render_previa(c, request: Request, *, status: int, argumentos, previa, moti
             max_tentativas=execucao_paga.MAX_TENTATIVAS_CODIGO,
             prompt_sha=prompt_sha,
             prompt_versao=prompt_versao,
+            volta=endereco_de_volta(volta_cmd),
         )
     )
 
@@ -513,6 +528,7 @@ def registrar(c) -> None:
 
     @c.app.post("/nova-execucao")
     async def execucao_paga_previa_view(request: Request):
+        cmd_volta = None
         if not c.contexto.tem_execucao_paga():
             return _sem_cache(c.erro(request, 404, "Página não encontrada", "O endereço não existe neste painel."))
 
@@ -527,15 +543,16 @@ def registrar(c) -> None:
                 aceita_triagem=c.contexto.opcoes_triagem is not None,
                 aceita_estadual=c.contexto.opcoes_estadual is not None,
             )
+            cmd_volta = cmd
             prompt_cfg = c.contexto.opcoes_triagem.config_prompt if cmd == "triar-escopo" else None
             texto = _prompt_do_formulario(form) if prompt_cfg is not None else None
         except ValueError as e:
             motivos = e.erros if isinstance(e, parametros_coleta.ErroParametrosColeta) else (str(e),)
-            return _render_previa(c, request, status=400, argumentos=None, previa=None, motivos=motivos)
+            return _render_previa(c, request, volta_cmd=cmd_volta, status=400, argumentos=None, previa=None, motivos=motivos)
 
         if "consultas_livres" in valores and "usar_consultas_livres" not in c.perms(request):
             return _render_previa(
-                c, request, status=403, argumentos=None, previa=None, motivos=(M_SEM_CONSULTAS_LIVRES,)
+                c, request, volta_cmd=cmd_volta, status=403, argumentos=None, previa=None, motivos=(M_SEM_CONSULTAS_LIVRES,)
             )
 
         termos_textos, conjunto_da_consulta, opcoes_busca, vigente = _vigente(c)
@@ -554,13 +571,15 @@ def registrar(c) -> None:
                 argumentos = parametros_coleta.comando_equivalente(cmd, valores, opcoes_busca)
         except ValueError as e:
             motivos = e.erros if isinstance(e, parametros_coleta.ErroParametrosColeta) else (str(e),)
-            return _render_previa(c, request, status=400, argumentos=None, previa=None, motivos=motivos)
+            return _render_previa(c, request, volta_cmd=cmd_volta, status=400, argumentos=None, previa=None, motivos=motivos)
+        if argumentos:
+            cmd_volta = argumentos[0]
         if cmd in ("pipeline-uf", "classificar") and "max_custo" not in valores:
-            return _render_previa(c, request, status=400, argumentos=None, previa=None,
+            return _render_previa(c, request, volta_cmd=cmd_volta, status=400, argumentos=None, previa=None,
                                   motivos=(M_MAX_CUSTO_OBRIGATORIO,))
         motivos_de = _execucoes_desconhecidas(c, cmd, valores)
         if motivos_de:
-            return _render_previa(c, request, status=400, argumentos=None, previa=None, motivos=tuple(motivos_de))
+            return _render_previa(c, request, volta_cmd=cmd_volta, status=400, argumentos=None, previa=None, motivos=tuple(motivos_de))
 
         usuario = request.state.usuario
         agora_dt = datetime.now(timezone.utc)
@@ -571,7 +590,7 @@ def registrar(c) -> None:
 
         if motivo is not None:
             return _render_previa(
-                c, request, status=403, argumentos=argumentos, previa=None, motivos=(motivo,),
+                c, request, volta_cmd=cmd_volta, status=403, argumentos=argumentos, previa=None, motivos=(motivo,),
                 termos=termos_textos, conjunto_da_consulta=conjunto_da_consulta,
             )
 
@@ -580,7 +599,7 @@ def registrar(c) -> None:
             try:
                 _, sha = PE.config_com_prompt(prompt_cfg, texto)
             except PE.ErroPrompt as e:
-                return _render_previa(c, request, status=400, argumentos=None, previa=None, motivos=(str(e),))
+                return _render_previa(c, request, volta_cmd=cmd_volta, status=400, argumentos=None, previa=None, motivos=(str(e),))
             if sha is not None:
                 argumentos = argumentos + ["--prompt", sha]
 
@@ -613,7 +632,7 @@ def registrar(c) -> None:
             repo.fechar()
 
         return _render_previa(
-            c, request, status=200, argumentos=argumentos, previa=previa, motivos=previa.motivos,
+            c, request, volta_cmd=cmd_volta, status=200, argumentos=argumentos, previa=previa, motivos=previa.motivos,
             termos=termos_textos, conjunto_da_consulta=conjunto_da_consulta,
             prompt_sha=prompt_sha, prompt_versao=prompt_versao,
         )
@@ -621,6 +640,7 @@ def registrar(c) -> None:
     @c.app.post("/nova-execucao/listagem")
     async def execucao_paga_listagem_view(request: Request):
         """Prévia sem custo de `baixar` e `classificar`: nada é gravado, nenhum pedido é criado e a concessão não é exigida."""
+        cmd_volta = None
         if not c.contexto.tem_execucao_paga() or c.contexto.listar_pedido is None:
             return _sem_cache(c.erro(request, 404, "Página não encontrada", "O endereço não existe neste painel."))
 
@@ -637,26 +657,29 @@ def registrar(c) -> None:
             )
         except ValueError as e:
             motivos = e.erros if isinstance(e, parametros_coleta.ErroParametrosColeta) else (str(e),)
-            return _render_listagem(c, request, status=400, motivos=motivos)
+            return _render_listagem(c, request, volta_cmd=cmd_volta, status=400, motivos=motivos)
+        cmd_volta = cmd
         if cmd not in ("baixar", "classificar"):
-            return _render_listagem(c, request, status=400, motivos=(M_FORMULARIO,))
+            return _render_listagem(c, request, volta_cmd=cmd_volta, status=400, motivos=(M_FORMULARIO,))
         try:
             argumentos = parametros_coleta.comando_estadual(cmd, valores, c.contexto.opcoes_estadual)
         except ValueError as e:
             motivos = e.erros if isinstance(e, parametros_coleta.ErroParametrosColeta) else (str(e),)
-            return _render_listagem(c, request, status=400, motivos=motivos)
+            return _render_listagem(c, request, volta_cmd=cmd_volta, status=400, motivos=motivos)
+        if argumentos:
+            cmd_volta = argumentos[0]
         motivos_de = _execucoes_desconhecidas(c, cmd, valores)
         if motivos_de:
-            return _render_listagem(c, request, status=400, motivos=tuple(motivos_de))
+            return _render_listagem(c, request, volta_cmd=cmd_volta, status=400, motivos=tuple(motivos_de))
 
         repo = c.novo_repositorio()
         try:
             listagem = c.contexto.listar_pedido(argumentos, repo)
         except ValueError as e:
-            return _render_listagem(c, request, status=400, motivos=(str(e),))
+            return _render_listagem(c, request, volta_cmd=cmd_volta, status=400, motivos=(str(e),))
         finally:
             repo.fechar()
-        return _render_listagem(c, request, status=200, cmd=cmd, argumentos=argumentos, listagem=listagem)
+        return _render_listagem(c, request, volta_cmd=cmd_volta, status=200, cmd=cmd, argumentos=argumentos, listagem=listagem)
 
     @c.app.post("/execucoes-pagas/confirmar")
     async def execucao_paga_confirmacao_view(request: Request):

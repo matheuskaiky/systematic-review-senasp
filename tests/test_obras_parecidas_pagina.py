@@ -15,7 +15,8 @@ from test_painel import demo  # noqa: F401
 MOD = "gemini-embedding-2"
 CHAVE = (MOD, 2)
 AGORA = "2026-12-04T00:00:00"
-T_SUB = "Artigos deste banco com título e resumo mais parecidos com os deste, pela semelhança entre os vetores do modelo de embeddings."
+T_SUB = ("Artigos deste banco com o resumo (ou, sem resumo, o título) mais parecido com o deste, pela semelhança entre os "
+         "vetores do modelo de embeddings.")
 T_SEM_CONFIG = "A busca por obras parecidas não está configurada neste painel."
 T_SEM_VETOR = "Este artigo ainda não foi indexado para a busca por obras parecidas."
 T_SEM_VETOR_TEC = "Indexe-o com python main.py indexar-embeddings."
@@ -52,6 +53,11 @@ def amb(demo, tmp_path):  # noqa: F811
     titulos = {i: repo.conn.execute("SELECT titulo FROM artigos WHERE artigo_id=?", (i,)).fetchone()[0] for i in ids}
     repo.conn.close()
     return {"cli": clis, "banco": banco, "ids": ids, "titulos": titulos}
+
+
+def _dica_parecidas():
+    from test_semelhanca_por_campo import LINHAS_PARECIDAS, _dica
+    return _dica(LINHAS_PARECIDAS)
 
 
 def _rota(aid):
@@ -100,10 +106,10 @@ def test_lista_em_ordem_de_semelhanca(amb):
     assert (f'<p class="trilha"><a href="/literatura/artigos">Literatura</a> › '
             f'<a href="/literatura/artigos/{a}">Artigo nº {a}</a> › Obras parecidas</p>') in h
     assert f'<p class="sub">{T_SUB}</p>' in h
-    itens = re.findall(r'<li><a href="/literatura/artigos/(\d+)">([^<]*)</a> <span class="selo">Semelhança ([0-9],[0-9]{2})</span></li>', h)
+    itens = re.findall(r'<li><a href="/literatura/artigos/(\d+)">([^<]*)</a> <span class="selo">Semelhança ([0-9]{1,3}%)</span></li>', h)
     assert [int(i) for i, _, _ in itens] == [d, b, c]
-    assert [s for _, _, s in itens] == ["0,98", "0,89", "0,00"]
-    assert '<ol class="obras-parecidas">' in h
+    assert [s for _, _, s in itens] == ["98%", "89%", "0%"]                    # cosseno x 100, sem casas decimais
+    assert _dica_parecidas() + '\n<ol class="obras-parecidas">' in h
 
 
 def test_titulo_do_artigo_no_cabecalho(amb):
@@ -168,8 +174,8 @@ def test_banco_ausente(amb):
 def test_formatacao_da_semelhanca(amb):
     a, b, c = amb["ids"][:3]
     _indexar(amb["banco"], {a: [1.0, 0.0], b: [-1.0, 0.0], c: [1.0, 0.0]})
-    itens = re.findall(r'Semelhança (-?[0-9],[0-9]{2})', amb["cli"]["Leitor"].get(_rota(a)).text)
-    assert itens == ["1,00", "-1,00"]
+    itens = re.findall(r'Semelhança (-?[0-9]{1,3}%)', amb["cli"]["Leitor"].get(_rota(a)).text)
+    assert itens == ["100%", "0%"]                                              # o negativo aparece como 0%
 
 
 # ======================= a chave dos vetores vem da configuração, pelo comando do painel =======================
@@ -318,7 +324,7 @@ def test_ordem_dos_blocos(amb):
     _indexar(amb["banco"], {a: [1.0, 0.0], b: [1.0, 0.5]})
     h = _corpo(amb["cli"]["Leitor"].get(_rota(a)).text)
     pos = [h.index(x) for x in ('class="trilha"', "<h1>Obras parecidas</h1>", 'class="obras-parecidas-alvo"', 'class="sub"',
-                                '<ol class="obras-parecidas">')]
+                                "O que é a semelhança?", '<ol class="obras-parecidas">')]
     assert pos == sorted(pos)
 
 

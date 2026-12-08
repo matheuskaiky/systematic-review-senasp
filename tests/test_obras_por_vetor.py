@@ -1,5 +1,6 @@
 """Leitura do painel: as obras mais próximas de um vetor dado (a frase de uma busca por sentido), pela mesma regra de
-"Obras parecidas": cosseno decrescente, empate pelo número do artigo, o vetor mais recente de cada artigo (RB48-06a, D221)."""
+"Obras parecidas": cosseno decrescente, empate pelo número do artigo; cada obra entra pela maior semelhança entre os seus
+campos (o vetor mais recente de cada campo)."""
 import math
 
 import pytest
@@ -13,7 +14,8 @@ def test_mais_proximas_primeiro(base):  # noqa: F811
     _, leitura = base
     r = leitura.obras_por_vetor([1.0, 0.0], MOD, 2, 3)
     assert [x["artigo_id"] for x in r] == [1, 2, 5]                               # o artigo 1 é igual ao vetor: entra
-    assert set(r[0]) == {"artigo_id", "titulo", "similaridade"} and r[0]["titulo"] == "Artigo 1"
+    assert list(r[0]) == ["artigo_id", "titulo", "similaridade", "campo", "notas"] and r[0]["titulo"] == "Artigo 1"
+    assert r[0]["campo"] == "ficha" and list(r[0]["notas"]) == ["ficha"]          # vetores antigos: campo ficha
     assert r[0]["similaridade"] == pytest.approx(1.0) and r[1]["similaridade"] == pytest.approx(1 / math.sqrt(1.01))
 
 
@@ -22,18 +24,18 @@ def test_todas_quando_k_passa_do_total(base):  # noqa: F811
     assert [x["artigo_id"] for x in leitura.obras_por_vetor([0.0, 1.0], MOD, 2, 50)] == [3, 2, 5, 1, 4]
 
 
-def test_mesma_regra_de_obras_parecidas(base, monkeypatch):  # noqa: F811
-    """A seleção usa `dominio.embeddings.vizinhos`, como Obras parecidas; nada de uma segunda regra."""
+def test_regra_do_dominio_por_campo(base, monkeypatch):  # noqa: F811
+    """A seleção usa `dominio.embeddings.vizinhos_por_campo` (a maior semelhança entre os campos de cada obra)."""
     _, leitura = base
     chamadas = []
-    original = E.vizinhos
+    original = E.vizinhos_por_campo
 
-    def espia(alvo_id, alvo, candidatos, k):
-        chamadas.append((alvo_id, tuple(alvo), k))
-        return original(alvo_id, alvo, candidatos, k)
-    monkeypatch.setattr(E, "vizinhos", espia)
+    def espia(alvo, candidatos, k):
+        chamadas.append((tuple(alvo), k))
+        return original(alvo, candidatos, k)
+    monkeypatch.setattr(E, "vizinhos_por_campo", espia)
     leitura.obras_por_vetor([1.0, 0.0], MOD, 2, 3)
-    assert chamadas == [(None, (1.0, 0.0), 3)]
+    assert chamadas == [((1.0, 0.0), 3)]
 
 
 @pytest.mark.parametrize("vetor", [None, "1,0", [1.0], [1.0, 0.0, 0.0], [1.0, float("nan")], [1.0, float("inf")],

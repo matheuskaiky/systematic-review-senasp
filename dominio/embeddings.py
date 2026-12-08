@@ -8,6 +8,7 @@ TOKENS_PREFIXO_POR_TEXTO = 8
 MAX_CARACTERES_TITULO = 500
 MAX_CARACTERES_TEXTO = 6000
 CAMPOS_DE_EMBEDDING = ("ficha", "titulo", "resumo", "trecho")
+ORDEM_DOS_CAMPOS = ("resumo", "trecho", "titulo", "ficha")
 
 
 def conferir_dimensao(dimensao):
@@ -134,5 +135,38 @@ def vizinhos(alvo_id, alvo, candidatos, k) -> list[tuple[int, float]]:
         sim = similaridade_cosseno(alvo, vetor)
         if sim is not None:
             pares.append((cid, sim))
+    pares.sort(key=lambda p: (-p[1], p[0]))
+    return pares[:k]
+
+
+def vetor_representativo(campos):
+    """Vetor de um artigo para comparar com outros: o do primeiro campo de `ORDEM_DOS_CAMPOS` que ele tem; `None` se não tiver."""
+    for campo in ORDEM_DOS_CAMPOS:
+        if campo in campos:
+            return campos[campo]
+    return None
+
+
+def vizinhos_por_campo(alvo, candidatos, k) -> list[tuple[int, float, str, dict]]:
+    """Seleciona até `k` artigos pelo melhor campo de cada um; devolve `(artigo_id, nota, campo, notas)` por cosseno decrescente."""
+    if isinstance(k, bool) or not isinstance(k, int) or not (1 <= k <= 50):
+        raise ValueError("k inválido")
+    pares = []
+    for cid, campos in candidatos:
+        presentes = [c for c in ORDEM_DOS_CAMPOS if c in campos]
+        if any(c != "ficha" for c in presentes):
+            presentes = [c for c in presentes if c != "ficha"]
+        if "resumo" in presentes:
+            presentes = [c for c in presentes if c != "trecho"]
+        notas = {}
+        for campo in presentes:
+            sim = similaridade_cosseno(alvo, campos[campo])
+            if sim is not None:
+                notas[campo] = sim
+        if not notas:
+            continue
+        nota = max(notas.values())
+        campo = next(c for c, valor in notas.items() if valor == nota)
+        pares.append((cid, nota, campo, notas))
     pares.sort(key=lambda p: (-p[1], p[0]))
     return pares[:k]

@@ -221,7 +221,7 @@ PRISMA_DO_MODELO = frozenset({"removidos por ferramenta automatica (triagem de e
 
 def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrator_pdf=None, executor=None, gerador_embeddings=None):
     # importado aqui: painel/rotas_extras importa painel.app (IdDoBanco) e um import no topo daria ciclo
-    from painel.rotas_extras.busca_literatura import itens_obras_parecidas
+    from painel.rotas_extras.busca_literatura import LINHAS_SEMELHANCA_PARECIDAS, itens_obras_parecidas
     if contexto.autenticacao and contas is None:
         raise ValueError("criar_app: contas é obrigatório com autenticação")
     if contexto.autenticacao:
@@ -1063,6 +1063,7 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
             titulo_alvo=titulo_alvo,
             chave=chave,
             itens=itens,
+            linhas_semelhanca=LINHAS_SEMELHANCA_PARECIDAS,
         )
 
     @app.get("/literatura/triagem", response_class=HTMLResponse)

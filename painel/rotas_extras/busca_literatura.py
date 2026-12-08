@@ -31,16 +31,56 @@ AJUDA_SENTIDO = ("A busca por sentido acha obras de assunto parecido mesmo sem a
                  "paga ao modelo de embeddings; a mesma frase de novo vem da memória e não conta no limite de {limite} por dia.")
 
 
+CORRESPONDEU = {
+    "titulo": "Correspondeu ao título",
+    "resumo": "Correspondeu ao resumo",
+    "trecho": "Correspondeu ao trecho do resultado de busca",
+    "ficha": "Correspondeu ao título e resumo (ou trecho) juntos",
+}
+ROTULO_DO_CAMPO = {
+    "titulo": "título",
+    "resumo": "resumo",
+    "trecho": "trecho do resultado de busca",
+    "ficha": "título e resumo (ou trecho) juntos",
+}
+LINHAS_SEMELHANCA_BUSCA = [
+    "Mede o quanto o sentido da sua busca se aproxima do título, do resumo ou do trecho de cada obra.",
+    "Cada texto vira uma lista de números (um vetor); a semelhança é o cosseno do ângulo entre os dois vetores.",
+    "O cosseno vai de −1 a 1; aqui aparece de 0% a 100%, e os raros valores negativos aparecem como 0%.",
+    "Quanto mais perto de 100%, mais próximo o sentido. Serve para comparar as obras desta lista; não é a chance de a obra "
+    "ser relevante.",
+    "“Correspondeu ao resumo” diz qual texto da obra ficou mais perto da busca; o valor do outro texto vem entre parênteses.",
+]
+LINHAS_SEMELHANCA_PARECIDAS = [
+    "Mede o quanto o sentido desta obra se aproxima do de cada obra da lista.",
+    LINHAS_SEMELHANCA_BUSCA[1], LINHAS_SEMELHANCA_BUSCA[2],
+    LINHAS_SEMELHANCA_BUSCA[3],
+]
+
+
+def semelhanca_em_pct(x):
+    """Semelhança (cosseno) em porcentagem com uma casa; valor negativo mostra 0%."""
+    return fmt.pct(max(0.0, x), 1)
+
+
 def itens_obras_parecidas(brutos):
-    """Itens de `obras_parecidas` e de `obras_por_vetor` para o template: título com a regra de sempre e semelhança com duas casas."""
-    return [
-        {
+    """Itens de `obras_parecidas` e de `obras_por_vetor` para o template: título com a regra de sempre, semelhança em
+    porcentagem, o campo que correspondeu (só na busca por sentido) e as outras semelhanças entre parênteses."""
+    itens = []
+    for item in brutos:
+        campo = item.get("campo")
+        notas = item.get("notas")
+        outras = ", ".join(
+            f"{ROTULO_DO_CAMPO[c]}: {semelhanca_em_pct(v)}" for c, v in (notas or {}).items() if c != campo
+        )
+        itens.append({
             "artigo_id": item["artigo_id"],
             "titulo": fmt.titulo_artigo((item.get("titulo") or "").strip()) or f"Artigo nº {item['artigo_id']}",
-            "similaridade": fmt.decimal(item["similaridade"], 2),
-        }
-        for item in brutos
-    ]
+            "similaridade": semelhanca_em_pct(item["similaridade"]),
+            "correspondeu": CORRESPONDEU[campo] if campo is not None else None,
+            "outras": outras or None,
+        })
+    return itens
 
 
 def _abas_visiveis(c, request):
@@ -56,6 +96,7 @@ def _campos(c, abas, sentido=False, **extra):
         "sem_gerador": c.gerador_embeddings is None,
         "ajuda_sentido": AJUDA_SENTIDO.format(limite=c.contexto.busca_sentido_limite),
         "alerta_sentido": None, "resultado_sentido": False, "obras_proximas": [], "vazio_sentido": None,
+        "linhas_semelhanca": LINHAS_SEMELHANCA_BUSCA,
         **extra,
     }
 

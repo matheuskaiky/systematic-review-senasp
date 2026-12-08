@@ -1439,7 +1439,7 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
         }
 
     def obras_parecidas(self, artigo_id, modelo, dimensao, k):
-        """Devolve até `k` artigos mais semelhantes a `artigo_id` pelo cosseno dos vetores mais recentes."""
+        """Devolve até `k` artigos mais semelhantes a `artigo_id`, pelo vetor representativo de cada um (resumo antes do título)."""
         if isinstance(k, bool) or not isinstance(k, int) or not (1 <= k <= 50):
             raise ValueError("k inválido")
         if isinstance(artigo_id, bool) or not isinstance(artigo_id, int) or not (1 <= artigo_id <= 9223372036854775807):
@@ -1451,15 +1451,14 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
 
         alvo = None
         candidatos = []
-        for aid, vec in self._vetores_recentes(modelo, dimensao):
-            if vec is None:
-                if aid == artigo_id:
-                    return None
+        for aid, campos in self._vetores_por_campo(modelo, dimensao).items():
+            vetor = E.vetor_representativo(campos)
+            if vetor is None:
                 continue
             if aid == artigo_id:
-                alvo = vec
+                alvo = vetor
             else:
-                candidatos.append((aid, vec))
+                candidatos.append((aid, vetor))
         if alvo is None:
             return None
 
@@ -1469,7 +1468,7 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
         return self._obras_de_pares(pares)
 
     def obras_por_vetor(self, vetor, modelo, dimensao, k):
-        """Devolve até `k` artigos mais semelhantes a um vetor dado (a busca por frase), com o mesmo ranking de `obras_parecidas`."""
+        """Devolve até `k` artigos mais semelhantes a um vetor dado (a busca por frase), cada um pelo melhor dos seus campos."""
         if isinstance(k, bool) or not isinstance(k, int) or not (1 <= k <= 50):
             raise ValueError("k inválido")
         if not E.modelo_embedding_valido(modelo):
@@ -1485,16 +1484,20 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
         if all(v == 0 for v in alvo):
             return None
         try:
-            recentes = self._vetores_recentes(modelo, dimensao)
+            por_artigo = self._vetores_por_campo(modelo, dimensao)
         except sqlite3.OperationalError as exc:
             if "no such table" in str(exc):
                 return []
             raise
-        candidatos = [(aid, vec) for aid, vec in recentes if vec is not None]
-        pares = E.vizinhos(None, alvo, candidatos, k)
+        candidatos = [(aid, campos) for aid, campos in por_artigo.items() if campos]
+        pares = E.vizinhos_por_campo(alvo, candidatos, k)
         if not pares:
             return []
-        return self._obras_de_pares(pares)
+        titulos = self._titulos([aid for aid, *_ in pares])
+        return [
+            {"artigo_id": aid, "titulo": titulos.get(aid, ""), "similaridade": nota, "campo": campo, "notas": notas}
+            for aid, nota, campo, notas in pares
+        ]
 
     def tem_indice_semantico(self, modelo, dimensao) -> bool:
         """Indica se há algum vetor gravado para `modelo` e `dimensao`; banco sem a tabela `embeddings` responde `False`."""
@@ -1505,32 +1508,35 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
                 return False
             raise
 
-    def _vetores_recentes(self, modelo, dimensao):
-        """Lista de `(artigo_id, vetor)` com o vetor mais recente de cada artigo; vetor que `vetor_gravado` recusa vem como None."""
+    def _vetores_por_campo(self, modelo, dimensao):
+        """Dict `{artigo_id: {campo: vetor}}` com o vetor mais recente de cada campo; vetor que `vetor_gravado` recusa fica de fora, sem voltar a um anterior."""
         rows = self._consulta(
-            "SELECT artigo_id, vetor FROM embeddings "
+            "SELECT artigo_id, campo, vetor FROM embeddings "
             "WHERE embedding_id IN ("
-            "  SELECT MAX(embedding_id) FROM embeddings WHERE modelo = ? AND dimensao = ? GROUP BY artigo_id"
+            "  SELECT MAX(embedding_id) FROM embeddings WHERE modelo = ? AND dimensao = ? GROUP BY artigo_id, campo"
             ")",
             (modelo, dimensao),
         )
-        saida = []
+        saida = {}
         for row in rows:
+            campos = saida.setdefault(row["artigo_id"], {})
             try:
-                vec = E.vetor_gravado(row["vetor"], dimensao)
+                campos[row["campo"]] = E.vetor_gravado(row["vetor"], dimensao)
             except ValueError:
-                vec = None
-            saida.append((row["artigo_id"], vec))
+                pass
         return saida
 
-    def _obras_de_pares(self, pares):
-        """Transforma `[(artigo_id, similaridade)]` em dicts com o título, numa só consulta."""
-        ids = [aid for aid, _ in pares]
+    def _titulos(self, ids):
+        """Títulos dos `ids` numa só consulta: `{artigo_id: titulo}`."""
         marcas = ", ".join("?" for _ in ids)
-        titulos = {
+        return {
             r["artigo_id"]: r["titulo"]
             for r in self._consulta(f"SELECT artigo_id, titulo FROM artigos WHERE artigo_id IN ({marcas})", tuple(ids))
         }
+
+    def _obras_de_pares(self, pares):
+        """Transforma `[(artigo_id, similaridade)]` em dicts com o título, numa só consulta."""
+        titulos = self._titulos([aid for aid, _ in pares])
         return [
             {"artigo_id": aid, "titulo": titulos.get(aid, ""), "similaridade": sim}
             for aid, sim in pares

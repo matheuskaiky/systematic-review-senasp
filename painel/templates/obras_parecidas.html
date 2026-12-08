@@ -4,7 +4,7 @@
 <p class="trilha"><a href="/literatura/artigos">Literatura</a> › <a href="/literatura/artigos/{{ artigo_id }}">Artigo nº {{ artigo_id }}</a> › Obras parecidas</p>
 <h1>Obras parecidas</h1>
 <p class="obras-parecidas-alvo">{{ titulo_alvo }}</p>
-<p class="sub">Artigos deste banco com título e resumo mais parecidos com os deste, pela semelhança entre os vetores do modelo de embeddings.</p>
+<p class="sub">Artigos deste banco com o resumo (ou, sem resumo, o título) mais parecido com o deste, pela semelhança entre os vetores do modelo de embeddings.</p>
 {% if chave is none %}
 <p class="explica">A busca por obras parecidas não está configurada neste painel.</p>
 {% elif itens is none %}
@@ -12,6 +12,7 @@
 {% elif not itens %}
 <p class="explica">Nenhum outro artigo indexado é parecido com este.</p>
 {% else %}
+<p class="sub">{{ dicas.html_dica("O que é a semelhança?", linhas_semelhanca, "Semelhança") }}</p>
 <ol class="obras-parecidas">{% for item in itens %}<li><a href="/literatura/artigos/{{ item.artigo_id }}">{{ item.titulo }}</a> <span class="selo">Semelhança {{ item.similaridade }}</span></li>{% endfor %}</ol>
 {% endif %}
 {% endblock %}

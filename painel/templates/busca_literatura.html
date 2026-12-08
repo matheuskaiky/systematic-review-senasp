@@ -24,7 +24,8 @@
 {% if resultado_sentido %}
 <h2>Obras mais próximas</h2>
 {% if vazio_sentido %}<p class="vazio">{{ vazio_sentido }}</p>
-{% else %}<ol class="obras-parecidas">{% for item in obras_proximas %}<li><a href="/literatura/artigos/{{ item.artigo_id }}">{{ item.titulo }}</a> <span class="selo">Semelhança {{ item.similaridade }}</span></li>{% endfor %}</ol>
+{% else %}{% if obras_proximas %}<p class="sub">{{ dicas.html_dica("O que é a semelhança?", linhas_semelhanca, "Semelhança") }}</p>
+{% endif %}<ol class="obras-parecidas">{% for item in obras_proximas %}<li><a href="/literatura/artigos/{{ item.artigo_id }}">{{ item.titulo }}</a> <span class="selo">Semelhança {{ item.similaridade }}</span>{% if item.correspondeu %} <small>{{ item.correspondeu }}{% if item.outras %} ({{ item.outras }}){% endif %}</small>{% endif %}</li>{% endfor %}</ol>
 {% endif %}
 {% endif %}
 {% endif %}

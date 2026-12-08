@@ -5,7 +5,7 @@
   {% if bl.subtitulo %}<p class="an-subtitulo">{{ bl.subtitulo }}</p>{% endif %}
   {% if bl.aviso %}{% if bl.aviso_nivel == "atencao" %}<p class="aviso aviso-forte" role="status">{{ bl.aviso }}</p>{% elif bl.aviso_nivel == "nota" %}<p class="an-nota">{{ bl.aviso }}</p>{% else %}<p class="aviso" role="status">{{ bl.aviso }}</p>{% endif %}{% endif %}
   {% if bl.cartoes %}{{ pr.cartoes(bl.cartoes) }}{% endif %}
-  {% if bl.grafico %}<figure class="grafico-figura"><figcaption>{{ bl.titulo }}</figcaption><div class="tabela-rolavel"><div class="an-grafico">{{ bl.grafico }}</div></div></figure>{% endif %}
+  {% if bl.grafico %}<figure class="grafico-figura"><figcaption>{{ bl.titulo }}</figcaption><div class="tabela-rolavel"><div class="an-grafico">{{ bl.grafico }}</div></div></figure>{% endif %}{% if bl.legenda %}<ul class="legenda-codigos" aria-label="Conjuntos de consultas">{% for k, v in bl.legenda %}<li><span class="legenda-codigo">{{ k }}</span> {{ v }}</li>{% endfor %}</ul>{% endif %}
   {% if bl.selo %}<p><span class="selo {{ bl.selo.classe }}">{{ bl.selo.rotulo }}</span> {{ bl.selo.texto }}</p>{% endif %}
   {% for t in bl.texto %}{% if not (bl.selo and t == bl.selo.texto) %}<p>{{ t }}</p>{% endif %}{% endfor %}
   {% if bl.motivos %}<ul class="an-motivos" aria-label="Motivos de bloqueio pelo robots.txt">{% for m in bl.motivos %}

@@ -32,15 +32,15 @@ def _tec(chave):
 
 
 def _bloco(id_, titulo, grafico=None, subtitulo="", texto=(), selo=None, aviso=None, pares=(), tabela=None, link=None, motivos=(),
-           aviso_nivel="info"):
+           aviso_nivel="info", legenda=()):
     """`grafico` ja e HTML seguro vindo de `graficos_analises` (por isso Markup). `texto` = paragrafos simples (escapados).
     `motivos` = [{"chave": "bloqueado_por_robots" | "robots_inacessivel", "n": int}]: as razoes de bloqueio pelo robots.txt, mostradas
-    com selo proprio (cor, glifo e texto; ver `rotulos.MOTIVOS_DOWNLOAD`)."""
+    com selo proprio (cor, glifo e texto; ver `rotulos.MOTIVOS_DOWNLOAD`). `legenda` = pares (código, texto) explicando os códigos do gráfico."""
     if aviso_nivel not in ("atencao", "info", "nota"):
         raise ValueError(f"nível de aviso desconhecido: {aviso_nivel}")
     return {"id": id_, "titulo": titulo, "subtitulo": subtitulo, "grafico": Markup(grafico) if grafico else None,
             "texto": [t for t in texto if t], "selo": selo, "aviso": aviso, "aviso_nivel": aviso_nivel,
-            "pares": list(pares), "tabela": tabela, "link": link, "motivos": list(motivos)}
+            "pares": list(pares), "tabela": tabela, "link": link, "motivos": list(motivos), "legenda": list(legenda)}
 
 
 def _pct(parte, total):

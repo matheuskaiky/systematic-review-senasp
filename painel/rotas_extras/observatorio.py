@@ -161,6 +161,8 @@ def registrar(c):
             return f"/observatorio/obras?{q}" if q else "/observatorio/obras"
 
         textos_consultas = tuple(c.contexto.consultas_literatura.values())
+        legenda = observatorio_blocos.legenda_conjuntos(dados["nomes"], c.contexto.conjunto_da_consulta,
+                                                        c.contexto.consultas_literatura)
         blocos_lista = (
             observatorio_blocos.blocos(
                 filtros["perspectiva"],
@@ -173,6 +175,7 @@ def registrar(c):
                 textos_consultas,
                 dados["rotulo_universo"],
                 _href,
+                legenda=legenda,
             )
             if total > 0
             else []

@@ -4,7 +4,22 @@ from painel import analises_blocos_vies as bv, formatacao as fmt, graficos_anali
 from painel.analises_blocos import _bloco
 
 
-def _bloco_matriz(filtradas, nomes, recortes_vies, subtitulo, n, href):
+def legenda_conjuntos(nomes, conjunto_da_consulta, consultas) -> list[tuple[str, str]]:
+    """Um par (nome do conjunto, texto) por nome, na ordem dos nomes. O texto junta as consultas do conjunto, na ordem de
+    `conjunto_da_consulta`: "id · texto" quando a consulta tem texto (depois do strip), só o id quando não tem."""
+    saida = []
+    for nome in nomes:
+        partes = []
+        for id_, conjunto in conjunto_da_consulta.items():
+            if conjunto != nome:
+                continue
+            texto = consultas.get(id_)
+            partes.append(f"{id_} · {texto.strip()}" if isinstance(texto, str) and texto.strip() else id_)
+        saida.append((nome, "; ".join(partes) if partes else "nenhuma consulta cadastrada"))
+    return saida
+
+
+def _bloco_matriz(filtradas, nomes, recortes_vies, subtitulo, n, href, legenda=()):
     m = OV.matriz(filtradas, nomes, tuple(recortes_vies))
     titulo = f"Origem da busca × ângulo predominante: {bv._obras_pl(n)}"
     cols = [{"chave": k, "rotulo": recortes_vies[k]} for k in recortes_vies] + [
@@ -44,10 +59,10 @@ def _bloco_matriz(filtradas, nomes, recortes_vies, subtitulo, n, href):
         "cabecalho": ["Origem"] + [c["rotulo"] for c in cols] + ["Total de obras"],
         "linhas": linhas_tabela,
     }
-    return _bloco("obs-matriz", titulo, grafico=grafico, subtitulo=subtitulo, texto=textos, tabela=tabela)
+    return _bloco("obs-matriz", titulo, grafico=grafico, subtitulo=subtitulo, texto=textos, tabela=tabela, legenda=legenda)
 
 
-def _bloco_combinacoes(id_, filtradas, nomes, subtitulo, n, href):
+def _bloco_combinacoes(id_, filtradas, nomes, subtitulo, n, href, legenda=()):
     titulo = f"Obras por combinação exata dos conjuntos: {bv._obras_pl(n)}"
     dados_brutos = OV.por_combinacao(filtradas, nomes)
     dados_comb = [(rotulo, count) for _, rotulo, count in dados_brutos]
@@ -62,7 +77,7 @@ def _bloco_combinacoes(id_, filtradas, nomes, subtitulo, n, href):
         "cabecalho": ["Combinação", "Obras"],
         "linhas": [[r, fmt.numero(c)] for r, c in dados_comb],
     }
-    return _bloco(id_, titulo, grafico=grafico, subtitulo=subtitulo, texto=texto, tabela=tabela)
+    return _bloco(id_, titulo, grafico=grafico, subtitulo=subtitulo, texto=texto, tabela=tabela, legenda=legenda)
 
 
 def _bloco_identidade(filtradas, ambiguas, subtitulo, href):
@@ -120,7 +135,7 @@ def _bloco_grupos(filtradas, subtitulo):
     return _bloco("obs-vies-grupos", titulo, grafico=grafico, subtitulo=subtitulo, tabela=tabela)
 
 
-def _bloco_origem(id_, filtradas, nomes, subtitulo, href):
+def _bloco_origem(id_, filtradas, nomes, subtitulo, href, legenda=()):
     titulo = "Obras por combinação exata dos conjuntos"
     dados_brutos = OV.por_combinacao(filtradas, nomes)
     dados_origem = [(rotulo, count) for _, rotulo, count in dados_brutos]
@@ -132,7 +147,7 @@ def _bloco_origem(id_, filtradas, nomes, subtitulo, href):
         "cabecalho": ["Combinação", "Obras"],
         "linhas": [[r, fmt.numero(c)] for r, c in dados_origem],
     }
-    return _bloco(id_, titulo, grafico=grafico, subtitulo=subtitulo, tabela=tabela)
+    return _bloco(id_, titulo, grafico=grafico, subtitulo=subtitulo, tabela=tabela, legenda=legenda)
 
 
 def _bloco_vies_indisponivel(subtitulo):
@@ -178,14 +193,14 @@ def _bloco_tec_indisponivel(subtitulo):
     return _bloco("obs-tec-indisponivel", titulo, subtitulo=subtitulo, texto=textos)
 
 
-def blocos(perspectiva, filtradas, ambiguas, filtros, nomes, recortes_vies, eixos, textos_das_consultas, universo, href):
-    """Devolve a lista de blocos para a perspectiva informada."""
+def blocos(perspectiva, filtradas, ambiguas, filtros, nomes, recortes_vies, eixos, textos_das_consultas, universo, href, legenda=()):
+    """Devolve a lista de blocos para a perspectiva informada. `legenda` vai só para os quatro blocos de combinação."""
     n = len(filtradas)
     subtitulo = f"por obra · universo: {bv._obras_pl(n)}, {universo.lower()}"
     if perspectiva == "integrada":
         return [
-            _bloco_matriz(filtradas, nomes, recortes_vies, subtitulo, n, href),
-            _bloco_combinacoes("obs-combinacoes", filtradas, nomes, subtitulo, n, href),
+            _bloco_matriz(filtradas, nomes, recortes_vies, subtitulo, n, href, legenda),
+            _bloco_combinacoes("obs-combinacoes", filtradas, nomes, subtitulo, n, href, legenda),
             _bloco_identidade(filtradas, ambiguas, subtitulo, href),
         ]
     if perspectiva == "vies":
@@ -193,14 +208,14 @@ def blocos(perspectiva, filtradas, ambiguas, filtros, nomes, recortes_vies, eixo
             _bloco_vies_total(subtitulo, n, href),
             _bloco_eixos("obs-vies-eixos", filtradas, eixos, subtitulo, href),
             _bloco_grupos(filtradas, subtitulo),
-            _bloco_origem("obs-vies-origem", filtradas, nomes, subtitulo, href),
+            _bloco_origem("obs-vies-origem", filtradas, nomes, subtitulo, href, legenda),
             _bloco_vies_indisponivel(subtitulo),
         ]
     if perspectiva == "tecnologias":
         return [
             _bloco_tec_total(subtitulo, n, href),
             _bloco_eixos("obs-tec-eixos", filtradas, eixos, subtitulo, href),
-            _bloco_origem("obs-tec-origem", filtradas, nomes, subtitulo, href),
+            _bloco_origem("obs-tec-origem", filtradas, nomes, subtitulo, href, legenda),
             _bloco_tec_topicos(filtradas, textos_das_consultas, subtitulo),
             _bloco_tec_indisponivel(subtitulo),
         ]

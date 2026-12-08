@@ -868,7 +868,7 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
             return sem_banco(request)
         s = literatura_secoes.montar(leitura, contexto.termos)
         return pagina(request, "literatura.html", d=s["d"], grafico_anos=s["grafico_anos"], calor=s["calor"],
-                      tri=leitura.contagem_triagem(), rel=leitura.contagem_relevancia())
+                      legenda_termos=s["legenda_termos"], tri=leitura.contagem_triagem(), rel=leitura.contagem_relevancia())
 
     @app.get("/literatura/catalogo.xlsx")
     def catalogo_xlsx(request: Request, modelo: str = ""):

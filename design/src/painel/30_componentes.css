@@ -438,3 +438,8 @@ details.vg-definicoes > dl > dt:first-child { margin-top: 0; }
 :where(details[open]) > :where(summary:not(.botao))::before { content: "\25BE"; }
 html.icones-ok :where(details) > :where(summary:not(.botao))::before { content: %ic(caret-right)%; font-family: var(--fonte-icones); }
 html.icones-ok :where(details[open]) > :where(summary:not(.botao))::before { content: %ic(caret-down)%; }
+
+/* legenda dos códigos dos gráficos (UX-65): lista fixa logo abaixo do gráfico */
+.legenda-codigos { list-style: none; margin: var(--esp-3) 0 0; padding: 0; columns: 18rem; column-gap: var(--esp-5); font-size: var(--fs-sm); color: var(--texto-suave); }
+.legenda-codigos li { break-inside: avoid; padding: .15rem 0; overflow-wrap: anywhere; }
+.legenda-codigo { display: inline-block; min-width: 3.2em; font-weight: 600; color: var(--texto); font-variant-numeric: tabular-nums; }

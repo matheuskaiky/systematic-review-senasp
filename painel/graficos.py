@@ -99,6 +99,14 @@ def colunas(itens, titulo, descricao, rotulo_x="", rotulo_y=""):
     return "".join(partes)
 
 
+def _texto_da_dica(dicas, codigo) -> str:
+    """Texto do código para o título da célula: só um texto não vazio depois do strip conta."""
+    if not isinstance(dicas, dict):
+        return ""
+    texto = dicas.get(codigo)
+    return texto.strip() if isinstance(texto, str) else ""
+
+
 def mapa_de_calor(rotulos, valores, titulo, descricao, dicas=None):
     """Matriz simetrica de contagens. `valores` = {(a, b): n} com a != b; a diagonal usa {(a, a): n}. Cinco niveis de cor por classe."""
     if not rotulos:
@@ -121,9 +129,14 @@ def mapa_de_calor(rotulos, valores, titulo, descricao, dicas=None):
             else:
                 nivel = 0 if v == 0 else min(1 + int(4 * (v - 1) / max(maximo - 1, 1)), 4) if maximo > 1 else 4
                 classe = f"calor-{nivel}"
-            dica = f"{a} × {b}: {v}" if i != j else f"{a}: {v} artigos"
-            if dicas and i == j and a in dicas:
-                dica += f" ({dicas[a]})"
+            plural = "artigo" if v == 1 else "artigos"
+            texto_a, texto_b = _texto_da_dica(dicas, a), _texto_da_dica(dicas, b)
+            if i == j:
+                dica = f"{a}: {v} {plural}" + (f" ({texto_a})" if texto_a else "")
+            elif texto_a and texto_b:
+                dica = f"{a} × {b}: {v} {plural} em comum ({texto_a} × {texto_b})"
+            else:
+                dica = f"{a} × {b}: {v}"
             partes.append(f'<rect class="{classe}" x="{margem + j * lado}" y="{margem + i * lado}" width="{lado - 1}" height="{lado - 1}"><title>{escape(dica)}</title></rect>')
     partes.append("</svg>")
     return "".join(partes)

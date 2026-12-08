@@ -9,9 +9,9 @@
   {% else %}{% if ver_detalhes_tecnicos %}<p class="vazio">Nenhuma busca manual importada. Veja <code>python main.py manual-modelo{{ ctx.banco|sufixo_banco }}</code>.</p>{% else %}<p class="vazio">Nenhuma busca manual importada.</p>{% endif %}{% endif %}</section>
 </div>
 <section class="cartao"><h2>Termos em comum</h2>
-  <p class="sub">Quanto mais escura a célula, mais artigos os dois termos encontraram juntos. A diagonal mostra o total de cada termo. Passe o mouse para ver o termo.</p>
+  <p class="sub">Quanto mais escura a célula, mais artigos os dois termos encontraram juntos. A diagonal mostra o total de cada termo. Os códigos dos termos estão explicados abaixo do gráfico; passe o mouse numa célula para ver os dois termos.</p>
   <figure class="grafico-figura"><figcaption>Artigos em comum entre termos</figcaption><div class="tabela-rolavel">{{ calor|safe }}</div></figure>
-  <ul class="legenda"><li><span class="amostra calor-diag"></span> total do termo</li><li><span class="amostra calor-1"></span> poucos <span class="amostra calor-4"></span> muitos artigos em comum</li></ul></section>
+  <ul class="legenda"><li><span class="amostra calor-diag"></span> total do termo</li><li><span class="amostra calor-1"></span> poucos <span class="amostra calor-4"></span> muitos artigos em comum</li></ul>{% if legenda_termos %}<ul class="legenda-codigos" aria-label="Termos do gráfico">{% for item in legenda_termos %}<li><span class="legenda-codigo">{{ item.codigo }}</span> {{ item.texto }}</li>{% endfor %}</ul>{% endif %}</section>
 {# protege triagem e registros de revisão #}{% if d.n_artigos and ctx.modelos_referencias and pode_seguir("/literatura/catalogo.xlsx") %}
 <section class="cartao" aria-labelledby="catalogo-titulo"><h2 id="catalogo-titulo">Catálogo de referências</h2>
   <p>Os artigos do relatório que nem o modelo nem a triagem humana excluíram, com categoria, eixo, prioridade, status de leitura e notas. O modelo padrão traz uma aba por categoria; o do projeto acrescenta eixo, citações, termos e as decisões. O que for preenchido na primeira aba (Todas as Referencias, ou Referencias no modelo do projeto) {% if ver_detalhes_tecnicos %}volta com <code>python main.py leitura-importar{{ ctx.banco|sufixo_banco }}</code>{% else %}volta ao sistema por importação feita por quem opera a coleta{% endif %}; as outras abas são só para leitura.</p>

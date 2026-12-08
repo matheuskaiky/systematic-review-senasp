@@ -8,7 +8,7 @@ from markupsafe import Markup
 from adaptadores.leitura_termos_cobertura import LeituraTermosCobertura
 from painel import analises_blocos_cobertura as B
 
-CHAVES_BLOCO = {"id", "titulo", "subtitulo", "grafico", "texto", "selo", "aviso", "pares", "tabela", "link", "motivos", "aviso_nivel"}   # `motivos` entrou na Etapa 2 do front-end; `aviso_nivel`, nos avisos em niveis
+CHAVES_BLOCO = {"id", "titulo", "subtitulo", "grafico", "texto", "selo", "aviso", "pares", "tabela", "link", "motivos", "aviso_nivel", "legenda"}   # `motivos` entrou na Etapa 2 do front-end; `aviso_nivel`, nos avisos em niveis; `legenda`, na legenda dos códigos dos gráficos
 
 
 class Falso(LeituraTermosCobertura):

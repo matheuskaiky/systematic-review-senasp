@@ -207,14 +207,15 @@ class LeituraAnalises:
                 "tem_dados_humanos": any(l["n_verificados"] for l in linhas), "por_tecnologia": linhas}
 
     # ---------- 3. fornecedores ----------
-    def analise_fornecedores(self, limite=30):
+    def analise_fornecedores(self, limite=None):
         """Concentracao de fornecedores. Chave de agrupamento: espacos colapsados e caixa dobrada (nome mostrado: a grafia mais
         frequente). Fornecedor vazio entra em `n_nao_informado`, a parte. Achados descartados pela pessoa ficam de fora.
 
         Devolve {n_achados, n_informado, n_nao_informado, n_fornecedores, n_verificados, tem_dados_humanos, share_top3 (fracao
         dos achados com fornecedor informado nos 3 maiores, ou None), top: [{fornecedor, chave, n_achados, n_ufs, ufs,
-        n_tecnologias, por_tecnologia, pct_do_informado}], por_uf: [{uf, fornecedor, n}] (so os do top)}."""
-        limite = min(max(int(limite), 1), 200)
+        n_tecnologias, por_tecnologia, pct_do_informado}], por_uf: [{uf, fornecedor, n}] (so os do top)}. `limite` None (padrão)
+        traz todas as empresas; um número corta em `min(max(limite, 1), 200)`."""
+        limite = None if limite is None else min(max(int(limite), 1), 200)
         linhas = self._ler("""SELECT uf, tecnologia, fornecedor, COALESCE(verificado, 0) AS verificado FROM r_achados
                               WHERE NOT (verificado = 1 AND status_final = 'descartado')""")
         grupos, formas, n_nao, n_verif = {}, defaultdict(Counter), 0, 0
@@ -234,7 +235,7 @@ class LeituraAnalises:
         top = [{"fornecedor": sorted(formas[k].items(), key=lambda kv: (-kv[1], kv[0]))[0][0], "chave": k, "n_achados": g["n"],
                 "n_ufs": len(g["ufs"]), "ufs": sorted(g["ufs"]), "n_tecnologias": len(g["tecnologias"]),
                 "por_tecnologia": dict(sorted(g["tecnologias"].items(), key=lambda kv: (-kv[1], kv[0]))),
-                "pct_do_informado": _pct(g["n"], n_inf)} for k, g in ordem[:limite]]
+                "pct_do_informado": _pct(g["n"], n_inf)} for k, g in (ordem if limite is None else ordem[:limite])]
         por_uf = [{"uf": uf, "fornecedor": t["fornecedor"], "n": n}
                   for t, (k, g) in zip(top, ordem) for uf, n in sorted(g["ufs"].items(), key=lambda kv: (-kv[1], kv[0]))]
         return {"n_achados": len(linhas), "n_informado": n_inf, "n_nao_informado": n_nao, "n_fornecedores": len(grupos),

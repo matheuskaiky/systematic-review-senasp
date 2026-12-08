@@ -7,7 +7,7 @@ CONSULTAS_EXPORTACAO = {
     "Custos": "SELECT * FROM v_custos",
     "Falhas": "SELECT * FROM v_falhas",
     "Descartes": "SELECT * FROM v_descartes",
-    "Dominios": "SELECT * FROM v_dominios LIMIT 300",
+    "Dominios": "SELECT * FROM v_dominios",
     "Busca_web": "SELECT * FROM v_metricas_busca_web",
     "Achados": "SELECT * FROM v_achados_revisao",
     "Resumo_UF_bruto": "SELECT * FROM v_resumo_uf",

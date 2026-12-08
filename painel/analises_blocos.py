@@ -210,7 +210,8 @@ def bloco_lgpd(d):
 
 
 def bloco_fornecedores(d):
-    top = (d.get("top") or [])[:10]
+    todas = d.get("top") or []
+    top = todas[:10]
     informado = d.get("n_informado") or 0
     itens = [{"rotulo": x["fornecedor"], "total": informado, "parte": x["n_achados"],
               "href": _href("/achados", q=x["fornecedor"])} for x in top]
@@ -222,12 +223,23 @@ def bloco_fornecedores(d):
     titulo = f"As 3 maiores empresas aparecem em {_pct(share or 0, 1)} dos achados com fornecedor informado"
     graf = g.barras_proporcao(itens, titulo, "Participação de cada empresa entre os achados com fornecedor informado",
                               rotulo_parte="Achados da empresa", rotulo_resto="Demais empresas")
-    return _bloco("fornecedores", titulo, graf, f"{fmt.numero(informado)} achados com fornecedor; {fmt.numero(d.get('n_nao_informado'))} sem",
+    n = d.get("n_fornecedores")
+    if not isinstance(n, int) or isinstance(n, bool):
+        n = len(todas)
+    nao = fmt.numero(d.get("n_nao_informado"))
+    if n > 10:
+        subtitulo = (f"{fmt.numero(informado)} achados com fornecedor, de {fmt.numero(n)} empresas; {nao} sem. "
+                     "O gráfico mostra as 10 com mais achados; a tabela, todas.")
+    elif n == 1:
+        subtitulo = f"{fmt.numero(informado)} achados com fornecedor, de 1 empresa; {nao} sem"
+    else:
+        subtitulo = f"{fmt.numero(informado)} achados com fornecedor, de {fmt.numero(n)} empresas; {nao} sem"
+    return _bloco("fornecedores", titulo, graf, subtitulo,
                   ["Concentração calculada só sobre os achados em que a página nomeia a empresa."],
                   aviso=None if d.get("tem_dados_humanos") else AVISO_NAO_VERIFICADO, aviso_nivel="atencao",
                   tabela={"cabecalho": ["Empresa", "Achados", "UFs", "Tecnologias"],
                           "linhas": [[x["fornecedor"], fmt.numero(x["n_achados"]), fmt.numero(x["n_ufs"]),
-                                      fmt.numero(x["n_tecnologias"])] for x in top]})
+                                      fmt.numero(x["n_tecnologias"])] for x in todas]})
 
 
 # ---------------------------------------------------------------- busca

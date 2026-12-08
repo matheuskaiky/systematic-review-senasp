@@ -7,6 +7,7 @@ TOKENS_PREFIXO_POR_TEXTO = 8
 # TODO(verificar): limite de tokens de entrada por texto do gemini-embedding-2 na documentação oficial
 MAX_CARACTERES_TITULO = 500
 MAX_CARACTERES_TEXTO = 6000
+CAMPOS_DE_EMBEDDING = ("ficha", "titulo", "resumo", "trecho")
 
 
 def conferir_dimensao(dimensao):
@@ -16,28 +17,32 @@ def conferir_dimensao(dimensao):
     return dimensao
 
 
-def texto_do_artigo(artigo: dict) -> tuple[str, str]:
-    """Extrai `(titulo, texto)` normalizados e truncados aos limites por texto."""
+def textos_por_campo(artigo: dict) -> list[tuple[str, str]]:
+    """Devolve `(campo, texto)` do artigo: sempre o título e, se houver, um resumo (ou trecho da busca) diferente dele."""
     bruto_titulo = artigo.get("titulo")
     if not isinstance(bruto_titulo, str) or bruto_titulo.strip() == "":
         raise ValueError("artigo sem título")
     titulo = bruto_titulo.strip()[:MAX_CARACTERES_TITULO]
-    for campo in ("resumo", "snippet"):
-        candidato = artigo.get(campo)
+    textos = [("titulo", titulo)]
+    for campo, chave in (("resumo", "resumo"), ("trecho", "snippet")):
+        candidato = artigo.get(chave)
         if isinstance(candidato, str) and candidato.strip() != "":
-            return titulo, candidato.strip()[:MAX_CARACTERES_TEXTO]
-    return titulo, titulo
+            texto = candidato.strip()[:MAX_CARACTERES_TEXTO]
+            if texto != titulo:
+                textos.append((campo, texto))
+            break
+    return textos
 
 
-def sha256_do_texto(titulo: str, texto: str) -> str:
-    """Devolve o hash SHA-256 hexadecimal do par `(titulo, texto)` serializado em JSON."""
-    return hashlib.sha256(json.dumps([titulo, texto], ensure_ascii=False).encode("utf-8")).hexdigest()
+def sha256_do_campo(campo: str, texto: str) -> str:
+    """Devolve o hash SHA-256 hexadecimal do texto de um campo, serializado em JSON com o nome do campo."""
+    return hashlib.sha256(json.dumps({"campo": campo, "texto": texto}, ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
 def tokens_estimados(entradas, caracteres_por_token) -> int:
-    """Estima o total de tokens das entradas `(titulo, texto)` incluindo o prefixo por texto."""
+    """Estima o total de tokens das entradas `(titulo, texto)` incluindo o prefixo por texto; título ausente conta zero."""
     return sum(
-        math.ceil((len(titulo) + len(texto)) / caracteres_por_token) + TOKENS_PREFIXO_POR_TEXTO
+        math.ceil((len(titulo or "") + len(texto)) / caracteres_por_token) + TOKENS_PREFIXO_POR_TEXTO
         for titulo, texto in entradas
     )
 

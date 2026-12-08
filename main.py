@@ -1299,7 +1299,7 @@ def _preco_embeddings():
 
 
 def indexar_embeddings(a, fab):
-    """Gera os vetores de embeddings (título e resumo) dos artigos selecionados, com teto de custo obrigatório."""
+    """Gera um vetor por campo (título, resumo ou trecho da busca) dos artigos selecionados, com teto de custo obrigatório."""
     if isinstance(a.lote, bool) or not isinstance(a.lote, int) or not (1 <= a.lote <= 100):
         raise SystemExit(f"--lote deve estar entre 1 e 100 (recebido: {a.lote}).")
     if not a.estimar and a.limite is None and a.ids is None:
@@ -1318,13 +1318,14 @@ def indexar_embeddings(a, fab):
     with _com_trava_de_coleta(repo):
         artigos = repo.artigos_para_embeddings(a.limite, a.ids)
         pendentes, resumo = embeddings_app.selecionar(repo, gerador, artigos)
-        pares = [(p["titulo"], p["texto"]) for p in pendentes]
+        pares = [(None, p["texto"]) for p in pendentes]
         tokens = DE.tokens_estimados(pares, TE.CARACTERES_POR_TOKEN)
         custo = DE.custo_estimado_usd(tokens, preco)
         print(
-            f"Artigos selecionados: {resumo['selecionados']} | já indexados com {gerador.modelo} "
-            f"({gerador.dimensao} dimensões): {resumo['ja_indexados']} | sem título: {resumo['sem_titulo']} | "
-            f"a indexar: {resumo['a_indexar']}"
+            f"Artigos selecionados: {resumo['selecionados']} | sem título: {resumo['sem_titulo']} | "
+            f"textos já indexados com {gerador.modelo} ({gerador.dimensao} dimensões): {resumo['ja_indexados']} | "
+            f"textos a indexar: {resumo['a_indexar']} (títulos: {resumo['a_indexar_titulo']}, "
+            f"resumos: {resumo['a_indexar_resumo']}, trechos da busca: {resumo['a_indexar_trecho']})"
         )
         print(
             f"Chamadas: {math.ceil(resumo['a_indexar'] / a.lote)} (lote de {a.lote}) | "
@@ -1372,12 +1373,12 @@ def indexar_embeddings(a, fab):
                 max_falhas_por_lote=embeddings_app.MAX_FALHAS_POR_LOTE,
             )
             print(
-                f"Execução {run_id}: {res['artigos_gravados']} artigos indexados em {res['chamadas']} chamadas "
+                f"Execução {run_id}: {res['textos_gravados']} textos indexados em {res['chamadas']} chamadas "
                 f"({res['lotes_falhos']} lotes com falha) | custo US$ {res['custo_usd']:.4f} (teto US$ {a.max_custo:.2f})"
             )
             if res["parou_por_custo"]:
                 print(
-                    "PARADA pelo teto de custo antes de terminar; os artigos restantes seguem sem vetor "
+                    "PARADA pelo teto de custo antes de terminar; os textos restantes seguem sem vetor "
                     "(ver metricas_run)."
                 )
         except KeyboardInterrupt:
@@ -1388,7 +1389,7 @@ def indexar_embeddings(a, fab):
             status = "interrompida"
             logging.warning(
                 "Parada pela cota diária da API de embeddings. Rode de novo o mesmo comando depois que a cota "
-                "renovar: os artigos já indexados são pulados."
+                "renovar: os textos já indexados são pulados."
             )
         except SystemExit:
             repo.desfazer()
@@ -2176,11 +2177,11 @@ def construir_parser():
     s.add_argument("--pausa", type=_pausa_nao_negativa, default=1.0, help="pausa em segundos após cada artigo com chamada (padrão 1.0)")
     s.add_argument("--simulado", action="store_true")
 
-    s = sub.add_parser("indexar-embeddings", help="gera os vetores de embeddings (título e resumo) dos artigos que ainda não os têm com o modelo configurado")
+    s = sub.add_parser("indexar-embeddings", help="gera vetores de embeddings separados do título e do resumo (ou do trecho da busca) dos artigos que ainda não os têm com o modelo configurado")
     g = s.add_mutually_exclusive_group()
     g.add_argument("--limite", type=_limite, help="máximo de artigos nesta execução")
     g.add_argument("--ids", type=_ids, help="IDs de artigos separados por vírgula")
-    s.add_argument("--estimar", action="store_true", help="mostra artigos, chamadas e custo, sem nenhuma chamada e sem gravar nada")
+    s.add_argument("--estimar", action="store_true", help="mostra artigos, textos, chamadas e custo, sem nenhuma chamada e sem gravar nada")
     s.add_argument("--lote", type=int, default=100, help="textos por chamada, de 1 a 100 (padrão 100)")
     s.add_argument("--max-custo", type=_max_custo_positivo, help="teto de custo em US$ (obrigatório, salvo com --estimar)")
     s.add_argument("--pausa", type=_pausa_nao_negativa, default=1.0, help="pausa em segundos após cada chamada (padrão 1.0)")

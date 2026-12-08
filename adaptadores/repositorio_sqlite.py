@@ -315,6 +315,7 @@ _COLUNAS_NOVAS = {
     "triagem_escopo": {"tipo_fonte": "TEXT", "pais_escopo": "TEXT", "topicos": "TEXT", "eixo": "TEXT", "recorte": "TEXT"},
     "termos_temporarios": {"promovido_para": "TEXT", "dispensado_em": "TEXT", "dispensado_por": "TEXT"},
     "pedidos_execucao_paga": {"versao_cadastro": "TEXT"},
+    "embeddings": {"campo": "TEXT NOT NULL DEFAULT 'ficha' CHECK (campo IN ('ficha', 'titulo', 'resumo', 'trecho'))"},
 }
 
 
@@ -1944,8 +1945,8 @@ class RepositorioSQLite:
             return False
         return True
 
-    def salvar_embedding(self, artigo_id, modelo, dimensao, texto_sha256, vetor, chamada_id, agora):
-        """Salva o vetor de embedding de um artigo, preservando a primeira gravação."""
+    def salvar_embedding(self, artigo_id, modelo, dimensao, texto_sha256, vetor, chamada_id, agora, campo="ficha"):
+        """Salva o vetor de embedding de um texto (campo) de um artigo, preservando a primeira gravação da chave."""
         max_id = 9223372036854775807
         if isinstance(artigo_id, bool) or not isinstance(artigo_id, int) or not (1 <= artigo_id <= max_id):
             raise ValueError(f"artigo inexistente: {artigo_id!r}")
@@ -1969,16 +1970,18 @@ class RepositorioSQLite:
                 raise ValueError(f"chamada inválida: {chamada_id!r}")
             if not self._agora_embedding_valida(agora):
                 raise ValueError("data inválida")
+            if not isinstance(campo, str) or campo not in DE.CAMPOS_DE_EMBEDDING:
+                raise ValueError("campo inválido")
 
             vetor_json = json.dumps(floats, separators=(",", ":"))
             if not em_transacao and not self.conn.in_transaction:
                 self.conn.execute("BEGIN IMMEDIATE")
             cur = self.conn.execute(
                 """INSERT INTO embeddings
-                   (artigo_id, modelo, dimensao, texto_sha256, vetor, chamada_id, criado_em)
-                   VALUES (?, ?, ?, ?, ?, ?, ?)
+                   (artigo_id, modelo, dimensao, texto_sha256, vetor, chamada_id, criado_em, campo)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                    ON CONFLICT (artigo_id, modelo, dimensao, texto_sha256) DO NOTHING""",
-                (artigo_id, modelo, dimensao, texto_sha256, vetor_json, chamada_id, agora),
+                (artigo_id, modelo, dimensao, texto_sha256, vetor_json, chamada_id, agora, campo),
             )
             inserido = cur.rowcount == 1
             if not em_transacao:

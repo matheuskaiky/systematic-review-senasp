@@ -1439,6 +1439,7 @@ CREATE TABLE IF NOT EXISTS embeddings (
     vetor        TEXT NOT NULL,
     chamada_id   INTEGER,
     criado_em    TEXT NOT NULL,
+    campo TEXT NOT NULL DEFAULT 'ficha' CHECK (campo IN ('ficha', 'titulo', 'resumo', 'trecho')),
     UNIQUE (artigo_id, modelo, dimensao, texto_sha256)
 );
 

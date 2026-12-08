@@ -642,7 +642,7 @@ def _espiar_indexacao(monkeypatch, pid, vistos):
 
 
 @pytest.mark.parametrize("argumentos, chamadas", [
-    ([IDX, "--banco", "vies", "--limite", "3", "--lote", "1", "--max-custo", "0.5"], 2),
+    ([IDX, "--banco", "vies", "--limite", "3", "--lote", "1", "--max-custo", "0.5"], 4),   # 4 textos: título e trecho de 1 e 2
     ([IDX, "--banco", "vies", "--ids", "2,1,3", "--lote", "100", "--max-custo", "0.5"], 1),
 ], ids=["limite", "ids"])
 def test_pedido_de_ponta_a_ponta_indexa_e_liga_a_execucao(banco_vies, monkeypatch, argumentos, chamadas):
@@ -659,8 +659,9 @@ def test_pedido_de_ponta_a_ponta_indexa_e_liga_a_execucao(banco_vies, monkeypatc
     assert (estado, run_pedido) == ("concluido", run) and fim is not None
     assert n == chamadas and custo == pytest.approx(soma) and custo == 0.0      # o simulado custa zero
     assert hist[-1] == ("em_execucao", "concluido", None)
-    assert _consultar(banco_vies, "SELECT artigo_id, modelo, dimensao FROM embeddings ORDER BY artigo_id") == [
-        (1, "simulado", 768), (2, "simulado", 768)]
+    assert _consultar(banco_vies, "SELECT artigo_id, campo, modelo, dimensao FROM embeddings ORDER BY embedding_id") == [
+        (1, "titulo", "simulado", 768), (1, "trecho", "simulado", 768), (2, "titulo", "simulado", 768),
+        (2, "trecho", "simulado", 768)]
 
 
 @pytest.mark.parametrize("preco", [None, 10 ** 400], ids=["None", "10**400"])   # 10**400 não cabe num float

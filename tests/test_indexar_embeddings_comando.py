@@ -147,17 +147,19 @@ def test_estimar_nao_chama_nem_grava(cli, monkeypatch, capsys):
     chamadas = []
     monkeypatch.setattr(main.embeddings_app, "indexar", lambda *a, **k: chamadas.append(1))
     _rodar(monkeypatch, "--simulado", "--estimar")
-    tokens = DE.tokens_estimados([("Policiamento preditivo", "Trecho um"), ("Reconhecimento facial", "Resumo dois")], 3.4)
+    tokens = DE.tokens_estimados([(None, "Policiamento preditivo"), (None, "Trecho um"), (None, "Reconhecimento facial"),
+                                  (None, "Resumo dois")], 3.4)
     custo = DE.custo_estimado_usd(tokens, S.OPCOES["gemini_embeddings"]["preco_entrada_por_m"])
     assert _linhas(capsys) == [
-        "Artigos selecionados: 3 | já indexados com simulado (768 dimensões): 0 | sem título: 1 | a indexar: 2",
+        "Artigos selecionados: 3 | sem título: 1 | textos já indexados com simulado (768 dimensões): 0 | textos a indexar: 4 "
+        "(títulos: 2, resumos: 1, trechos da busca: 1)",
         f"Chamadas: 1 (lote de 100) | tokens estimados: {tokens} | custo estimado: US$ {custo:.4f}",
         L_TOKENS, L_NADA_FEITO]
     assert chamadas == [] and _execucoes() == [] and _banco("SELECT COUNT(*) FROM embeddings") == [(0,)]
 
 
 @pytest.mark.parametrize("args, sel, chamadas", [(["--limite", "1"], 1, 1), (["--ids", "2,3"], 2, 1),
-                                                 (["--lote", "1"], 3, 2)])
+                                                 (["--lote", "1"], 3, 4), (["--lote", "3"], 3, 2)])   # 4 textos
 def test_estimar_respeita_a_selecao_e_o_lote(cli, monkeypatch, capsys, args, sel, chamadas):
     _rodar(monkeypatch, "--simulado", "--estimar", *args)
     linhas = _linhas(capsys)
@@ -172,16 +174,18 @@ def test_simulado_de_ponta_a_ponta(cli, monkeypatch, capsys):
     linhas = _linhas(capsys)
     (run_id, comando, status, h, cfg), = _execucoes()
     assert (comando, status) == ("indexar-embeddings [simulado]", "concluida")
-    assert linhas[0] == "Artigos selecionados: 2 | já indexados com simulado (768 dimensões): 0 | sem título: 0 | a indexar: 2"
+    assert linhas[0] == ("Artigos selecionados: 2 | sem título: 0 | textos já indexados com simulado (768 dimensões): 0 | "
+                         "textos a indexar: 4 (títulos: 2, resumos: 1, trechos da busca: 1)")
     assert linhas[1].startswith("Chamadas: 1 (lote de 100) | tokens estimados: ")
     assert linhas[2] == L_TOKENS
-    assert linhas[3] == (f"Execução {run_id}: 2 artigos indexados em 1 chamadas (0 lotes com falha) | custo US$ 0.0000 "
+    assert linhas[3] == (f"Execução {run_id}: 4 textos indexados em 1 chamadas (0 lotes com falha) | custo US$ 0.0000 "
                          "(teto US$ 1.00)")
     assert L_NADA_FEITO not in linhas
-    assert _banco("SELECT artigo_id, modelo, dimensao FROM embeddings ORDER BY artigo_id") == [(1, "simulado", 768),
-                                                                                             (2, "simulado", 768)]
+    assert _banco("SELECT artigo_id, campo, modelo, dimensao FROM embeddings ORDER BY embedding_id") == [
+        (1, "titulo", "simulado", 768), (1, "trecho", "simulado", 768), (2, "titulo", "simulado", 768),
+        (2, "resumo", "simulado", 768)]
     assert _banco("SELECT provedor, etapa, alvo_tipo, alvo_id FROM chamadas WHERE run_id = ?", run_id) == [
-        ("simulado", "embeddings_artigos", "lote", "artigos:2:1")]
+        ("simulado", "embeddings_artigos", "lote", "textos:4:1")]
     conteudo = json.loads(cfg)
     assert conteudo["embeddings"] == {"modelo": "simulado", "dimensao": 768, "lote": 100}
     assert h == hashlib.sha256(json.dumps(conteudo, sort_keys=True, ensure_ascii=False, default=str).encode()).hexdigest()[:12]
@@ -194,7 +198,8 @@ def test_repetir_o_comando_nao_abre_execucao(cli, monkeypatch, capsys):
     capsys.readouterr()
     _rodar(monkeypatch, "--simulado", "--limite", "2", "--max-custo", "1")
     linhas = _linhas(capsys)
-    assert linhas[0] == "Artigos selecionados: 2 | já indexados com simulado (768 dimensões): 2 | sem título: 0 | a indexar: 0"
+    assert linhas[0] == ("Artigos selecionados: 2 | sem título: 0 | textos já indexados com simulado (768 dimensões): 4 | "
+                         "textos a indexar: 0 (títulos: 0, resumos: 0, trechos da busca: 0)")
     assert linhas[-1] == M_NADA and len(_execucoes()) == 1
 
 
@@ -202,12 +207,13 @@ def test_parametros_passados_a_etapa(cli, monkeypatch):
     import main
     vistos = []
     monkeypatch.setattr(main.embeddings_app, "indexar", lambda *a, **k: vistos.append((a, k)) or {
-        "lotes": 1, "chamadas": 1, "artigos_gravados": 1, "lotes_falhos": 0, "desistencias": 0, "parou_por_custo": False,
+        "lotes": 1, "chamadas": 1, "textos_gravados": 1, "lotes_falhos": 0, "desistencias": 0, "parou_por_custo": False,
         "custo_usd": 0.0})
     _rodar(monkeypatch, "--simulado", "--ids", "2", "--max-custo", "0.5", "--lote", "7", "--pausa", "2.5")
     (a, k), = vistos
     repo, bruto, gerador, run_id, pendentes, lote, teto, preco, cpt = a
-    assert [p["artigo_id"] for p in pendentes] == [2] and (lote, teto, cpt) == (7, 0.5, 3.4)
+    assert [(p["artigo_id"], p["campo"]) for p in pendentes] == [(2, "titulo"), (2, "resumo")]
+    assert (lote, teto, cpt) == (7, 0.5, 3.4)
     assert preco == S.OPCOES["gemini_embeddings"]["preco_entrada_por_m"] and gerador.modelo == "simulado"
     assert k["pausa"] == 0.0                                    # simulado nunca espera
     assert set(k) == {"segredos", "pausa", "max_falhas_por_lote"} and k["max_falhas_por_lote"] == 3
@@ -221,7 +227,7 @@ def test_comando_real_usa_a_pausa_pedida(cli, monkeypatch):
         nome, modelo, dimensao = "gemini_embeddings", "gemini-embedding-2", 768
     monkeypatch.setattr(composicao.Fabrica, "embeddings", property(lambda self: G()))
     monkeypatch.setattr(main.embeddings_app, "indexar", lambda *a, **k: vistos.append(k) or {
-        "lotes": 1, "chamadas": 1, "artigos_gravados": 1, "lotes_falhos": 0, "desistencias": 0, "parou_por_custo": False,
+        "lotes": 1, "chamadas": 1, "textos_gravados": 1, "lotes_falhos": 0, "desistencias": 0, "parou_por_custo": False,
         "custo_usd": 0.0})
     r = RepositorioSQLite(S.OPCOES["sqlite"]["caminho"])
     r._inserir("artigos", artigo_id=1, chave_dedup="k1", titulo="Título")
@@ -242,7 +248,7 @@ def test_roda_dentro_da_trava_de_coleta(cli, monkeypatch):
         eventos.append("sai")
     monkeypatch.setattr(main, "_com_trava_de_coleta", trava)
     monkeypatch.setattr(main.embeddings_app, "indexar", lambda *a, **k: eventos.append("indexa") or {
-        "lotes": 1, "chamadas": 1, "artigos_gravados": 1, "lotes_falhos": 0, "desistencias": 0, "parou_por_custo": False,
+        "lotes": 1, "chamadas": 1, "textos_gravados": 1, "lotes_falhos": 0, "desistencias": 0, "parou_por_custo": False,
         "custo_usd": 0.0})
     _rodar(monkeypatch, "--simulado", "--limite", "1", "--max-custo", "1")
     assert eventos == ["entra", "indexa", "sai"]
@@ -251,14 +257,14 @@ def test_roda_dentro_da_trava_de_coleta(cli, monkeypatch):
 def test_parada_pelo_teto_e_avisada(cli, monkeypatch, capsys):
     import main
     monkeypatch.setattr(main.embeddings_app, "indexar", lambda *a, **k: {
-        "lotes": 2, "chamadas": 1, "artigos_gravados": 1, "lotes_falhos": 0, "desistencias": 0, "parou_por_custo": True,
+        "lotes": 2, "chamadas": 1, "textos_gravados": 1, "lotes_falhos": 0, "desistencias": 0, "parou_por_custo": True,
         "custo_usd": 0.12345})
     _rodar(monkeypatch, "--simulado", "--limite", "2", "--max-custo", "0.2")
     linhas = _linhas(capsys)
     run_id = _execucoes()[0][0]
-    assert linhas[-2:] == [f"Execução {run_id}: 1 artigos indexados em 1 chamadas (0 lotes com falha) | custo US$ 0.1235 "
+    assert linhas[-2:] == [f"Execução {run_id}: 1 textos indexados em 1 chamadas (0 lotes com falha) | custo US$ 0.1235 "
                            "(teto US$ 0.20)",
-                           "PARADA pelo teto de custo antes de terminar; os artigos restantes seguem sem vetor (ver metricas_run)."]
+                           "PARADA pelo teto de custo antes de terminar; os textos restantes seguem sem vetor (ver metricas_run)."]
 
 
 # ---------------------------------------------------------------- interrupção, falha e cota
@@ -298,14 +304,14 @@ def test_cota_diaria_marca_interrompida_e_avisa_sem_retomar(cli, monkeypatch, ca
     monkeypatch.setattr(main, "_avisar_cota_diaria", lambda *a: avisos.append(a))
 
     def cota(*a, **k):
-        raise CotaDiariaEsgotada("simulado", "Os artigos do lote afetado seguem sem vetor.", 60)
+        raise CotaDiariaEsgotada("simulado", "Os textos do lote afetado seguem sem vetor.", 60)
     monkeypatch.setattr(main.embeddings_app, "indexar", cota)
     _rodar(monkeypatch, "--simulado", "--limite", "1", "--max-custo", "1")
     run_id, _, status, _, _ = _execucoes()[0]
     assert status == "interrompida" and avisos == []           # o aviso comum manda usar --retomar, que este comando não tem
     texto = _registro(capsys)
     assert ("| WARNING | Parada pela cota diária da API de embeddings. Rode de novo o mesmo comando depois que a cota "
-            "renovar: os artigos já indexados são pulados.") in texto
+            "renovar: os textos já indexados são pulados.") in texto
     assert "--retomar" not in texto
 
 
@@ -317,11 +323,11 @@ def _ajuda(*args):
 
 
 def test_ajuda_do_comando():
-    assert ("indexar-embeddings gera os vetores de embeddings (título e resumo) dos artigos que ainda não os têm com o modelo "
-            "configurado") in _ajuda()
+    assert ("indexar-embeddings gera vetores de embeddings separados do título e do resumo (ou do trecho da busca) dos "
+            "artigos que ainda não os têm com o modelo configurado") in _ajuda()
     texto = _ajuda("indexar-embeddings")
     for trecho in ("--limite LIMITE máximo de artigos nesta execução", "--ids IDS IDs de artigos separados por vírgula",
-                   "--estimar mostra artigos, chamadas e custo, sem nenhuma chamada e sem gravar nada",
+                   "--estimar mostra artigos, textos, chamadas e custo, sem nenhuma chamada e sem gravar nada",
                    "--lote LOTE textos por chamada, de 1 a 100 (padrão 100)",
                    "--max-custo MAX_CUSTO teto de custo em US$ (obrigatório, salvo com --estimar)",
                    "--pausa PAUSA pausa em segundos após cada chamada (padrão 1.0)"):

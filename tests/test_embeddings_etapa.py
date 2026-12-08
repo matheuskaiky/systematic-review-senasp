@@ -1,5 +1,5 @@
-"""Indexação dos artigos por embeddings: o texto de cada artigo (título e resumo, ou o trecho da busca, ou só o título), a
-impressão do texto que vira a chave do vetor, a estimativa de tokens e custo, a leitura dos artigos com o resumo das fontes de
+"""Indexação dos artigos por embeddings: os textos de cada artigo, um por campo (o título; e o resumo, ou o trecho da busca
+quando não há resumo), a impressão de cada texto com o seu campo, que vira a chave do vetor, a estimativa de tokens e custo, a leitura dos artigos com o resumo das fontes de
 metadados, e a etapa em lotes (uma chamada por lote, chamada gravada como nas outras etapas, teto de custo antes de cada
 chamada, cota diária, falhas e desistência)."""
 import hashlib
@@ -18,25 +18,38 @@ from dominio.servicos import hash_chave
 
 REQ = "2026-12-03T12:00:00+00:00"
 H = lambda t, x: hashlib.sha256(json.dumps([t, x], ensure_ascii=False).encode("utf-8")).hexdigest()  # noqa: E731
+# impressão de um texto com o seu campo: um objeto JSON, que nunca coincide com a lista [título, texto] dos vetores antigos
+S = lambda c, x: hashlib.sha256(json.dumps({"campo": c, "texto": x}, ensure_ascii=False).encode("utf-8")).hexdigest()  # noqa: E731
 
 
-# ---------------------------------------------------------------- domínio: texto do artigo
+# ---------------------------------------------------------------- domínio: textos por campo
 @pytest.mark.parametrize("artigo, esperado", [
-    ({"titulo": "T", "resumo": "R", "snippet": "S"}, ("T", "R")),
-    ({"titulo": "T", "resumo": None, "snippet": "S"}, ("T", "S")),
-    ({"titulo": "T", "resumo": "", "snippet": "S"}, ("T", "S")),
-    ({"titulo": "T", "resumo": "  \n ", "snippet": "S"}, ("T", "S")),
-    ({"titulo": "T", "resumo": 5, "snippet": "S"}, ("T", "S")),
-    ({"titulo": "T", "resumo": None, "snippet": None}, ("T", "T")),
-    ({"titulo": "T", "resumo": None, "snippet": "   "}, ("T", "T")),
-    ({"titulo": "T", "resumo": None, "snippet": ["S"]}, ("T", "T")),
-    ({"titulo": "T"}, ("T", "T")),
-    ({"titulo": "  T \n", "resumo": "\t R  ", "snippet": "S"}, ("T", "R")),
-    ({"titulo": "  T \n", "snippet": " S "}, ("T", "S")),
-    ({"titulo": "  T \n"}, ("T", "T")),
+    ({"titulo": "T", "resumo": "R", "snippet": "S"}, [("titulo", "T"), ("resumo", "R")]),
+    ({"titulo": "T", "resumo": None, "snippet": "S"}, [("titulo", "T"), ("trecho", "S")]),
+    ({"titulo": "T", "resumo": "", "snippet": "S"}, [("titulo", "T"), ("trecho", "S")]),
+    ({"titulo": "T", "resumo": "  \n ", "snippet": "S"}, [("titulo", "T"), ("trecho", "S")]),
+    ({"titulo": "T", "resumo": 5, "snippet": "S"}, [("titulo", "T"), ("trecho", "S")]),
+    ({"titulo": "T", "resumo": b"R", "snippet": "S"}, [("titulo", "T"), ("trecho", "S")]),
+    ({"titulo": "T", "resumo": ["R"], "snippet": {"a": 1}}, [("titulo", "T")]),
+    ({"titulo": "T", "resumo": None, "snippet": None}, [("titulo", "T")]),
+    ({"titulo": "T", "resumo": None, "snippet": "   "}, [("titulo", "T")]),
+    ({"titulo": "T", "resumo": None, "snippet": ["S"]}, [("titulo", "T")]),
+    ({"titulo": "T"}, [("titulo", "T")]),
+    ({"titulo": "  T \n", "resumo": "\t R  ", "snippet": "S"}, [("titulo", "T"), ("resumo", "R")]),
+    ({"titulo": "  T \n", "snippet": " S "}, [("titulo", "T"), ("trecho", "S")]),
+    ({"titulo": "  T \n"}, [("titulo", "T")]),
+    # o segundo texto igual ao título (depois do strip e do corte) não vira outro vetor
+    ({"titulo": "T", "snippet": " T "}, [("titulo", "T")]),
+    ({"titulo": " T", "resumo": "T\n", "snippet": "S"}, [("titulo", "T")]),            # resumo igual: não cai para o trecho
+    ({"titulo": "T", "snippet": "t"}, [("titulo", "T"), ("trecho", "t")]),             # comparação exata, sem caixa
+    ({"titulo": "A\u00e7\u00e3o", "snippet": "A\u00e7\u00e3o"}, [("titulo", "A\u00e7\u00e3o")]),
+    ({"titulo": "A\u00e7\u00e3o", "snippet": "Ac\u0327a\u0303o"},                    # formas Unicode diferentes (NFC e NFD)
+     [("titulo", "A\u00e7\u00e3o"), ("trecho", "Ac\u0327a\u0303o")]),
+    ({"titulo": "a" * 600, "snippet": "a" * 500}, [("titulo", "a" * 500)]),
+    ({"titulo": "a" * 600, "snippet": "a" * 600}, [("titulo", "a" * 500), ("trecho", "a" * 600)]),
 ])
-def test_texto_do_artigo(artigo, esperado):
-    assert DE.texto_do_artigo(artigo) == esperado
+def test_textos_por_campo(artigo, esperado):
+    assert DE.textos_por_campo(artigo) == esperado
 
 
 def test_tetos_de_tamanho():
@@ -44,34 +57,50 @@ def test_tetos_de_tamanho():
 
 
 @pytest.mark.parametrize("artigo, esperado", [
-    ({"titulo": "a" * 600, "resumo": "R"}, ("a" * 500, "R")),
-    ({"titulo": "T", "resumo": "b" * 7000}, ("T", "b" * 6000)),
-    ({"titulo": "T", "resumo": " " + "b" * 6000 + " c"}, ("T", "b" * 6000)),
-    ({"titulo": "a" * 600}, ("a" * 500, "a" * 500)),
-    ({"titulo": "a" * 500, "resumo": "b" * 6000}, ("a" * 500, "b" * 6000)),
-    ({"titulo": "  " + "a" * 499 + " x", "snippet": "S"}, ("a" * 499 + " ", "S")),
+    ({"titulo": "a" * 600, "resumo": "R"}, [("titulo", "a" * 500), ("resumo", "R")]),
+    ({"titulo": "T", "resumo": "b" * 7000}, [("titulo", "T"), ("resumo", "b" * 6000)]),
+    ({"titulo": "T", "resumo": " " + "b" * 6000 + " c"}, [("titulo", "T"), ("resumo", "b" * 6000)]),
+    ({"titulo": "a" * 600}, [("titulo", "a" * 500)]),
+    ({"titulo": "a" * 500, "resumo": "b" * 6000}, [("titulo", "a" * 500), ("resumo", "b" * 6000)]),
+    ({"titulo": "  " + "a" * 499 + " x", "snippet": "S"}, [("titulo", "a" * 499 + " "), ("trecho", "S")]),
+    ({"titulo": "T", "snippet": "c" * 6001}, [("titulo", "T"), ("trecho", "c" * 6000)]),
 ])
 def test_texto_cortado_depois_do_strip(artigo, esperado):
-    assert DE.texto_do_artigo(artigo) == esperado
+    assert DE.textos_por_campo(artigo) == esperado
 
 
 @pytest.mark.parametrize("artigo", [{"titulo": ""}, {"titulo": "   "}, {"titulo": None}, {"titulo": 7}, {"titulo": ["T"]},
-                                    {}, {"titulo": " \n", "resumo": "R", "snippet": "S"}])
+                                    {"titulo": b"T"}, {}, {"titulo": " \n", "resumo": "R", "snippet": "S"}])
 def test_artigo_sem_titulo(artigo):
     with pytest.raises(ValueError) as e:
-        DE.texto_do_artigo(artigo)
+        DE.textos_por_campo(artigo)
     assert str(e.value) == "artigo sem título"
 
 
-@pytest.mark.parametrize("titulo, texto", [("T", "R"), ("Ação policial", "Resumo com acentuação"), ("a", "b"), ("T", "T")])
-def test_sha256_do_texto(titulo, texto):
-    assert DE.sha256_do_texto(titulo, texto) == H(titulo, texto)
+def test_campos_conhecidos():
+    assert DE.CAMPOS_DE_EMBEDDING == ("ficha", "titulo", "resumo", "trecho")
 
 
-@pytest.mark.parametrize("a, b", [(("a b", "c"), ("a", "b c")), (("ab", "c"), ("a", "bc")), (("T", "R"), ("R", "T")),
-                                  (("Ação", "x"), ("Ação", "x")), (("T", "R"), ("T", "R "))])
-def test_sha256_separa_titulo_e_texto(a, b):
-    assert DE.sha256_do_texto(*a) != DE.sha256_do_texto(*b)
+@pytest.mark.parametrize("campo, texto", [("titulo", "T"), ("resumo", "Resumo com acentuação"), ("trecho", "b"),
+                                          ("titulo", "titulo")])
+def test_sha256_do_campo(campo, texto):
+    assert DE.sha256_do_campo(campo, texto) == S(campo, texto)
+
+
+@pytest.mark.parametrize("a, b", [(("titulo", "T"), ("resumo", "T")), (("resumo", "T"), ("trecho", "T")),
+                                  (("titulo", "a b"), ("titulo", "a  b")), (("titulo", "A\u00e7\u00e3o"), ("titulo", "Ac\u0327a\u0303o"))])
+def test_sha256_separa_campo_e_texto(a, b):
+    assert DE.sha256_do_campo(*a) != DE.sha256_do_campo(*b)
+
+
+@pytest.mark.parametrize("titulo, texto", [("titulo", "titulo"), ("resumo", "R"), ("trecho", "x"), ("campo", "texto")])
+def test_sha256_do_campo_nunca_coincide_com_o_dos_vetores_antigos(titulo, texto):
+    # um artigo antigo de título "titulo" e sem resumo tinha a impressão de ["titulo", "titulo"]
+    assert DE.sha256_do_campo(titulo, texto) != H(titulo, texto)
+
+
+def test_funcoes_antigas_removidas():
+    assert not hasattr(DE, "texto_do_artigo") and not hasattr(DE, "sha256_do_texto")
 
 
 @pytest.mark.parametrize("entradas, cpt, esperado", [
@@ -81,6 +110,8 @@ def test_sha256_separa_titulo_e_texto(a, b):
     ([("a" * 17, "b" * 17), ("c", "d")], 3.4, 18 + 1 + 8),
     ([("a" * 10, "b" * 10)], 4, 5 + 8),
     ([("a" * 10, "b" * 11)], 4, 6 + 8),
+    ([(None, "abcd")], 3.4, math.ceil(4 / 3.4) + 8),             # texto sem título: só o texto conta
+    ([(None, "a" * 17), (None, "b")], 3.4, 5 + 8 + 1 + 8),
 ])
 def test_tokens_estimados(entradas, cpt, esperado):
     assert DE.TOKENS_PREFIXO_POR_TEXTO == 8
@@ -259,8 +290,12 @@ class Gerador:
         return [[float(n), float(i), 0.5][:d] for i in range(len(entradas))], reg
 
 
-def _guardar(repo, artigo_id, modelo, dimensao, sha):
-    repo.salvar_embedding(artigo_id, modelo, dimensao, sha, [0.0] * dimensao, None, REQ)
+def _guardar(repo, artigo_id, modelo, dimensao, sha, campo="ficha"):
+    repo.salvar_embedding(artigo_id, modelo, dimensao, sha, [0.0] * dimensao, None, REQ, campo=campo)
+
+
+RESUMO_VAZIO = {"selecionados": 0, "sem_titulo": 0, "ja_indexados": 0, "a_indexar": 0, "a_indexar_titulo": 0,
+                "a_indexar_resumo": 0, "a_indexar_trecho": 0}
 
 
 def test_selecionar(repo):
@@ -268,28 +303,54 @@ def test_selecionar(repo):
     _meta(repo, 2, "crossref", "Resumo 2")
     repo._inserir("artigos", artigo_id=6, chave_dedup="k6", titulo="   ")
     repo.conn.commit()
-    _guardar(repo, 1, "modelo-teste", 3, H("Título 1", "Trecho 1"))         # já indexado: mesmo modelo, dimensão e texto
-    _guardar(repo, 2, "modelo-teste", 3, H("Título 2", "Trecho 2"))         # texto mudou (agora há resumo): indexa de novo
-    _guardar(repo, 3, "outro-modelo", 3, H("Título 3", "Título 3"))         # outro modelo
-    _guardar(repo, 4, "modelo-teste", 4, H("Título 4", "Trecho 4"))         # outra dimensão
+    _guardar(repo, 1, "modelo-teste", 3, S("titulo", "Título 1"), "titulo")   # já indexado: mesmo modelo, dimensão e texto
+    _guardar(repo, 1, "modelo-teste", 3, H("Título 1", "Trecho 1"))           # vetor antigo (ficha): não conta pelo trecho
+    _guardar(repo, 2, "modelo-teste", 3, S("trecho", "Trecho 2"), "trecho")   # agora há resumo: o trecho não entra
+    _guardar(repo, 3, "outro-modelo", 3, S("titulo", "Título 3"), "titulo")   # outro modelo
+    _guardar(repo, 4, "modelo-teste", 4, S("titulo", "Título 4"), "titulo")   # outra dimensão
     artigos = repo.artigos_para_embeddings()
     pendentes, resumo = AE.selecionar(repo, g, artigos)
-    assert resumo == {"selecionados": 6, "ja_indexados": 1, "sem_titulo": 1, "a_indexar": 4}
+    assert resumo == {"selecionados": 6, "sem_titulo": 1, "ja_indexados": 1, "a_indexar": 8, "a_indexar_titulo": 4,
+                      "a_indexar_resumo": 1, "a_indexar_trecho": 3}
+    assert list(resumo) == ["selecionados", "sem_titulo", "ja_indexados", "a_indexar", "a_indexar_titulo",
+                            "a_indexar_resumo", "a_indexar_trecho"]
     assert pendentes == [
-        {"artigo_id": 2, "titulo": "Título 2", "texto": "Resumo 2", "sha256": H("Título 2", "Resumo 2")},
-        {"artigo_id": 3, "titulo": "Título 3", "texto": "Título 3", "sha256": H("Título 3", "Título 3")},
-        {"artigo_id": 4, "titulo": "Título 4", "texto": "Trecho 4", "sha256": H("Título 4", "Trecho 4")},
-        {"artigo_id": 5, "titulo": "Título 5", "texto": "Trecho 5", "sha256": H("Título 5", "Trecho 5")},
+        {"artigo_id": 1, "campo": "trecho", "texto": "Trecho 1", "sha256": S("trecho", "Trecho 1")},
+        {"artigo_id": 2, "campo": "titulo", "texto": "Título 2", "sha256": S("titulo", "Título 2")},
+        {"artigo_id": 2, "campo": "resumo", "texto": "Resumo 2", "sha256": S("resumo", "Resumo 2")},
+        {"artigo_id": 3, "campo": "titulo", "texto": "Título 3", "sha256": S("titulo", "Título 3")},
+        {"artigo_id": 4, "campo": "titulo", "texto": "Título 4", "sha256": S("titulo", "Título 4")},
+        {"artigo_id": 4, "campo": "trecho", "texto": "Trecho 4", "sha256": S("trecho", "Trecho 4")},
+        {"artigo_id": 5, "campo": "titulo", "texto": "Título 5", "sha256": S("titulo", "Título 5")},
+        {"artigo_id": 5, "campo": "trecho", "texto": "Trecho 5", "sha256": S("trecho", "Trecho 5")},
     ]
     assert g.pedidos == []
 
 
+def test_selecionar_nao_confunde_vetor_antigo_com_o_do_titulo(repo):
+    # título "titulo" sem resumo nem trecho: a impressão antiga era a de ["titulo", "titulo"]
+    repo._inserir("artigos", artigo_id=7, chave_dedup="k7", titulo="titulo")
+    repo.conn.commit()
+    _guardar(repo, 7, "modelo-teste", 3, H("titulo", "titulo"))
+    pendentes, resumo = AE.selecionar(repo, Gerador(), repo.artigos_para_embeddings(ids=[7]))
+    assert pendentes == [{"artigo_id": 7, "campo": "titulo", "texto": "titulo", "sha256": S("titulo", "titulo")}]
+    assert (resumo["ja_indexados"], resumo["a_indexar"]) == (0, 1)
+
+
 def test_selecionar_com_vetor_gravado_corrompido_conta_como_indexado(repo):
-    _guardar(repo, 1, "modelo-teste", 3, H("Título 1", "Trecho 1"))
+    _guardar(repo, 1, "modelo-teste", 3, S("titulo", "Título 1"), "titulo")
     repo.conn.execute("UPDATE embeddings SET vetor = '[1,' WHERE artigo_id = 1")
     repo.conn.commit()
     _, resumo = AE.selecionar(repo, Gerador(), repo.artigos_para_embeddings(ids=[1, 2]))
-    assert resumo == {"selecionados": 2, "ja_indexados": 1, "sem_titulo": 0, "a_indexar": 1}
+    assert resumo == {"selecionados": 2, "sem_titulo": 0, "ja_indexados": 1, "a_indexar": 3, "a_indexar_titulo": 1,
+                      "a_indexar_resumo": 0, "a_indexar_trecho": 2}
+
+
+def test_selecionar_tudo_indexado(repo):
+    for c, x in (("titulo", "Título 1"), ("trecho", "Trecho 1")):
+        _guardar(repo, 1, "modelo-teste", 3, S(c, x), c)
+    pendentes, resumo = AE.selecionar(repo, Gerador(), repo.artigos_para_embeddings(ids=[1]))
+    assert pendentes == [] and resumo == {**RESUMO_VAZIO, "selecionados": 1, "ja_indexados": 2}
 
 
 def test_selecionar_le_as_chaves_uma_vez(repo):
@@ -305,19 +366,33 @@ def test_selecionar_le_as_chaves_uma_vez(repo):
     assert vistos == [("modelo-teste", 3, [])]
 
 
+def test_selecionar_usa_as_regras_do_dominio(repo, monkeypatch):
+    monkeypatch.setattr(DE, "textos_por_campo", lambda a: [("titulo", "X"), ("resumo", "Y"), ("trecho", "Z")])
+    monkeypatch.setattr(DE, "sha256_do_campo", lambda c, x: f"{c}-{x}".ljust(64, "0"))
+    pendentes, resumo = AE.selecionar(repo, Gerador(), repo.artigos_para_embeddings(ids=[1]))
+    assert [(p["campo"], p["texto"], p["sha256"]) for p in pendentes] == [
+        ("titulo", "X", "titulo-X".ljust(64, "0")), ("resumo", "Y", "resumo-Y".ljust(64, "0")),
+        ("trecho", "Z", "trecho-Z".ljust(64, "0"))]
+    assert (resumo["a_indexar_titulo"], resumo["a_indexar_resumo"], resumo["a_indexar_trecho"]) == (1, 1, 1)
+
+
 def test_selecionar_segue_a_ordem_recebida(repo):
     artigos = list(reversed(repo.artigos_para_embeddings()))
     pendentes, _ = AE.selecionar(repo, Gerador(), artigos)
-    assert [p["artigo_id"] for p in pendentes] == [5, 4, 3, 2, 1]
+    assert [(p["artigo_id"], p["campo"]) for p in pendentes] == [
+        (5, "titulo"), (5, "trecho"), (4, "titulo"), (4, "trecho"), (3, "titulo"), (2, "titulo"), (2, "trecho"),
+        (1, "titulo"), (1, "trecho")]
 
 
 def test_selecionar_vazio(repo):
-    assert AE.selecionar(repo, Gerador(), []) == ([], {"selecionados": 0, "ja_indexados": 0, "sem_titulo": 0, "a_indexar": 0})
+    assert AE.selecionar(repo, Gerador(), []) == ([], RESUMO_VAZIO)
 
 
 # ---------------------------------------------------------------- etapa: indexação
 @pytest.fixture
 def amb(repo, tmp_path):
+    repo.conn.execute("UPDATE artigos SET snippet = NULL")         # só o título: um texto por artigo
+    repo.conn.commit()
     run = repo.iniciar_execucao("indexar-embeddings", "h", "{}", None)
     return repo, BrutoLocal(tmp_path / "raw"), run
 
@@ -337,7 +412,8 @@ def _metricas(repo, run):
 
 def _vetores(repo):
     return [tuple(l) for l in repo.conn.execute(
-        "SELECT artigo_id, modelo, dimensao, texto_sha256, vetor, chamada_id, criado_em FROM embeddings ORDER BY artigo_id")]
+        "SELECT artigo_id, campo, modelo, dimensao, texto_sha256, vetor, chamada_id, criado_em FROM embeddings "
+        "ORDER BY embedding_id")]
 
 
 def _chamadas(repo, run):
@@ -347,28 +423,43 @@ def _chamadas(repo, run):
 
 def test_indexa_em_lotes_e_grava_cada_vetor_com_a_sua_chamada(amb):
     repo, _, run = amb
+    repo.conn.execute("UPDATE artigos SET snippet = 'Trecho 1' WHERE artigo_id = 1")
+    repo.conn.commit()
+    _meta(repo, 2, "crossref", "Resumo 2")
     g = Gerador()
     pend = _pend(repo)
     r = _rodar(amb, g, pend, lote=2)
-    assert r == {"lotes": 3, "chamadas": 3, "artigos_gravados": 5, "lotes_falhos": 0, "desistencias": 0,
-                 "parou_por_custo": False, "custo_usd": pytest.approx(0.003)}
-    assert g.pedidos == [([("Título 1", "Trecho 1"), ("Título 2", "Trecho 2")], "documento"),
-                         ([("Título 3", "Título 3"), ("Título 4", "Trecho 4")], "documento"),
-                         ([("Título 5", "Trecho 5")], "documento")]
+    assert r == {"lotes": 4, "chamadas": 4, "textos_gravados": 7, "lotes_falhos": 0, "desistencias": 0,
+                 "parou_por_custo": False, "custo_usd": pytest.approx(0.004)}
+    assert g.pedidos == [([(None, "Título 1"), (None, "Trecho 1")], "documento"),      # cada texto sem título: o campo sozinho
+                         ([(None, "Título 2"), (None, "Resumo 2")], "documento"),
+                         ([(None, "Título 3"), (None, "Título 4")], "documento"),
+                         ([(None, "Título 5")], "documento")]
     ch = _chamadas(repo, run)
-    assert [c[1:] for c in ch] == [("falso", "embeddings_artigos", "lote", "artigos:2:1", None),
-                                   ("falso", "embeddings_artigos", "lote", "artigos:2:3", None),
-                                   ("falso", "embeddings_artigos", "lote", "artigos:1:5", None)]
+    assert [c[1:] for c in ch] == [("falso", "embeddings_artigos", "lote", "textos:2:1", None),
+                                   ("falso", "embeddings_artigos", "lote", "textos:2:2", None),
+                                   ("falso", "embeddings_artigos", "lote", "textos:2:3", None),
+                                   ("falso", "embeddings_artigos", "lote", "textos:1:5", None)]
     ids = [c[0] for c in ch]
     assert _vetores(repo) == [
-        (1, "modelo-teste", 3, H("Título 1", "Trecho 1"), "[1.0,0.0,0.5]", ids[0], "2026-12-03T12:00:01+00:00"),
-        (2, "modelo-teste", 3, H("Título 2", "Trecho 2"), "[1.0,1.0,0.5]", ids[0], "2026-12-03T12:00:01+00:00"),
-        (3, "modelo-teste", 3, H("Título 3", "Título 3"), "[2.0,0.0,0.5]", ids[1], "2026-12-03T12:00:02+00:00"),
-        (4, "modelo-teste", 3, H("Título 4", "Trecho 4"), "[2.0,1.0,0.5]", ids[1], "2026-12-03T12:00:02+00:00"),
-        (5, "modelo-teste", 3, H("Título 5", "Trecho 5"), "[3.0,0.0,0.5]", ids[2], "2026-12-03T12:00:03+00:00"),
+        (1, "titulo", "modelo-teste", 3, S("titulo", "Título 1"), "[1.0,0.0,0.5]", ids[0], "2026-12-03T12:00:01+00:00"),
+        (1, "trecho", "modelo-teste", 3, S("trecho", "Trecho 1"), "[1.0,1.0,0.5]", ids[0], "2026-12-03T12:00:01+00:00"),
+        (2, "titulo", "modelo-teste", 3, S("titulo", "Título 2"), "[2.0,0.0,0.5]", ids[1], "2026-12-03T12:00:02+00:00"),
+        (2, "resumo", "modelo-teste", 3, S("resumo", "Resumo 2"), "[2.0,1.0,0.5]", ids[1], "2026-12-03T12:00:02+00:00"),
+        (3, "titulo", "modelo-teste", 3, S("titulo", "Título 3"), "[3.0,0.0,0.5]", ids[2], "2026-12-03T12:00:03+00:00"),
+        (4, "titulo", "modelo-teste", 3, S("titulo", "Título 4"), "[3.0,1.0,0.5]", ids[2], "2026-12-03T12:00:03+00:00"),
+        (5, "titulo", "modelo-teste", 3, S("titulo", "Título 5"), "[4.0,0.0,0.5]", ids[3], "2026-12-03T12:00:04+00:00"),
     ]
-    assert _metricas(repo, run) == {"embeddings_artigos_gravados": 5, "embeddings_lotes_falhos": 0,
+    assert _metricas(repo, run) == {"embeddings_textos_gravados": 7, "embeddings_lotes_falhos": 0,
                                     "embeddings_desistencias": 0, "embeddings_lote": 2}
+
+
+def test_vetores_antigos_ficam_ao_lado_dos_novos(amb):
+    repo, _, run = amb
+    _guardar(repo, 1, "modelo-teste", 3, H("Título 1", "Título 1"))
+    _rodar(amb, Gerador(), _pend(repo)[:1], lote=2)
+    assert [(v[0], v[1], v[4]) for v in _vetores(repo)] == [(1, "ficha", H("Título 1", "Título 1")),
+                                                             (1, "titulo", S("titulo", "Título 1"))]
 
 
 def test_chave_de_idempotencia(amb):
@@ -376,7 +467,7 @@ def test_chave_de_idempotencia(amb):
     pend = _pend(repo)
     _rodar(amb, Gerador(), pend[:2], lote=2)
     esperada = hash_chave("embeddings_artigos", "falso", "modelo-teste", 3,
-                          f"1:{H('Título 1', 'Trecho 1')}", f"2:{H('Título 2', 'Trecho 2')}")
+                          f"1:{S('titulo', 'Título 1')}", f"2:{S('titulo', 'Título 2')}")
     assert repo.ja_feito(run, esperada)
 
 
@@ -386,13 +477,16 @@ def test_repetir_na_mesma_execucao_nao_chama_de_novo(amb):
     _rodar(amb, Gerador(), pend)
     g = Gerador()
     r = _rodar(amb, g, pend)
-    assert g.pedidos == [] and r["chamadas"] == 0 and r["artigos_gravados"] == 0 and len(_chamadas(repo, run)) == 3
+    assert g.pedidos == [] and r["chamadas"] == 0 and r["textos_gravados"] == 0 and len(_chamadas(repo, run)) == 3
 
 
-def test_lote_que_falha_fica_registrado_e_os_outros_seguem(amb):
+def test_lote_que_falha_fica_registrado_e_os_outros_seguem(amb, caplog):
     repo, _, run = amb
-    r = _rodar(amb, Gerador(falhas={2}), _pend(repo), lote=2)
-    assert (r["chamadas"], r["artigos_gravados"], r["lotes_falhos"]) == (3, 3, 1)
+    with caplog.at_level("ERROR"):
+        r = _rodar(amb, Gerador(falhas={2}), _pend(repo), lote=2)
+    assert ("[embeddings_artigos] FALHA do lote (textos=2 primeiro=3): resposta_inesperada: sem embeddings"
+            in [x.getMessage() for x in caplog.records])
+    assert (r["chamadas"], r["textos_gravados"], r["lotes_falhos"]) == (3, 3, 1)
     assert [v[0] for v in _vetores(repo)] == [1, 2, 5]
     assert [c[5] for c in _chamadas(repo, run)] == [None, "resposta_inesperada: sem embeddings", None]
     assert _metricas(repo, run)["embeddings_lotes_falhos"] == 1
@@ -418,7 +512,7 @@ def test_max_falhas_por_lote_configuravel(amb):
 
 
 def _tokens(pend, i, j):
-    return DE.tokens_estimados([(p["titulo"], p["texto"]) for p in pend[i:j]], 3.4)
+    return DE.tokens_estimados([(None, p["texto"]) for p in pend[i:j]], 3.4)
 
 
 def test_teto_de_custo_para_antes_da_chamada(amb):
@@ -428,11 +522,11 @@ def test_teto_de_custo_para_antes_da_chamada(amb):
     teto = 0.001 + est2 - 1e-9                                  # a 1ª chamada custa 0,001; a 2ª passaria do teto por pouco
     g = Gerador(custo=0.001)
     r = _rodar(amb, g, pend, lote=2, teto=teto, preco=1000.0)
-    assert len(g.pedidos) == 1 and r["parou_por_custo"] is True and r["chamadas"] == 1 and r["artigos_gravados"] == 2
+    assert len(g.pedidos) == 1 and r["parou_por_custo"] is True and r["chamadas"] == 1 and r["textos_gravados"] == 2
     m = _metricas(repo, run)
     assert m["embeddings_parou_por_custo"] == 1 and m["embeddings_teto_custo_usd"] == pytest.approx(teto)
     assert m["embeddings_custo_estimado_proxima_chamada_usd"] == pytest.approx(est2)
-    assert m["embeddings_artigos_gravados"] == 2
+    assert m["embeddings_textos_gravados"] == 2
 
 
 def test_teto_igual_ao_custo_passa(amb):
@@ -467,19 +561,19 @@ def test_cota_diaria_para_e_preserva_os_lotes_anteriores(amb):
     with pytest.raises(CotaDiariaEsgotada) as e:
         _rodar(amb, g, _pend(repo), lote=2)
     assert (e.value.provedor, e.value.renova_em_s, e.value.motivo) == ("falso", 3600, "cota_diaria")
-    assert str(e.value.detalhe) == "Os artigos do lote afetado seguem sem vetor."
+    assert str(e.value.detalhe) == "Os textos do lote afetado seguem sem vetor."
     assert len(g.pedidos) == 2 and [v[0] for v in _vetores(repo)] == [1, 2]
     assert [c[5] for c in _chamadas(repo, run)] == [None, "HTTP 429"]
     assert _metricas(repo, run)["embeddings_parada_cota_diaria"] == 1
 
 
-def test_cota_grava_a_contagem_dos_artigos_ja_gravados_e_nao_pausa(amb):
+def test_cota_grava_a_contagem_dos_textos_ja_gravados_e_nao_pausa(amb):
     repo, _, run = amb
     pausas = []
     with pytest.raises(CotaDiariaEsgotada):
         _rodar(amb, Gerador(cota_no=2), _pend(repo), lote=2, pausa=1.5, dormir=pausas.append)
     assert pausas == [1.5]                                      # depois da 1ª chamada; nenhuma antes de parar pela cota
-    assert _metricas(repo, run)["embeddings_artigos_gravados"] == 2
+    assert _metricas(repo, run)["embeddings_textos_gravados"] == 2
 
 
 def test_lote_abandonado_nao_pausa(amb):
@@ -522,7 +616,7 @@ def test_sem_pendentes(amb):
     repo, _, run = amb
     g = Gerador()
     r = _rodar(amb, g, [], lote=2)
-    assert g.pedidos == [] and r == {"lotes": 0, "chamadas": 0, "artigos_gravados": 0, "lotes_falhos": 0, "desistencias": 0,
+    assert g.pedidos == [] and r == {"lotes": 0, "chamadas": 0, "textos_gravados": 0, "lotes_falhos": 0, "desistencias": 0,
                                      "parou_por_custo": False, "custo_usd": 0.0}
     assert _metricas(repo, run)["embeddings_lote"] == 2
 
@@ -544,4 +638,4 @@ def test_lote_de_100(amb):
     repo.conn.commit()
     g = Gerador()
     r = _rodar(amb, g, _pend(repo), lote=100, teto=100.0)
-    assert [len(p[0]) for p in g.pedidos] == [100, 5] and r["artigos_gravados"] == 105
+    assert [len(p[0]) for p in g.pedidos] == [100, 5] and r["textos_gravados"] == 105

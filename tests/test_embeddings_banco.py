@@ -1,5 +1,6 @@
 """Tabela embeddings (SQLite e PostgreSQL): o vetor de um artigo para um modelo e uma dimensão, ligado ao sha256 do
-texto que o gerou e à chamada que o trouxe. O vetor fica como texto JSON compacto (`[0.1,-0.2,...]`), o mesmo formato que
+texto que o gerou, ao campo do artigo de onde veio o texto (título, resumo, trecho da busca, ou `ficha` nos vetores antigos de
+título e resumo juntos) e à chamada que o trouxe. O vetor fica como texto JSON compacto (`[0.1,-0.2,...]`), o mesmo formato que
 o pgvector lê. Uma linha por artigo, modelo, dimensão e texto; a primeira fica (rodar de novo não muda nada); entrada fora
 do formato é recusada com mensagem exata, sem gravar."""
 import json
@@ -162,6 +163,17 @@ def test_ler_exige_a_chave_inteira(repo):
     ("agora", "a\x00", "data inválida"),
     ("agora", None, "data inválida"),
     ("agora", "2026\udfff", "data inválida"),
+    ("campo", "", "campo inválido"),
+    ("campo", "Titulo", "campo inválido"),                   # sem normalizar caixa
+    ("campo", "titulo ", "campo inválido"),                  # nem espaços
+    ("campo", "título", "campo inválido"),                   # o nome do campo não tem acento
+    ("campo", "abstract", "campo inválido"),
+    ("campo", None, "campo inválido"),
+    ("campo", 1, "campo inválido"),
+    ("campo", True, "campo inválido"),
+    ("campo", b"titulo", "campo inválido"),
+    ("campo", ["titulo"], "campo inválido"),                 # lista: não pode quebrar a busca num conjunto
+    ("campo", {"titulo": 1}, "campo inválido"),
 ])
 def test_entrada_recusada_sem_gravar(repo, campo, valor, mensagem):
     assert _salvar(repo, artigo_id=2) is True                  # uma gravação boa antes: a recusa não a desfaz
@@ -173,10 +185,10 @@ def test_entrada_recusada_sem_gravar(repo, campo, valor, mensagem):
 
 
 def test_ordem_das_recusas(repo):
-    """Artigo, modelo, dimensão, sha256, vetor, chamada e data, nesta ordem: o primeiro campo errado dá a mensagem."""
-    ruins = dict(artigo_id=999, modelo="", dimensao=0, texto_sha256="x", vetor=None, chamada_id=0, agora="")
+    """Artigo, modelo, dimensão, sha256, vetor, chamada, data e campo, nesta ordem: o primeiro campo errado dá a mensagem."""
+    ruins = dict(artigo_id=999, modelo="", dimensao=0, texto_sha256="x", vetor=None, chamada_id=0, agora="", campo="x")
     esperadas = ["artigo inexistente: 999", "modelo inválido", "dimensão inválida", "sha256 do texto inválido",
-                 "vetor inválido", "chamada inválida: 0", "data inválida"]
+                 "vetor inválido", "chamada inválida: 0", "data inválida", "campo inválido"]
     campos = list(ruins)
     for i, msg in enumerate(esperadas):
         args = {k: ruins[k] for k in campos[i:]}
@@ -191,6 +203,35 @@ def test_ordem_das_recusas(repo):
 def test_limites_aceitos(repo, campo, valor):
     extra = {"vetor": (0.5,)} if campo == "dimensao" else {}
     assert _salvar(repo, **{campo: valor}, **extra) is True
+
+
+def _campos(repo):
+    return [tuple(x) for x in repo.conn.execute("SELECT artigo_id, texto_sha256, campo FROM embeddings "
+                                                "ORDER BY embedding_id").fetchall()]
+
+
+def test_campo_padrao_e_ficha(repo):
+    assert repo.salvar_embedding(1, MOD, 3, SHA, V3, None, AGORA) is True      # chamada antiga, sem o campo
+    assert _campos(repo) == [(1, SHA, "ficha")]
+
+
+@pytest.mark.parametrize("campo", ["ficha", "titulo", "resumo", "trecho"])
+def test_campos_aceitos(repo, campo):
+    assert _salvar(repo, campo=campo) is True
+    assert _campos(repo) == [(1, SHA, campo)] and _ler(repo) == V3
+
+
+def test_campos_do_mesmo_artigo_em_linhas_separadas(repo):
+    assert _salvar(repo, campo="titulo") is True
+    assert _salvar(repo, campo="resumo", texto_sha256=SHA2) is True
+    assert _campos(repo) == [(1, SHA, "titulo"), (1, SHA2, "resumo")]
+
+
+def test_mesma_chave_com_outro_campo_nao_grava(repo):
+    # a chave única continua (artigo, modelo, dimensão, sha256): a impressão já inclui o campo
+    assert _salvar(repo, campo="titulo") is True
+    assert _salvar(repo, campo="resumo") is False
+    assert _campos(repo) == [(1, SHA, "titulo")]
 
 
 def test_dimensao_maxima(repo):
@@ -287,8 +328,8 @@ def test_recusa_preserva_a_transacao_de_quem_chama(tmp_path):
 
 # ---------------------------------------------------------------- esquema da tabela
 
-COLUNAS = ["embedding_id", "artigo_id", "modelo", "dimensao", "texto_sha256", "vetor", "chamada_id", "criado_em"]
-OBRIGATORIAS = {"artigo_id", "modelo", "dimensao", "texto_sha256", "vetor", "criado_em"}
+COLUNAS = ["embedding_id", "artigo_id", "modelo", "dimensao", "texto_sha256", "vetor", "chamada_id", "criado_em", "campo"]
+OBRIGATORIAS = {"artigo_id", "modelo", "dimensao", "texto_sha256", "vetor", "criado_em", "campo"}
 
 
 def test_esquema_sqlite(tmp_path):
@@ -297,7 +338,8 @@ def test_esquema_sqlite(tmp_path):
     assert [c[1] for c in info] == COLUNAS
     assert {c[1] for c in info if c[3]} == OBRIGATORIAS
     assert [(c[1], c[5]) for c in info if c[5]] == [("embedding_id", 1)]
-    assert [c[2] for c in info] == ["INTEGER", "INTEGER", "TEXT", "INTEGER", "TEXT", "TEXT", "INTEGER", "TEXT"]
+    assert [c[2] for c in info] == ["INTEGER", "INTEGER", "TEXT", "INTEGER", "TEXT", "TEXT", "INTEGER", "TEXT", "TEXT"]
+    assert [c[4] for c in info if c[1] == "campo"] == ["'ficha'"]
     sql = repo.conn.execute("SELECT sql FROM sqlite_master WHERE name = 'embeddings'").fetchone()[0]
     assert "AUTOINCREMENT" in sql
     fks = repo.conn.execute("PRAGMA foreign_key_list(embeddings)").fetchall()
@@ -327,8 +369,8 @@ def test_esquema_postgres(pg_url):
     assert {x[0] for x in cols if x[2] == "NO"} == OBRIGATORIAS | {"embedding_id"}
     tipos = {x[0]: x[1] for x in cols}
     assert tipos == {"embedding_id": "bigint", "artigo_id": "bigint", "modelo": "text", "dimensao": "bigint",
-                     "texto_sha256": "text", "vetor": "text", "chamada_id": "bigint", "criado_em": "text"}
-    assert {x[0] for x in cols if x[3] == "C"} == {"modelo", "texto_sha256", "vetor", "criado_em"}
+                     "texto_sha256": "text", "vetor": "text", "chamada_id": "bigint", "criado_em": "text", "campo": "text"}
+    assert {x[0] for x in cols if x[3] == "C"} == {"modelo", "texto_sha256", "vetor", "criado_em", "campo"}
     assert [(x[0], x[4], x[5]) for x in cols if x[4] == "YES"] == [("embedding_id", "YES", "BY DEFAULT")]
     assert [tuple(f) for f in fks] == [("artigo_id", "artigos", "artigo_id")]
 
@@ -352,6 +394,9 @@ def _erros_de_integridade():
     "INSERT INTO embeddings (artigo_id, modelo, dimensao, texto_sha256, vetor, criado_em) VALUES (1, 'm', 3, 'abc', '[1,2,3]', 'x')",
     "INSERT INTO embeddings (artigo_id, modelo, dimensao, texto_sha256, vetor, criado_em) VALUES (1, 'm', 3, '" + SHA + "', NULL, 'x')",
     "INSERT INTO embeddings (artigo_id, modelo, dimensao, texto_sha256, vetor, criado_em) VALUES (1, NULL, 3, '" + SHA + "', '[1,2,3]', 'x')",
+    "INSERT INTO embeddings (artigo_id, modelo, dimensao, texto_sha256, vetor, criado_em, campo) VALUES (1, 'm', 3, '" + SHA + "', '[1,2,3]', 'x', 'abstract')",
+    "INSERT INTO embeddings (artigo_id, modelo, dimensao, texto_sha256, vetor, criado_em, campo) VALUES (1, 'm', 3, '" + SHA + "', '[1,2,3]', 'x', NULL)",
+    "INSERT INTO embeddings (artigo_id, modelo, dimensao, texto_sha256, vetor, criado_em, campo) VALUES (1, 'm', 3, '" + SHA + "', '[1,2,3]', 'x', 'Titulo')",
 ])
 def test_restricoes_no_banco(repo, sql):
     with pytest.raises(_erros_de_integridade()):
@@ -376,16 +421,76 @@ def test_importador_copia_a_tabela(pg_url, tmp_path):
     sq = RepositorioSQLite(tmp_path / "vies.db")
     sq._inserir("artigos", artigo_id=1, chave_dedup="k1", titulo="Artigo 1")
     sq.conn.commit()
-    sq.salvar_embedding(1, MOD, 3, SHA, V3, 4, AGORA)
+    sq.salvar_embedding(1, MOD, 3, SHA, V3, 4, AGORA, campo="resumo")
     sq.fechar()
     M.aplicar(pg_url)
     I.importar(tmp_path / "vies.db", pg_url)
     pool = CX.criar_pool(pg_url)
     try:
         with pool.connection() as c:
-            linhas = c.execute("SELECT artigo_id, modelo, dimensao, texto_sha256, vetor, chamada_id, criado_em "
+            linhas = c.execute("SELECT artigo_id, modelo, dimensao, texto_sha256, vetor, chamada_id, criado_em, campo "
                                "FROM embeddings").fetchall()
     finally:
         pool.close()
-    assert [tuple(l) for l in linhas] == [(1, MOD, 3, SHA, "[0.1,-0.25,1e-07]", 4, AGORA)]
+    assert [tuple(l) for l in linhas] == [(1, MOD, 3, SHA, "[0.1,-0.25,1e-07]", 4, AGORA, "resumo")]
     assert json.loads(linhas[0][4]) == list(V3)
+
+
+# ---------------------------------------------------------------- bancos de antes da coluna campo
+
+@pytest.mark.parametrize("campo", ["titulo", "resumo", "trecho", "ficha"])
+def test_banco_sqlite_antigo_recebe_a_coluna_com_ficha(tmp_path, campo):
+    import sqlite3
+    c = sqlite3.connect(tmp_path / "antigo.db")
+    c.execute("CREATE TABLE embeddings (embedding_id INTEGER PRIMARY KEY AUTOINCREMENT, artigo_id INTEGER NOT NULL, "
+              "modelo TEXT NOT NULL, dimensao INTEGER NOT NULL CHECK (dimensao BETWEEN 1 AND 8192), "
+              "texto_sha256 TEXT NOT NULL CHECK (length(texto_sha256) = 64), vetor TEXT NOT NULL, chamada_id INTEGER, "
+              "criado_em TEXT NOT NULL, UNIQUE (artigo_id, modelo, dimensao, texto_sha256))")
+    c.execute(f"INSERT INTO embeddings (artigo_id, modelo, dimensao, texto_sha256, vetor, criado_em) "
+              f"VALUES (1, '{MOD}', 3, '{SHA}', '[0.1,-0.25,1e-07]', '{AGORA}')")
+    c.commit()
+    c.close()
+    repo = RepositorioSQLite(tmp_path / "antigo.db")
+    try:
+        assert [c[1] for c in repo.conn.execute("PRAGMA table_info(embeddings)")] == COLUNAS
+        assert _campos(repo) == [(1, SHA, "ficha")]
+        repo._inserir("artigos", artigo_id=1, chave_dedup="k1", titulo="Artigo 1")
+        repo.conn.commit()
+        assert _salvar(repo, campo=campo, texto_sha256=SHA2) is True      # os quatro valores do CHECK da coluna nova
+        assert _campos(repo) == [(1, SHA, "ficha"), (1, SHA2, campo)]
+        with pytest.raises(_erros_de_integridade()):
+            repo.conn.execute(f"INSERT INTO embeddings (artigo_id, modelo, dimensao, texto_sha256, vetor, criado_em, campo) "
+                              f"VALUES (1, 'm', 3, '{SHA}', '[1,2,3]', 'x', 'abstract')")
+        repo.conn.rollback()
+    finally:
+        repo.fechar()
+    repo = RepositorioSQLite(tmp_path / "antigo.db")                # abrir de novo não muda nada
+    try:
+        assert _campos(repo) == [(1, SHA, "ficha"), (1, SHA2, campo)]
+    finally:
+        repo.fechar()
+
+
+def test_migracao_postgres_da_coluna():
+    from pathlib import Path
+    raiz = Path(__file__).resolve().parent.parent
+    sql = (raiz / "adaptadores" / "postgres" / "migracoes" / "V0023_embeddings_campo.sql").read_text(encoding="utf-8")
+    corpo = " ".join(l for l in sql.splitlines() if not l.strip().startswith("--"))
+    assert " ".join(corpo.split()) == (
+        "ALTER TABLE embeddings ADD COLUMN IF NOT EXISTS campo TEXT COLLATE \"C\" NOT NULL DEFAULT 'ficha' "
+        "CHECK (campo IN ('ficha', 'titulo', 'resumo', 'trecho'));")
+
+
+@pytest.mark.postgres
+def test_postgres_linha_antiga_fica_com_ficha(pg_url):
+    from adaptadores import migrador_postgres as M
+    from adaptadores.postgres import conexao as CX
+    M.aplicar(pg_url)
+    pool = CX.criar_pool(pg_url)
+    try:
+        with pool.connection() as c:
+            padrao = c.execute("SELECT column_default FROM information_schema.columns "
+                               "WHERE table_name = 'embeddings' AND column_name = 'campo'").fetchone()[0]
+    finally:
+        pool.close()
+    assert padrao.startswith("'ficha'")

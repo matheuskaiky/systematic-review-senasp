@@ -27,12 +27,14 @@ def test_sem_variaveis_nada_muda():
     assert isinstance(f.bruto, BrutoLocal) and isinstance(f.executor, ExecutorProcessoLocal)
 
 
-@pytest.mark.parametrize("banco, prefixo", [("real", "real/"), ("vies", "vies/")])
-def test_bucket_leva_os_brutos_para_o_cloud_storage(monkeypatch, banco, prefixo):
+@pytest.mark.parametrize("banco, prefixo, relativos", [("real", "real/", None), ("vies", "vies/", "rsl/")])
+def test_bucket_leva_os_brutos_para_o_cloud_storage(monkeypatch, banco, prefixo, relativos):
+    """Os caminhos relativos gravados no computador (o armazenamento local) são lidos, no banco vies, da pasta rsl/ do bucket,
+    para onde a cópia dos arquivos locais foi feita; os outros bancos não têm essa cópia."""
     monkeypatch.setenv("BRUTO_GCS_BUCKET", "meu-bucket")
     with banco_escolhido(banco):
         b = Fabrica().bruto
-    assert isinstance(b, BrutoGCS) and (b.bucket, b.prefixo) == ("meu-bucket", prefixo)
+    assert isinstance(b, BrutoGCS) and (b.bucket, b.prefixo, b.prefixo_relativos) == ("meu-bucket", prefixo, relativos)
 
 
 @pytest.mark.parametrize("valor", ["", "   "])

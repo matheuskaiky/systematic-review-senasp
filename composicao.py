@@ -259,7 +259,11 @@ class Fabrica:
             if bucket:
                 from adaptadores.bruto_gcs import BrutoGCS
                 try:
-                    return BrutoGCS(bucket=bucket, prefixo=f"{banco_em_uso()}/")
+                    return BrutoGCS(
+                        bucket=bucket,
+                        prefixo=f"{banco_em_uso()}/",
+                        prefixo_relativos="rsl/" if banco_em_uso() == "vies" else None,
+                    )
                 except ValueError:
                     raise SystemExit(
                         "BRUTO_GCS_BUCKET inválido: use o nome do bucket do Cloud Storage (minúsculas, sem gs://)."

@@ -460,8 +460,7 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
             # nenhum cache guarda uma resposta que grava o cookie: o CDN do Firebase usa `__session` na chave do cache, mas quem
             # chega sem ele receberia o token de outra pessoa (o CDN guarda ate respostas 404 por 10 minutos)
             resposta.headers["Cache-Control"] = "no-store"
-        pdf_do_artigo = (re.fullmatch(r"/literatura/artigos/[0-9]+/documento\.pdf", request.url.path) is not None
-                         and resposta.status_code == 200 and resposta.headers.get("content-type", "").startswith("application/pdf"))
+        pdf_do_artigo = re.fullmatch(r"/literatura/artigos/[0-9]+/(documento|artigo-[^/]+)\.pdf", request.url.path) is not None
         resposta.headers["Content-Security-Policy"] = CSP_PDF if pdf_do_artigo else CSP
         resposta.headers["X-Content-Type-Options"] = "nosniff"
         resposta.headers["Referrer-Policy"] = "same-origin"

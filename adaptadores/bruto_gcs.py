@@ -17,6 +17,7 @@ DOWNLOAD_URL = "https://storage.googleapis.com/storage/v1/b/{bucket}/o/"
 _TOKEN_MIN_CHARS = 16
 _RE_BUCKET = re.compile(r"[a-z0-9][a-z0-9._-]{1,61}[a-z0-9]")
 _RE_PREFIXO = re.compile(r"(?:[a-z0-9_-]+/)+")
+_RE_CAMINHO_RELATIVO = re.compile(r"[A-Za-z0-9._/-]+")
 
 
 def validar_token(token) -> str:
@@ -50,20 +51,50 @@ class BrutoGCS:
 
     nome = "gcs"
 
-    def __init__(self, bucket, prefixo="", obter_token=None, timeout=60):
+    def __init__(self, bucket, prefixo="", prefixo_relativos=None, obter_token=None, timeout=60):
         if not isinstance(bucket, str) or _RE_BUCKET.fullmatch(bucket) is None:
             raise ValueError("bucket do Cloud Storage inválido")
         if not isinstance(prefixo, str) or (prefixo != "" and _RE_PREFIXO.fullmatch(prefixo) is None):
             raise ValueError("prefixo do Cloud Storage inválido")
+        if prefixo_relativos is not None and (
+            not isinstance(prefixo_relativos, str) or _RE_PREFIXO.fullmatch(prefixo_relativos) is None
+        ):
+            raise ValueError("prefixo dos caminhos relativos do Cloud Storage inválido")
         if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not math.isfinite(timeout) or timeout <= 0:
             raise ValueError("timeout inválido")
         self.bucket = bucket
         self.prefixo = prefixo
+        self.prefixo_relativos = prefixo_relativos
         self.obter_token = obter_token
         self.timeout = timeout
 
     def _token(self) -> str:
         return validar_token((self.obter_token or token_do_cloud_run)())
+
+    def _nome_relativo(self, caminho) -> str:
+        """Nome do objeto de um caminho relativo à pasta `prefixo_relativos`; recusa o que sai dela."""
+        partes = caminho.split("/") if isinstance(caminho, str) else []
+        valido = (
+            self.prefixo_relativos is not None
+            and isinstance(caminho, str)
+            and _RE_CAMINHO_RELATIVO.fullmatch(caminho) is not None
+            and not caminho.startswith("/")
+            and all(p not in ("", ".", "..") for p in partes)
+        )
+        if not valido:
+            raise ValueError(f"Caminho fora do bucket de arquivos brutos: {caminho!r}")
+        return self.prefixo_relativos + caminho
+
+    def _nome_gs(self, caminho) -> str:
+        """Nome do objeto de um caminho `gs://` do bucket e do prefixo deste armazenamento."""
+        base = f"gs://{self.bucket}/"
+        if not isinstance(caminho, str) or not caminho.startswith(base):
+            raise ValueError(f"Caminho fora do bucket de arquivos brutos: {caminho!r}")
+        nome = caminho[len(base):]
+        partes = nome.split("/")
+        if not nome or not nome.startswith(self.prefixo) or "" in partes or ".." in partes:
+            raise ValueError(f"Caminho fora do bucket de arquivos brutos: {caminho!r}")
+        return nome
 
     def salvar(self, categoria, run_id, chave, dados, ext):
         """Envia `dados` sem sobrescrever objetos existentes e devolve `(gs://..., sha256)`."""
@@ -86,14 +117,11 @@ class BrutoGCS:
         raise _erro_gcs("Falha ao gravar no Cloud Storage", r, token)
 
     def ler(self, caminho):
-        """Baixa os bytes de `caminho`, recusando caminhos fora do bucket ou prefixo."""
-        base = f"gs://{self.bucket}/"
-        if not isinstance(caminho, str) or not caminho.startswith(base):
-            raise ValueError(f"Caminho fora do bucket de arquivos brutos: {caminho!r}")
-        nome = caminho[len(base):]
-        partes = nome.split("/")
-        if not nome or not nome.startswith(self.prefixo) or "" in partes or ".." in partes:
-            raise ValueError(f"Caminho fora do bucket de arquivos brutos: {caminho!r}")
+        """Baixa os bytes de `caminho` (gs:// do bucket ou relativo à pasta `prefixo_relativos`), recusando o que sai deles."""
+        if isinstance(caminho, str) and not caminho.startswith("gs://"):
+            nome = self._nome_relativo(caminho)
+        else:
+            nome = self._nome_gs(caminho)
         token = self._token()
         r = chamar(
             "GET",

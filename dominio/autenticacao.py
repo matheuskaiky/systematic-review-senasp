@@ -231,6 +231,7 @@ REGRAS_ROTAS = (
     ("GET", "/admin/divulgacao", SO_ADMIN),
     ("POST", "/literatura/artigos/{artigo_id}/pdf", "triar_artigos"),
     ("GET", "/literatura/artigos/{artigo_id}/documento.pdf", "triar_artigos"),
+    ("GET", "/literatura/artigos/{artigo_id}/artigo-{nome_id}.pdf", "triar_artigos"),
     ("GET", "/literatura/matriz/pdfs", "triar_artigos"),
     ("POST", "/literatura/matriz/pdfs", "triar_artigos"),
     ("GET", "/literatura/matriz/pendentes", "triar_artigos"),
@@ -384,9 +385,20 @@ def regra_explicita(metodo: str, caminho: str) -> tuple | None:
         p_partes = r_padrao.split("/")
         if len(p_partes) != len(c_partes):
             continue
-        if all(bool(c) if (p.startswith("{") and p.endswith("}")) else (p == c) for p, c in zip(p_partes, c_partes)):
+        if all(_casa_parte(p, c) for p, c in zip(p_partes, c_partes)):
             return regra
     return None
+
+
+def _casa_parte(padrao: str, parte: str) -> bool:
+    """Uma parte de padrão casa uma parte de caminho: `{…}` casa qualquer texto não vazio; `pre{…}pos` casa
+    texto que começa com `pre`, termina com `pos` e tem algo entre eles; o resto casa igual."""
+    if padrao.startswith("{") and padrao.endswith("}"):
+        return bool(parte)
+    if "{" in padrao:
+        antes, depois = padrao.split("{", 1)[0], padrao.split("}", 1)[1]
+        return parte.startswith(antes) and parte.endswith(depois) and len(parte) > len(antes) + len(depois)
+    return padrao == parte
 
 
 def permissao_exigida(metodo: str, caminho: str) -> str | None:

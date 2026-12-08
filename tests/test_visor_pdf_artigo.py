@@ -47,6 +47,10 @@ def pdf(demo, tmp_path):  # noqa: F811
 
 
 def _url(aid):
+    return f"/literatura/artigos/{aid}/artigo-{aid}.pdf"
+
+
+def _antigo(aid):
     return f"/literatura/artigos/{aid}/documento.pdf"
 
 
@@ -118,7 +122,7 @@ def test_a_rota_entrega_o_pdf_para_ver_na_pagina(pdf):
     r = pdf["cli"]["Revisor"].get(_url(pdf["com"]))
     assert r.status_code == 200 and r.content == PDF
     assert r.headers["content-type"] == "application/pdf"
-    assert r.headers["content-disposition"] == f'inline; filename="artigo_{pdf["com"]}.pdf"'
+    assert r.headers["content-disposition"] == f'inline; filename="artigo-{pdf["com"]}.pdf"'
     csp = r.headers["content-security-policy"]
     assert CSP_PDF in csp and CSP_PAGINA not in csp
     assert csp.replace(CSP_PDF, CSP_PAGINA) == pdf["cli"]["Revisor"].get(f"/literatura/artigos/{pdf['com']}").headers["content-security-policy"]
@@ -135,7 +139,7 @@ def test_rota_sem_pdf(pdf, chave, mensagem):
     r = pdf["cli"]["Revisor"].get(_url(pdf[chave]))
     assert r.status_code == 404 and "PDF não encontrado" in r.text and mensagem in r.text
     assert r.headers["content-type"].startswith("text/html")
-    assert CSP_PAGINA in r.headers["content-security-policy"]
+    assert CSP_PDF in r.headers["content-security-policy"] and CSP_PAGINA not in r.headers["content-security-policy"]   # o erro aparece no visor
 
 
 def test_rota_artigo_inexistente(pdf):
@@ -168,7 +172,8 @@ def test_caminho_que_nao_e_texto(pdf, valor):
 
 
 @pytest.mark.parametrize("caminho", ["/literatura/artigos/abc/documento.pdf", "/literatura/artigos/-1/documento.pdf",
-                                     "/literatura/artigos/99999999999999999999/documento.pdf"])
+                                     "/literatura/artigos/99999999999999999999/documento.pdf",
+                                     "/literatura/artigos/abc/artigo-abc.pdf", "/literatura/artigos/-1/artigo--1.pdf"])
 def test_id_invalido(pdf, caminho):
     assert pdf["cli"]["Revisor"].get(caminho).status_code in (404, 422)
 
@@ -176,9 +181,12 @@ def test_id_invalido(pdf, caminho):
 def test_regra_da_rota():
     regras = {(m, p): perm for m, p, perm in A.REGRAS_ROTAS}
     assert regras[("GET", "/literatura/artigos/{artigo_id}/documento.pdf")] == "triar_artigos"
+    assert regras[("GET", "/literatura/artigos/{artigo_id}/artigo-{nome_id}.pdf")] == "triar_artigos"
     ordem = [(m, p) for m, p, _ in A.REGRAS_ROTAS]
     assert ordem.index(("GET", "/literatura/artigos/{artigo_id}/documento.pdf")) == \
         ordem.index(("POST", "/literatura/artigos/{artigo_id}/pdf")) + 1
+    assert ordem.index(("GET", "/literatura/artigos/{artigo_id}/artigo-{nome_id}.pdf")) == \
+        ordem.index(("GET", "/literatura/artigos/{artigo_id}/documento.pdf")) + 1
 
 
 def test_quem_nao_pode_abrir_o_pdf(pdf):
@@ -208,7 +216,7 @@ def test_secao_no_fim_da_pagina(pdf):
 def test_sem_pdf_sem_secao(pdf, chave):
     assert _secao(pdf["cli"]["Revisor"].get(f"/literatura/artigos/{pdf['com']}").text) is not None   # a seção existe para quem tem
     h = pdf["cli"]["Revisor"].get(f"/literatura/artigos/{pdf[chave]}").text
-    assert _secao(h) is None and "documento.pdf" not in h and "<iframe" not in h
+    assert _secao(h) is None and ".pdf" not in h.split("</main>")[0].split("<main", 1)[1] and "<iframe" not in h
 
 
 def test_arquivo_sumido_ainda_mostra_a_secao(pdf):
@@ -219,7 +227,7 @@ def test_arquivo_sumido_ainda_mostra_a_secao(pdf):
 def test_sem_permissao_sem_secao(pdf):
     assert _secao(pdf["cli"]["Revisor"].get(f"/literatura/artigos/{pdf['com']}").text) is not None
     h = pdf["cli"]["Leitor"].get(f"/literatura/artigos/{pdf['com']}").text
-    assert _secao(h) is None and "documento.pdf" not in h and "<iframe" not in h
+    assert _secao(h) is None and ".pdf" not in h.split("</main>")[0].split("<main", 1)[1] and "<iframe" not in h
 
 
 def test_na_fila_de_triagem_tambem(pdf):

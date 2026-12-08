@@ -1,4 +1,5 @@
 """Rotas do painel para a matriz de revisão de literatura (grade, célula, revisão, colunas, envio de PDF e planilha)."""
+import logging
 import re
 from urllib.parse import urlencode
 
@@ -9,6 +10,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from aplicacao import exportacao, matriz as matriz_app
 from aplicacao.matriz import registrar_documento, registrar_lote
 from dominio import autenticacao
+from dominio.erros import ErroArmazenamento
 from dominio.matriz import validar_nova_coluna
 from dominio.matriz import localizar_evidencia_matriz
 from painel import formatacao as fmt, rotulos
@@ -300,21 +302,31 @@ def registrar(c):
         return RedirectResponse(f"/literatura/artigos/{artigo_id}?{qs}#matriz", status_code=303)
 
     @app.get("/literatura/artigos/{artigo_id}/documento.pdf")
-    def documento_pdf_artigo(request: Request, artigo_id: IdDoBanco):
+    def documento_pdf_antigo(request: Request, artigo_id: IdDoBanco):
+        return RedirectResponse(f"/literatura/artigos/{artigo_id}/artigo-{artigo_id}.pdf", status_code=308)
+
+    @app.get("/literatura/artigos/{artigo_id}/artigo-{nome_id}.pdf")
+    def documento_pdf_artigo(request: Request, artigo_id: IdDoBanco, nome_id: str):
         aviso = "O arquivo do PDF não está disponível neste painel."
+        if nome_id != str(artigo_id):
+            return c.erro(request, 404, "PDF não encontrado", "Este artigo não tem PDF registrado.")
         if not leitura.existe():
             return c.sem_banco(request)
         caminho = leitura.pdf_do_artigo(artigo_id)
         if caminho is None:
             return c.erro(request, 404, "PDF não encontrado", "Este artigo não tem PDF registrado.")
         if not isinstance(caminho, str) or not caminho.strip():
+            logging.getLogger(__name__).warning("PDF do artigo %s não lido: caminho inválido: %r", artigo_id, caminho)
             return c.erro(request, 404, "PDF não encontrado", aviso)
         try:
             dados = c.bruto.ler(caminho)
-        except (OSError, ValueError):
+        except (OSError, ValueError, ErroArmazenamento) as exc:
+            logging.getLogger(__name__).warning(
+                "PDF do artigo %s não lido: %s: %s", artigo_id, type(exc).__name__, exc
+            )
             return c.erro(request, 404, "PDF não encontrado", aviso)
         return Response(dados, media_type="application/pdf",
-                        headers={"Content-Disposition": f'inline; filename="artigo_{artigo_id}.pdf"',
+                        headers={"Content-Disposition": f'inline; filename="artigo-{artigo_id}.pdf"',
                                  "Cache-Control": "private, no-store"})
 
     @app.get("/literatura/matriz/pdfs", response_class=HTMLResponse)

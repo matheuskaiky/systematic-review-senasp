@@ -584,10 +584,14 @@
 /* Legendas flutuantes (UX-44): o balão de um código (.dica) abre ao passar o mouse, focar ou tocar; toque e Esc fecham. */
 (function () {
   "use strict";
-  function posicionar(dica) {
-    const balao = dica.querySelector(".dica-balao");
+  const telefone = window.matchMedia ? window.matchMedia("(hover: none) and (max-width: 640px)") : null;
+  const DISTANCIA = 10;   // ~0,6 rem: entre o balão e o código
+  function limpar(dica, balao) {
     dica.classList.remove("dica-abaixo");
     dica.style.removeProperty("--dica-dx");
+    ["position", "left", "top", "bottom", "transform"].forEach(function (p) { balao.style.removeProperty(p); });
+  }
+  function posicionarNoTelefone(dica, balao) {
     const r = balao.getBoundingClientRect();
     if (r.top < 8) dica.classList.add("dica-abaixo");
     let dx = 0;
@@ -595,6 +599,49 @@
     else if (r.right > window.innerWidth - 8) dx = window.innerWidth - 8 - r.right;
     if (dx !== 0) dica.style.setProperty("--dica-dx", dx + "px");
   }
+  function posicionar(dica) {
+    const balao = dica.querySelector(".dica-balao");
+    if (!balao) return;
+    limpar(dica, balao);
+    if (telefone && telefone.matches) { posicionarNoTelefone(dica, balao); return; }
+    // o balão sai do bloco do código: position fixed na janela escapa da tabela que rola (overflow corta em cima também)
+    const codigo = dica.querySelector(".dica-rotulo") || dica;
+    const c = codigo.getBoundingClientRect();
+    balao.style.setProperty("position", "fixed");
+    balao.style.setProperty("left", "0px");
+    balao.style.setProperty("top", "0px");
+    balao.style.setProperty("bottom", "auto");
+    balao.style.setProperty("transform", "none");
+    const b = balao.getBoundingClientRect();
+    const cabecalho = document.querySelector("header.banner");
+    const topo = cabecalho ? Math.max(0, cabecalho.getBoundingClientRect().bottom) : 0;   // a barra do topo é sticky e cobre a janela
+    const centroCodigo = c.left + c.width / 2;
+    let esquerda = centroCodigo - b.width / 2;
+    if (esquerda + b.width > window.innerWidth - 8) esquerda = window.innerWidth - 8 - b.width;
+    if (esquerda < 8) esquerda = 8;
+    // em cima se cabe entre a barra do topo e o código; senão, embaixo se cabe na janela; senão, o mais dentro possível
+    const altura = b.height, margem = 8, janelaAltura = window.innerHeight;
+    let vertical;
+    if (c.top - topo >= altura + DISTANCIA) {
+      vertical = c.top - DISTANCIA - altura;
+    } else if (c.bottom + DISTANCIA + altura <= janelaAltura - margem) {
+      vertical = c.bottom + DISTANCIA;
+      dica.classList.add("dica-abaixo");
+    } else {
+      vertical = Math.max(topo + margem, janelaAltura - margem - altura);
+      if (janelaAltura - c.bottom > c.top - topo) dica.classList.add("dica-abaixo");
+    }
+    balao.style.setProperty("left", esquerda + "px");
+    balao.style.setProperty("top", vertical + "px");
+    const dx = esquerda + b.width / 2 - centroCodigo;   // a seta continua apontando para o centro do código
+    if (Math.abs(dx) > 0.5) dica.style.setProperty("--dica-dx", dx + "px");
+  }
+  // enquanto o balão está visível (aberto, em foco ou sob o mouse), ele acompanha o código quando algo rola ou a janela muda
+  function reposicionarVisiveis() {
+    document.querySelectorAll(".dica.dica-aberta, .dica:hover, .dica:focus-within").forEach(function (d) { posicionar(d); });
+  }
+  document.addEventListener("scroll", reposicionarVisiveis, {capture: true, passive: true});
+  window.addEventListener("resize", reposicionarVisiveis);
   function fecharTodos(exceto) {
     document.querySelectorAll(".dica.dica-aberta").forEach(function (d) {
       if (d !== exceto) d.classList.remove("dica-aberta");

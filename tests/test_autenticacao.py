@@ -72,8 +72,9 @@ def test_regras_de_nome(nome, erros):
 def test_catalogo_e_grupos_padrao():
     assert list(A.PERMISSOES) == ["ver_painel", "ver_nomes_revisores", "ver_chamadas", "verificar_achados", "revogar_verificacao",
                                   "triar_artigos", "triar_texto_completo", "ver_estatisticas_usuarios", "enviar_coletas",
-                                  "ver_registros_revisao", "ver_custos", "usar_consultas_livres", "editar_termos", "apagar_resultados_termo"]
-    assert A.PERMISSOES_ESCRITA == {"verificar_achados", "revogar_verificacao", "triar_artigos", "triar_texto_completo", "editar_termos", "apagar_resultados_termo"}
+                                  "ver_registros_revisao", "ver_custos", "usar_consultas_livres", "editar_termos", "apagar_resultados_termo",
+                                  "buscar_por_sentido"]
+    assert A.PERMISSOES_ESCRITA == {"verificar_achados", "revogar_verificacao", "triar_artigos", "triar_texto_completo", "editar_termos", "apagar_resultados_termo", "buscar_por_sentido"}
     assert A.GRUPOS_PADRAO == {
         "Administrador": set(A.PERMISSOES), "Visitante": {"ver_painel"},
         "Leitor": {"ver_painel", "ver_nomes_revisores", "ver_registros_revisao", "ver_custos"},

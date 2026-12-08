@@ -1496,6 +1496,15 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
             return []
         return self._obras_de_pares(pares)
 
+    def tem_indice_semantico(self, modelo, dimensao) -> bool:
+        """Indica se há algum vetor gravado para `modelo` e `dimensao`; banco sem a tabela `embeddings` responde `False`."""
+        try:
+            return bool(self._consulta("SELECT 1 FROM embeddings WHERE modelo = ? AND dimensao = ? LIMIT 1", (modelo, dimensao)))
+        except sqlite3.OperationalError as exc:
+            if "no such table" in str(exc):
+                return False
+            raise
+
     def _vetores_recentes(self, modelo, dimensao):
         """Lista de `(artigo_id, vetor)` com o vetor mais recente de cada artigo; vetor que `vetor_gravado` recusa vem como None."""
         rows = self._consulta(

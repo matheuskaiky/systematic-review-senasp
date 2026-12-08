@@ -75,7 +75,7 @@ def p(demo, tmp_path):  # noqa: F811
 
 # ---------------------------------------------------------------- permissão e regras
 def test_permissao():
-    assert A.PERMISSOES[PERM] == T_PERM and list(A.PERMISSOES)[-1] == PERM
+    assert A.PERMISSOES[PERM] == T_PERM and list(A.PERMISSOES)[-2] == PERM
     assert A.CATALOGO_PERMISSOES[PERM] == {"modulo": "tecnico", "sensibilidade": "escrita", "depende_de": ("ver_painel",)}
     assert PERM in A.PERMISSOES_ESCRITA and PERM in A.PERMISSOES_PROIBIDAS_VISITANTE
     assert PERM in A.GRUPOS_PADRAO["Administrador"]

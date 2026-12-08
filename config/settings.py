@@ -140,6 +140,9 @@ SEGREDOS = {
     "gemini_embeddings": "GEMINI_API_KEY",
 }
 
+# buscas pagas por sentido por pessoa e por dia (RB48-06c); fica fora do snapshot da configuração
+BUSCA_SENTIDO_LIMITE_DIARIO = 200
+
 FONTES_METADADOS = ("crossref", "openalex")
 FONTES_TEXTO_ABERTO_DOI = ("openalex", "unpaywall", "semantic_scholar")
 

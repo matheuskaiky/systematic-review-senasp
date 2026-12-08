@@ -3,19 +3,35 @@
 {% block extra_head %}<link rel="stylesheet" href="/static/solucoes.css">{% endblock %}
 {% block conteudo %}
 {% macro com_marcas(partes) -%}{% for pedaco, marcado in partes %}{% if marcado %}<mark>{{ pedaco }}</mark>{% else %}{{ pedaco }}{% endif %}{% endfor %}{%- endmacro %}
-<h1>Buscar na literatura</h1>
-<p class="sub">Procura uma palavra ou frase no <strong>título, nos autores e no trecho</strong> de cada obra e no <strong>texto integral</strong> dos documentos enviados. Nada aqui grava dados e nenhuma busca na internet é feita.</p>
+<h1>Buscar na literatura</h1>{% if abas %}<nav class="abas vistas" aria-label="Tipo de busca"><a href="/literatura/buscar"{% if aba != "sentido" %} aria-current="true"{% endif %}>Por palavras</a><a href="/literatura/buscar?aba=sentido"{% if aba == "sentido" %} aria-current="true"{% endif %}>Por sentido</a></nav>{% endif %}
+{% if not sentido %}<p class="sub">Procura uma palavra ou frase no <strong>título, nos autores e no trecho</strong> de cada obra e no <strong>texto integral</strong> dos documentos enviados. Nada aqui grava dados e nenhuma busca na internet é feita.</p>{% endif %}
 
-<form class="form-busca" method="get" action="/literatura/buscar" role="search">
+{% if not sentido %}<form class="form-busca" method="get" action="/literatura/buscar" role="search">
   <label for="q">Palavra ou frase ({{ q_min }} a {{ q_max }} caracteres)
     <input type="search" id="q" name="q" value="{{ q }}" minlength="{{ q_min }}" maxlength="{{ q_max }}" required placeholder="Por exemplo: reconhecimento facial"></label>
   <label class="marcar" for="inteira"><input type="checkbox" id="inteira" name="inteira" value="1"{% if inteira %} checked{% endif %}> Só palavra inteira</label>
   <button class="botao" type="submit">Buscar</button>
+</form>{% endif %}{% if sentido %}
+{% if sem_gerador %}<p class="explica">A busca por sentido não está disponível neste painel.</p>{% else %}
+<form method="post" action="/literatura/buscar/sentido" class="form-busca">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label for="frase">Frase <input type="text" id="frase" name="frase" maxlength="300" required></label>
+  <button class="botao" type="submit">Buscar por sentido</button>
 </form>
+<p class="sub">{{ ajuda_sentido }}</p>
+{% endif %}
+{% if alerta_sentido %}<p class="aviso" role="alert">{{ alerta_sentido }}</p>{% endif %}
+{% if resultado_sentido %}
+<h2>Obras mais próximas</h2>
+{% if vazio_sentido %}<p class="vazio">{{ vazio_sentido }}</p>
+{% else %}<ol class="obras-parecidas">{% for item in obras_proximas %}<li><a href="/literatura/artigos/{{ item.artigo_id }}">{{ item.titulo }}</a> <span class="selo">Semelhança {{ item.similaridade }}</span></li>{% endfor %}</ol>
+{% endif %}
+{% endif %}
+{% endif %}
 
 {% if aviso %}<div class="aviso aviso-forte" role="alert">{{ aviso }}</div>{% endif %}
 
-{% if not buscou and not aviso %}
+{% if not buscou and not aviso and not sentido %}
 <section class="cartao" aria-labelledby="h-como"><h2 id="h-como">Como pesquisar</h2>
   <ul>
     <li>Maiúsculas, acentos e pontuação não importam (“reconhecimento-facial” acha “Reconhecimento facial”).</li>

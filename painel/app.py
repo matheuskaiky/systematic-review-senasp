@@ -195,6 +195,8 @@ class Contexto:
     estimar_pedido: object = None                                # função que estima um pedido pela lista de argumentos (main.estimativa_do_pedido)
     listar_pedido: object = None  # função que lista o que um pedido de baixar ou classificar faria (main.listagem_estadual)
     embeddings_chave: tuple = None                               # (modelo, dimensao) dos vetores de embeddings; None = sem "obras parecidas"
+    busca_sentido_limite: int = 200                              # buscas pagas por sentido por pessoa e por dia (config/settings.py)
+    busca_sentido_config: tuple = None                           # (hash, texto) do registro da busca por sentido; None = sem gerador
 
     def tem_execucao_paga(self) -> bool:
         """Indica se o painel tem páginas de execução paga ativas."""
@@ -217,7 +219,9 @@ PRISMA_DO_MODELO = frozenset({"removidos por ferramenta automatica (triagem de e
                               "artigos unicos para triagem", "pendentes de titulo e resumo"})
 
 
-def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrator_pdf=None, executor=None):
+def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrator_pdf=None, executor=None, gerador_embeddings=None):
+    # importado aqui: painel/rotas_extras importa painel.app (IdDoBanco) e um import no topo daria ciclo
+    from painel.rotas_extras.busca_literatura import itens_obras_parecidas
     if contexto.autenticacao and contas is None:
         raise ValueError("criar_app: contas é obrigatório com autenticação")
     if contexto.autenticacao:
@@ -1051,14 +1055,7 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
             modelo, dimensao = chave
             brutos = leitura.obras_parecidas(artigo_id, modelo, dimensao, 10)
             if brutos is not None:
-                itens = [
-                    {
-                        "artigo_id": item["artigo_id"],
-                        "titulo": fmt.titulo_artigo((item.get("titulo") or "").strip()) or f"Artigo nº {item['artigo_id']}",
-                        "similaridade": fmt.decimal(item["similaridade"], 2),
-                    }
-                    for item in brutos
-                ]
+                itens = itens_obras_parecidas(brutos)
         return pagina(
             request,
             "obras_parecidas.html",
@@ -1475,5 +1472,5 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
                                                  pagina=pagina, erro=erro, sem_banco=sem_banco, checar_escrita=checar_escrita, contas=contas,
                                                  contas_ocupadas=contas_ocupadas, novo_repositorio=repositorio_fabrica, escrever=_escrever,
                                                  pode_seguir=_pode_seguir, perms=_perms, anonimo=_anonimo, extrator_pdf=extrator_pdf,
-                                                 query_triagem=_query_triagem, executor=executor))
+                                                 query_triagem=_query_triagem, executor=executor, gerador_embeddings=gerador_embeddings))
     return app

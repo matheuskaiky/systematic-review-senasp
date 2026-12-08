@@ -1,18 +1,105 @@
 """Página /literatura/buscar: busca por palavras nas obras e no texto integral dos documentos."""
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 import logging
+import re
 import threading
 
 from fastapi import Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 
+from aplicacao import busca_sentido as AB
 from dominio import busca_base
+from dominio import busca_sentido as DB
 from dominio import solucoes as dom
+from dominio.erros import ErroBuscaSentido
+from painel import formatacao as fmt
 from painel.rotas_extras import solucoes
 
 MAX_OBRAS = 50
 MAX_PAGINAS = 100
 ORCAMENTO_CACHE = 150_000_000
+ABA_SENTIDO = "sentido"
+OBRAS_PROXIMAS = 20
+CHAVE_DO_CACHE = re.compile(r"[0-9a-f]{64}")
+T_INDISP = "A busca por sentido não está disponível neste painel."
+T_SEM_INDICE = "Nenhuma obra tem índice semântico ainda; indexe pela Nova execução."
+T_SUMIU = "Esta busca não está mais disponível; faça a busca de novo."
+T_FORM = "Formulário inválido."
+T_VAZIO = "Nenhuma obra próxima encontrada."
+AJUDA_SENTIDO = ("A busca por sentido acha obras de assunto parecido mesmo sem as mesmas palavras. Cada frase nova é uma chamada "
+                 "paga ao modelo de embeddings; a mesma frase de novo vem da memória e não conta no limite de {limite} por dia.")
+
+
+def itens_obras_parecidas(brutos):
+    """Itens de `obras_parecidas` e de `obras_por_vetor` para o template: título com a regra de sempre e semelhança com duas casas."""
+    return [
+        {
+            "artigo_id": item["artigo_id"],
+            "titulo": fmt.titulo_artigo((item.get("titulo") or "").strip()) or f"Artigo nº {item['artigo_id']}",
+            "similaridade": fmt.decimal(item["similaridade"], 2),
+        }
+        for item in brutos
+    ]
+
+
+def _abas_visiveis(c, request):
+    """As abas só existem com login e com a permissão de buscar por sentido; sem elas, a página é a de sempre."""
+    return bool(c.contexto.autenticacao) and "buscar_por_sentido" in c.perms(request)
+
+
+def _campos(c, abas, sentido=False, **extra):
+    """Variáveis da página Buscar (as da busca por palavras e as da aba Por sentido)."""
+    return {
+        "q": "", "inteira": False, "q_min": solucoes.Q_MIN, "q_max": solucoes.Q_MAX, "aviso": None, "buscou": False,
+        "abas": abas, "aba": ABA_SENTIDO if sentido else "palavras", "sentido": sentido,
+        "sem_gerador": c.gerador_embeddings is None,
+        "ajuda_sentido": AJUDA_SENTIDO.format(limite=c.contexto.busca_sentido_limite),
+        "alerta_sentido": None, "resultado_sentido": False, "obras_proximas": [], "vazio_sentido": None,
+        **extra,
+    }
+
+
+def _sentido(c, request, status=200, alerta=None, obras=None, vazio=None, resultado=False):
+    """Página Buscar na aba Por sentido: formulário, aviso (se houver) e resultado."""
+    return c.pagina(request, "busca_literatura.html", status=status,
+                    **_campos(c, True, sentido=True, alerta_sentido=alerta, resultado_sentido=resultado,
+                              obras_proximas=obras or [], vazio_sentido=vazio))
+
+
+def _status_do_erro(texto):
+    if texto == DB.T_FRASE:
+        return 400
+    if texto.startswith("Você já fez "):
+        return 429
+    if texto == AB.T_FALHA:
+        return 502
+    return 400
+
+
+def _resposta_sentido_get(c, request):
+    """Mostra o resultado de uma busca já feita (pela chave do cache). Nunca chama o provedor."""
+    if c.gerador_embeddings is None:
+        return _sentido(c, request)
+    chave = request.query_params.get("c")
+    if chave is None:
+        return _sentido(c, request)
+    if not CHAVE_DO_CACHE.fullmatch(chave):
+        return _sentido(c, request, 404, alerta=T_SUMIU)
+    gerador = c.gerador_embeddings
+    repo = c.novo_repositorio()
+    try:
+        vetor = repo.vetor_em_cache(chave, gerador.nome, gerador.modelo, gerador.dimensao)
+    finally:
+        repo.fechar()
+    if vetor is None:
+        return _sentido(c, request, 404, alerta=T_SUMIU)
+    brutos = c.leitura.obras_por_vetor(vetor, gerador.modelo, gerador.dimensao, OBRAS_PROXIMAS)
+    if brutos is None:
+        return _sentido(c, request, 503, alerta=T_INDISP)
+    if not brutos:
+        return _sentido(c, request, resultado=True, vazio=T_VAZIO)
+    return _sentido(c, request, resultado=True, obras=itens_obras_parecidas(brutos))
 
 
 class CacheDePaginasLiteratura:
@@ -79,17 +166,13 @@ def registrar(c):
     def buscar_literatura(request: Request):
         if not leitura.existe():
             return c.sem_banco(request)
+        abas = _abas_visiveis(c, request)
+        if abas and request.query_params.get("aba") == ABA_SENTIDO:
+            return _resposta_sentido_get(c, request)
         q = (request.query_params.get("q") or "").strip()
         inteira = (request.query_params.get("inteira") or "") in ("1", "on", "true")
         aviso = solucoes.aviso_da_busca(q)
-        base = {
-            "q": q,
-            "inteira": inteira,
-            "q_min": solucoes.Q_MIN,
-            "q_max": solucoes.Q_MAX,
-            "aviso": aviso,
-            "buscou": False,
-        }
+        base = {**_campos(c, abas), "q": q, "inteira": inteira, "aviso": aviso}
         if aviso is not None:
             return c.pagina(request, "busca_literatura.html", status=400, **base)
         if not q:
@@ -136,3 +219,35 @@ def registrar(c):
                 "max_paginas": MAX_PAGINAS,
             },
         )
+
+    @app.post("/literatura/buscar/sentido", response_class=HTMLResponse)
+    async def buscar_por_sentido(request: Request):
+        if not c.contexto.autenticacao:
+            return c.erro(request, 404, "Página não encontrada", "O endereço não existe neste painel.")
+        usuario = getattr(request.state, "usuario", None)
+        if not usuario or "buscar_por_sentido" not in c.perms(request):
+            return c.erro(request, 403, "Sem permissão", "Seu grupo não tem permissão para esta página ou ação.")
+        form = await request.form()
+        bloqueio = c.checar_escrita(request, form.get("csrf", ""))
+        if bloqueio is not None:
+            return bloqueio
+        if not leitura.existe():
+            return c.sem_banco(request)
+        gerador = c.gerador_embeddings
+        if gerador is None or c.contexto.busca_sentido_config is None:
+            return _sentido(c, request, 503, alerta=T_INDISP)
+        valores = form.getlist("frase")
+        if len(valores) != 1 or not isinstance(valores[0], str) or len(valores[0]) > 1000:
+            return _sentido(c, request, 400, alerta=T_FORM)
+        frase = valores[0]
+        if not leitura.tem_indice_semantico(gerador.modelo, gerador.dimensao):
+            return _sentido(c, request, 200, alerta=T_SEM_INDICE)
+        agora = datetime.now(timezone.utc).isoformat()
+        hash_config, texto_config = c.contexto.busca_sentido_config
+        try:
+            c.escrever(lambda repo: AB.vetor_da_frase(repo, c.bruto, gerador, frase, usuario["usuario_id"], agora,
+                                                      c.contexto.busca_sentido_limite, hash_config, texto_config))
+        except ErroBuscaSentido as erro:
+            return _sentido(c, request, _status_do_erro(str(erro)), alerta=str(erro))
+        chave = DB.chave_consulta(DB.limpar_frase(frase), gerador.nome, gerador.modelo, gerador.dimensao)
+        return RedirectResponse(f"/literatura/buscar?aba={ABA_SENTIDO}&c={chave}", status_code=303)

@@ -1475,6 +1475,26 @@ def _caminho_contas(fab, simulado, demo=False):
     return caminho
 
 
+def _gerador_busca_sentido(fab, autenticacao):
+    """Gerador de embeddings da busca por sentido: só com login e com a chave no ambiente. Sem a chave não se toca em
+    `fab.embeddings`, que sairia com SystemExit. A chave nunca é impressa nem registrada."""
+    if not autenticacao:
+        return None
+    provedor = S.PROVEDORES["embeddings"]
+    if provedor not in S.SEGREDOS:       # provedor sem chave conhecida (ex.: o de teste): sem busca paga, sem erro
+        return None
+    if not os.getenv(S.SEGREDOS[provedor]):
+        return None
+    return fab.embeddings
+
+
+def _config_busca_sentido(gerador):
+    """Registro da busca por sentido (D221): provedor, modelo, dimensão e versão do formato da consulta; sem chave e sem limite."""
+    texto = json.dumps({"embeddings": {"provedor": gerador.nome, "modelo": gerador.modelo, "dimensao": gerador.dimensao},
+                        "operacao": "buscar-por-sentido", "formato": "consulta-v1"}, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(texto.encode()).hexdigest()[:12], texto
+
+
 def abrir_painel(a, fab):
     """Liga o painel aos adaptadores e o serve em 127.0.0.1; com --servidor, atras de um proxy reverso (Caddy) com HTTPS, sempre
     com login. Importa o servidor so aqui: as demais etapas nao precisam dele."""
@@ -1513,6 +1533,7 @@ def abrir_painel(a, fab):
     autenticacao = servidor or (not a.demo and not a.somente_leitura)   # no servidor o login vale ate na demonstracao
     contas = fab.contas(_caminho_contas(fab, a.simulado, a.demo)) if autenticacao else None
     painel_vies_pago = getattr(a, "banco", "real") == "vies" and not a.simulado and not a.demo and autenticacao
+    gerador_busca = _gerador_busca_sentido(fab, autenticacao)
     contexto = Contexto(
         banco=banco, nome_banco=fab.caminho_banco.name, somente_leitura=a.somente_leitura,
         pasta_backup=S.DATA_DIR / "backups", ufs=dict(C.UFS), status_permitidos=set(V.STATUS) | set(V.STATUS_FINAL_EXTRA),
@@ -1556,6 +1577,8 @@ def abrir_painel(a, fab):
         estimar_pedido=estimativa_do_pedido if painel_vies_pago else None,
         listar_pedido=listagem_estadual if painel_vies_pago else None,
         embeddings_chave=(S.OPCOES[S.PROVEDORES["embeddings"]]["modelo"], S.OPCOES[S.PROVEDORES["embeddings"]]["dimensao"]),
+        busca_sentido_limite=S.BUSCA_SENTIDO_LIMITE_DIARIO,
+        busca_sentido_config=_config_busca_sentido(gerador_busca) if gerador_busca is not None else None,
     )
     if servidor:
         contexto.hosts_permitidos = dominios + ("127.0.0.1", "localhost")   # o dominio publico e o acesso de dentro da VM
@@ -1593,7 +1616,7 @@ def abrir_painel(a, fab):
             print("Cadastro de termos do banco vies carregado com os conjuntos iniciais.")
     contexto.colunas_matriz_fixas = tuple(CM.COLUNAS_FIXAS)
     if contas is not None:
-        extras_app = {"contas": contas, "extrator_pdf": ExtratorPaginas()}
+        extras_app = {"contas": contas, "extrator_pdf": ExtratorPaginas(), "gerador_embeddings": gerador_busca}
         if painel_vies_pago:
             extras_app["executor"] = fab.executor
         app = criar_app(fab.leitura_painel(), fab.novo_repositorio, fab.bruto, contexto, **extras_app)

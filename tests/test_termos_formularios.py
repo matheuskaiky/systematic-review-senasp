@@ -54,7 +54,7 @@ def _post(cli, url, **dados):
 
 # ---------------------------------------------------------------- permissão e regras
 def test_permissao_e_regras():
-    assert A.PERMISSOES[PERM] == T_PERM and list(A.PERMISSOES)[-2] == PERM
+    assert A.PERMISSOES[PERM] == T_PERM and list(A.PERMISSOES)[-3] == PERM
     assert A.CATALOGO_PERMISSOES[PERM] == {"modulo": "tecnico", "sensibilidade": "escrita", "depende_de": ("ver_painel",)}
     assert PERM in A.PERMISSOES_ESCRITA and PERM in A.PERMISSOES_PROIBIDAS_VISITANTE
     assert PERM in A.GRUPOS_PADRAO["Administrador"] and PERM not in A.GRUPOS_PADRAO["Revisor"]

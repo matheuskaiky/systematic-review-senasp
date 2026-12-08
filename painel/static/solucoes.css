@@ -48,8 +48,8 @@ td.quebra { overflow-wrap: anywhere; min-width: 11rem; max-width: 26rem; }
 .faixa-trilho input[type="range"]::-webkit-slider-runnable-track { background: transparent; }
 .faixa-trilho input[type="range"]::-moz-range-track { background: transparent; }
 .faixa-trilho input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; pointer-events: auto; cursor: pointer;
-  width: 18px; height: 18px; border-radius: 50%; background: var(--superficie); border: 2px solid var(--acento-solido); box-shadow: var(--sombra); }
-.faixa-trilho input[type="range"]::-moz-range-thumb { pointer-events: auto; cursor: pointer; width: 18px; height: 18px; border-radius: 50%;
+  width: 18px; height: 18px; border-radius: var(--raio-pilula); background: var(--superficie); border: 2px solid var(--acento-solido); box-shadow: var(--sombra); }
+.faixa-trilho input[type="range"]::-moz-range-thumb { pointer-events: auto; cursor: pointer; width: 18px; height: 18px; border-radius: var(--raio-pilula);
   background: var(--superficie); border: 2px solid var(--acento-solido); box-shadow: var(--sombra); }
 .faixa-trilho input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--acento); outline-offset: 2px; }
 .faixa-trilho input[type="range"]:focus-visible::-moz-range-thumb { outline: 2px solid var(--acento); outline-offset: 2px; }

@@ -1442,6 +1442,23 @@ CREATE TABLE IF NOT EXISTS embeddings (
     UNIQUE (artigo_id, modelo, dimensao, texto_sha256)
 );
 
+CREATE TABLE IF NOT EXISTS buscas_sentido (
+    busca_id   INTEGER PRIMARY KEY AUTOINCREMENT,
+    usuario_id INTEGER NOT NULL,
+    dia        TEXT NOT NULL,
+    criado_em  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_buscas_sentido_usuario_dia ON buscas_sentido (usuario_id, dia);
+
+CREATE TABLE IF NOT EXISTS vetores_consulta (
+    chave     TEXT PRIMARY KEY,
+    provedor  TEXT NOT NULL,
+    modelo    TEXT NOT NULL,
+    dimensao  INTEGER NOT NULL,
+    vetor     TEXT NOT NULL,
+    criado_em TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS termos_temporarios (
     codigo         TEXT PRIMARY KEY,
     texto          TEXT NOT NULL,

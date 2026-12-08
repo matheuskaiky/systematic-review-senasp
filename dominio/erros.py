@@ -45,3 +45,7 @@ class ErroDisparo(Exception):
 
 class ErroCadastroTermos(Exception):
     """Violação de regra do catálogo de termos ou de conjuntos informada à pessoa usuária."""
+
+
+class ErroBuscaSentido(Exception):
+    """Frase inválida ou busca por sentido indisponível, com a mensagem que vai à pessoa usuária."""

@@ -1989,6 +1989,95 @@ class RepositorioSQLite:
                 self.conn.rollback()
             raise
 
+    def reservar_busca_sentido(self, usuario_id, agora, limite):
+        """Reserva uma busca paga do dia da pessoa usuária: devolve o `busca_id`, ou `None` quando o limite do dia já foi
+        atingido. Valores inválidos levantam `ValueError` antes de qualquer gravação."""
+        if isinstance(usuario_id, bool) or not isinstance(usuario_id, int) or not (1 <= usuario_id <= 9223372036854775807):
+            raise ValueError("usuário inválido")
+        if isinstance(limite, bool) or not isinstance(limite, int) or not (1 <= limite <= 10000):
+            raise ValueError("limite inválido")
+        if not self._agora_embedding_valida(agora):
+            raise ValueError("data inválida")
+        try:
+            momento = datetime.fromisoformat(agora)
+        except ValueError:
+            raise ValueError("data inválida") from None
+        if momento.utcoffset() != timedelta(0):
+            raise ValueError("data inválida")
+        dia = agora[:10]
+
+        em_transacao = self.conn.in_transaction
+        try:
+            if not em_transacao:
+                self.conn.execute("BEGIN IMMEDIATE")
+            usadas = self.conn.execute(
+                "SELECT COUNT(*) FROM buscas_sentido WHERE usuario_id = ? AND dia = ?", (usuario_id, dia)
+            ).fetchone()[0]
+            if usadas >= limite:
+                if not em_transacao:
+                    self.conn.commit()
+                return None
+            cur = self.conn.execute(
+                "INSERT INTO buscas_sentido (usuario_id, dia, criado_em) VALUES (?, ?, ?)", (usuario_id, dia, agora)
+            )
+            if not em_transacao:
+                self.conn.commit()
+            return cur.lastrowid
+        except BaseException:
+            if not em_transacao:
+                self.conn.rollback()
+            raise
+
+    def vetor_em_cache(self, chave, provedor, modelo, dimensao):
+        """Devolve o vetor da frase guardado no cache, como lista de floats, ou `None` se ausente ou inválido."""
+        linha = self.conn.execute(
+            "SELECT vetor FROM vetores_consulta WHERE chave = ? AND provedor = ? AND modelo = ? AND dimensao = ?",
+            (chave, provedor, modelo, dimensao),
+        ).fetchone()
+        if linha is None:
+            return None
+        try:
+            return list(DE.vetor_gravado(linha[0], dimensao))
+        except ValueError:
+            return None
+
+    def guardar_vetor_consulta(self, chave, provedor, modelo, dimensao, vetor, agora):
+        """Guarda o vetor de uma frase no cache, preservando o primeiro vetor válido; um vetor inválido gravado antes é
+        trocado pelo novo."""
+        if not self._agora_embedding_valida(agora):
+            raise ValueError("data inválida")
+        if not isinstance(vetor, (list, tuple)):
+            raise ValueError("vetor inválido")
+        floats = DE.floats_do_vetor(vetor, dimensao, "vetor inválido")
+        vetor_json = json.dumps(floats, separators=(",", ":"))
+
+        em_transacao = self.conn.in_transaction
+        try:
+            if not em_transacao:
+                self.conn.execute("BEGIN IMMEDIATE")
+            linha = self.conn.execute("SELECT vetor FROM vetores_consulta WHERE chave = ?", (chave,)).fetchone()
+            if linha is None:
+                self.conn.execute(
+                    """INSERT INTO vetores_consulta (chave, provedor, modelo, dimensao, vetor, criado_em)
+                       VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (chave) DO NOTHING""",
+                    (chave, provedor, modelo, dimensao, vetor_json, agora),
+                )
+            else:
+                try:
+                    DE.vetor_gravado(linha[0], dimensao)
+                except ValueError:
+                    self.conn.execute(
+                        "UPDATE vetores_consulta SET provedor = ?, modelo = ?, dimensao = ?, vetor = ?, criado_em = ? "
+                        "WHERE chave = ?",
+                        (provedor, modelo, dimensao, vetor_json, agora, chave),
+                    )
+            if not em_transacao:
+                self.conn.commit()
+        except BaseException:
+            if not em_transacao:
+                self.conn.rollback()
+            raise
+
     def embedding_do_artigo(self, artigo_id, modelo, dimensao, texto_sha256):
         """Devolve o vetor gravado como tupla de floats, ou `None` se inexistente ou chave inválida."""
         if isinstance(artigo_id, bool) or not isinstance(artigo_id, int) or not (1 <= artigo_id <= 9223372036854775807):

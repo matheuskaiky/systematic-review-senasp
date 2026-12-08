@@ -15,7 +15,7 @@
   {% if bl.link and pode_seguir(bl.link.href) %}<p><a href="{{ bl.link.href }}">{{ bl.link.rotulo }}</a></p>{% endif %}
   {% if bl.pares or bl.tabela %}
   <details class="an-memoria">
-    <summary>Memória de cálculo</summary>
+    <summary>De onde vêm estes números</summary>
     {% if bl.pares %}<dl class="an-pares">{% for k, v in bl.pares %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}</dl>{% endif %}
     {% if bl.tabela %}<div class="tabela-rolavel"><table>
       <caption class="so-leitor">{{ bl.titulo }}</caption>

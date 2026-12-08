@@ -277,12 +277,12 @@ th[aria-sort="ascending"], th[aria-sort="descending"] { color: var(--texto); bac
   .pares dt { border-bottom: 0; padding-bottom: 0; }
 }
 
-/* gaveta "Definições e origem dos números": mesmo padrão da Memória de cálculo */
+/* gaveta "Definições e origem dos números": mesmo padrão da gaveta "De onde vêm estes números" */
 details.vg-definicoes { margin-top: var(--esp-3); background: var(--superficie-subtil); border: 1px solid var(--borda); border-radius: var(--raio-md); }
 details.vg-definicoes > summary { display: flex; align-items: center; gap: .6rem; min-height: 2.6rem; padding: .45rem var(--esp-4); border-radius: var(--raio-md); cursor: pointer; list-style: none; font-weight: 600; color: var(--texto); }
 details.vg-definicoes > summary::-webkit-details-marker { display: none; }
-details.vg-definicoes > summary::before { content: "\25B8"; flex: none; width: 1.25em; text-align: center; color: var(--acento); }
-details.vg-definicoes[open] > summary::before { content: "\25BE"; }
+details.vg-definicoes > summary::before { content: "\25B8"; transition: transform var(--dur-media) var(--ease); flex: none; width: 1.25em; text-align: center; color: var(--acento); }
+details.vg-definicoes[open] > summary::before { transform: rotate(90deg); }
 details.vg-definicoes > summary::after { content: "Mostrar"; margin-left: auto; font-size: var(--fs-sm); font-weight: 500; color: var(--texto-suave); }
 details.vg-definicoes[open] > summary::after { content: "Ocultar"; }
 details.vg-definicoes > summary:hover { background: var(--superficie); }
@@ -390,12 +390,9 @@ details.como-ler-pagina > p { margin: var(--esp-2) 0 0; color: var(--texto-suave
 /* gavetas da página (UX-45): seta de ícone, abertura suave e definição em partes */
 details.como-ler-pagina > summary { display: inline-flex; align-items: center; gap: .4rem; list-style: none; }
 details.como-ler-pagina > summary::-webkit-details-marker { display: none; }
-details.como-ler-pagina > summary::before { content: "\25B8"; color: var(--acento); }
-details.como-ler-pagina[open] > summary::before { content: "\25BE"; }
+details.como-ler-pagina > summary::before { content: "\25B8"; display: inline-block; transition: transform var(--dur-media) var(--ease); color: var(--acento); }
+details.como-ler-pagina[open] > summary::before { transform: rotate(90deg); }
 html.icones-ok details.vg-definicoes > summary::before, html.icones-ok details.como-ler-pagina > summary::before { content: %ic(caret-right)%; font-family: var(--fonte-icones); }
-html.icones-ok details.vg-definicoes[open] > summary::before, html.icones-ok details.como-ler-pagina[open] > summary::before { content: %ic(caret-down)%; }
-details.vg-definicoes[open] > dl, details.como-ler-pagina[open] > p { animation: gaveta-abre var(--dur-media) var(--ease); }
-@keyframes gaveta-abre { from { opacity: 0; transform: translateY(-.25rem); } to { opacity: 1; transform: none; } }
 details.vg-definicoes > dl > dt { margin-top: var(--esp-3); font-weight: 600; }
 details.vg-definicoes > dl > dt:first-child { margin-top: 0; }
 .vg-def-texto { margin: 0 0 var(--esp-1); }
@@ -434,12 +431,20 @@ details.vg-definicoes > dl > dt:first-child { margin-top: 0; }
 /* seta de ícone em toda gaveta sem seta própria (UX-63); especificidade zero, para que a seta de cada componente prevaleça */
 :where(details) > :where(summary) { list-style: none; cursor: pointer; }
 :where(details) > :where(summary)::-webkit-details-marker { display: none; }
-:where(details) > :where(summary:not(.botao))::before { content: "\25B8"; display: inline-block; width: 1.1em; margin-right: .25em; vertical-align: -.125em; color: var(--acento); }
-:where(details[open]) > :where(summary:not(.botao))::before { content: "\25BE"; }
+:where(details) > :where(summary:not(.botao))::before { content: "\25B8"; display: inline-block; transition: transform var(--dur-media) var(--ease); width: 1.1em; margin-right: .25em; vertical-align: -.125em; color: var(--acento); }
+:where(details[open]) > :where(summary:not(.botao))::before { transform: rotate(90deg); }
 html.icones-ok :where(details) > :where(summary:not(.botao))::before { content: %ic(caret-right)%; font-family: var(--fonte-icones); }
-html.icones-ok :where(details[open]) > :where(summary:not(.botao))::before { content: %ic(caret-down)%; }
 
 /* legenda dos códigos dos gráficos (UX-65): lista fixa logo abaixo do gráfico */
 .legenda-codigos { list-style: none; margin: var(--esp-3) 0 0; padding: 0; columns: 18rem; column-gap: var(--esp-5); font-size: var(--fs-sm); color: var(--texto-suave); }
 .legenda-codigos li { break-inside: avoid; padding: .15rem 0; overflow-wrap: anywhere; }
 .legenda-codigo { display: inline-block; min-width: 3.2em; font-weight: 600; color: var(--texto); font-variant-numeric: tabular-nums; }
+
+/* caixas recolhíveis (UX-64): abrir e fechar suaves; o conteúdo cresce e some junto com a altura */
+:is(.an-memoria, details.vg-definicoes, details.como-ler-pagina, details.como-ler-prisma, details.regra-relevancia, details.opcional, details.atalhos, details.acordeao-metodologico, details.guia-metodologico, details.escopo-guia) { interpolate-size: allow-keywords; }
+:is(.an-memoria, details.vg-definicoes, details.como-ler-pagina, details.como-ler-prisma, details.regra-relevancia, details.opcional, details.atalhos, details.acordeao-metodologico, details.guia-metodologico, details.escopo-guia)::details-content { block-size: 0; overflow-y: clip; opacity: 0; transition: block-size var(--dur-media) var(--ease), opacity var(--dur-media) var(--ease), content-visibility var(--dur-media) linear allow-discrete; }
+:is(.an-memoria, details.vg-definicoes, details.como-ler-pagina, details.como-ler-prisma, details.regra-relevancia, details.opcional, details.atalhos, details.acordeao-metodologico, details.guia-metodologico, details.escopo-guia)[open]::details-content { block-size: auto; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { ::details-content { transition: none !important; } }
+details.como-ler-pagina > p { max-width: 72ch; margin-top: var(--esp-2); padding: var(--esp-3) var(--esp-4); border: 1px solid var(--borda); border-radius: var(--raio-md); background: var(--superficie-subtil); color: var(--texto); line-height: 1.6; }
+details.vg-definicoes > dl > dd { margin-left: 0; padding-bottom: var(--esp-3); border-bottom: 1px solid var(--borda); }
+details.vg-definicoes > dl > dd:last-child { padding-bottom: 0; border-bottom: 0; }

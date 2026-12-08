@@ -70,10 +70,10 @@ html.icones-ok .menu .marca::before { content: %ic(marca)%; display: grid; place
   font-size: var(--fs-xs); font-weight: 600; color: var(--menu-rotulo); }
 .menu-grupo > summary::-webkit-details-marker { display: none; }
 .menu-grupo > summary::before { content: "\25B8"; display: inline-block; width: 1em; text-align: center; }
-.menu-grupo[open] > summary::before { content: "\25BE"; }
+.menu-grupo[open] > summary::before { content: "\25BE"; transform: none; }
 html.icones-ok .menu-grupo > summary::before { content: var(--mi); width: auto; font-family: var(--fonte-icones); font-size: 1.05rem; font-weight: 400; line-height: 1; color: var(--texto-mutado); }
 html.icones-ok .menu-grupo[open] > summary::before { content: var(--mi); }
-html.icones-ok .menu-grupo > summary::after { content: %ic(caret-down)%; margin-left: auto; font-family: var(--fonte-icones); font-size: .8rem; font-weight: 400; line-height: 1; transform: rotate(-90deg); transition: none; }
+html.icones-ok .menu-grupo > summary::after { content: %ic(caret-down)%; margin-left: auto; font-family: var(--fonte-icones); font-size: .8rem; font-weight: 400; line-height: 1; transform: rotate(-90deg); transition: transform var(--dur-media) var(--ease); }
 html.icones-ok .menu-grupo[open] > summary::after { transform: none; }
 .menu-grupo > summary:hover { background: var(--menu-hover); color: var(--menu-texto); }
 .menu-grupo:has(a[aria-current="page"]) > summary { color: var(--menu-texto); }

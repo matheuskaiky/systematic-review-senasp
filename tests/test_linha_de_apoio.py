@@ -25,9 +25,9 @@ DIVIDIDOS = [
     ('triagem_escopo.html', 'O modelo de linguagem leu o título e o resumo de cada item coletado e disse se ele serve ao escopo da pesquisa.',
      'Esta página usa as respostas para ajustar as <strong>consultas</strong>: quais termos trazem ruído, de que áreas ele vem e quais palavras negativas poderiam ser acrescentadas sem perder item bom. Nada aqui grava ou apaga dados.'),
     ('analises.html', 'A busca de viés algorítmico em números: quem trouxe cada item, quanto o modelo julgou pertinente, de que tipo, sobre quais eixos e tópicos, de quando e de onde.',
-     'Os números descrevem o corpus recuperado por estas buscas (consultas escritas em português, nestas fontes), não a literatura em geral. Cada título diz a conclusão; a gaveta <em>Memória de cálculo</em> traz os números exatos.'),
+     'Os números descrevem o corpus recuperado por estas buscas (consultas escritas em português, nestas fontes), não a literatura em geral. Cada título diz a conclusão; a gaveta <em>De onde vêm estes números</em> traz os números exatos.'),
     ('analises.html', 'Os números do plano de análise de dados, traduzidos em gráficos.',
-     'Cada título diz a conclusão; a gaveta <em>Memória de cálculo</em> traz os números exatos para quem precisa citá-los. Clique em uma barra ou quadrado para ver os registros que a formam.'),
+     'Cada título diz a conclusão; a gaveta <em>De onde vêm estes números</em> traz os números exatos para quem precisa citá-los. Clique em uma barra ou quadrado para ver os registros que a formam.'),
     ('classificadores.html', 'Dois modelos de linguagem leram as mesmas páginas e chegaram às mesmas conclusões?',
      'Escolha duas execuções do comando <code>classificar</code>; o painel compara só as páginas que as duas classificaram (mesma URL e mesma UF). Não importa se a execução está dentro ou fora do relatório.')
 ]

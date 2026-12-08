@@ -9,13 +9,13 @@ from test_pagina_execucao_paga_nova import _entrar, _montar, demo, _nunca_abre_o
 RAIZ = Path(__file__).resolve().parents[1]
 REGRAS = [
     "html.icones-ok .an-memoria > summary::before { content: %ic(caret-right)%; font-family: var(--fonte-icones); }",
-    "html.icones-ok .an-memoria[open] > summary::before { content: %ic(caret-down)%; }",
+    ".an-memoria[open] > summary::before { transform: rotate(90deg); }",
 ]
 
 
 def test_regras_na_fonte():
     fonte = (RAIZ / "design" / "src" / "analises.css").read_text(encoding="utf-8")
-    i = fonte.index('.an-memoria[open] > summary::before { content: "\\25BE"; }')
+    i = fonte.index('.an-memoria > summary::before { content: "\\25B8";')
     for regra in REGRAS:
         assert regra in fonte, regra
         assert fonte.index(regra) > i

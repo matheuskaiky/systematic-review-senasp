@@ -431,7 +431,7 @@ def bloco_falsa_exclusao(d):
         n_zero = _n_minimo_sem_erros(LIMITE_FALSA_EXCLUSAO)
         n_amostra = 30
         sup_amostra = est.limite_superior_binomial_exato(0, n_amostra)
-        memoria = [f"Memória de cálculo: com zero erros, seriam necessários cerca de {fmt.numero(n_zero)} artigos excluídos conferidos "
+        memoria = [f"A conta: com zero erros, seriam necessários cerca de {fmt.numero(n_zero)} artigos excluídos conferidos "
                    f"para mostrar que a taxa de falsa exclusão está abaixo de {meta} (limite superior unilateral de 95%, binomial exato).",
                    f"Uma amostra de {n_amostra} conferidos sem nenhum erro só descarta falhas grosseiras: o limite superior seria "
                    f"{_pct_taxa(sup_amostra)}, ainda bem acima da meta de {meta} definida para este projeto."]

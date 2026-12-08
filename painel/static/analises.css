@@ -439,14 +439,13 @@ html.icones-ok .an-abas a[aria-current="page"]::before { content: var(--ab-icf, 
 .an-bloco#auditoria_negativos { --bl-ic: "\e1b0"; } .an-bloco#concordancia_achados { --bl-ic: "\e0ab"; } .an-bloco#opacidade { --bl-ic: "\e09c"; }
 .an-bloco#nao_verificaveis { --bl-ic: "\e10b"; } .an-bloco#tokens { --bl-ic: "\e0de"; } .an-bloco#tamanho { --bl-ic: "\e0d2"; }
 
-/* gaveta "Memória de cálculo": linha recolhível com ladrilho de ícone e o estado escrito (Mostrar/Ocultar) */
+/* gaveta "De onde vêm estes números": linha recolhível com ladrilho de ícone e o estado escrito (Mostrar/Ocultar) */
 .an-memoria { margin-top: var(--esp-4); background: var(--superficie-subtil); border: 1px solid var(--borda); border-radius: var(--raio-md); }
 .an-memoria > summary { display: flex; align-items: center; gap: .6rem; min-height: 2.6rem; padding: .45rem var(--esp-4); border-radius: var(--raio-md); cursor: pointer; list-style: none; font-weight: 600; color: var(--texto); }
 .an-memoria > summary::-webkit-details-marker { display: none; }
-.an-memoria > summary::before { content: "\25B8"; flex: none; width: 1.25em; text-align: center; color: var(--acento); }
-.an-memoria[open] > summary::before { content: "\25BE"; }
+.an-memoria > summary::before { content: "\25B8"; transition: transform var(--dur-media) var(--ease); flex: none; width: 1.25em; text-align: center; color: var(--acento); }
+.an-memoria[open] > summary::before { transform: rotate(90deg); }
 html.icones-ok .an-memoria > summary::before { content: "\e044"; content: "\e044" / ""; font-family: var(--fonte-icones); }
-html.icones-ok .an-memoria[open] > summary::before { content: "\e041"; content: "\e041" / ""; }
 .an-memoria > summary::after { content: "Mostrar"; margin-left: auto; font-size: var(--fs-sm); font-weight: 500; color: var(--texto-suave); }
 .an-memoria[open] > summary::after { content: "Ocultar"; }
 .an-memoria > summary:hover { background: var(--superficie); }
@@ -455,9 +454,9 @@ html.icones-ok .an-memoria[open] > summary::before { content: "\e041"; content: 
 .an-memoria > .tabela-rolavel { margin: var(--esp-3) var(--esp-4); background-color: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio-sm); }
 .an-memoria > :last-child { margin-bottom: var(--esp-4); }
 .an-pares { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 var(--esp-5); margin-top: var(--esp-3); margin-bottom: var(--esp-3); }
-.an-pares dt, .an-pares dd { padding: .4rem 0; border-bottom: 1px dotted var(--borda-forte); }
-.an-pares dt { font-weight: 600; color: var(--texto-suave); }
-.an-pares dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.an-pares dt, .an-pares dd { padding: .5rem 0; border-bottom: 1px solid var(--borda); }
+.an-pares dt { font-weight: 500; color: var(--texto-suave); }
+.an-pares dd { margin: 0; font-weight: 600; color: var(--texto); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .an-pares dt:last-of-type, .an-pares dd:last-of-type { border-bottom: 0; }
 
 @media (prefers-reduced-motion: no-preference) {

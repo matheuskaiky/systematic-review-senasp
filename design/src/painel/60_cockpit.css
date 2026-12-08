@@ -173,10 +173,9 @@ html.icones-ok .btn-pular::before { content: %ic(skip-forward)%; }
 .opcional > summary, .atalhos > summary { cursor: pointer; min-height: 2.25rem; display: flex; align-items: center; color: var(--texto-suave); font-size: var(--fs-md); font-weight: 500; list-style: none; }
 .opcional > summary::-webkit-details-marker, .atalhos > summary::-webkit-details-marker { display: none; }
 .opcional > summary:hover, .atalhos > summary:hover { color: var(--texto); }
-.opcional > summary::before, .atalhos > summary::before { content: "\25B8"; flex: none; width: 1.1em; margin-right: .35rem; text-align: center; color: var(--texto-mutado); }
-.opcional[open] > summary::before, .atalhos[open] > summary::before { content: "\25BE"; }
-html.icones-ok .opcional > summary::before, html.icones-ok .atalhos > summary::before { content: %ic(caret-right)%; font-family: var(--fonte-icones); font-size: .85rem; transition: none; }
-html.icones-ok .opcional[open] > summary::before, html.icones-ok .atalhos[open] > summary::before { content: %ic(caret-down)%; }
+.opcional > summary::before, .atalhos > summary::before { content: "\25B8"; transition: transform var(--dur-media) var(--ease); flex: none; width: 1.1em; margin-right: .35rem; text-align: center; color: var(--texto-mutado); }
+.opcional[open] > summary::before, .atalhos[open] > summary::before { transform: rotate(90deg); }
+html.icones-ok .opcional > summary::before, html.icones-ok .atalhos > summary::before { content: %ic(caret-right)%; font-family: var(--fonte-icones); font-size: .85rem; }
 .decisao .botao.ghost { display: flex; align-items: center; width: 100%; min-height: var(--altura-controle); margin-top: var(--esp-2); justify-content: flex-start; background: transparent; border-color: transparent; box-shadow: none; text-decoration: none; color: var(--texto-suave); font-weight: 500; }
 .decisao .botao.ghost kbd { margin-left: auto; }
 .decisao .botao.ghost:hover { background: var(--superficie-subtil); color: var(--texto); }
@@ -220,7 +219,7 @@ html.icones-ok .fila-estado.e-excluido::before { content: %icf(x-circle)%; color
   font-size: var(--fs-xs); font-weight: 700; color: var(--texto-mutado); }
 .escopo-guia > summary::-webkit-details-marker { display: none; }
 .escopo-guia > summary::before { content: "\25B8"; flex: none; width: 1em; }
-.escopo-guia[open] > summary::before { content: "\25BE"; }
+.escopo-guia[open] > summary::before { content: "\25BE"; transform: none; }
 html.icones-ok .escopo-guia > summary::before { content: %icf(crosshair)%; width: auto; font-family: var(--fonte-icones); font-size: 1.1rem; font-weight: 400; color: var(--tom-tx); }
 html.icones-ok .escopo-guia[open] > summary::before { content: %icf(crosshair)%; }
 .escopo-guia > summary::after { content: "Recolher"; margin-left: auto; font-weight: 500; text-transform: none; letter-spacing: 0; }
@@ -277,7 +276,7 @@ html.icones-ok .guia-cabecalho .guia-icone::before { content: %icf(lifebuoy)%; f
   border-radius: var(--raio); cursor: pointer; list-style: none; font-weight: 600; color: var(--texto); }
 .acordeao-metodologico > summary::-webkit-details-marker, details.guia-metodologico > summary::-webkit-details-marker { display: none; }
 .acordeao-metodologico > summary::before, details.guia-metodologico > summary::before { content: "\25B8"; flex: none; width: 1.25em; text-align: center; color: var(--acento); }
-.acordeao-metodologico[open] > summary::before, details.guia-metodologico[open] > summary::before { content: "\25BE"; }
+.acordeao-metodologico[open] > summary::before, details.guia-metodologico[open] > summary::before { content: "\25BE"; transform: none; }
 html.icones-ok .acordeao-metodologico > summary::before, html.icones-ok details.guia-metodologico > summary::before { content: %icf(lifebuoy)%; width: 1.9rem; height: 1.9rem; display: grid; place-items: center;
   font-family: var(--fonte-icones); font-size: 1.15rem; font-weight: 400; color: var(--tom-tx); }
 html.icones-ok .acordeao-metodologico[open] > summary::before, html.icones-ok details.guia-metodologico[open] > summary::before { content: %icf(lifebuoy)%; }

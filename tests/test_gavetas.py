@@ -44,8 +44,8 @@ def test_definicoes_em_partes(demo, tmp_path):  # noqa: F811
 
 # ---------------------------------------------------------------- estilo publicado
 @pytest.mark.parametrize("trecho", [
-    "details.vg-definicoes[open] > dl, details.como-ler-pagina[open] > p { animation: gaveta-abre var(--dur-media) var(--ease); }",
-    "@keyframes gaveta-abre { from { opacity: 0; transform: translateY(-.25rem); } to { opacity: 1; transform: none; } }",
+    "details.vg-definicoes[open] > summary::before { transform: rotate(90deg); }",
+    "details.como-ler-pagina[open] > summary::before { transform: rotate(90deg); }",
     ".vg-def-texto { margin: 0 0 var(--esp-1); }",
     ".vg-def-meta { display: flex; flex-wrap: wrap; gap: var(--esp-1) var(--esp-4); margin: 0; font-size: var(--fs-sm); "
     "color: var(--texto-suave); }",
@@ -58,12 +58,12 @@ def test_estilo_publicado(trecho):
 
 
 def test_seta_aberta_e_fechada():
+    """UX-64: a mesma seta aberta e fechada; aberta, ela gira 90 graus (nenhuma regra troca o glifo no estado aberto)."""
     css = CSS.read_text(encoding="utf-8")
     fechada = re.search(r"html\.icones-ok details\.vg-definicoes > summary::before, html\.icones-ok details\.como-ler-pagina > "
                         r"summary::before \{ content: (\"[^\"]+\");[^}]*font-family: var\(--fonte-icones\); \}", css)
-    aberta = re.search(r"html\.icones-ok details\.vg-definicoes\[open\] > summary::before, html\.icones-ok "
-                       r"details\.como-ler-pagina\[open\] > summary::before \{ content: (\"[^\"]+\");[^}]*\}", css)
-    assert fechada and aberta and fechada.group(1) != aberta.group(1)
+    assert fechada
+    assert not re.search(r"details\.(?:vg-definicoes|como-ler-pagina)\[open\] > summary::before \{[^}]*content:", css)
 
 
 # ---------------------------------------------------------------- no navegador
@@ -87,12 +87,12 @@ def test_no_navegador(demo, tmp_path):  # noqa: F811
             fam = d.locator("summary").evaluate("e => getComputedStyle(e, '::before').fontFamily")
             assert "Observatorio Icones" in fam, fam
             d.locator("summary").click()
-            assert d.locator("dl").evaluate("e => getComputedStyle(e).animationName") == "gaveta-abre"
+            assert "block-size" in d.evaluate("e => getComputedStyle(e, '::details-content').transitionProperty")
             pr = b.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
             pr.route("**/*", rota)
             pr.goto("http://testserver/")
             dr = pr.locator("details.vg-definicoes").first
             dr.locator("summary").click()
-            assert dr.locator("dl").evaluate("e => getComputedStyle(e).animationName") == "none"
+            assert dr.evaluate("e => getComputedStyle(e, '::details-content').transitionDuration") in ("0s", "0s, 0s, 0s")
         finally:
             b.close()

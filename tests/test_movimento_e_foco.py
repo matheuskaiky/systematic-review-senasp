@@ -13,11 +13,19 @@ sys.path.insert(0, str(RAIZ / "design" / "tools"))
 import tokens as T  # noqa: E402
 
 FOLHAS = sorted(STATIC.glob("*.css"))
-PROPRIEDADES = {"background-color", "color", "border-color", "opacity", "visibility", "transform", "grid-template-columns"}
+PROPRIEDADES = {"background-color", "color", "border-color", "opacity", "visibility", "transform", "grid-template-columns", "block-size",
+                "content-visibility"}
 # so o abrir e fechar do menu (recolher a coluna, girar o icone do botao e a seta do grupo) anima forma ou posicao
 SO_EM = {"transform": {".menu-alternar, .menu-alternar-icone", "html.icones-ok .menu-grupo > summary::after"},
          "grid-template-columns": {".layout"}}
-ITEM = re.compile(r"^(?P<prop>[a-z-]+) var\(--dur-(?:curta|media)\) (?P<curva>var\(--ease\)|linear)$")
+ITEM = re.compile(r"^(?P<prop>[a-z-]+) var\(--dur-(?:curta|media)\) (?P<curva>var\(--ease\)|linear)(?P<discreta> allow-discrete)?$")
+DISCRETAS = {"visibility", "content-visibility"}                 # discretas: curva linear; so content-visibility leva allow-discrete
+# UX-64: a seta das caixas recolhiveis gira (transform so em `summary::before`), e a caixa abre e fecha pela altura do conteudo
+# (block-size e content-visibility so em `::details-content`)
+
+
+def _so_seta(seletor):
+    return all(p.strip().endswith(("summary::before", "summary:not(.botao))::before")) for p in seletor.split(","))
 RECUO_NEGATIVO = {"main:focus-visible"}          # contorno tracejado por dentro do main (recebe o foco do "Ir para o conteudo")
 
 
@@ -74,9 +82,15 @@ def test_toda_transicao_usa_os_tokens_e_so_as_propriedades_permitidas():
                 m = ITEM.match(item)
                 if not m or m["prop"] not in PROPRIEDADES:
                     erros.append((nome, s[:60], item))
-                elif m["prop"] in SO_EM and s not in SO_EM[m["prop"]]:
+                elif m["prop"] == "transform" and s not in SO_EM["transform"] and not _so_seta(s):
                     erros.append((nome, s[:60], item))
-                elif (m["curva"] == "linear") != (m["prop"] == "visibility"):        # so a visibilidade (discreta) e linear
+                elif m["prop"] in SO_EM and m["prop"] != "transform" and s not in SO_EM[m["prop"]]:
+                    erros.append((nome, s[:60], item))
+                elif m["prop"] in ("block-size", "content-visibility") and "::details-content" not in s:
+                    erros.append((nome, s[:60], item))
+                elif (m["curva"] == "linear") != (m["prop"] in DISCRETAS):             # so as discretas sao lineares
+                    erros.append((nome, s[:60], item))
+                elif bool(m["discreta"]) != (m["prop"] == "content-visibility"):
                     erros.append((nome, s[:60], item))
     assert erros == []
 
@@ -92,6 +106,8 @@ def test_movimento_reduzido_desliga_tudo():
     css = re.sub(r"\s+", " ", (STATIC / "painel.css").read_text(encoding="utf-8"))
     m = re.search(r"@media \(prefers-reduced-motion: reduce\) \{ \*, \*::before, \*::after \{([^}]*)\}", css)
     assert m and "animation: none !important" in m[1] and "transition: none !important" in m[1]
+    # `*::before` nao alcanca o conteudo da caixa recolhivel (UX-64): regra propria
+    assert re.search(r"@media \(prefers-reduced-motion: reduce\) \{ ::details-content \{ transition: none !important; \} \}", css)
 
 
 # ---------------- foco ----------------

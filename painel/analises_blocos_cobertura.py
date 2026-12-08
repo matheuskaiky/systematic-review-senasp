@@ -1,5 +1,5 @@
 """Blocos da análise RG5 (cobertura e redundância de termos), no estilo de `painel/analises_blocos.py`: cada bloco junta um gráfico
-SVG do servidor, um título que CONTA A CONCLUSÃO com os números, frases em linguagem simples e a "Memória de cálculo".
+SVG do servidor, um título que CONTA A CONCLUSÃO com os números, frases em linguagem simples e a gaveta "De onde vêm estes números".
 
 Funções puras: recebem os dicionários de `adaptadores/leitura_termos_cobertura.py` e devolvem listas de blocos (o mesmo formato de
 `_bloco`). Não tocam no banco.

@@ -7,8 +7,8 @@
 details.regra-relevancia { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); box-shadow: var(--sombra); margin-bottom: var(--esp-4); }
 details.regra-relevancia > summary { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; padding: var(--esp-2) var(--esp-4); border-radius: var(--raio); cursor: pointer; list-style: none; font-weight: 600; }
 details.regra-relevancia > summary::-webkit-details-marker { display: none; }
-details.regra-relevancia > summary::before { content: "\25B8"; flex: none; width: 1.25em; text-align: center; color: var(--acento); }
-details.regra-relevancia[open] > summary::before { content: "\25BE"; }
+details.regra-relevancia > summary::before { content: "\25B8"; transition: transform var(--dur-media) var(--ease); flex: none; width: 1.25em; text-align: center; color: var(--acento); }
+details.regra-relevancia[open] > summary::before { transform: rotate(90deg); }
 details.regra-relevancia > summary::after { content: "Mostrar"; margin-left: auto; font-size: var(--fs-sm); font-weight: 500; color: var(--texto-suave); }
 details.regra-relevancia[open] > summary::after { content: "Ocultar"; }
 details.regra-relevancia > summary:hover { background: var(--superficie-subtil); }

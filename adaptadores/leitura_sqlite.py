@@ -1468,8 +1468,8 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
         return self._obras_de_pares(pares)
 
     def obras_por_vetor(self, vetor, modelo, dimensao, k):
-        """Devolve até `k` artigos mais semelhantes a um vetor dado (a busca por frase), cada um pelo melhor dos seus campos."""
-        if isinstance(k, bool) or not isinstance(k, int) or not (1 <= k <= 50):
+        """Devolve os artigos mais semelhantes a um vetor dado (a busca por frase; `k` None: todos), cada um pelo melhor dos seus campos."""
+        if k is not None and (isinstance(k, bool) or not isinstance(k, int) or k < 1):
             raise ValueError("k inválido")
         if not E.modelo_embedding_valido(modelo):
             return None
@@ -1533,7 +1533,8 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
             return {}
         marcas = ", ".join("?" for _ in ids)
         artigos = self._consulta(
-            f"SELECT artigo_id, autores_publicacao, ano, snippet FROM artigos WHERE artigo_id IN ({marcas})",
+            f"SELECT artigo_id, autores_publicacao, ano, snippet, primeira_vez_em, citacoes FROM artigos "
+            f"WHERE artigo_id IN ({marcas})",
             tuple(ids),
         )
         try:
@@ -1551,6 +1552,8 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
                 "ano": a["ano"],
                 "trecho": a["snippet"],
                 "resumo": resumos.get(a["artigo_id"]),
+                "encontrada_em": a["primeira_vez_em"],
+                "citacoes": a["citacoes"],
             }
             for a in artigos
         }

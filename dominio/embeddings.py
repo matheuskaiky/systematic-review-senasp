@@ -148,8 +148,8 @@ def vetor_representativo(campos):
 
 
 def vizinhos_por_campo(alvo, candidatos, k) -> list[tuple[int, float, str, dict]]:
-    """Seleciona até `k` artigos pelo melhor campo de cada um; devolve `(artigo_id, nota, campo, notas)` por cosseno decrescente."""
-    if isinstance(k, bool) or not isinstance(k, int) or not (1 <= k <= 50):
+    """Seleciona artigos pelo melhor campo de cada um (`k` None: todos); devolve `(artigo_id, nota, campo, notas)` por cosseno decrescente."""
+    if k is not None and (isinstance(k, bool) or not isinstance(k, int) or k < 1):
         raise ValueError("k inválido")
     pares = []
     for cid, campos in candidatos:
@@ -169,4 +169,4 @@ def vizinhos_por_campo(alvo, candidatos, k) -> list[tuple[int, float, str, dict]
         campo = next(c for c, valor in notas.items() if valor == nota)
         pares.append((cid, nota, campo, notas))
     pares.sort(key=lambda p: (-p[1], p[0]))
-    return pares[:k]
+    return pares if k is None else pares[:k]

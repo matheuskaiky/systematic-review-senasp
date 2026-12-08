@@ -18,12 +18,12 @@ from test_painel import demo  # noqa: F401
 MOD = "gemini-embedding-2"
 AGORA = "2026-12-08T00:00:00"
 LINHAS_BUSCA = [
-    "Mede o quanto o sentido da sua busca se aproxima do título, do resumo ou do trecho de cada obra.",
+    "Mede o quanto o sentido da sua busca se aproxima do título e do resumo de cada obra.",
     "Cada texto vira uma lista de números (um vetor); a semelhança é o cosseno do ângulo entre os dois vetores.",
     "O cosseno vai de −1 a 1; aqui aparece de 0% a 100%, e os raros valores negativos aparecem como 0%.",
     "Quanto mais perto de 100%, mais próximo o sentido. Serve para comparar as obras desta lista; não é a chance de a obra "
     "ser relevante.",
-    "“Correspondeu ao resumo” diz qual texto da obra ficou mais perto da busca; o valor do outro texto vem entre parênteses.",
+    "O texto marcado em azul (o título ou o resumo) é o que ficou mais perto da busca.",
 ]
 LINHAS_PARECIDAS = [
     "Mede o quanto o sentido desta obra se aproxima do de cada obra da lista.",
@@ -99,7 +99,7 @@ def test_alvo_zero_nao_tem_vizinhos():
     assert E.vizinhos_por_campo((0.0, 0.0), [(1, {"titulo": (1.0, 0.0)})], 3) == []
 
 
-@pytest.mark.parametrize("k", [0, 51, -1, True, 2.0, "3", None])
+@pytest.mark.parametrize("k", [0, -1, True, 2.0, "3"])   # None = todas; acima de 50 vale
 def test_k_invalido_antes_de_ler_os_candidatos(k):
     def nunca():
         raise AssertionError("leu os candidatos")
@@ -305,6 +305,9 @@ def test_pagina_da_busca_diz_o_campo_e_mostra_porcentagem(demo, tmp_path):  # no
     cli, copia = _montar(demo, tmp_path, indexar=False)
     con = sqlite3.connect(copia)
     a, b, c, d = [x[0] for x in con.execute("SELECT artigo_id FROM artigos ORDER BY artigo_id LIMIT 4")]
+    with con:                                                     # o b tem resumo (o que correspondeu nele)
+        con.execute("INSERT INTO artigo_metadados (artigo_id, fonte, doi, resumo, titulo_fonte, ano_fonte, criado_em) "
+                    "VALUES (?, 'crossref', '10.1/b', 'Resumo do b.', 't', 2020, ?)", (b, AGORA))
     con.close()
     repo = RepositorioSQLite(copia)
     sha = iter(range(1, 1000))
@@ -331,13 +334,14 @@ def test_pagina_da_busca_diz_o_campo_e_mostra_porcentagem(demo, tmp_path):  # no
     finally:
         repo.fechar()
     t = cli.get(r.headers["location"]).text
-    itens = re.findall(r'<tr>\s*<td class="quebra"><a href="/literatura/artigos/(\d+)">.*?</td>\s*<td>[^<]*</td>\s*'
-                       r'<td><span class="selo">([0-9]{1,3}%)</span>(?:<br><small>([^<]*)</small>)?</td>\s*</tr>', t, re.S)
-    assert [(int(i), s, m) for i, s, m in itens] == [
-        (a, "100%", "Correspondeu ao título (resumo: 60%)"),
-        (d, "80%", "Correspondeu ao trecho do resultado de busca"),
-        (b, "60%", "Correspondeu ao resumo (título: 0%)"),
-        (c, "0%", "Correspondeu ao título e resumo (ou trecho) juntos"),
+    linhas = re.findall(r'<tr>\s*<td class="quebra"><a href="/literatura/artigos/(\d+)">(<mark>)?.*?</td>\s*'
+                        r'<td class="resumo-obra">(?:<p class="trecho">(<mark>)?.*?</p>)?</td>\s*<td>[^<]*</td>\s*'
+                        r'<td class="num">[^<]*</td>\s*<td class="num">([0-9]{1,3}%)</td>\s*</tr>', t, re.S)
+    assert [(int(i), bool(mt), bool(mr), s) for i, mt, mr, s in linhas] == [
+        (a, True, False, "100%"),                                    # correspondeu o título
+        (d, False, True, "80%"),                                     # correspondeu o trecho
+        (b, False, True, "60%"),                                     # correspondeu o resumo
+        (c, True, True, "0%"),                                       # vetor antigo: os dois
     ]
     assert "<h2>Obras mais próximas</h2>\n" + _dica(LINHAS_BUSCA) in t
 

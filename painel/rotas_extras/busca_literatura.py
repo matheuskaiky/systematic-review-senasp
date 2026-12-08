@@ -2,8 +2,11 @@
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 import logging
+import math
 import re
 import threading
+import unicodedata
+from urllib.parse import urlencode
 
 from fastapi import Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -12,6 +15,7 @@ from aplicacao import busca_sentido as AB
 from dominio import busca_base
 from dominio import busca_sentido as DB
 from dominio import solucoes as dom
+from dominio.autenticacao import ler_instante
 from dominio.erros import ErroBuscaSentido
 from painel import formatacao as fmt
 from painel.rotas_extras import solucoes
@@ -20,7 +24,7 @@ MAX_OBRAS = 50
 MAX_PAGINAS = 100
 ORCAMENTO_CACHE = 150_000_000
 ABA_SENTIDO = "sentido"
-OBRAS_PROXIMAS = 20
+OBRAS_PROXIMAS = None
 CHAVE_DO_CACHE = re.compile(r"[0-9a-f]{64}")
 T_INDISP = "A busca por sentido não está disponível neste painel."
 T_SEM_INDICE = "Nenhuma obra tem índice semântico ainda; indexe pela Nova execução."
@@ -44,12 +48,12 @@ ROTULO_DO_CAMPO = {
     "ficha": "título e resumo (ou trecho) juntos",
 }
 LINHAS_SEMELHANCA_BUSCA = [
-    "Mede o quanto o sentido da sua busca se aproxima do título, do resumo ou do trecho de cada obra.",
+    "Mede o quanto o sentido da sua busca se aproxima do título e do resumo de cada obra.",
     "Cada texto vira uma lista de números (um vetor); a semelhança é o cosseno do ângulo entre os dois vetores.",
     "O cosseno vai de −1 a 1; aqui aparece de 0% a 100%, e os raros valores negativos aparecem como 0%.",
     "Quanto mais perto de 100%, mais próximo o sentido. Serve para comparar as obras desta lista; não é a chance de a obra "
     "ser relevante.",
-    "“Correspondeu ao resumo” diz qual texto da obra ficou mais perto da busca; o valor do outro texto vem entre parênteses.",
+    "O texto marcado em azul (o título ou o resumo) é o que ficou mais perto da busca.",
 ]
 LINHAS_SEMELHANCA_PARECIDAS = [
     "Mede o quanto o sentido desta obra se aproxima do de cada obra da lista.",
@@ -83,12 +87,17 @@ def itens_obras_parecidas(brutos):
     return itens
 
 
-REGIAO_CORRESPONDEU = {
-    "resumo": "Resumo, onde a busca correspondeu",
-    "trecho": "Trecho do resultado de busca, onde a busca correspondeu",
-}
-REGIAO_CONTEXTO = {"resumo": "Resumo", "trecho": "Trecho do resultado de busca"}
 MAX_CARACTERES_REGIAO = 600
+ORDENS = [("semelhanca", "Maior semelhança"), ("semelhanca_menor", "Menor semelhança"),
+          ("recentes", "Publicação mais recente"), ("antigas", "Publicação mais antiga"),
+          ("encontradas_recentes", "Encontrada há menos tempo"), ("encontradas_antigas", "Encontrada há mais tempo"),
+          ("citacoes", "Mais citadas"), ("titulo", "Título (A–Z)")]
+ORDENS_VALORES = {valor for valor, _ in ORDENS}
+ORDEM_PADRAO = "semelhanca"
+POR_PAGINA = (10, 20, 50, 100)
+POR_PAGINA_PADRAO = 20
+_RE_FAIXA = re.compile(r"0|[1-9][0-9]?|100")
+_RE_PAGINA = re.compile(r"[1-9][0-9]{0,6}")
 
 
 def _texto_util(valor):
@@ -104,33 +113,132 @@ def _cortar(texto):
     return texto[:MAX_CARACTERES_REGIAO].rstrip() + "…"
 
 
-def regiao_da_obra(campo, detalhes):
-    """Texto que a tabela mostra sob a obra e o seu rótulo: o resumo ou trecho em que a busca achou; sem isso, o contexto."""
-    if campo in REGIAO_CORRESPONDEU:
-        texto = _texto_util(detalhes.get(campo))
-        if texto is not None:
-            return REGIAO_CORRESPONDEU[campo], _cortar(texto)
-    for chave in ("resumo", "trecho"):
-        texto = _texto_util(detalhes.get(chave))
-        if texto is not None:
-            return REGIAO_CONTEXTO[chave], _cortar(texto)
-    return None, None
+def texto_e_marcas(campo, detalhes):
+    """Texto que a tabela mostra da obra e o que fica em azul: `(texto | None, marcar_titulo, marcar_texto)`."""
+    resumo = _texto_util(detalhes.get("resumo"))
+    trecho = _texto_util(detalhes.get("trecho"))
+    if campo == "resumo" and resumo is not None:
+        texto, marcar_texto = resumo, True
+    elif campo == "trecho" and trecho is not None:
+        texto, marcar_texto = trecho, True
+    else:
+        texto = resumo if resumo is not None else trecho
+        marcar_texto = campo == "ficha" and texto is not None
+    if texto is not None:
+        texto = _cortar(texto)
+    return texto, campo in ("titulo", "ficha"), marcar_texto
 
 
 def itens_busca_sentido(brutos, detalhes):
-    """Itens da busca por sentido: os de `itens_obras_parecidas`, com autores, ano e o texto em que a busca correspondeu."""
+    """Itens da busca por sentido: título e semelhança de `itens_obras_parecidas`, mais autores, ano, citações, data em que
+    a obra entrou e o texto em azul."""
     saida = []
     for bruto, item in zip(brutos, itens_obras_parecidas(brutos)):
         det = detalhes.get(item["artigo_id"], {})
-        rotulo, texto = regiao_da_obra(bruto.get("campo"), det)
+        texto, marcar_titulo, marcar_texto = texto_e_marcas(bruto.get("campo"), det)
         saida.append({
-            **item,
+            "artigo_id": item["artigo_id"],
+            "titulo": item["titulo"],
+            "similaridade": item["similaridade"],
+            "pct": int(item["similaridade"][:-1]),
             "autores": _texto_util(det.get("autores")),
             "ano": det.get("ano"),
-            "regiao_rotulo": rotulo,
-            "regiao_texto": texto,
+            "citacoes": det.get("citacoes"),
+            "encontrada_em": det.get("encontrada_em"),
+            "texto": texto,
+            "marcar_titulo": marcar_titulo,
+            "marcar_texto": marcar_texto,
         })
     return saida
+
+
+def _sem_acento(texto):
+    return "".join(ch for ch in unicodedata.normalize("NFKD", texto) if not unicodedata.combining(ch))
+
+
+def _inteiro_real(valor):
+    return valor if isinstance(valor, int) and not isinstance(valor, bool) else None
+
+
+def _chave_da_ordem(item, ordem):
+    pct, aid = item["pct"], item["artigo_id"]
+    if ordem == "semelhanca":
+        return (-pct, aid)
+    if ordem == "semelhanca_menor":
+        return (pct, aid)
+    if ordem in ("recentes", "antigas"):
+        ano = _inteiro_real(item["ano"])
+        if ano is None:
+            return (1, 0, -pct, aid)
+        return (0, -ano if ordem == "recentes" else ano, -pct, aid)
+    if ordem in ("encontradas_recentes", "encontradas_antigas"):
+        instante = ler_instante(item["encontrada_em"])
+        if instante is None:
+            return (1, 0, -pct, aid)
+        marca = instante.timestamp()
+        return (0, -marca if ordem == "encontradas_recentes" else marca, -pct, aid)
+    if ordem == "citacoes":
+        citacoes = _inteiro_real(item["citacoes"])
+        if citacoes is None:
+            return (1, 0, -pct, aid)
+        return (0, -citacoes, -pct, aid)
+    return (_sem_acento(item["titulo"]).casefold(), aid)
+
+
+def ordenar_obras(itens, ordem):
+    """Nova lista ordenada pela opção `ordem` (desconhecida: a padrão); empates pela semelhança e pelo número da obra."""
+    if ordem not in ORDENS_VALORES:
+        ordem = ORDEM_PADRAO
+    return sorted(itens, key=lambda item: _chave_da_ordem(item, ordem))
+
+
+def _faixa(valor):
+    return int(valor) if isinstance(valor, str) and _RE_FAIXA.fullmatch(valor) else None
+
+
+def opcoes_da_lista(params):
+    """`(ordem, por_pagina, pagina, de, ate)` da query da lista; o que não é válido volta ao padrão."""
+    ordem = params.get("ordem")
+    ordem = ordem if ordem in ORDENS_VALORES else ORDEM_PADRAO
+    por_pagina = params.get("por_pagina")
+    por_pagina = int(por_pagina) if por_pagina in {str(p) for p in POR_PAGINA} else POR_PAGINA_PADRAO
+    pagina = params.get("pagina")
+    pagina = int(pagina) if isinstance(pagina, str) and _RE_PAGINA.fullmatch(pagina) and int(pagina) <= 10**6 else 1
+    return ordem, por_pagina, pagina, _faixa(params.get("de")), _faixa(params.get("ate"))
+
+
+def _resultado_da_busca(itens, params, chave):
+    """Filtro por faixa, ordenação e página da lista de obras; devolve as variáveis do template."""
+    ordem, por_pagina, pagina, de, ate = opcoes_da_lista(params)
+    pcts = [item["pct"] for item in itens]
+    lo, hi = min(pcts), max(pcts)
+    de = lo if de is None else min(max(de, lo), hi)
+    ate = hi if ate is None else min(max(ate, lo), hi)
+    if de > ate:
+        ate = de
+    filtradas = [item for item in itens if de <= item["pct"] <= ate]
+    ordenadas = ordenar_obras(filtradas, ordem)
+    n = len(filtradas)
+    paginas = max(1, math.ceil(n / por_pagina))
+    pagina = min(pagina, paginas)
+    inicio = (pagina - 1) * por_pagina
+    mostradas = ordenadas[inicio:inicio + por_pagina]
+    i, j, total = inicio + 1, inicio + len(mostradas), len(itens)
+    if de == lo and ate == hi:
+        contagem = "1 obra." if total == 1 else f"Obras {i} a {j} de {total}."
+    elif n == 0:
+        contagem = f"Nenhuma obra na faixa de {de}% a {ate}% (a busca achou {total})."
+    elif n == 1:
+        contagem = f"1 obra na faixa de {de}% a {ate}% (a busca achou {total})."
+    else:
+        contagem = f"Obras {i} a {j} de {n} na faixa de {de}% a {ate}% (a busca achou {total})."
+    return {
+        "obras": mostradas, "lista_visivel": True, "chave_busca": chave, "ordens": ORDENS, "ordem": ordem,
+        "por_pagina_opcoes": POR_PAGINA, "por_pagina": por_pagina, "lo": lo, "hi": hi, "de": de, "ate": ate,
+        "contagem": contagem, "pagina": pagina, "paginas": paginas,
+        "nav_base": urlencode([("aba", ABA_SENTIDO), ("c", chave), ("ordem", ordem), ("por_pagina", por_pagina),
+                               ("de", de), ("ate", ate)]),
+    }
 
 
 def _abas_visiveis(c, request):
@@ -151,11 +259,11 @@ def _campos(c, abas, sentido=False, **extra):
     }
 
 
-def _sentido(c, request, status=200, alerta=None, obras=None, vazio=None, resultado=False):
+def _sentido(c, request, status=200, alerta=None, obras=None, vazio=None, resultado=False, **extra):
     """Página Buscar na aba Por sentido: formulário, aviso (se houver) e resultado."""
     return c.pagina(request, "busca_literatura.html", status=status,
                     **_campos(c, True, sentido=True, alerta_sentido=alerta, resultado_sentido=resultado,
-                              obras_proximas=obras or [], vazio_sentido=vazio))
+                              obras_proximas=obras or [], vazio_sentido=vazio, **extra))
 
 
 def _status_do_erro(texto):
@@ -191,7 +299,8 @@ def _resposta_sentido_get(c, request):
     if not brutos:
         return _sentido(c, request, resultado=True, vazio=T_VAZIO)
     detalhes = c.leitura.detalhes_das_obras([b["artigo_id"] for b in brutos])
-    return _sentido(c, request, resultado=True, obras=itens_busca_sentido(brutos, detalhes))
+    itens = itens_busca_sentido(brutos, detalhes)
+    return _sentido(c, request, resultado=True, **_resultado_da_busca(itens, request.query_params, chave))
 
 
 class CacheDePaginasLiteratura:

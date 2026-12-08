@@ -51,7 +51,7 @@ def test_modelo_ou_dimensao_invalidos_devolvem_none(base, modelo, dimensao):  # 
     assert leitura.obras_por_vetor([1.0, 0.0], modelo, dimensao, 3) is None
 
 
-@pytest.mark.parametrize("k", [0, 51, -1, True, 2.0, "3", None])
+@pytest.mark.parametrize("k", [0, -1, True, 2.0, "3"])   # None = todas; acima de 50 vale
 def test_k_invalido(base, k):  # noqa: F811
     _, leitura = base
     with pytest.raises(ValueError, match="^k inválido$"):
@@ -75,3 +75,9 @@ def test_banco_sem_vetores(tmp_path):
 def test_obras_parecidas_nao_muda(base):  # noqa: F811
     _, leitura = base
     assert [x["artigo_id"] for x in leitura.obras_parecidas(1, MOD, 2, 3)] == [2, 5, 3]
+
+
+def test_k_none_devolve_todas_e_acima_de_50_vale(base):  # noqa: F811
+    _, leitura = base
+    assert [x["artigo_id"] for x in leitura.obras_por_vetor([0.0, 1.0], MOD, 2, None)] == [3, 2, 5, 1, 4]
+    assert len(leitura.obras_por_vetor([0.0, 1.0], MOD, 2, 51)) == 5

@@ -1,7 +1,7 @@
 /* Soluções conhecidas e Buscar no texto: usa os tokens de painel.css (claro e escuro). A marca do trecho nunca é só cor: tem fundo e contorno inteiros.
    O matiz da página (âmbar, como o item do menu) vem de --tom-* em painel.css. */
 .trecho { margin: 0 0 var(--esp-2); overflow-wrap: anywhere; max-width: 90ch; }
-.trecho mark { background: var(--marca); color: inherit; box-shadow: 0 0 0 2px var(--marca-borda); border-radius: var(--raio-xs); padding: 0 .1em; }
+.trecho mark, .tabela-busca-texto mark { background: var(--acento-fundo); color: inherit; box-shadow: 0 0 0 2px var(--acento-borda); border-radius: var(--raio-xs); padding: 0 .1em; }
 
 /* formulário de busca no texto: cartão igual ao dos filtros (rótulos pequenos em caixa alta, campos de 2,5rem) */
 .form-busca { display: grid; grid-template-columns: minmax(14rem, 2fr) minmax(8rem, 1fr) auto auto; gap: var(--esp-3) var(--esp-4); align-items: end; margin: 0 0 var(--esp-5);
@@ -34,7 +34,41 @@ td.quebra { overflow-wrap: anywhere; min-width: 11rem; max-width: 26rem; }
 .presenca-rotulo { color: var(--texto-suave); font-size: var(--fs-md); }
 .link-original { overflow-wrap: anywhere; }
 
+/* lista da busca por sentido (RB48-10): controles, faixa de semelhança e paginação */
+.lista-controles { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-3) var(--esp-4); margin: var(--esp-3) 0; }
+.lista-controles label { display: inline-flex; align-items: center; gap: .4rem; font-size: var(--fs-xs); font-weight: 500; color: var(--texto-mutado); }
+.lista-controles select { width: auto; }
+.faixa-semelhanca { flex: 1 1 16rem; min-width: 14rem; margin: 0; }
+.faixa-rotulo { margin: 0 0 .25rem; font-size: var(--fs-sm); color: var(--texto-suave); }
+.faixa-trilho { position: relative; height: 1.5rem; max-width: 18rem; border-radius: var(--raio-pilula);
+  background-image: linear-gradient(to right, var(--borda) 0%, var(--borda) var(--de-pct, 0%), var(--acento-solido) var(--de-pct, 0%), var(--acento-solido) var(--ate-pct, 100%), var(--borda) var(--ate-pct, 100%));
+  background-size: 100% .5rem; background-position: center; background-repeat: no-repeat; }
+.faixa-trilho input[type="range"] { position: absolute; left: 0; top: 0; width: 100%; height: 100%; margin: 0; padding: 0; min-height: 0;
+  border: 0; box-shadow: none; background: transparent; -webkit-appearance: none; appearance: none; pointer-events: none; }
+.faixa-trilho input[type="range"]::-webkit-slider-runnable-track { background: transparent; }
+.faixa-trilho input[type="range"]::-moz-range-track { background: transparent; }
+.faixa-trilho input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; pointer-events: auto; cursor: pointer;
+  width: 18px; height: 18px; border-radius: 50%; background: var(--superficie); border: 2px solid var(--acento-solido); box-shadow: var(--sombra); }
+.faixa-trilho input[type="range"]::-moz-range-thumb { pointer-events: auto; cursor: pointer; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--superficie); border: 2px solid var(--acento-solido); box-shadow: var(--sombra); }
+.faixa-trilho input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--acento); outline-offset: 2px; }
+.faixa-trilho input[type="range"]:focus-visible::-moz-range-thumb { outline: 2px solid var(--acento); outline-offset: 2px; }
+.resumo-obra { min-width: 14rem; }
+
+/* RB48-10 (R2): telas estreitas: duas colunas; Ordenar e Por página na primeira linha, a faixa e Aplicar na segunda */
+@media (max-width: 640px) {
+  .lista-controles { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: var(--esp-2) var(--esp-3); }
+  .lista-controles > label[for="ordem"] { grid-column: 1; grid-row: 1; }
+  .lista-controles > label[for="por_pagina"] { grid-column: 2; grid-row: 1; }
+  .lista-controles > #ordem { grid-column: 1; grid-row: 2; }
+  .lista-controles > #por_pagina { grid-column: 2; grid-row: 2; }
+  .lista-controles select { width: 100%; min-width: 0; max-width: 100%; }
+  .lista-controles > .faixa-semelhanca { grid-column: 1; grid-row: 3; min-width: 0; }
+  .lista-controles > button { grid-column: 2; grid-row: 3; }
+  .lista-controles:not(:has(.faixa-semelhanca)) > button { grid-column: 1; }
+}
+
 /* Cantos em squircle nas caixas (raios --raio, --raio-md, --raio-sm, --raio-xs e --raio-lg), onde o navegador suporta; pílulas e círculos ficam redondos. Gerado por gerar_painel_css.py. */
 @supports (corner-shape: squircle) {
-  .trecho mark, .form-busca, .veredito { corner-shape: squircle; }
+  .trecho mark, .tabela-busca-texto mark, .form-busca, .veredito { corner-shape: squircle; }
 }

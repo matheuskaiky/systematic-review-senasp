@@ -24,16 +24,38 @@
 {% if resultado_sentido %}
 <h2>Obras mais próximas</h2>
 {% if vazio_sentido %}<p class="vazio">{{ vazio_sentido }}</p>
-{% else %}{% if obras_proximas %}<p class="sub">{{ dicas.html_dica("O que é a semelhança?", linhas_semelhanca, "Semelhança") }}</p>
+{% else %}{% if lista_visivel %}<p class="sub">{{ dicas.html_dica("O que é a semelhança?", linhas_semelhanca, "Semelhança") }}</p>
+<form class="lista-controles" method="get" action="/literatura/buscar">
+<input type="hidden" name="aba" value="sentido">
+<input type="hidden" name="c" value="{{ chave_busca }}">
+<label for="ordem">Ordenar por</label>
+<select id="ordem" name="ordem">{% for valor, rotulo in ordens %}<option value="{{ valor }}"{% if valor == ordem %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}</select>
+<label for="por_pagina">Por página</label>
+<select id="por_pagina" name="por_pagina">{% for p in por_pagina_opcoes %}<option value="{{ p }}"{% if p == por_pagina %} selected{% endif %}>{{ p }}</option>{% endfor %}</select>
+{% if lo < hi %}<div class="faixa-semelhanca" id="faixa-semelhanca">
+  <p class="faixa-rotulo">Semelhança de <output id="faixa-de" for="faixa-min">{{ de }}%</output> a <output id="faixa-ate" for="faixa-max">{{ ate }}%</output></p>
+  <div class="faixa-trilho"><input type="range" id="faixa-min" name="de" min="{{ lo }}" max="{{ hi }}" step="1" value="{{ de }}" aria-label="Semelhança mínima"><input type="range" id="faixa-max" name="ate" min="{{ lo }}" max="{{ hi }}" step="1" value="{{ ate }}" aria-label="Semelhança máxima"></div>
+</div>{% endif %}
+<button class="botao" type="submit">Aplicar</button>
+</form>
+<p class="contagem" id="contagem-obras" role="status">{{ contagem }}</p>
 <div class="tabela-rolavel"><table class="tabela-busca-texto">
-  <thead><tr><th scope="col">Obra</th><th scope="col">Ano</th><th scope="col">Semelhança</th></tr></thead>
+  <thead><tr><th scope="col">Obra</th><th scope="col">Resumo</th><th scope="col">Ano</th><th scope="col" class="num">Citações</th><th scope="col" class="num">Semelhança</th></tr></thead>
   <tbody>
 {% for item in obras_proximas %}    <tr>
-      <td class="quebra"><a href="/literatura/artigos/{{ item.artigo_id }}">{{ item.titulo }}</a>{% if item.autores %}<br><small class="fornecedor">{{ item.autores }}</small>{% endif %}{% if item.regiao_texto %}<p class="trecho"><strong>{{ item.regiao_rotulo }}:</strong> {{ item.regiao_texto }}</p>{% endif %}</td>
+      <td class="quebra"><a href="/literatura/artigos/{{ item.artigo_id }}">{% if item.marcar_titulo %}<mark>{{ item.titulo }}</mark>{% else %}{{ item.titulo }}{% endif %}</a>{% if item.autores %}<br><small class="fornecedor">{{ item.autores }}</small>{% endif %}</td>
+      <td class="resumo-obra">{% if item.texto %}<p class="trecho">{% if item.marcar_texto %}<mark>{{ item.texto }}</mark>{% else %}{{ item.texto }}{% endif %}</p>{% endif %}</td>
       <td>{{ item.ano if item.ano is not none else "" }}</td>
-      <td><span class="selo">{{ item.similaridade }}</span>{% if item.correspondeu %}<br><small>{{ item.correspondeu }}{% if item.outras %} ({{ item.outras }}){% endif %}</small>{% endif %}</td>
+      <td class="num">{{ item.citacoes if item.citacoes is not none else "" }}</td>
+      <td class="num">{{ item.pct }}%</td>
     </tr>
 {% endfor %}  </tbody></table></div>
+{% if paginas > 1 %}<nav class="paginacao" aria-label="Páginas">
+  {% if pagina > 1 %}<a href="/literatura/buscar?{{ nav_base }}&amp;pagina={{ pagina - 1 }}">← Anterior</a>{% endif %}
+  <span>Página {{ pagina }} de {{ paginas }}</span>
+  {% if pagina < paginas %}<a href="/literatura/buscar?{{ nav_base }}&amp;pagina={{ pagina + 1 }}">Próxima →</a>{% endif %}
+</nav>{% endif %}
+{% if lo < hi %}<script src="/static/faixa_semelhanca.js" defer></script>{% endif %}
 {% endif %}
 {% endif %}
 {% endif %}

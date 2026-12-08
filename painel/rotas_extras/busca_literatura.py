@@ -83,6 +83,56 @@ def itens_obras_parecidas(brutos):
     return itens
 
 
+REGIAO_CORRESPONDEU = {
+    "resumo": "Resumo, onde a busca correspondeu",
+    "trecho": "Trecho do resultado de busca, onde a busca correspondeu",
+}
+REGIAO_CONTEXTO = {"resumo": "Resumo", "trecho": "Trecho do resultado de busca"}
+MAX_CARACTERES_REGIAO = 600
+
+
+def _texto_util(valor):
+    """O texto sem as pontas; None quando não é texto ou é só espaço."""
+    if not isinstance(valor, str) or valor.strip() == "":
+        return None
+    return valor.strip()
+
+
+def _cortar(texto):
+    if len(texto) <= MAX_CARACTERES_REGIAO:
+        return texto
+    return texto[:MAX_CARACTERES_REGIAO].rstrip() + "…"
+
+
+def regiao_da_obra(campo, detalhes):
+    """Texto que a tabela mostra sob a obra e o seu rótulo: o resumo ou trecho em que a busca achou; sem isso, o contexto."""
+    if campo in REGIAO_CORRESPONDEU:
+        texto = _texto_util(detalhes.get(campo))
+        if texto is not None:
+            return REGIAO_CORRESPONDEU[campo], _cortar(texto)
+    for chave in ("resumo", "trecho"):
+        texto = _texto_util(detalhes.get(chave))
+        if texto is not None:
+            return REGIAO_CONTEXTO[chave], _cortar(texto)
+    return None, None
+
+
+def itens_busca_sentido(brutos, detalhes):
+    """Itens da busca por sentido: os de `itens_obras_parecidas`, com autores, ano e o texto em que a busca correspondeu."""
+    saida = []
+    for bruto, item in zip(brutos, itens_obras_parecidas(brutos)):
+        det = detalhes.get(item["artigo_id"], {})
+        rotulo, texto = regiao_da_obra(bruto.get("campo"), det)
+        saida.append({
+            **item,
+            "autores": _texto_util(det.get("autores")),
+            "ano": det.get("ano"),
+            "regiao_rotulo": rotulo,
+            "regiao_texto": texto,
+        })
+    return saida
+
+
 def _abas_visiveis(c, request):
     """As abas só existem com login e com a permissão de buscar por sentido; sem elas, a página é a de sempre."""
     return bool(c.contexto.autenticacao) and "buscar_por_sentido" in c.perms(request)
@@ -140,7 +190,8 @@ def _resposta_sentido_get(c, request):
         return _sentido(c, request, 503, alerta=T_INDISP)
     if not brutos:
         return _sentido(c, request, resultado=True, vazio=T_VAZIO)
-    return _sentido(c, request, resultado=True, obras=itens_obras_parecidas(brutos))
+    detalhes = c.leitura.detalhes_das_obras([b["artigo_id"] for b in brutos])
+    return _sentido(c, request, resultado=True, obras=itens_busca_sentido(brutos, detalhes))
 
 
 class CacheDePaginasLiteratura:

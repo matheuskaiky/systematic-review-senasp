@@ -25,7 +25,16 @@
 <h2>Obras mais próximas</h2>
 {% if vazio_sentido %}<p class="vazio">{{ vazio_sentido }}</p>
 {% else %}{% if obras_proximas %}<p class="sub">{{ dicas.html_dica("O que é a semelhança?", linhas_semelhanca, "Semelhança") }}</p>
-{% endif %}<ol class="obras-parecidas">{% for item in obras_proximas %}<li><a href="/literatura/artigos/{{ item.artigo_id }}">{{ item.titulo }}</a> <span class="selo">Semelhança {{ item.similaridade }}</span>{% if item.correspondeu %} <small>{{ item.correspondeu }}{% if item.outras %} ({{ item.outras }}){% endif %}</small>{% endif %}</li>{% endfor %}</ol>
+<div class="tabela-rolavel"><table class="tabela-busca-texto">
+  <thead><tr><th scope="col">Obra</th><th scope="col">Ano</th><th scope="col">Semelhança</th></tr></thead>
+  <tbody>
+{% for item in obras_proximas %}    <tr>
+      <td class="quebra"><a href="/literatura/artigos/{{ item.artigo_id }}">{{ item.titulo }}</a>{% if item.autores %}<br><small class="fornecedor">{{ item.autores }}</small>{% endif %}{% if item.regiao_texto %}<p class="trecho"><strong>{{ item.regiao_rotulo }}:</strong> {{ item.regiao_texto }}</p>{% endif %}</td>
+      <td>{{ item.ano if item.ano is not none else "" }}</td>
+      <td><span class="selo">{{ item.similaridade }}</span>{% if item.correspondeu %}<br><small>{{ item.correspondeu }}{% if item.outras %} ({{ item.outras }}){% endif %}</small>{% endif %}</td>
+    </tr>
+{% endfor %}  </tbody></table></div>
+{% endif %}
 {% endif %}
 {% endif %}
 {% endif %}

@@ -331,8 +331,8 @@ def test_pagina_da_busca_diz_o_campo_e_mostra_porcentagem(demo, tmp_path):  # no
     finally:
         repo.fechar()
     t = cli.get(r.headers["location"]).text
-    itens = re.findall(r'<li><a href="/literatura/artigos/(\d+)">[^<]*</a> <span class="selo">Semelhança ([0-9]{1,3}%)</span>'
-                       r'(?: <small>([^<]*)</small>)?</li>', t)
+    itens = re.findall(r'<tr>\s*<td class="quebra"><a href="/literatura/artigos/(\d+)">.*?</td>\s*<td>[^<]*</td>\s*'
+                       r'<td><span class="selo">([0-9]{1,3}%)</span>(?:<br><small>([^<]*)</small>)?</td>\s*</tr>', t, re.S)
     assert [(int(i), s, m) for i, s, m in itens] == [
         (a, "100%", "Correspondeu ao título (resumo: 60%)"),
         (d, "80%", "Correspondeu ao trecho do resultado de busca"),

@@ -1526,6 +1526,35 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
                 pass
         return saida
 
+    def detalhes_das_obras(self, ids):
+        """Autores, ano, trecho e resumo de cada obra de `ids`, em duas consultas; id que não está em `artigos` fica de fora."""
+        ids = list(dict.fromkeys(ids))
+        if not ids:
+            return {}
+        marcas = ", ".join("?" for _ in ids)
+        artigos = self._consulta(
+            f"SELECT artigo_id, autores_publicacao, ano, snippet FROM artigos WHERE artigo_id IN ({marcas})",
+            tuple(ids),
+        )
+        try:
+            meta = self._consulta(
+                f"SELECT artigo_id, fonte, resumo FROM artigo_metadados WHERE artigo_id IN ({marcas})", tuple(ids)
+            )
+            resumos = repositorio_sqlite.resumo_por_artigo((r["artigo_id"], r["fonte"], r["resumo"]) for r in meta)
+        except sqlite3.OperationalError as exc:
+            if "no such table" not in str(exc):
+                raise
+            resumos = {}
+        return {
+            a["artigo_id"]: {
+                "autores": a["autores_publicacao"],
+                "ano": a["ano"],
+                "trecho": a["snippet"],
+                "resumo": resumos.get(a["artigo_id"]),
+            }
+            for a in artigos
+        }
+
     def _titulos(self, ids):
         """Títulos dos `ids` numa só consulta: `{artigo_id: titulo}`."""
         marcas = ", ".join("?" for _ in ids)

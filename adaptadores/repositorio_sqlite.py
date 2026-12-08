@@ -369,6 +369,21 @@ SQL_CATALOGO = """
         """
 
 
+def resumo_por_artigo(linhas) -> dict[int, str]:
+    """Primeiro resumo com texto de cada artigo, pela ordem das fontes: crossref, openalex e as demais em ordem alfabética.
+
+    `linhas` é qualquer iterável de `(artigo_id, fonte, resumo)`, lido uma vez. O texto volta como foi gravado.
+    """
+    escolhidos = {}
+    for aid, fonte, resumo in linhas:
+        if not isinstance(resumo, str) or resumo.strip() == "":
+            continue
+        ordem = (0 if fonte == "crossref" else 1 if fonte == "openalex" else 2, str(fonte))
+        if aid not in escolhidos or ordem < escolhidos[aid][0]:
+            escolhidos[aid] = (ordem, resumo)
+    return {aid: resumo for aid, (_, resumo) in escolhidos.items()}
+
+
 class RepositorioSQLite:
     def __init__(self, caminho):
         caminho = Path(caminho)
@@ -2438,16 +2453,10 @@ class RepositorioSQLite:
         artigo_ids = [a["artigo_id"] for a in artigos]
         marcas = ", ".join("?" for _ in artigo_ids)
         meta_rows = self.conn.execute(
-            f"SELECT artigo_id, resumo FROM artigo_metadados "
-            f"WHERE artigo_id IN ({marcas}) "
-            f"ORDER BY artigo_id, CASE fonte WHEN 'crossref' THEN 0 WHEN 'openalex' THEN 1 ELSE 2 END, fonte",
+            f"SELECT artigo_id, fonte, resumo FROM artigo_metadados WHERE artigo_id IN ({marcas})",
             tuple(artigo_ids),
         ).fetchall()
-        resumos: dict[int, str] = {}
-        for row in meta_rows:
-            aid = row["artigo_id"]
-            if aid not in resumos and isinstance(row["resumo"], str) and row["resumo"].strip() != "":
-                resumos[aid] = row["resumo"]
+        resumos = resumo_por_artigo((r["artigo_id"], r["fonte"], r["resumo"]) for r in meta_rows)
         return [
             {
                 "artigo_id": a["artigo_id"],

@@ -124,19 +124,47 @@ def similaridade_cosseno(a, b) -> float | None:
     return max(-1.0, min(1.0, cos))
 
 
-def vizinhos(alvo_id, alvo, candidatos, k) -> list[tuple[int, float]]:
-    """Seleciona até `k` vizinhos mais semelhantes a `alvo`, ordenados por cosseno decrescente e `artigo_id` crescente."""
-    if isinstance(k, bool) or not isinstance(k, int) or not (1 <= k <= 50):
+MIN_TEXTOS_CENTRO = 20
+
+
+def centro(vetores):
+    """Vetor médio, componente a componente, dos vetores dados (lidos uma vez); `None` se não há nenhum."""
+    soma, n = None, 0
+    for v in vetores:
+        soma = list(v) if soma is None else [a + b for a, b in zip(soma, v)]
+        n += 1
+    if n == 0:
+        return None
+    return tuple(x / n for x in soma)
+
+
+def menos(v, c):
+    """Diferença componente a componente `v - c`."""
+    return tuple(a - b for a, b in zip(v, c))
+
+
+def vizinhos(alvo_id, alvo, candidatos, k, centro=None) -> list[tuple[int, float]]:
+    """Seleciona até `k` vizinhos (`k` None: todos) de `alvo`, por cosseno decrescente e `artigo_id` crescente.
+
+    Com `centro`, alvo e candidatos são descontados dele antes do cosseno, e um cosseno não calculável vale 0.0.
+    """
+    if k is not None and (isinstance(k, bool) or not isinstance(k, int) or k < 1):
         raise ValueError("k inválido")
+    if centro is not None:
+        alvo = menos(alvo, centro)
     pares = []
     for cid, vetor in candidatos:
         if cid == alvo_id:
             continue
-        sim = similaridade_cosseno(alvo, vetor)
-        if sim is not None:
-            pares.append((cid, sim))
+        if centro is None:
+            sim = similaridade_cosseno(alvo, vetor)
+            if sim is not None:
+                pares.append((cid, sim))
+        else:
+            sim = similaridade_cosseno(alvo, menos(vetor, centro))
+            pares.append((cid, 0.0 if sim is None else sim))
     pares.sort(key=lambda p: (-p[1], p[0]))
-    return pares[:k]
+    return pares if k is None else pares[:k]
 
 
 def vetor_representativo(campos):
@@ -147,10 +175,12 @@ def vetor_representativo(campos):
     return None
 
 
-def vizinhos_por_campo(alvo, candidatos, k) -> list[tuple[int, float, str, dict]]:
+def vizinhos_por_campo(alvo, candidatos, k, centro=None) -> list[tuple[int, float, str, dict]]:
     """Seleciona artigos pelo melhor campo de cada um (`k` None: todos); devolve `(artigo_id, nota, campo, notas)` por cosseno decrescente."""
     if k is not None and (isinstance(k, bool) or not isinstance(k, int) or k < 1):
         raise ValueError("k inválido")
+    if centro is not None:
+        alvo = menos(alvo, centro)
     pares = []
     for cid, campos in candidatos:
         presentes = [c for c in ORDEM_DOS_CAMPOS if c in campos]
@@ -160,9 +190,13 @@ def vizinhos_por_campo(alvo, candidatos, k) -> list[tuple[int, float, str, dict]
             presentes = [c for c in presentes if c != "trecho"]
         notas = {}
         for campo in presentes:
-            sim = similaridade_cosseno(alvo, campos[campo])
-            if sim is not None:
-                notas[campo] = sim
+            if centro is None:
+                sim = similaridade_cosseno(alvo, campos[campo])
+                if sim is not None:
+                    notas[campo] = sim
+            else:
+                sim = similaridade_cosseno(alvo, menos(campos[campo], centro))
+                notas[campo] = 0.0 if sim is None else sim
         if not notas:
             continue
         nota = max(notas.values())

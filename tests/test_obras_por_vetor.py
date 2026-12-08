@@ -30,9 +30,9 @@ def test_regra_do_dominio_por_campo(base, monkeypatch):  # noqa: F811
     chamadas = []
     original = E.vizinhos_por_campo
 
-    def espia(alvo, candidatos, k):
+    def espia(alvo, candidatos, k, centro=None):
         chamadas.append((tuple(alvo), k))
-        return original(alvo, candidatos, k)
+        return original(alvo, candidatos, k, centro=centro)
     monkeypatch.setattr(E, "vizinhos_por_campo", espia)
     leitura.obras_por_vetor([1.0, 0.0], MOD, 2, 3)
     assert chamadas == [((1.0, 0.0), 3)]

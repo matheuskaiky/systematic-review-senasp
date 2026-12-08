@@ -1439,8 +1439,8 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
         }
 
     def obras_parecidas(self, artigo_id, modelo, dimensao, k):
-        """Devolve até `k` artigos mais semelhantes a `artigo_id`, pelo vetor representativo de cada um (resumo antes do título)."""
-        if isinstance(k, bool) or not isinstance(k, int) or not (1 <= k <= 50):
+        """Devolve até `k` artigos (`k` None: todos) mais semelhantes a `artigo_id`, pelo vetor representativo de cada um."""
+        if k is not None and (isinstance(k, bool) or not isinstance(k, int) or k < 1):
             raise ValueError("k inválido")
         if isinstance(artigo_id, bool) or not isinstance(artigo_id, int) or not (1 <= artigo_id <= 9223372036854775807):
             return None
@@ -1449,9 +1449,11 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
         if isinstance(dimensao, bool) or not isinstance(dimensao, int) or not (1 <= dimensao <= 8192):
             return None
 
+        por_artigo = self._vetores_por_campo(modelo, dimensao)
+        centro = self._centro_dos_textos(por_artigo)
         alvo = None
         candidatos = []
-        for aid, campos in self._vetores_por_campo(modelo, dimensao).items():
+        for aid, campos in por_artigo.items():
             vetor = E.vetor_representativo(campos)
             if vetor is None:
                 continue
@@ -1462,7 +1464,7 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
         if alvo is None:
             return None
 
-        pares = E.vizinhos(artigo_id, alvo, candidatos, k)
+        pares = E.vizinhos(artigo_id, alvo, candidatos, k, centro=centro)
         if not pares:
             return []
         return self._obras_de_pares(pares)
@@ -1490,7 +1492,7 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
                 return []
             raise
         candidatos = [(aid, campos) for aid, campos in por_artigo.items() if campos]
-        pares = E.vizinhos_por_campo(alvo, candidatos, k)
+        pares = E.vizinhos_por_campo(alvo, candidatos, k, centro=self._centro_dos_textos(por_artigo))
         if not pares:
             return []
         titulos = self._titulos([aid for aid, *_ in pares])
@@ -1557,6 +1559,11 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
             }
             for a in artigos
         }
+
+    def _centro_dos_textos(self, por_artigo):
+        """Centro (vetor médio) de todos os textos com vetor, ou None abaixo de `E.MIN_TEXTOS_CENTRO` textos."""
+        todos = [v for campos in por_artigo.values() for v in campos.values()]
+        return E.centro(todos) if len(todos) >= E.MIN_TEXTOS_CENTRO else None
 
     def _titulos(self, ids):
         """Títulos dos `ids` numa só consulta: `{artigo_id: titulo}`."""

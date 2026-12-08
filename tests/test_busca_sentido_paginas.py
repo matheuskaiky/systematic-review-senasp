@@ -121,10 +121,9 @@ def test_todas_as_obras_alcancaveis_em_paginas(demo, tmp_path, monkeypatch):  # 
 
 def test_navegacao_entre_paginas_mantem_as_escolhas(demo, tmp_path, monkeypatch):  # noqa: F811
     cli, url = _pagina(demo, tmp_path, monkeypatch, 45)
-    c = re.search(r"c=([0-9a-f]{64})", url).group(1)
     t = cli.get(f"{url}&ordem=titulo&por_pagina=10&pagina=2&de=10&ate=90").text
     nav = re.search(r'<nav class="paginacao" aria-label="Páginas">(.*?)</nav>', t, re.S).group(1)
-    base = f"/literatura/buscar?aba=sentido&amp;c={c}&amp;ordem=titulo&amp;por_pagina=10&amp;de=10&amp;ate=90"
+    base = "/literatura/buscar?aba=sentido&amp;q=vi%C3%A9s+algor%C3%ADtmico&amp;ordem=titulo&amp;por_pagina=10&amp;de=10&amp;ate=90"
     assert f'<a href="{base}&amp;pagina=1">← Anterior</a>' in nav and f'<a href="{base}&amp;pagina=3">Próxima →</a>' in nav
     assert "<span>Página 2 de 4</span>" in nav
 
@@ -158,10 +157,9 @@ def test_faixa_invertida_e_recortada(demo, tmp_path, monkeypatch):  # noqa: F811
 
 def test_controles_da_lista(demo, tmp_path, monkeypatch):  # noqa: F811
     cli, url = _pagina(demo, tmp_path, monkeypatch, 45)
-    c = re.search(r"c=([0-9a-f]{64})", url).group(1)
     t = cli.get(f"{url}&ordem=citacoes&por_pagina=50&de=20&ate=70").text
     f = re.search(r'<form class="lista-controles" method="get" action="/literatura/buscar">(.*?)</form>', t, re.S).group(1)
-    assert '<input type="hidden" name="aba" value="sentido">' in f and f'<input type="hidden" name="c" value="{c}">' in f
+    assert '<input type="hidden" name="aba" value="sentido">' in f and '<input type="hidden" name="q" value="viés algorítmico">' in f
     opcoes = re.findall(r'<option value="([a-z_]+)"( selected)?>([^<]*)</option>', re.search(r'<select id="ordem" name="ordem">(.*?)</select>', f, re.S).group(1))
     assert [(v, r) for v, _, r in opcoes] == ORDENS and [v for v, s, _ in opcoes if s] == ["citacoes"]
     pp = re.findall(r'<option value="(\d+)"( selected)?>', re.search(r'<select id="por_pagina" name="por_pagina">(.*?)</select>', f, re.S).group(1))

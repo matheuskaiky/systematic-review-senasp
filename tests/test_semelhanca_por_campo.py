@@ -19,7 +19,8 @@ MOD = "gemini-embedding-2"
 AGORA = "2026-12-08T00:00:00"
 LINHAS_BUSCA = [
     "Mede o quanto o sentido da sua busca se aproxima do título e do resumo de cada obra.",
-    "Cada texto vira uma lista de números (um vetor); a semelhança é o cosseno do ângulo entre os dois vetores.",
+    "Cada texto vira uma lista de números (um vetor). Antes de comparar, desconta-se o que todos os textos do banco têm em "
+    "comum; a semelhança é o cosseno do ângulo entre o que sobra.",
     "O cosseno vai de −1 a 1; aqui aparece de 0% a 100%, e os raros valores negativos aparecem como 0%.",
     "Quanto mais perto de 100%, mais próximo o sentido. Serve para comparar as obras desta lista; não é a chance de a obra "
     "ser relevante.",
@@ -161,7 +162,7 @@ def test_obras_por_vetor_usa_o_dominio(base, monkeypatch):
     _, leitura = base
     vistos = []
     monkeypatch.setattr(E, "vizinhos_por_campo",
-                        lambda alvo, candidatos, k: vistos.append((tuple(alvo), sorted(a for a, _ in candidatos), k))
+                        lambda alvo, candidatos, k, centro=None: vistos.append((tuple(alvo), sorted(a for a, _ in candidatos), k))
                         or [(6, 0.25, "titulo", {"titulo": 0.25})])
     assert leitura.obras_por_vetor([1.0, 0.0], MOD, 2, 3) == [
         {"artigo_id": 6, "titulo": "Artigo 6", "similaridade": 0.25, "campo": "titulo", "notas": {"titulo": 0.25}}]
@@ -318,7 +319,8 @@ def test_pagina_da_busca_diz_o_campo_e_mostra_porcentagem(demo, tmp_path):  # no
         gravar(c, "ficha", [1.0] + [0.0] * 7)                     # um índice qualquer, para a busca chamar o provedor
         r = _postar(cli, frase="viés algorítmico")
         assert r.status_code == 303
-        chave = re.search(r"c=([0-9a-f]{64})", r.headers["location"]).group(1)
+        from dominio import busca_sentido as DB
+        chave = DB.chave_consulta(DB.limpar_frase("viés algorítmico"), "simulado", "simulado", 8)
         q = repo.vetor_em_cache(chave, "simulado", "simulado", 8)
         n = math.sqrt(sum(x * x for x in q))
         q = [x / n for x in q]

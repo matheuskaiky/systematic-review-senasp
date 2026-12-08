@@ -60,6 +60,12 @@ def _dica_parecidas():
     return _dica(LINHAS_PARECIDAS)
 
 
+def _linhas(h):
+    """(artigo, semelhança) de cada linha da tabela de obras, na ordem."""
+    return [(int(i), s) for i, s in re.findall(r'<tr>\s*<td class="quebra"><a href="/literatura/artigos/(\d+)">.*?'
+                                               r'<td class="num">(-?[0-9]{1,3}%)</td>\s*</tr>', h, re.S)]
+
+
 def _rota(aid):
     return f"/literatura/artigos/{aid}/parecidas"
 
@@ -106,10 +112,9 @@ def test_lista_em_ordem_de_semelhanca(amb):
     assert (f'<p class="trilha"><a href="/literatura/artigos">Literatura</a> › '
             f'<a href="/literatura/artigos/{a}">Artigo nº {a}</a> › Obras parecidas</p>') in h
     assert f'<p class="sub">{T_SUB}</p>' in h
-    itens = re.findall(r'<li><a href="/literatura/artigos/(\d+)">([^<]*)</a> <span class="selo">Semelhança ([0-9]{1,3}%)</span></li>', h)
-    assert [int(i) for i, _, _ in itens] == [d, b, c]
-    assert [s for _, _, s in itens] == ["98%", "89%", "0%"]                    # cosseno x 100, sem casas decimais
-    assert _dica_parecidas() + '\n<ol class="obras-parecidas">' in h
+    assert _linhas(h) == [(d, "98%"), (b, "89%"), (c, "0%")]                   # cosseno x 100, sem casas decimais
+    assert _dica_parecidas() + '\n<form class="lista-controles" method="get" action="/literatura/artigos/' + str(a) + '/parecidas">' in h
+    assert "<ol" not in _corpo(h)
 
 
 def test_titulo_do_artigo_no_cabecalho(amb):
@@ -130,7 +135,7 @@ def test_no_maximo_dez(amb, monkeypatch):
     monkeypatch.setattr(LeituraPainelSQLite, "obras_parecidas", espiao)
     a = amb["ids"][0]
     amb["cli"]["Leitor"].get(_rota(a))
-    assert pedidos == [(a, MOD, 2, 10)]
+    assert pedidos == [(a, MOD, 2, None)]                                      # todas: a página pagina, não corta
 
 
 def test_artigo_sem_vetor(amb):
@@ -174,8 +179,7 @@ def test_banco_ausente(amb):
 def test_formatacao_da_semelhanca(amb):
     a, b, c = amb["ids"][:3]
     _indexar(amb["banco"], {a: [1.0, 0.0], b: [-1.0, 0.0], c: [1.0, 0.0]})
-    itens = re.findall(r'Semelhança (-?[0-9]{1,3}%)', amb["cli"]["Leitor"].get(_rota(a)).text)
-    assert itens == ["100%", "0%"]                                              # o negativo aparece como 0%
+    assert [s for _, s in _linhas(amb["cli"]["Leitor"].get(_rota(a)).text)] == ["100%", "0%"]                                              # o negativo aparece como 0%
 
 
 # ======================= a chave dos vetores vem da configuração, pelo comando do painel =======================
@@ -284,7 +288,8 @@ def test_titulo_so_de_espacos_na_lista_vira_numero(amb):
 
 def _estado(h):
     corpo = _corpo(h)
-    return re.findall(r'<p class="explica">(.*?)</p>', corpo, re.S), corpo.count("<ol"), corpo.count("<li>")
+    return (re.findall(r'<p class="explica">(.*?)</p>', corpo, re.S), corpo.count('<table class="tabela-busca-texto">'),
+            len(_linhas(corpo)))
 
 
 def test_cada_estado_e_exclusivo(amb, demo, tmp_path):  # noqa: F811
@@ -297,12 +302,10 @@ def test_cada_estado_e_exclusivo(amb, demo, tmp_path):  # noqa: F811
     assert r.status_code == 200 and _estado(r.text) == ([T_NENHUMA], 0, 0)
     _indexar(amb["banco"], {c: [1.0, 0.5]})
     r = cli.get(_rota(b))
-    explica, ols, lis = _estado(r.text)
-    assert r.status_code == 200 and explica == [] and ols == 1 and lis == 1
-    assert re.search(r'<ol class="obras-parecidas"><li>[^\n]*</li></ol>', r.text)
+    explica, tabelas, linhas = _estado(r.text)
+    assert r.status_code == 200 and explica == [] and tabelas == 1 and linhas == 1
     _indexar(amb["banco"], {amb["ids"][3]: [1.0, 0.2]})
-    lista = re.search(r'<ol class="obras-parecidas">(.*?)</ol>', cli.get(_rota(b)).text, re.S).group(1)
-    assert lista.count("<li>") == 2 and lista.count("</li><li>") == 1   # o alvo a tem vetor zero e fica fora; sem espaço entre os itens
+    assert len(_linhas(cli.get(_rota(b)).text)) == 2                           # o alvo a tem vetor zero e fica fora
 
 
 def test_estado_sem_configuracao_e_exclusivo_e_em_ordem(demo, tmp_path):  # noqa: F811
@@ -324,7 +327,8 @@ def test_ordem_dos_blocos(amb):
     _indexar(amb["banco"], {a: [1.0, 0.0], b: [1.0, 0.5]})
     h = _corpo(amb["cli"]["Leitor"].get(_rota(a)).text)
     pos = [h.index(x) for x in ('class="trilha"', "<h1>Obras parecidas</h1>", 'class="obras-parecidas-alvo"', 'class="sub"',
-                                "O que é a semelhança?", '<ol class="obras-parecidas">')]
+                                "O que é a semelhança?", '<form class="lista-controles"', 'id="contagem-obras"',
+                                '<table class="tabela-busca-texto">')]
     assert pos == sorted(pos)
 
 
@@ -366,3 +370,31 @@ def test_demonstracao_com_login_tambem_recebe_a_chave(ambiente_cli, monkeypatch)
     a = types.SimpleNamespace(host="127.0.0.1", porta=8000, somente_leitura=False, demo=True, simulado=False, servidor=True, banco="vies")
     main.abrir_painel(a, Fabrica(demo=True))
     assert capturado["contexto"].embeddings_chave == ("modelo-x", 384)
+
+
+def test_todas_em_paginas_com_as_escolhas(amb):
+    import sqlite3
+    ids = [r[0] for r in sqlite3.connect(amb["banco"]).execute("SELECT artigo_id FROM artigos ORDER BY artigo_id LIMIT 26")]
+    alvo = ids[0]
+    _indexar(amb["banco"], {aid: [1.0, k / 10] for k, aid in enumerate(ids)})
+    cli = amb["cli"]["Leitor"]
+    vistos = []
+    for p in (1, 2, 3):
+        vistos += [i for i, _ in _linhas(cli.get(_rota(alvo) + f"?por_pagina=10&pagina={p}").text)]
+    assert sorted(vistos) == sorted(ids[1:]) and len(vistos) == 25                 # todas as 25, nenhuma repetida
+    t = cli.get(_rota(alvo) + "?por_pagina=10&pagina=2&ordem=titulo").text
+    nav = re.search(r'<nav class="paginacao" aria-label="Páginas">(.*?)</nav>', t, re.S).group(1)
+    base = f"/literatura/artigos/{alvo}/parecidas?ordem=titulo&amp;por_pagina=10&amp;de="
+    assert f'<a href="{base}' in nav and "pagina=3" in nav and "<span>Página 2 de 3</span>" in nav
+    assert re.search(r'<p class="contagem" id="contagem-obras" role="status">Obras 11 a 20 de 25\.</p>', t)
+    assert 'name="aba"' not in t.split('<form class="lista-controles"', 1)[1].split("</form>", 1)[0]
+
+
+def test_detalhes_lidos_uma_vez(amb, monkeypatch):
+    a, b, c = amb["ids"][:3]
+    _indexar(amb["banco"], {a: [1.0, 0.0], b: [1.0, 0.5], c: [0.0, 1.0]})
+    vistos = []
+    original = LeituraPainelSQLite.detalhes_das_obras
+    monkeypatch.setattr(LeituraPainelSQLite, "detalhes_das_obras", lambda self, ids: vistos.append(list(ids)) or original(self, ids))
+    amb["cli"]["Leitor"].get(_rota(a))
+    assert len(vistos) == 1 and sorted(vistos[0]) == sorted([b, c])

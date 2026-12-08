@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 import logging
 import math
 import re
+import statistics
 import threading
 import unicodedata
 from urllib.parse import urlencode
@@ -29,6 +30,7 @@ CHAVE_DO_CACHE = re.compile(r"[0-9a-f]{64}")
 T_INDISP = "A busca por sentido não está disponível neste painel."
 T_SEM_INDICE = "Nenhuma obra tem índice semântico ainda; indexe pela Nova execução."
 T_SUMIU = "Esta busca não está mais disponível; faça a busca de novo."
+T_NAO_BUSCADA = "Esta frase ainda não foi buscada; clique em Buscar por sentido."
 T_FORM = "Formulário inválido."
 T_VAZIO = "Nenhuma obra próxima encontrada."
 AJUDA_SENTIDO = ("A busca por sentido acha obras de assunto parecido mesmo sem as mesmas palavras. Cada frase nova é uma chamada "
@@ -49,7 +51,8 @@ ROTULO_DO_CAMPO = {
 }
 LINHAS_SEMELHANCA_BUSCA = [
     "Mede o quanto o sentido da sua busca se aproxima do título e do resumo de cada obra.",
-    "Cada texto vira uma lista de números (um vetor); a semelhança é o cosseno do ângulo entre os dois vetores.",
+    "Cada texto vira uma lista de números (um vetor). Antes de comparar, desconta-se o que todos os textos do banco têm em comum; "
+    "a semelhança é o cosseno do ângulo entre o que sobra.",
     "O cosseno vai de −1 a 1; aqui aparece de 0% a 100%, e os raros valores negativos aparecem como 0%.",
     "Quanto mais perto de 100%, mais próximo o sentido. Serve para comparar as obras desta lista; não é a chance de a obra "
     "ser relevante.",
@@ -207,8 +210,20 @@ def opcoes_da_lista(params):
     return ordem, por_pagina, pagina, _faixa(params.get("de")), _faixa(params.get("ate"))
 
 
-def _resultado_da_busca(itens, params, chave):
-    """Filtro por faixa, ordenação e página da lista de obras; devolve as variáveis do template."""
+def texto_da_distribuicao(pcts):
+    """Frase sobre a distribuição das semelhanças de todas as obras (antes do filtro): a maior e, se há mais de uma, a mediana."""
+    maior = max(pcts)
+    if len(pcts) == 1:
+        return f"A maior semelhança foi {maior}%."
+    return f"A maior semelhança foi {maior}%; metade das obras tem até {statistics.median_low(pcts)}%."
+
+
+def lista_de_obras(itens, params, acao, fixos):
+    """Lista de obras (faixa, ordenação e página) usada pela busca por sentido e por Obras parecidas.
+
+    `acao` é o endereço do formulário e dos links de página; `fixos` são os pares (nome, valor) que o formulário
+    leva como campos ocultos e os links levam antes das escolhas. Devolve as variáveis do template `_lista_obras.html`.
+    """
     ordem, por_pagina, pagina, de, ate = opcoes_da_lista(params)
     pcts = [item["pct"] for item in itens]
     lo, hi = min(pcts), max(pcts)
@@ -233,11 +248,10 @@ def _resultado_da_busca(itens, params, chave):
     else:
         contagem = f"Obras {i} a {j} de {n} na faixa de {de}% a {ate}% (a busca achou {total})."
     return {
-        "obras": mostradas, "lista_visivel": True, "chave_busca": chave, "ordens": ORDENS, "ordem": ordem,
+        "obras_proximas": mostradas, "lista_visivel": True, "acao": acao, "fixos": fixos, "ordens": ORDENS, "ordem": ordem,
         "por_pagina_opcoes": POR_PAGINA, "por_pagina": por_pagina, "lo": lo, "hi": hi, "de": de, "ate": ate,
-        "contagem": contagem, "pagina": pagina, "paginas": paginas,
-        "nav_base": urlencode([("aba", ABA_SENTIDO), ("c", chave), ("ordem", ordem), ("por_pagina", por_pagina),
-                               ("de", de), ("ate", ate)]),
+        "contagem": contagem, "distribuicao": texto_da_distribuicao(pcts), "pagina": pagina, "paginas": paginas,
+        "nav_base": urlencode([*fixos, ("ordem", ordem), ("por_pagina", por_pagina), ("de", de), ("ate", ate)]),
     }
 
 
@@ -277,21 +291,33 @@ def _status_do_erro(texto):
 
 
 def _resposta_sentido_get(c, request):
-    """Mostra o resultado de uma busca já feita (pela chave do cache). Nunca chama o provedor."""
+    """Mostra o resultado de uma busca já feita (pela frase no endereço `q=` ou pela chave `c=`). Nunca chama o provedor."""
     if c.gerador_embeddings is None:
         return _sentido(c, request)
-    chave = request.query_params.get("c")
-    if chave is None:
-        return _sentido(c, request)
-    if not CHAVE_DO_CACHE.fullmatch(chave):
-        return _sentido(c, request, 404, alerta=T_SUMIU)
     gerador = c.gerador_embeddings
+    q = request.query_params.get("q")
+    if q is not None:
+        try:
+            normalizada = DB.limpar_frase(q)
+        except ErroBuscaSentido as erro:
+            return _sentido(c, request, 400, alerta=str(erro), q=q)
+        chave = DB.chave_consulta(normalizada, gerador.nome, gerador.modelo, gerador.dimensao)
+        fixos = [("aba", ABA_SENTIDO), ("q", q)]
+    else:
+        chave = request.query_params.get("c")
+        if chave is None:
+            return _sentido(c, request)
+        if not CHAVE_DO_CACHE.fullmatch(chave):
+            return _sentido(c, request, 404, alerta=T_SUMIU)
+        fixos = [("aba", ABA_SENTIDO), ("c", chave)]
     repo = c.novo_repositorio()
     try:
         vetor = repo.vetor_em_cache(chave, gerador.nome, gerador.modelo, gerador.dimensao)
     finally:
         repo.fechar()
     if vetor is None:
+        if q is not None:
+            return _sentido(c, request, 200, alerta=T_NAO_BUSCADA, q=q)
         return _sentido(c, request, 404, alerta=T_SUMIU)
     brutos = c.leitura.obras_por_vetor(vetor, gerador.modelo, gerador.dimensao, OBRAS_PROXIMAS)
     if brutos is None:
@@ -300,7 +326,8 @@ def _resposta_sentido_get(c, request):
         return _sentido(c, request, resultado=True, vazio=T_VAZIO)
     detalhes = c.leitura.detalhes_das_obras([b["artigo_id"] for b in brutos])
     itens = itens_busca_sentido(brutos, detalhes)
-    return _sentido(c, request, resultado=True, **_resultado_da_busca(itens, request.query_params, chave))
+    lista = lista_de_obras(itens, request.query_params, "/literatura/buscar", fixos)
+    return _sentido(c, request, resultado=True, obras=lista.pop("obras_proximas"), q=q, **lista)
 
 
 class CacheDePaginasLiteratura:
@@ -451,4 +478,5 @@ def registrar(c):
         except ErroBuscaSentido as erro:
             return _sentido(c, request, _status_do_erro(str(erro)), alerta=str(erro))
         chave = DB.chave_consulta(DB.limpar_frase(frase), gerador.nome, gerador.modelo, gerador.dimensao)
-        return RedirectResponse(f"/literatura/buscar?aba={ABA_SENTIDO}&c={chave}", status_code=303)
+        return RedirectResponse("/literatura/buscar?" + urlencode([("aba", ABA_SENTIDO), ("q", " ".join(frase.split()))]),
+                                status_code=303)

@@ -122,7 +122,7 @@ def test_vizinhos_alvo_zero_nao_tem_vizinhos():
     assert E.vizinhos(1, (0.0, 0.0), [(2, (1.0, 0.0))], 5) == []
 
 
-@pytest.mark.parametrize("k", [0, -1, 51, True, 3.0, "3", None])
+@pytest.mark.parametrize("k", [0, -1, True, 3.0, "3"])   # None = todos; acima de 50 vale
 def test_vizinhos_k_invalido(k):
     with pytest.raises(ValueError, match="^k inválido$"):
         E.vizinhos(1, (1.0, 0.0), [(2, (1.0, 0.0))], k)
@@ -145,7 +145,7 @@ class _Contado:
             yield x
 
 
-@pytest.mark.parametrize("k", [0, -1, 51, True, 3.0, "3", None])
+@pytest.mark.parametrize("k", [0, -1, True, 3.0, "3"])
 def test_vizinhos_k_invalido_antes_de_ler_os_candidatos(k):
     c = _Contado([(2, (1.0, 0.0))])
     with pytest.raises(ValueError, match="^k inválido$"):
@@ -329,7 +329,7 @@ def test_dimensao_nos_limites(repo, tmp_path, dimensao):
 
 
 @pytest.mark.parametrize("artigo_id, modelo, dimensao", [(1, MOD, 2), (999, MOD, 2), ([1], MOD, 2), (1, None, 2), (1, MOD, "2")])
-@pytest.mark.parametrize("k", [0, 51, True, "3", None, 3.0])
+@pytest.mark.parametrize("k", [0, True, "3", 3.0])
 def test_k_invalido_vem_antes_de_tudo(base, monkeypatch, artigo_id, modelo, dimensao, k):
     _, leitura = base
     contagem = _espiar(monkeypatch)
@@ -351,7 +351,7 @@ def test_no_maximo_tres_consultas(base, monkeypatch):
 
 def test_usa_os_vizinhos_do_dominio(base, monkeypatch):
     _, leitura = base
-    monkeypatch.setattr(E, "vizinhos", lambda alvo_id, alvo, candidatos, k: [(4, 0.5)])
+    monkeypatch.setattr(E, "vizinhos", lambda alvo_id, alvo, candidatos, k, centro=None: [(4, 0.5)])
     assert leitura.obras_parecidas(1, MOD, 2, 3) == [{"artigo_id": 4, "titulo": "Artigo 4", "similaridade": 0.5}]
 
 
@@ -378,3 +378,14 @@ def test_repositorio_e_leitura_usam_o_modelo_do_dominio(base, monkeypatch):
     with pytest.raises(ValueError, match="^modelo inválido$"):
         repo.salvar_embedding(6, MOD, 2, _sha(6), [1.0, 0.0], None, AGORA)
     assert not hasattr(RepositorioSQLite, "_modelo_embedding_valido")
+
+
+def test_vizinhos_sem_teto():
+    candidatos = [(i, (1.0, i / 100)) for i in range(2, 80)]
+    assert len(E.vizinhos(1, (1.0, 0.0), candidatos, None)) == 78 and len(E.vizinhos(1, (1.0, 0.0), candidatos, 60)) == 60
+
+
+def test_obras_parecidas_sem_teto(base):
+    _, leitura = base
+    assert [x["artigo_id"] for x in leitura.obras_parecidas(1, MOD, 2, None)] == \
+           [x["artigo_id"] for x in leitura.obras_parecidas(1, MOD, 2, 50)]

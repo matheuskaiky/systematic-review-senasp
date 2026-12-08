@@ -221,7 +221,8 @@ PRISMA_DO_MODELO = frozenset({"removidos por ferramenta automatica (triagem de e
 
 def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrator_pdf=None, executor=None, gerador_embeddings=None):
     # importado aqui: painel/rotas_extras importa painel.app (IdDoBanco) e um import no topo daria ciclo
-    from painel.rotas_extras.busca_literatura import LINHAS_SEMELHANCA_PARECIDAS, itens_obras_parecidas
+    from painel.rotas_extras.busca_literatura import (
+        LINHAS_SEMELHANCA_PARECIDAS, itens_busca_sentido, lista_de_obras)
     if contexto.autenticacao and contas is None:
         raise ValueError("criar_app: contas é obrigatório com autenticação")
     if contexto.autenticacao:
@@ -1050,11 +1051,16 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
         titulo_alvo = fmt.titulo_artigo((a.get("titulo") or "").strip()) or f"Artigo nº {artigo_id}"
         chave = contexto.embeddings_chave
         itens = None
+        lista = {}
         if chave is not None:
             modelo, dimensao = chave
-            brutos = leitura.obras_parecidas(artigo_id, modelo, dimensao, 10)
+            brutos = leitura.obras_parecidas(artigo_id, modelo, dimensao, None)
             if brutos is not None:
-                itens = itens_obras_parecidas(brutos)
+                itens = []
+                if brutos:
+                    detalhes = leitura.detalhes_das_obras([b["artigo_id"] for b in brutos])
+                    itens = itens_busca_sentido(brutos, detalhes)
+                    lista = lista_de_obras(itens, request.query_params, f"/literatura/artigos/{artigo_id}/parecidas", [])
         return pagina(
             request,
             "obras_parecidas.html",
@@ -1063,6 +1069,7 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
             chave=chave,
             itens=itens,
             linhas_semelhanca=LINHAS_SEMELHANCA_PARECIDAS,
+            **lista,
         )
 
     @app.get("/literatura/triagem", response_class=HTMLResponse)

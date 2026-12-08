@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block titulo %}Obras parecidas{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="/static/solucoes.css">{% endblock %}
 {% block conteudo %}
 <p class="trilha"><a href="/literatura/artigos">Literatura</a> › <a href="/literatura/artigos/{{ artigo_id }}">Artigo nº {{ artigo_id }}</a> › Obras parecidas</p>
 <h1>Obras parecidas</h1>
@@ -13,6 +14,6 @@
 <p class="explica">Nenhum outro artigo indexado é parecido com este.</p>
 {% else %}
 <p class="sub">{{ dicas.html_dica("O que é a semelhança?", linhas_semelhanca, "Semelhança") }}</p>
-<ol class="obras-parecidas">{% for item in itens %}<li><a href="/literatura/artigos/{{ item.artigo_id }}">{{ item.titulo }}</a> <span class="selo">Semelhança {{ item.similaridade }}</span></li>{% endfor %}</ol>
+{% include "_lista_obras.html" %}
 {% endif %}
 {% endblock %}

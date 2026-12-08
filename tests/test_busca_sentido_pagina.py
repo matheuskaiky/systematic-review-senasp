@@ -130,11 +130,11 @@ def test_aba_com_o_formulario(demo, tmp_path):  # noqa: F811
 
 # ---------------------------------------------------------------- busca, PRG e cache
 def test_busca_redireciona_e_mostra_as_obras(demo, tmp_path):  # noqa: F811
+    from urllib.parse import urlencode
     cli, copia = _montar(demo, tmp_path)
     r = _postar(cli, frase="  Viés   algorítmico ")
     assert r.status_code == 303
-    m = re.fullmatch(r"/literatura/buscar\?aba=sentido&c=([0-9a-f]{64})", r.headers["location"])
-    assert m, r.headers["location"]
+    assert r.headers["location"] == "/literatura/buscar?" + urlencode([("aba", "sentido"), ("q", "Viés algorítmico")])   # D227
     assert _runs(copia) == 1
     t = cli.get(r.headers["location"])
     assert t.status_code == 200 and "Obras mais próximas" in t.text
@@ -142,8 +142,8 @@ def test_busca_redireciona_e_mostra_as_obras(demo, tmp_path):  # noqa: F811
     cli.get(r.headers["location"])                                                # recarregar não paga
     assert _runs(copia) == 1
     r2 = _postar(cli, frase="viés ALGORÍTMICO")                                  # a mesma frase: do cache
-    assert r2.status_code == 303 and r2.headers["location"] == r.headers["location"] and _runs(copia) == 1
-    assert "algor" not in r.headers["location"]                                   # o texto não vai na URL
+    assert r2.status_code == 303 and _runs(copia) == 1
+    assert r2.headers["location"] == "/literatura/buscar?" + urlencode([("aba", "sentido"), ("q", "viés ALGORÍTMICO")])
 
 
 @pytest.mark.parametrize("c", ["xyz", "A" * 64, "a" * 63, "a" * 64])

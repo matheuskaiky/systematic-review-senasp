@@ -163,7 +163,8 @@ def test_pagina_em_tabela(demo, tmp_path):  # noqa: F811
     try:
         gravar(c, "ficha", [1.0] + [0.0] * 7)
         r = _postar(cli, frase="viés algorítmico")
-        chave = re.search(r"c=([0-9a-f]{64})", r.headers["location"]).group(1)
+        from dominio import busca_sentido as DB
+        chave = DB.chave_consulta(DB.limpar_frase("viés algorítmico"), "simulado", "simulado", 8)
         q = repo.vetor_em_cache(chave, "simulado", "simulado", 8)
         n = math.sqrt(sum(x * x for x in q))
         q = [x / n for x in q]

@@ -4,6 +4,7 @@ Operadores (RB48-12): aspas para frase exata; `-` antes de uma palavra ou de asp
 positivos junta-os (basta um dos dois). Sem operador, a consulta é um trecho só, como sempre.
 """
 from dominio import solucoes as S
+from dominio.siglas import expansao_do_item
 
 _CAMPOS_OBRA = ("titulo", "autores_publicacao", "snippet")
 
@@ -47,12 +48,8 @@ def _positivo(tipo, texto):
     return tipo in ("word", "quoted") and S.normalizar(texto).strip() != "" and not (tipo == "word" and texto == "OR")
 
 
-def interpretar_consulta(q):
-    """`{"grupos": [[item, ...], ...], "excluir": [item, ...]}`: cada grupo tem de casar em algum item; nenhum excluído pode casar.
-
-    Itens são os textos como foram digitados (sem as pontas). Um item cujo texto normalizado é vazio some. `OR` é operador só
-    entre dois itens positivos; em outro lugar é uma palavra comum e vai em minúsculas.
-    """
+def _interpretar(q):
+    """Como `interpretar_consulta`, mas cada item positivo vem como `(texto, citado)`: `citado` é True entre aspas."""
     tokens = _tokens(str(q or ""))
     operadores = {
         k for k, (tipo, texto) in enumerate(tokens)
@@ -68,7 +65,7 @@ def interpretar_consulta(q):
             if S.normalizar(palavra).strip() == "":
                 continue
             if aberto is None:
-                aberto = {"texto": palavra, "neg": False, "junta": junta}
+                aberto = {"texto": palavra, "neg": False, "junta": junta, "citado": False}
                 itens.append(aberto)
                 junta = False
             else:
@@ -78,17 +75,27 @@ def interpretar_consulta(q):
             texto = texto.strip()
             if S.normalizar(texto).strip() == "":
                 continue
-            itens.append({"texto": texto, "neg": tipo.startswith("neg"), "junta": junta})
+            itens.append({"texto": texto, "neg": tipo.startswith("neg"), "junta": junta, "citado": tipo == "quoted"})
             junta = False
     grupos, excluir = [], []
     for item in itens:
         if item["neg"]:
             excluir.append(item["texto"])
         elif item["junta"] and grupos:
-            grupos[-1].append(item["texto"])
+            grupos[-1].append((item["texto"], item["citado"]))
         else:
-            grupos.append([item["texto"]])
+            grupos.append([(item["texto"], item["citado"])])
     return {"grupos": grupos, "excluir": excluir}
+
+
+def interpretar_consulta(q):
+    """`{"grupos": [[item, ...], ...], "excluir": [item, ...]}`: cada grupo tem de casar em algum item; nenhum excluído pode casar.
+
+    Itens são os textos como foram digitados (sem as pontas). Um item cujo texto normalizado é vazio some. `OR` é operador só
+    entre dois itens positivos; em outro lugar é uma palavra comum e vai em minúsculas.
+    """
+    consulta = _interpretar(q)
+    return {"grupos": [[texto for texto, _ in g] for g in consulta["grupos"]], "excluir": consulta["excluir"]}
 
 
 def _termo(texto, inteira):
@@ -111,14 +118,26 @@ def _casa(textos, grupos, excluir):
     return total, campos
 
 
-def buscar_palavras(q, obras, paginas, inteira):
-    """Ranqueia obras e páginas pelas ocorrências dos itens de `q` (ver `interpretar_consulta`), pela regra de casamento de `dominio.solucoes`."""
-    consulta = interpretar_consulta(q)
-    grupos = [[_termo(t, inteira) for t in g] for g in consulta["grupos"]]
+def buscar_palavras(q, obras, paginas, inteira, siglas=None):
+    """Ranqueia obras e páginas pelas ocorrências dos itens de `q` (ver `interpretar_consulta`), pela regra de casamento de `dominio.solucoes`.
+
+    `siglas` (uma tabela de `dominio.siglas.tabela`): cada item positivo sem aspas que é sigla vale também pelos nomes por
+    extenso, como alternativas do mesmo grupo. `None` não expande nada.
+    """
+    consulta = _interpretar(q)
+    grupos_texto = []
+    for g in consulta["grupos"]:
+        alternativas = []
+        for texto, citado in g:
+            alternativas.append(texto)
+            if siglas is not None and not citado:
+                alternativas.extend(expansao_do_item(texto, siglas) or ())
+        grupos_texto.append(alternativas)
+    grupos = [[_termo(t, inteira) for t in g] for g in grupos_texto]
     if not grupos and not consulta["excluir"]:
         return {"obras": [], "paginas": []}
     excluir = [_termo(t, inteira) for t in consulta["excluir"]]
-    positivos = [t for g in consulta["grupos"] for t in g]
+    positivos = [t for g in grupos_texto for t in g]
 
     obras_por_id = {}
     res_obras = []

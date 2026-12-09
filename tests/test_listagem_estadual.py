@@ -97,8 +97,14 @@ def _modelo_duas_ufs(tmp_path_factory):
 def _copiar(modelo, ambiente_cli, monkeypatch):
     """Copia o banco montado para a pasta do teste e proíbe baixar e classificar de verdade."""
     import shutil
+    import sqlite3
     pasta, runs = modelo
-    shutil.copytree(pasta / "data", ambiente_cli / "data", dirs_exist_ok=True)
+    for banco in (pasta / "data").rglob("*.db"):                  # o -wal de um banco ainda aberto some no meio da cópia:
+        con = sqlite3.connect(banco)                               # passa tudo para o .db e copia sem os arquivos auxiliares
+        con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        con.close()
+    shutil.copytree(pasta / "data", ambiente_cli / "data", dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns("*.db-wal", "*.db-shm"))
     monkeypatch.setitem(simulados.POR_PORTA, "fetcher", FetcherProibido)
     monkeypatch.setitem(simulados.POR_PORTA, "classificador", FetcherProibido)
     return {**runs, "pasta": ambiente_cli}

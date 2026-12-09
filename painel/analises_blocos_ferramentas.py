@@ -20,8 +20,9 @@ def _razao(v, casas=2):
     return f"{v:.{casas}f}".replace(".", ",") if v is not None else "—"
 
 
-def _nome(l):
-    return f"{rotulos.ETAPAS.get(l['etapa'], l['etapa'])} · {l['ferramenta']}"
+def _nome(l, curto=False):
+    ferramenta = rotulos.rotulo_ferramenta_curto(l['ferramenta']) if curto else rotulos.rotulo_ferramenta(l['ferramenta'])
+    return f"{rotulos.ETAPAS.get(l['etapa'], l['etapa'])} · {ferramenta}"
 
 
 def _eh_maioria(parte, total):
@@ -39,9 +40,9 @@ def bloco_ferramentas_busca(linhas, custos=True):
     if not buscas:
         return _bloco("ferramentas-busca", "Nenhuma busca registrada nas execuções do relatório")
     maior = max(buscas, key=lambda l: ((l["itens"] or 0), l["etapa"]))
-    titulo = (f"A {rotulos.ETAPAS.get(maior['etapa'], maior['etapa'])} ({maior['ferramenta']}) trouxe mais itens únicos: "
+    titulo = (f"A {rotulos.ETAPAS.get(maior['etapa'], maior['etapa'])} ({rotulos.rotulo_ferramenta(maior['ferramenta'])}) trouxe mais itens únicos: "
               f"{_num(maior['itens'])} em {_num(maior['chamadas'])} chamadas")
-    graf = g.barras_proporcao([{"rotulo": _nome(l), "total": l["resultados"] or 0, "parte": l["itens"] or 0} for l in buscas],
+    graf = g.barras_proporcao([{"rotulo": _nome(l, curto=True), "total": l["resultados"] or 0, "parte": l["itens"] or 0} for l in buscas],
                               titulo, "Itens únicos dentro dos resultados brutos de cada busca", rotulo_parte="Itens únicos",
                               rotulo_resto="Repetições")
     if custos:
@@ -98,7 +99,7 @@ def bloco_custos(linhas, custos=True):
                       f"na {rotulos.ETAPAS.get(maior['etapa'], maior['etapa'])}")
     else:
         titulo = "Nenhuma chamada com custo em dólar registrado"
-    graf = graficos.barras_horizontais([(_nome(l), round(l["custo_usd"], 4)) for l in com_custo], titulo,
+    graf = graficos.barras_horizontais([(_nome(l, curto=True), round(l["custo_usd"], 4)) for l in com_custo], titulo,
                                        "Custo registrado em US$ por etapa e ferramenta", _usd, MARGEM_ROTULOS, MAX_ROTULO) if com_custo else None
     tabela = {"cabecalho": ["Etapa · ferramenta", "Chamadas", "Falhas", "Custo", "Tokens de entrada", "Tokens de saída", "Créditos"],
               "linhas": [[_nome(l), _num(l["chamadas"]), _num(l["falhas"]), _usd(l["custo_usd"]), _num(l["tokens_entrada"] or None),

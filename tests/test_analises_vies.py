@@ -224,7 +224,7 @@ def test_relevancia_por_ferramenta():
 
 def test_titulos_das_ferramentas():
     linhas = AF.linhas(LEITURA)
-    assert bf.bloco_ferramentas_busca(linhas)["titulo"] == "A busca acadêmica (serpapi_scholar) trouxe mais itens únicos: 30 em 2 chamadas"
+    assert bf.bloco_ferramentas_busca(linhas)["titulo"] == "A busca acadêmica (Google Scholar, pela SerpApi) trouxe mais itens únicos: 30 em 2 chamadas"
     assert bf.bloco_custos(linhas)["titulo"] == "O custo registrado foi US$ 0,21; a maior parte (95%) na triagem de escopo"
     assert bf.bloco_ferramentas_busca([])["titulo"] == "Nenhuma busca registrada nas execuções do relatório"
     assert bf.bloco_custos([l for l in linhas if l["etapa"] == "busca_academica"])["titulo"] == "Nenhuma chamada com custo em dólar registrado"

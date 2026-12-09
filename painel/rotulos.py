@@ -45,6 +45,22 @@ def rotulo_ferramenta(provedor):
     return provedor or "—"
 
 
+# nomes curtos para os rótulos de linha dos gráficos (o renderizador corta a linha em 34 caracteres)
+FERRAMENTAS_CURTAS = {"perplexity_search": "Perplexity", "serpapi_scholar": "Google Scholar", "serpapi_google": "Google",
+                      "requests": "download direto"}
+FAMILIAS_CURTAS = {"gemini": "Gemini", "openai_compat": "API compatível OpenAI"}
+
+
+def rotulo_ferramenta_curto(provedor):
+    """'gemini:m' -> 'Gemini (m)'; família sem modelo: o nome da família; desconhecido: o próprio id; vazio: '—'."""
+    if provedor in FERRAMENTAS_CURTAS:
+        return FERRAMENTAS_CURTAS[provedor]
+    familia, _, modelo = (provedor or "").partition(":")
+    if familia in FAMILIAS_CURTAS:
+        return f"{FAMILIAS_CURTAS[familia]} ({modelo})" if modelo else FAMILIAS_CURTAS[familia]
+    return provedor or "—"
+
+
 # relevancia da triagem da busca de vies (gravada em triagem_escopo.status_bruto, D116)
 RELEVANCIA_VIES = {"alta": "Alta", "media": "Média", "baixa": "Baixa", "fora_do_escopo": "Fora do escopo"}
 RELEVANCIA_V2 = {

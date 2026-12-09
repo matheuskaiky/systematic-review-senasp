@@ -284,7 +284,7 @@ def _custos(triagem, outra, academica=0.0):
     (0.506, 0.494, "O custo registrado foi US$ 1,00; a maior parte (51%) na triagem de escopo"),
     (0.505, 0.495, "O custo registrado foi US$ 1,00; a maior parcela (50%) na triagem de escopo"),     # 50,5% aparece como 50%
     (0.50, 0.50, "O custo registrado foi US$ 1,00; empate na maior parcela (50% cada): busca de literatura na web · "
-                 "perplexity_search e triagem de escopo · gemini:m"),
+                 "API de busca na web do Perplexity e triagem de escopo · modelo de linguagem Gemini (m)"),
 ])
 def test_titulo_dos_custos(triagem, outra, titulo):
     bl = bf.bloco_custos(_custos(triagem, outra))
@@ -301,7 +301,7 @@ def test_custos_empate_na_mesma_etapa_nomeia_as_ferramentas():
     extra = copy.deepcopy([l for l in linhas if l["etapa"] == "triagem_escopo"][0])
     extra["ferramenta"], extra["custo_usd"] = "outro:modelo", 0.40
     assert bf.bloco_custos(linhas + [extra])["titulo"] == (
-        "O custo registrado foi US$ 1,00; empate na maior parcela (40% cada): triagem de escopo · gemini:m e triagem de escopo · "
+        "O custo registrado foi US$ 1,00; empate na maior parcela (40% cada): triagem de escopo · modelo de linguagem Gemini (m) e triagem de escopo · "
         "outro:modelo")
 
 

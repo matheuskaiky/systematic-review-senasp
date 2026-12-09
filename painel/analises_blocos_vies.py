@@ -156,7 +156,7 @@ def bloco_ferramentas_relevancia(linhas, custos=True):
     """Cada ferramenta de busca: a parte elegivel dos itens que trouxe e o custo por item elegivel."""
     if not linhas:
         return _bloco("vies-ferramentas", "Nenhuma busca registrada nas execuções do relatório")
-    prop = [{"rotulo": f"{l['fonte']} · {l['ferramenta']}", "total": l["itens"] or 0, "parte": l["elegiveis"]} for l in linhas]
+    prop = [{"rotulo": f"{l['fonte']} · {rotulos.rotulo_ferramenta_curto(l['ferramenta'])}", "total": l["itens"] or 0, "parte": l["elegiveis"]} for l in linhas]
     fontes_distintas = sorted({l["fonte"] for l in linhas})
     if not any(l.get("itens") for l in linhas):
         titulo = "Relevância alta ou média segundo o modelo, por fonte: nenhum item com triagem"
@@ -186,11 +186,11 @@ def bloco_ferramentas_relevancia(linhas, custos=True):
     if custos:
         cabecalho = ["Ferramenta", "Fonte", "Itens", "Alta", "Alta ou média", "Fora do escopo",
                      "Custo por item de relevância alta ou média"]
-        linhas_tab = [[l["ferramenta"], l["fonte"], fmt.numero(l["itens"] or 0), fmt.numero(l["alta"]), fmt.numero(l["elegiveis"]),
+        linhas_tab = [[rotulos.rotulo_ferramenta(l["ferramenta"]), l["fonte"], fmt.numero(l["itens"] or 0), fmt.numero(l["alta"]), fmt.numero(l["elegiveis"]),
                        fmt.numero(l["fora"]), custo(l)] for l in linhas]
     else:
         cabecalho = ["Ferramenta", "Fonte", "Itens", "Alta", "Alta ou média", "Fora do escopo"]
-        linhas_tab = [[l["ferramenta"], l["fonte"], fmt.numero(l["itens"] or 0), fmt.numero(l["alta"]), fmt.numero(l["elegiveis"]),
+        linhas_tab = [[rotulos.rotulo_ferramenta(l["ferramenta"]), l["fonte"], fmt.numero(l["itens"] or 0), fmt.numero(l["alta"]), fmt.numero(l["elegiveis"]),
                        fmt.numero(l["fora"])] for l in linhas]
     tabela = {"cabecalho": cabecalho, "linhas": linhas_tab}
     fontes = [l["fonte"] for l in linhas]

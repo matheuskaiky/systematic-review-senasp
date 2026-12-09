@@ -255,15 +255,12 @@ def lista_de_obras(itens, params, acao, fixos):
     }
 
 
-T_SO_EXCLUSAO = "Inclua ao menos uma palavra ou frase que deva aparecer: o sinal de menos só exclui."
-
-
-def aviso_da_consulta(q):
-    """Aviso da busca por palavras: o de tamanho e de caracteres de sempre; depois, a consulta que só exclui."""
-    aviso = solucoes.aviso_da_busca(q)
-    if aviso is None and q and not busca_base.interpretar_consulta(q)["grupos"]:
-        return T_SO_EXCLUSAO
-    return aviso
+def frase_so_exclusao(itens, n):
+    """Frase da contagem de uma busca só de exclusão: as obras que não citam os termos excluídos."""
+    aspas = [f"“{t}”" for t in itens]
+    lista = aspas[0] if len(aspas) == 1 else ", ".join(aspas[:-1]) + " nem " + aspas[-1]
+    verbo = "obra não cita" if n == 1 else "obras não citam"
+    return f"{n} {verbo} {lista} no título, nos autores nem no trecho."
 
 
 def _abas_visiveis(c, request):
@@ -410,13 +407,15 @@ def registrar(c):
             return _resposta_sentido_get(c, request)
         q = (request.query_params.get("q") or "").strip()
         inteira = (request.query_params.get("inteira") or "") in ("1", "on", "true")
-        aviso = aviso_da_consulta(q)
+        aviso = solucoes.aviso_da_busca(q)
         base = {**_campos(c, abas), "q": q, "inteira": inteira, "aviso": aviso}
         if aviso is not None:
             return c.pagina(request, "busca_literatura.html", status=400, **base)
         if not q:
             return c.pagina(request, "busca_literatura.html", **base)
 
+        consulta = busca_base.interpretar_consulta(q)
+        so_exclusao = not consulta["grupos"] and bool(consulta["excluir"])
         obras, documentos, por_doc = cache.obter(leitura)
         paginas_busca = []
         texto_por_pag = {}
@@ -427,6 +426,7 @@ def registrar(c):
                 texto_por_pag[(did, numero)] = (texto, norm)
 
         r = busca_base.buscar_palavras(q, obras, paginas_busca, inteira)
+        frase_exclusao = frase_so_exclusao(consulta["excluir"], len(r["obras"])) if so_exclusao else None
         obras_mostradas = r["obras"][:MAX_OBRAS]
         paginas_mostradas = [
             {
@@ -452,6 +452,7 @@ def registrar(c):
                 "total_paginas": len(paginas_busca),
                 "n_obras": len(r["obras"]),
                 "n_paginas": len(r["paginas"]),
+                "frase_exclusao": frase_exclusao,
                 "obras": obras_mostradas,
                 "paginas": paginas_mostradas,
                 "max_obras": MAX_OBRAS,

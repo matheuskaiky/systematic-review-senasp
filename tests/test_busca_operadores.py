@@ -5,7 +5,6 @@ import pytest
 from dominio import busca_base as B
 from dominio import solucoes as S
 
-T_SO_EXCLUSAO = "Inclua ao menos uma palavra ou frase que deva aparecer: o sinal de menos só exclui."
 
 
 def _obra(i, titulo="", autores=None, snippet=None):
@@ -54,7 +53,10 @@ def _ids(q, inteira=True, obras=OBRAS, paginas=()):
 @pytest.mark.parametrize("q, esperado", [
     ("polícia", [1, 2]),
     ('polícia -"reconhecimento facial"', [2]),                                         # o pedido do pesquisador
-    ('-"reconhecimento facial"', []),                                                  # só exclusão: nada (a página avisa)
+    ('-"reconhecimento facial"', [2, 3]),                                              # só exclusão: todas as obras sem o termo, por número
+    ("-polícia -câmeras", [4]),
+    ("-xyzinexistente", [1, 2, 3, 4]),
+    ("-polícia -drones -câmeras -reconhecimento", []),
     ("câmeras OR drones", [3, 2]),                                                     # mais ocorrências primeiro
     ('"câmeras" "polícia"', [2]),
     ("câmeras -drones", [2]),
@@ -92,20 +94,30 @@ def test_palavra_inteira_vale_para_cada_item():
     assert _ids("polícia -spia", inteira=False, obras=obras) == []                     # sem palavra inteira, "espiando" também
 
 
-@pytest.mark.parametrize("q, aviso", [
-    ('-"reconhecimento facial"', T_SO_EXCLUSAO),
-    ("-drones", T_SO_EXCLUSAO),
-    ("polícia -drones", None),
+def test_so_exclusao_nao_conta_ocorrencias_nem_marca():
+    r = B.buscar_palavras("-polícia", list(OBRAS), [], True)["obras"]
+    assert [(o["artigo_id"], o["n_ocorrencias"], o["campos"]) for o in r] == [(3, 0, []), (4, 0, [])]
+    assert all([m for _, m in o["titulo_marcado"]] == [False] for o in r)
+
+
+def test_so_exclusao_nao_lista_paginas():
+    paginas = [_pag(3, 1, "texto qualquer"), _pag(4, 1, "outro")]
+    assert B.buscar_palavras("-polícia", list(OBRAS), paginas, True)["paginas"] == []
+
+
+def test_exclusao_tambem_em_modo_so_exclusao_vale_nos_tres_campos():
+    obras = [_obra(1, "Polícia", snippet="com drones"), _obra(2, "Polícia"), _obra(3, "Outra", autores="Fulano drones")]
+    assert [o["artigo_id"] for o in B.buscar_palavras("-drones", obras, [], True)["obras"]] == [2]
+
+
+@pytest.mark.parametrize("q, texto", [
+    ('-"reconhecimento facial"', "2 obras não citam “reconhecimento facial” no título, nos autores nem no trecho."),
+    ("-polícia -câmeras", "1 obra não cita “polícia” nem “câmeras” no título, nos autores nem no trecho."),
+    ("-polícia -drones -câmeras", "1 obra não cita “polícia”, “drones” nem “câmeras” no título, nos autores nem no trecho."),
 ])
-def test_aviso_so_exclusao(q, aviso):
+def test_frase_da_contagem(q, texto):
     from painel.rotas_extras import busca_literatura as BL
-    assert BL.aviso_da_consulta(q) == aviso
-
-
-def test_aviso_de_tamanho_continua_primeiro():
-    from painel.rotas_extras import busca_literatura as BL
-    from painel.rotas_extras import solucoes as PS
-    assert BL.aviso_da_consulta("-a") == PS.aviso_da_busca("-a")                  # curta demais: o aviso de sempre
+    assert BL.frase_so_exclusao(B.interpretar_consulta(q)["excluir"], 1 if texto.startswith("1 ") else 2) == texto
 
 
 def test_marcar_varios():
@@ -115,16 +127,19 @@ def test_marcar_varios():
     assert S.marcar_ocorrencias_varias("Drones", ["drones"], True) == S.marcar_ocorrencias("Drones", "drones", True)
 
 
+
 # ---------------------------------------------------------------- página: o endereço do pesquisador
 from test_pagina_busca_literatura import amb, demo  # noqa: E402,F401
 
 
-def test_pagina_exclui_e_avisa(amb):  # noqa: F811
-    cli = amb[0]
-    t = cli.get('/literatura/buscar?q=-"reconhecimento+facial"')
-    assert t.status_code == 400 and T_SO_EXCLUSAO in t.text
-    com = cli.get("/literatura/buscar?q=zebraquântica").text
-    sem = cli.get('/literatura/buscar?q=zebraquântica+-"aqui+a"').text
+def test_pagina_so_exclusao_lista_as_obras_sem_o_termo(amb):  # noqa: F811
     import re
-    n = lambda h: len(re.findall(r'<td class="quebra"><a href="/literatura/artigos/\d+">', h.split("</main>")[0]))  # noqa: E731
-    assert n(sem) < n(com)
+    cli = amb[0]
+    t = cli.get('/literatura/buscar?q=-"zebraquântica"')
+    assert t.status_code == 200 and "Inclua ao menos" not in t.text
+    obras = lambda h: set(re.findall(r'<td class="quebra"><a href="/literatura/artigos/(\d+)">', h.split('id="h-paginas"')[0]))  # noqa: E731
+    com = cli.get("/literatura/buscar?q=zebraquântica").text
+    assert obras(t.text) and not (obras(t.text) & obras(com))        # só a tabela de obras de cada página
+    assert re.search(r"\d+ obras? não cit(?:a|am) “zebraquântica” no título, nos autores nem no trecho\.", t.text)
+    assert "Uma busca só de exclusão não lista o texto integral dos documentos." in t.text
+    assert 'id="h-paginas"' in t.text

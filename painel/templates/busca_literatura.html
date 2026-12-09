@@ -47,10 +47,10 @@
 <p class="contagem" role="status">Foram pesquisadas <strong>{{ total_obras }}</strong> {{ fmt.pl(total_obras, "obra", "obras") }} e <strong>{{ total_paginas }}</strong> {{ fmt.pl(total_paginas, "página de documento", "páginas de documentos") }}.</p>
 
 <section aria-labelledby="h-obras"><h2 id="h-obras">Obras</h2>
-{% if not obras %}
+{% if not obras and not frase_exclusao %}
 <p class="vazio">Nenhuma obra cita “{{ q }}” no título, nos autores ou no trecho.</p>
-{% else %}
-<p class="contagem">{{ n_obras }} {{ fmt.pl(n_obras, "obra cita", "obras citam") }} “{{ q }}” no título, nos autores ou no trecho{% if n_obras > max_obras %}; mostrando {{ "a 1" if max_obras == 1 else "as " ~ max_obras }} com mais ocorrências{% endif %}.</p>
+{% else %}{% if frase_exclusao %}<p class="contagem">{{ frase_exclusao }}</p>{% else %}
+<p class="contagem">{{ n_obras }} {{ fmt.pl(n_obras, "obra cita", "obras citam") }} “{{ q }}” no título, nos autores ou no trecho{% if n_obras > max_obras %}; mostrando {{ "a 1" if max_obras == 1 else "as " ~ max_obras }} com mais ocorrências{% endif %}.</p>{% endif %}
 {% set rotulos_campos = {"titulo": "título", "autores_publicacao": "autores", "snippet": "trecho"} %}
 <div class="tabela-rolavel"><table class="tabela-busca-texto">
   <thead><tr><th scope="col">Obra</th><th scope="col">Ano</th><th scope="col">Onde</th><th scope="col" class="num">Ocorrências</th></tr></thead>
@@ -58,14 +58,15 @@
     <tr>
       <td class="quebra"><a href="/literatura/artigos/{{ o.artigo_id }}">{{ com_marcas(o.titulo_marcado) }}</a><br><small class="fornecedor">{{ com_marcas(o.autores_marcado) }}</small>{% if "snippet" in o.campos %}<p class="trecho">{{ com_marcas(o.snippet_marcado) }}</p>{% endif %}</td>
       <td>{{ o.ano if o.ano is not none else "" }}</td>
-      <td>{% for c in o.campos %}{{ rotulos_campos[c] }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
-      <td class="num">{{ o.n_ocorrencias }}</td>
+      <td>{% if not frase_exclusao %}{% for c in o.campos %}{{ rotulos_campos[c] }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</td>
+      <td class="num">{% if not frase_exclusao %}{{ o.n_ocorrencias }}{% endif %}</td>
     </tr>{% endfor %}</tbody></table></div>
 {% endif %}
 </section>
 
 <section aria-labelledby="h-paginas"><h2 id="h-paginas">Texto integral dos documentos</h2>
-{% if not paginas %}
+{% if frase_exclusao %}<p class="vazio">Uma busca só de exclusão não lista o texto integral dos documentos.</p>
+{% elif not paginas %}
 <p class="vazio">Nenhuma página de documento cita “{{ q }}”.</p>
 {% else %}
 <p class="contagem">{{ n_paginas }} {{ fmt.pl(n_paginas, "página de documento cita", "páginas de documentos citam") }} “{{ q }}”{% if n_paginas > max_paginas %}; mostrando {{ "a 1" if max_paginas == 1 else "as " ~ max_paginas }} com mais ocorrências{% endif %}.</p>

@@ -115,7 +115,7 @@ def buscar_palavras(q, obras, paginas, inteira):
     """Ranqueia obras e páginas pelas ocorrências dos itens de `q` (ver `interpretar_consulta`), pela regra de casamento de `dominio.solucoes`."""
     consulta = interpretar_consulta(q)
     grupos = [[_termo(t, inteira) for t in g] for g in consulta["grupos"]]
-    if not grupos:
+    if not grupos and not consulta["excluir"]:
         return {"obras": [], "paginas": []}
     excluir = [_termo(t, inteira) for t in consulta["excluir"]]
     positivos = [t for g in consulta["grupos"] for t in g]
@@ -141,7 +141,7 @@ def buscar_palavras(q, obras, paginas, inteira):
     res_obras.sort(key=lambda x: (-x["n_ocorrencias"], x["artigo_id"]))
 
     res_paginas = []
-    for p in paginas:
+    for p in (paginas if grupos else []):
         aid = p.get("artigo_id")
         obra = obras_por_id.get(aid)
         if obra is None:

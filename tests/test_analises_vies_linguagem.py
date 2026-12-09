@@ -81,7 +81,7 @@ def test_origem_e_angulo_separados_e_intersecao_indisponivel():
     b = _blocos(_lista())["origem_angulo"]
     t = " ".join(b["texto"])
     assert "Os conjuntos indicam onde as obras foram encontradas" in t and "classificações predominantes" in t
-    assert "indisponível na triagem v2" in t and not re.search(r"interseç\w+[^.]*\b0\b", t.lower())
+    assert "ainda não há dados" in t and not re.search(r"interseç\w+[^.]*\b0\b", t.lower())
     assert "Ângulo" not in _blocos(_lista())["conjuntos"]["titulo"]
 
 

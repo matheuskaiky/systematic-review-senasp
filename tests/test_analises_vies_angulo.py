@@ -198,7 +198,7 @@ def test_bloco_titulo_subtitulo_textos_e_tabela():
         "Cada célula representa obras distintas, classificadas com relevância alta ou média pela triagem v2. Os conjuntos "
         "indicam onde as obras foram encontradas; os ângulos representam classificações predominantes atribuídas "
         "automaticamente pelo modelo. Uma obra pode abordar os dois temas, embora tenha apenas um ângulo predominante.",
-        "Interseção temática viés × aplicações: indisponível na triagem v2, pois o recorte é mutuamente exclusivo por construção.",
+        "Interseção entre viés e aplicações: ainda não há dados. A triagem atual dá um só ângulo por obra, então não dá para cruzar os dois.",
         "Fora desta matriz: 1 obra de relevância baixa, fora do escopo ou sem triagem válida (na obra que junta web e Scholar, "
         "vale a triagem do artigo do Scholar; o panorama mostra a relevância por item).",
         "1 obra tem itens com ângulos diferentes na web e no Scholar; a matriz usa o ângulo do artigo do Scholar."]
@@ -244,7 +244,7 @@ def test_bloco_sem_obras_elegiveis():
 def test_bloco_nao_diz_que_a_intersecao_e_zero_nem_tem_links():
     b = bv.bloco_origem_angulo(_lista_bloco(), NOMES, RECORTES)
     texto = " ".join(b["texto"]) + str(b["grafico"])
-    assert "interseção" not in b["titulo"].lower() and "indisponível na triagem v2" in texto and "<a " not in str(b["grafico"])
+    assert "interseção" not in b["titulo"].lower() and "ainda não há dados" in texto and "<a " not in str(b["grafico"])
 
 
 def test_pagina_de_analises_mostra_a_matriz_depois_dos_conjuntos(tmp_path):

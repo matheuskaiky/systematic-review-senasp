@@ -54,3 +54,9 @@ def test_o_modulo_e_so_dados_e_nao_importa_do_projeto():
                  {a.name for n in ast.walk(arvore) if isinstance(n, ast.Import) for a in n.names}
     assert not any(m.split(".")[0] in ("config", "adaptadores", "aplicacao", "dominio", "painel") for m in importados)
 
+
+
+def test_frase_do_cruzamento_sem_dados():
+    assert V.INTERSECAO_SEM_DADOS == (
+        "Interseção entre viés e aplicações: ainda não há dados. A triagem atual dá um só ângulo por obra, então não dá para "
+        "cruzar os dois.")

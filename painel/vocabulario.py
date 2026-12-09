@@ -10,6 +10,8 @@ NIVEIS_RELEVANTES = ("alta", "media")
 NIVEIS_DENTRO_DO_ESCOPO = ("alta", "media", "baixa")
 DEFINICAO_RELEVANTE = "Relevante: o modelo deu relevância alta ou média."
 DEFINICAO_DENTRO_DO_ESCOPO = "Dentro do escopo: o modelo deu relevância alta, média ou baixa; só “fora do escopo” fica de fora."
+INTERSECAO_SEM_DADOS = ("Interseção entre viés e aplicações: ainda não há dados. A triagem atual dá um só ângulo por obra, "
+                        "então não dá para cruzar os dois.")
 
 ESTADOS_DA_TRIAGEM_DE_ESCOPO = {"elegivel": "Relevante", "quarentena": "Em dúvida", "excluido": "Fora do escopo"}
 

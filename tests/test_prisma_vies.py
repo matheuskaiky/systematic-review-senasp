@@ -144,7 +144,7 @@ def test_sobreposicao_em_obras(monkeypatch, descricao, mudancas, titulo, barras,
     assert b["titulo"] == titulo
     assert pedidas == [barras]
     assert b["texto"] == texto
-    assert b["subtitulo"] == "mesma obra: URL normalizada igual ou título normalizado igual (D104)"
+    assert b["subtitulo"] == "mesma obra: URL normalizada igual ou título normalizado igual"
 
 
 def test_sobreposicao_pares_com_as_duas_unidades():

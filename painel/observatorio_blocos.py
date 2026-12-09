@@ -1,6 +1,7 @@
 """Blocos de gráficos e tabelas para as três perspectivas do Observatório."""
 from dominio import analises_vies as AV, observatorio_vies as OV
 from painel import analises_blocos_vies as bv, formatacao as fmt, graficos_analises as g
+from painel import vocabulario
 from painel.analises_blocos import _bloco
 
 
@@ -43,7 +44,7 @@ def _bloco_matriz(filtradas, nomes, recortes_vies, subtitulo, n, href, legenda=(
     textos = [
         "Cada célula conta obras distintas na combinação exata dos conjuntos que as acharam (uma obra achada em A e em C está só em “A + C”) e no ângulo predominante que o modelo atribuiu. Clique numa célula para ver as obras que a formam.",
         "As linhas “Só …” mostram o que cada conjunto trouxe sozinho: é ali que se vê se as buscas se complementam.",
-        "Interseção entre viés e aplicações: ainda não há dados. A triagem atual dá um só ângulo por obra, então não dá para cruzar os dois.",
+        vocabulario.INTERSECAO_SEM_DADOS,
     ]
     linhas_tabela = []
     for l_chave, l_rotulo in m["linhas"]:

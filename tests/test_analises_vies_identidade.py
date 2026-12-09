@@ -139,7 +139,7 @@ def test_bloco_titulo_textos_pares_e_tabela():
     b = bv.bloco_identidade(_lista_bloco(), RECORTES)
     assert b["id"] == "vies-identidade"
     assert b["titulo"] == "2 itens da web foram juntados a artigos do Scholar; 1 par tem classificações diferentes"
-    assert b["subtitulo"] == "por par: cada item da web juntado a um artigo do Scholar (D104), inclusive os fora do escopo"
+    assert b["subtitulo"] == "por par: cada item da web juntado a um artigo do Scholar, inclusive os fora do escopo"
     assert b["aviso"] == bv.AVISO_MODELO
     assert b["texto"][0].startswith("Divergência de classificação:") and "não por ser mais correto" in b["texto"][0]
     assert b["texto"][1].startswith("Identidade:") and "Nenhuma decisão nova de identidade foi tomada." in b["texto"][1]

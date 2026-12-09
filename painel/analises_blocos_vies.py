@@ -3,7 +3,7 @@ das consultas, dos conjuntos e das ferramentas. Funcoes puras: recebem os result
 blocos no formato dos outros (`painel.analises_blocos._bloco`). Todo titulo que afirma algo so afirma quando os numeros
 sustentam; senao, o titulo e neutro."""
 from dominio import analises_vies as AV
-from painel import dicas
+from painel import dicas, vocabulario
 from painel import formatacao as fmt, graficos, graficos_analises as g, rotulos
 from painel.analises_blocos import _bloco, _href, _pct
 
@@ -76,7 +76,7 @@ def bloco_sobreposicao(r):
     texto = []
     if r["n_obras"] and ambas / r["n_obras"] < LIMIAR_SOBREPOSICAO:
         texto.append("As duas fontes se sobrepõem pouco: poucas obras aparecem nas duas.")
-    return _bloco("vies-sobreposicao", titulo, graf, "mesma obra: URL normalizada igual ou título normalizado igual (D104)",
+    return _bloco("vies-sobreposicao", titulo, graf, "mesma obra: URL normalizada igual ou título normalizado igual",
                   texto + (["Antes de citar a sobreposição, confira à mão os pares achados só pelo título: títulos "
                             "comuns podem juntar obras diferentes."] if r["n_ambas_so_por_titulo"] else []),
                   pares=[("Itens (web + Scholar)", fmt.numero(r["n_itens"])), ("Obras distintas", fmt.numero(r["n_obras"])),
@@ -126,7 +126,7 @@ def bloco_identidade(itens, recortes):
     texto = ["Divergência de classificação: itens juntados como a mesma obra receberam rótulos diferentes do modelo (um rótulo "
              "ausente também conta, e o país/escopo é texto livre: diferenças de redação contam). Nas análises por obra vale o "
              "rótulo do artigo do Scholar, por regra operacional, não por ser mais correto; os dois ficam aqui.",
-             "Identidade: a junção pela URL ou só pelo título é automática (D104) e deve ser conferida, porque a mesma URL não "
+             "Identidade: juntar pela URL ou só pelo título é automático e deve ser conferido, porque a mesma URL não "
              "prova a mesma obra e títulos comuns podem juntar obras diferentes. Artigos do Scholar que compartilham a URL "
              "normalizada não são juntados e aparecem como possíveis duplicatas; a referência que casa com mais de um artigo "
              "fica sem junção (ambiguidade). Nenhuma decisão nova de identidade foi tomada."]
@@ -140,7 +140,7 @@ def bloco_identidade(itens, recortes):
                      f"com mais de um artigo e {'ficou' if c['ambiguas'] == 1 else 'ficaram'} sem junção (ambiguidade): "
                      + "; ".join(f"{a['web']} ({', '.join(a['artigos'])})" for a in r["ambiguas"]) + ".")
     return _bloco("vies-identidade", titulo, graf,
-                  "por par: cada item da web juntado a um artigo do Scholar (D104), inclusive os fora do escopo", texto,
+                  "por par: cada item da web juntado a um artigo do Scholar, inclusive os fora do escopo", texto,
                   aviso=AVISO_MODELO, aviso_nivel="atencao",
                   pares=[("Pares web/Scholar", fmt.numero(c["pares"])), ("… pela URL", fmt.numero(c["por_url"])),
                          ("… só pelo título", fmt.numero(c["por_titulo"])),
@@ -223,7 +223,7 @@ def bloco_grupos(itens):
                                        {(gr, f): c.get((gr, f), 0) for gr in AV.GRUPOS for f in (AV.FONTE_WEB, AV.FONTE_SCHOLAR)},
                                        titulo, descricao="Itens no escopo por grupo de literatura e fonte da busca")
     return _bloco("vies-grupos", titulo, graf, f"por fonte: {_itens_pl(sum(c.values()))} no escopo com tipo de fonte",
-                  ["O grupo vem do sufixo do tipo de fonte (D110): \"/ literatura cinzenta\", \"/ fonte primária\" ou nenhum."],
+                  ["O modelo escreve o tipo de fonte e o programa acrescenta o grupo: \"/ literatura cinzenta\", \"/ fonte primária\" ou nenhum."],
                   aviso=AVISO_MODELO, aviso_nivel="atencao")
 
 
@@ -441,8 +441,7 @@ def bloco_origem_angulo(itens, nomes, recortes):
     texto = ["Cada célula representa obras distintas, classificadas com relevância alta ou média pela triagem v2. Os conjuntos "
              "indicam onde as obras foram encontradas; os ângulos representam classificações predominantes atribuídas "
              "automaticamente pelo modelo. Uma obra pode abordar os dois temas, embora tenha apenas um ângulo predominante.",
-             "Interseção temática viés × aplicações: indisponível na triagem v2, pois o recorte é mutuamente exclusivo por "
-             "construção.",
+             vocabulario.INTERSECAO_SEM_DADOS,
              f"Fora desta matriz: {_obras_pl(r['fora'])} de relevância baixa, fora do escopo ou sem triagem válida (na obra que "
              "junta web e Scholar, vale a triagem do artigo do Scholar; o panorama mostra a relevância por item)."]
     if r["divergentes"]:

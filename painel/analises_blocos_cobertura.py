@@ -36,7 +36,11 @@ def _pc(pct, casas=0):
 
 
 def _consulta(query):
-    return str(query or "").strip().strip('"').strip()
+    """Texto da consulta: tira o par de aspas só quando ele é o único par (duas aspas, nas pontas); o resto fica como está."""
+    texto = str(query or "").strip()
+    if texto.count('"') == 2 and texto[0] == '"' and texto[-1] == '"' and len(texto) >= 2:
+        return texto[1:-1].strip()
+    return texto
 
 
 def _rot(termo_id, query):

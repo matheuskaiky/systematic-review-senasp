@@ -8,7 +8,7 @@ ESPERADOS = {
     "artigos.html": ["Título, resumo ou autores"],
     "referencias.html": ["Título ou autor"],
 }
-TECNICOS = {"https://…"}
+TECNICOS = {"https://…", "10.1234/exemplo"}                  # formatos técnicos: um endereço e um DOI de exemplo
 
 
 def _placeholders():

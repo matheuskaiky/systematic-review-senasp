@@ -21,7 +21,7 @@ def legenda_conjuntos(nomes, conjunto_da_consulta, consultas) -> list[tuple[str,
 
 def _bloco_matriz(filtradas, nomes, recortes_vies, subtitulo, n, href, legenda=()):
     m = OV.matriz(filtradas, nomes, tuple(recortes_vies))
-    titulo = f"Origem da busca × ângulo predominante: {bv._obras_pl(n)}"
+    titulo = f"Conjunto de consultas × ângulo predominante: {bv._obras_pl(n)}"
     cols = [{"chave": k, "rotulo": recortes_vies[k]} for k in recortes_vies] + [
         {"chave": "sem_angulo", "rotulo": "Sem ângulo"}
     ]
@@ -43,7 +43,7 @@ def _bloco_matriz(filtradas, nomes, recortes_vies, subtitulo, n, href, legenda=(
     textos = [
         "Cada célula conta obras distintas na combinação exata dos conjuntos que as acharam (uma obra achada em A e em C está só em “A + C”) e no ângulo predominante que o modelo atribuiu. Clique numa célula para ver as obras que a formam.",
         "As linhas “Só …” mostram o que cada conjunto trouxe sozinho: é ali que se vê se as buscas se complementam.",
-        "Interseção temática entre viés e aplicações: indisponível na triagem v2. Requer classificação temática independente e multirrótulo.",
+        "Interseção entre viés e aplicações: ainda não há dados. A triagem atual dá um só ângulo por obra, então não dá para cruzar os dois.",
     ]
     linhas_tabela = []
     for l_chave, l_rotulo in m["linhas"]:
@@ -56,7 +56,7 @@ def _bloco_matriz(filtradas, nomes, recortes_vies, subtitulo, n, href, legenda=(
     ]
     linhas_tabela.append(["Total"] + celulas_total + [fmt.numero(n)])
     tabela = {
-        "cabecalho": ["Origem"] + [c["rotulo"] for c in cols] + ["Total de obras"],
+        "cabecalho": ["Conjunto de consultas"] + [c["rotulo"] for c in cols] + ["Total de obras"],
         "linhas": linhas_tabela,
     }
     return _bloco("obs-matriz", titulo, grafico=grafico, subtitulo=subtitulo, texto=textos, tabela=tabela, legenda=legenda)
@@ -100,7 +100,7 @@ def _bloco_identidade(filtradas, ambiguas, subtitulo, href):
 def _bloco_vies_total(subtitulo, n, href):
     titulo = f"{bv._obras_pl(n)} com viés algorítmico como ângulo predominante"
     textos = [
-        "O ângulo predominante não mede quantas obras tratam de viés: uma obra classificada como aplicação tecnológica também pode discutir o tema, e a triagem v2 dá um só ângulo por obra."
+        "O ângulo predominante não mede quantas obras tratam de viés: uma obra classificada como aplicação tecnológica também pode discutir o tema, e a triagem atual dá um só ângulo por obra."
     ]
     link = {"href": href(), "rotulo": "Ver estas obras"}
     return _bloco("obs-vies-total", titulo, subtitulo=subtitulo, texto=textos, link=link)
@@ -153,7 +153,7 @@ def _bloco_origem(id_, filtradas, nomes, subtitulo, href, legenda=()):
 def _bloco_vies_indisponivel(subtitulo):
     titulo = "Tipos de discriminação, riscos e grupos afetados: indisponíveis"
     textos = [
-        "Estes indicadores ainda não existem: a triagem v2 não os classifica. Requerem a codificação temática (taxonomia tx1), que ainda não foi aprovada; não são zero."
+        "Estes indicadores ainda não existem: a triagem atual não os classifica. Falta a classificação por tema, ainda não aprovada pela pesquisa; não são zero."
     ]
     return _bloco("obs-vies-indisponivel", titulo, subtitulo=subtitulo, texto=textos)
 
@@ -188,7 +188,7 @@ def _bloco_tec_topicos(filtradas, textos_das_consultas, subtitulo):
 def _bloco_tec_indisponivel(subtitulo):
     titulo = "Método, artefato, finalidade e contexto de uso: indisponíveis"
     textos = [
-        "Estes indicadores ainda não existem: a triagem v2 não os classifica. Requerem a codificação temática (taxonomia tx1), prevista para a Fase 2; não são zero."
+        "Estes indicadores ainda não existem: a triagem atual não os classifica. Falta a classificação por tema, prevista para a próxima etapa da pesquisa; não são zero."
     ]
     return _bloco("obs-tec-indisponivel", titulo, subtitulo=subtitulo, texto=textos)
 

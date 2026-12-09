@@ -97,7 +97,7 @@ def test_consulta_parte_dos_filtros_ativos():
 # ---------- so no banco vies; permissoes de sempre ----------
 def test_so_no_banco_vies(banco, tmp_path):
     r = _cli(banco, tmp_path, nome="real").get("/observatorio/obras")
-    assert r.status_code == 404 and "O Observatório existe só no banco vies." in r.text
+    assert r.status_code == 404 and "O Observatório só existe na pesquisa de viés algorítmico." in r.text
 
 
 def test_permissao_e_a_das_paginas_de_leitura():
@@ -174,7 +174,7 @@ def test_filtro_invalido_nao_le_o_banco(sintetico, rastreio):
 def test_colunas_da_obra_que_junta_web_e_scholar(sintetico):
     cli, _ = sintetico
     html = cli.get("/observatorio/obras?fonte=ambas").text
-    cab = re.findall(r"<th[^>]*>([^<]+)</th>", html)
+    cab = [_visivel(c) for c in re.findall(r"<th(?: [^>]*)?>(.*?)</th>", html, re.S)]          # "Itens" traz a legenda flutuante
     assert cab == ["Título", "Fontes", "Conjuntos", "Ângulo", "Relevância", "Eixo", "Divergência", "Itens", "Documento"]
     linha = html.split("<tbody>", 1)[1].split("</tr>", 1)[0]
     celulas = _cels(linha)
@@ -523,3 +523,13 @@ def test_divergencia_invalida(sintetico, consulta, mensagem):
     cli, _ = sintetico
     r = cli.get(f"/observatorio/obras?{consulta}")
     assert r.status_code == 400 and mensagem in r.text
+
+
+def test_cabecalho_dos_itens_tem_legenda(sintetico):
+    """O21 (UX-67): W-n e A-n da coluna Itens são explicados na própria tabela, numa legenda flutuante do cabeçalho."""
+    cli, _ = sintetico
+    h = cli.get("/observatorio/obras").text
+    assert ('<th scope="col"><span class="dica" tabindex="0"><span class="dica-rotulo">Itens</span>'
+            '<span class="dica-balao" role="tooltip"><strong class="dica-titulo">Itens da obra</strong>'
+            '<span class="dica-linha">W-n é a referência da web nº n.</span>'
+            '<span class="dica-linha">A-n é o artigo do Scholar nº n.</span></span></span></th>') in h

@@ -15,8 +15,8 @@ from test_validacao_vies import banco  # noqa: F401
 IDS = {"integrada": ["obs-matriz", "obs-combinacoes", "obs-identidade"],
        "vies": ["obs-vies-total", "obs-vies-eixos", "obs-vies-grupos", "obs-vies-origem", "obs-vies-indisponivel"],
        "tecnologias": ["obs-tec-total", "obs-tec-eixos", "obs-tec-origem", "obs-tec-topicos", "obs-tec-indisponivel"]}
-INTERSECAO = ("Interseção temática entre viés e aplicações: indisponível na triagem v2. Requer classificação temática "
-              "independente e multirrótulo.")
+INTERSECAO = ("Interseção entre viés e aplicações: ainda não há dados. A triagem atual dá um só ângulo por obra, então não "
+              "dá para cruzar os dois.")
 
 
 def _ids_blocos(html):
@@ -31,7 +31,7 @@ def _bloco(html, id_):
 def test_so_no_banco_vies(banco, tmp_path):
     r = _cli(banco, tmp_path, nome="real").get("/observatorio")
     assert r.status_code == 404 and "<h1>Página não encontrada</h1>" in r.text
-    assert "O Observatório existe só no banco vies." in r.text
+    assert "O Observatório só existe na pesquisa de viés algorítmico." in r.text
 
 
 def test_banco_ausente(tmp_path):
@@ -62,12 +62,12 @@ def test_cabecalho(sintetico):
     html = cli.get("/observatorio").text
     assert "<h1>Observatório Analítico — Inteligência Artificial na Segurança Pública</h1>" in html
     assert ('<p class="aviso" role="status"><strong>Retratos da busca e dos rótulos automáticos.</strong> Os números '
-            "descrevem as obras recuperadas pelas consultas desta busca e classificadas automaticamente pela triagem v2, sem "
+            "descrevem as obras recuperadas pelas consultas desta busca e classificadas automaticamente pela triagem atual, sem "
             "conferência humana nem codificação temática: não são uma síntese validada da literatura nem inclusão na "
             "revisão.</p>") in html
     ficha = re.search(r'<dl class="obs-ficha">(.*?)</dl>', html, re.S).group(1)
     pares = re.findall(r"<dt>([^<]+)</dt><dd>([^<]+)</dd>", ficha)
-    assert [k for k, _ in pares] == ["Obras", "Versão da triagem", "Dados lidos em"]
+    assert [k for k, _ in pares] == ["Obras", "Versão da triagem do modelo", "Dados lidos em"]
     assert pares[0][1] == "4 obras · universo: Relevância alta ou média"
     from config.triagem_escopo import PROMPT_TRIAGEM_VIES_VERSAO
     assert pares[1][1] == PROMPT_TRIAGEM_VIES_VERSAO
@@ -124,7 +124,7 @@ def test_textos_das_perspectivas(sintetico):
     vies = cli.get("/observatorio?perspectiva=vies").text
     assert "2 obras com viés algorítmico como ângulo predominante" in _bloco(vies, "obs-vies-total")
     assert ("O ângulo predominante não mede quantas obras tratam de viés: uma obra classificada como aplicação "
-            "tecnológica também pode discutir o tema, e a triagem v2 dá um só ângulo por obra.") in vies
+            "tecnológica também pode discutir o tema, e a triagem atual dá um só ângulo por obra.") in vies
     assert "Tipos de discriminação, riscos e grupos afetados: indisponíveis" in _bloco(vies, "obs-vies-indisponivel")
     assert "não são zero" in _bloco(vies, "obs-vies-indisponivel")
     tec = cli.get("/observatorio?perspectiva=tecnologias").text
@@ -190,7 +190,7 @@ def test_tabela_da_matriz_com_totais(sintetico):
     cli, _ = sintetico
     bloco = _bloco(cli.get("/observatorio").text, "obs-matriz")
     cab = re.findall(r'<th scope="col">([^<]+)</th>', bloco)
-    assert cab == ["Origem", "Viés algorítmico", "Aplicações tecnológicas", "Sem ângulo", "Total de obras"]
+    assert cab == ["Conjunto de consultas", "Viés algorítmico", "Aplicações tecnológicas", "Sem ângulo", "Total de obras"]
     linhas = [re.findall(r"<td[^>]*>([^<]*)</td>", tr) for tr in bloco.split("<tbody>", 1)[1].split("<tr>")[1:]]
     assert linhas[0] == ["Só A", "1", "0", "0", "1"] and linhas[-1] == ["Total", "2", "1", "1", "4"]
 
@@ -323,12 +323,12 @@ def test_textos_literais(sintetico):
             "obras.</p>") in ident
     assert "<p>As possíveis duplicatas não foram juntadas: juntar ou não é decisão do pesquisador.</p>" in ident
     vies = cli.get("/observatorio?perspectiva=vies").text
-    assert ("<p>Estes indicadores ainda não existem: a triagem v2 não os classifica. Requerem a codificação temática "
-            "(taxonomia tx1), que ainda não foi aprovada; não são zero.</p>") in _bloco(vies, "obs-vies-indisponivel")
+    assert ("<p>Estes indicadores ainda não existem: a triagem atual não os classifica. Falta a classificação por tema, ainda "
+            "não aprovada pela pesquisa; não são zero.</p>") in _bloco(vies, "obs-vies-indisponivel")
     assert '<a href="/observatorio/obras?perspectiva=vies">Ver estas obras</a>' in _bloco(vies, "obs-vies-total")
     tec = cli.get("/observatorio?perspectiva=tecnologias").text
-    assert ("<p>Estes indicadores ainda não existem: a triagem v2 não os classifica. Requerem a codificação temática "
-            "(taxonomia tx1), prevista para a Fase 2; não são zero.</p>") in _bloco(tec, "obs-tec-indisponivel")
+    assert ("<p>Estes indicadores ainda não existem: a triagem atual não os classifica. Falta a classificação por tema, "
+            "prevista para a próxima etapa da pesquisa; não são zero.</p>") in _bloco(tec, "obs-tec-indisponivel")
     assert ("<p>Tópicos atribuídos pelo modelo, contados uma vez por obra (as fora do escopo não contam); “(termo de "
             "busca)” marca o tópico que aparece no texto de alguma consulta.</p>") in _bloco(tec, "obs-tec-topicos")
 

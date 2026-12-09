@@ -7,10 +7,16 @@ import pytest
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 APOSENTADAS = [
     ("eixo de exploração", [RAIZ / "painel" / "observatorio_blocos.py", RAIZ / "painel" / "analises_blocos_vies.py"]),
+    ("Origem da busca", [RAIZ / "painel" / "observatorio_blocos.py"]),
+    ("taxonomia tx1", [RAIZ / "painel" / "observatorio_blocos.py"]),
+    ("Fase 2", [RAIZ / "painel" / "observatorio_blocos.py"]),
+    ("triagem v2", [RAIZ / "painel" / "observatorio_blocos.py", RAIZ / "painel" / "templates" / "observatorio.html"]),
+    ("existe só no banco vies", [RAIZ / "painel" / "rotas_extras" / "observatorio.py"]),
     ("Membros divergem", [RAIZ / "painel" / "rotas_extras" / "observatorio.py"]),
     ("Ângulo predominante", [RAIZ / "painel" / "templates" / "_filtros_observatorio.html"]),
 ]
-PRESENTES = [("dominio/observatorio_vies.py", '("integrada", "Visão geral")'),
+PRESENTES = [("painel/observatorio_blocos.py", "Conjunto de consultas × ângulo predominante"),
+             ("painel/templates/observatorio.html", "<dt>Versão da triagem do modelo</dt>"),("dominio/observatorio_vies.py", '("integrada", "Visão geral")'),
              ("painel/rotas_extras/observatorio.py", "Os itens da obra têm rótulos diferentes em: ")]
 
 

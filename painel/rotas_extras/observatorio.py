@@ -90,7 +90,7 @@ def _preparar_dados(c, request):
     """Executa os passos 1 a 6 comuns às rotas do Observatório."""
     contexto = c.contexto
     if contexto.banco != "vies":
-        return None, c.erro(request, 404, "Página não encontrada", "O Observatório existe só no banco vies.")
+        return None, c.erro(request, 404, "Página não encontrada", "O Observatório só existe na pesquisa de viés algorítmico.")
     if not c.leitura.existe():
         return None, c.sem_banco(request)
 

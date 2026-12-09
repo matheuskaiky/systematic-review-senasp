@@ -3,8 +3,8 @@
 {% block extra_head %}<link rel="stylesheet" href="/static/analises.css">{% endblock %}
 {% block conteudo %}
 <h1>Observatório Analítico — Inteligência Artificial na Segurança Pública</h1>
-<p class="aviso" role="status"><strong>Retratos da busca e dos rótulos automáticos.</strong> Os números descrevem as obras recuperadas pelas consultas desta busca e classificadas automaticamente pela triagem v2, sem conferência humana nem codificação temática: não são uma síntese validada da literatura nem inclusão na revisão.</p>
-<dl class="obs-ficha"><dt>Obras</dt><dd>{{ fmt.numero(total) }} {{ 'obra' if total == 1 else 'obras' }} · universo: {{ rotulo_universo }}</dd><dt>Versão da triagem</dt><dd>{{ ctx.versao_triagem_vies }}</dd><dt>Dados lidos em</dt><dd>{{ hora_leitura }}</dd></dl>
+<p class="aviso" role="status"><strong>Retratos da busca e dos rótulos automáticos.</strong> Os números descrevem as obras recuperadas pelas consultas desta busca e classificadas automaticamente pela triagem atual, sem conferência humana nem codificação temática: não são uma síntese validada da literatura nem inclusão na revisão.</p>
+<dl class="obs-ficha"><dt>Obras</dt><dd>{{ fmt.numero(total) }} {{ 'obra' if total == 1 else 'obras' }} · universo: {{ rotulo_universo }}</dd><dt>Versão da triagem do modelo</dt><dd>{{ ctx.versao_triagem_vies }}</dd><dt>Dados lidos em</dt><dd>{{ hora_leitura }}</dd></dl>
 <nav class="an-abas" aria-label="Perspectivas do Observatório">
   {% for chave, rotulo in perspectivas %}{% set q = consulta(filtros, perspectiva=chave, angulo=filtros.angulo if chave == "integrada" else none) %}<a href="/observatorio{{ '?' ~ q if q else '' }}"{% if chave == filtros.perspectiva %} aria-current="page"{% endif %}>{{ rotulo }}</a>{% endfor %}
 </nav>

@@ -144,3 +144,18 @@ def test_aba_de_banco_sem_tabelas_responde_sem_as_secoes(tmp_path):
 def test_banco_com_dados_nao_cai_no_vazio(cli):  # noqa: F811
     d = LeituraPainelSQLite(cli[1]).literatura()
     assert set(d) == set(VAZIA) and d["n_artigos"] > 0 and d["mais_citados"]
+
+
+@pytest.mark.parametrize("rota", ["/literatura", ABA])
+def test_cabecalho_das_buscas_manuais_sem_abreviacoes(cli, rota):  # noqa: F811
+    """UX-67 (A46): a tabela das buscas manuais escreve as colunas por extenso, nas duas páginas que a mostram."""
+    import re
+    c, _ = cli
+    h = c.get(rota).text
+    cab = re.findall(r"<thead><tr><th>Base</th>.*?</tr></thead>", h)
+    assert len(cab) == 1
+    assert re.findall(r"<th(?: [^>]*)?>(.*?)</th>", cab[0]) == ["Base", "Buscas", "Resultados", "Após o filtro", "Selecionados"]
+    assert 'title="Resultados informados">Resultados</th>' in cab[0] and 'title="Selecionados">Selecionados</th>' in cab[0]
+    assert 'title="Após o filtro da base">Após o filtro</th>' in cab[0]
+    assert "Result." not in h and "Selec." not in h
+

@@ -143,3 +143,19 @@ def test_pagina_so_exclusao_lista_as_obras_sem_o_termo(amb):  # noqa: F811
     assert re.search(r"\d+ obras? não cit(?:a|am) “zebraquântica” no título, nos autores nem no trecho\.", t.text)
     assert "Uma busca só de exclusão não lista o texto integral dos documentos." in t.text
     assert 'id="h-paginas"' in t.text
+
+
+def test_so_exclusao_esconde_as_colunas_vazias(amb):  # noqa: F811
+    """Sem item para procurar, "Onde" e "Ocorrências" não têm o que mostrar: a tabela só tem Obra e Ano; a busca com item positivo
+    mantém as quatro colunas."""
+    import re
+    cli = amb[0]
+    ex = cli.get('/literatura/buscar?q=-"zebraquântica"').text.split('id="h-paginas"')[0]
+    cab = re.search(r"<thead>(.*?)</thead>", ex, re.S).group(1)
+    assert cab == '<tr><th scope="col">Obra</th><th scope="col">Ano</th></tr>'
+    linhas = re.findall(r"<tr>\s*<td class=\"quebra\">.*?</tr>", ex, re.S)
+    assert linhas and all(len(re.findall(r"<td[ >]", l)) == 2 for l in linhas)
+    pos = cli.get("/literatura/buscar?q=zebraquântica").text.split('id="h-paginas"')[0]
+    assert re.search(r"<thead>(.*?)</thead>", pos, re.S).group(1) == (
+        '<tr><th scope="col">Obra</th><th scope="col">Ano</th><th scope="col">Onde</th>'
+        '<th scope="col" class="num">Ocorrências</th></tr>')

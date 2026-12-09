@@ -53,13 +53,13 @@
 <p class="contagem">{{ n_obras }} {{ fmt.pl(n_obras, "obra cita", "obras citam") }} “{{ q }}” no título, nos autores ou no trecho{% if n_obras > max_obras %}; mostrando {{ "a 1" if max_obras == 1 else "as " ~ max_obras }} com mais ocorrências{% endif %}.</p>{% endif %}
 {% set rotulos_campos = {"titulo": "título", "autores_publicacao": "autores", "snippet": "trecho"} %}
 <div class="tabela-rolavel"><table class="tabela-busca-texto">
-  <thead><tr><th scope="col">Obra</th><th scope="col">Ano</th><th scope="col">Onde</th><th scope="col" class="num">Ocorrências</th></tr></thead>
+  <thead>{% if frase_exclusao %}<tr><th scope="col">Obra</th><th scope="col">Ano</th></tr>{% else %}<tr><th scope="col">Obra</th><th scope="col">Ano</th><th scope="col">Onde</th><th scope="col" class="num">Ocorrências</th></tr>{% endif %}</thead>
   <tbody>{% for o in obras %}
     <tr>
       <td class="quebra"><a href="/literatura/artigos/{{ o.artigo_id }}">{{ com_marcas(o.titulo_marcado) }}</a><br><small class="fornecedor">{{ com_marcas(o.autores_marcado) }}</small>{% if "snippet" in o.campos %}<p class="trecho">{{ com_marcas(o.snippet_marcado) }}</p>{% endif %}</td>
       <td>{{ o.ano if o.ano is not none else "" }}</td>
-      <td>{% if not frase_exclusao %}{% for c in o.campos %}{{ rotulos_campos[c] }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</td>
-      <td class="num">{% if not frase_exclusao %}{{ o.n_ocorrencias }}{% endif %}</td>
+      {% if not frase_exclusao %}<td>{% for c in o.campos %}{{ rotulos_campos[c] }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+      <td class="num">{{ o.n_ocorrencias }}</td>{% endif %}
     </tr>{% endfor %}</tbody></table></div>
 {% endif %}
 </section>

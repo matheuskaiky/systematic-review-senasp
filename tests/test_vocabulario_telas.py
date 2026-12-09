@@ -1,0 +1,25 @@
+"""Palavras aposentadas pelo vocabulário único (UX-67): textos que não voltam às telas do grupo Análises. A lista cresce a cada
+fatia; a definição de um termo no glossário e na legenda continua podendo usá-lo."""
+import pathlib
+
+import pytest
+
+RAIZ = pathlib.Path(__file__).resolve().parent.parent
+APOSENTADAS = [
+    ("eixo de exploração", [RAIZ / "painel" / "observatorio_blocos.py", RAIZ / "painel" / "analises_blocos_vies.py"]),
+    ("Membros divergem", [RAIZ / "painel" / "rotas_extras" / "observatorio.py"]),
+    ("Ângulo predominante", [RAIZ / "painel" / "templates" / "_filtros_observatorio.html"]),
+]
+PRESENTES = [("dominio/observatorio_vies.py", '("integrada", "Visão geral")'),
+             ("painel/rotas_extras/observatorio.py", "Os itens da obra têm rótulos diferentes em: ")]
+
+
+@pytest.mark.parametrize("texto, arquivos", APOSENTADAS)
+def test_texto_aposentado_nao_aparece(texto, arquivos):
+    for arq in arquivos:
+        assert texto not in arq.read_text(encoding="utf-8"), (texto, arq)
+
+
+@pytest.mark.parametrize("arquivo, texto", PRESENTES)
+def test_texto_novo_esta_na_tela(arquivo, texto):
+    assert texto in (RAIZ / arquivo).read_text(encoding="utf-8")

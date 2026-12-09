@@ -107,7 +107,7 @@ def _bloco_vies_total(subtitulo, n, href):
 
 
 def _bloco_eixos(id_, filtradas, eixos, subtitulo, href):
-    titulo = "Obras por eixo de exploração"
+    titulo = "Obras por eixo"
     dados_eixos = AV.contagem([o.get("eixo") or AV.SEM_EIXO for o in filtradas], ordem=eixos)
     eixos_set = set(eixos)
     hrefs = [
@@ -116,7 +116,7 @@ def _bloco_eixos(id_, filtradas, eixos, subtitulo, href):
         else None
         for e, c in dados_eixos
     ]
-    grafico = bv._barras(dados_eixos, titulo, "Obras por eixo de exploração", hrefs=hrefs)
+    grafico = bv._barras(dados_eixos, titulo, "Obras por eixo", hrefs=hrefs)
     tabela = {
         "cabecalho": ["Eixo", "Obras"],
         "linhas": [[e, fmt.numero(c)] for e, c in dados_eixos],

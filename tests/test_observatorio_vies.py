@@ -65,7 +65,7 @@ def _filtros(**k):
 def test_constantes():
     assert OV.FILTROS == ("perspectiva", "universo", "combinacao", "conjunto", "fonte", "angulo", "eixo", "divergencia")
     assert OV.DIVERGENCIAS == (("com", "Com divergência entre os itens"), ("sem", "Sem divergência entre os itens"))
-    assert OV.PERSPECTIVAS == (("integrada", "Integrada"), ("vies", "Viés algorítmico e discriminação"),
+    assert OV.PERSPECTIVAS == (("integrada", "Visão geral"), ("vies", "Viés algorítmico e discriminação"),
                                ("tecnologias", "Aplicações tecnológicas de IA"))
     assert OV.ANGULO_DA_PERSPECTIVA == {"vies": V, "tecnologias": AP}
     assert OV.UNIVERSOS == (("elegiveis", "Relevância alta ou média"), ("todas", "Todas as obras"))

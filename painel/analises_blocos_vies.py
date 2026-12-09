@@ -265,8 +265,8 @@ def bloco_eixos(itens, todos):
         titulo = (f"O eixo mais coberto é {com_eixo[0][0]} ({_obras_pl(com_eixo[0][1])}); "
                   f"o menos coberto, {com_eixo[-1][0]} ({_obras_pl(com_eixo[-1][1])})")
     else:
-        titulo = "Obras no escopo por eixo de exploração"
-    graf = _barras(linhas, titulo, "Obras no escopo por eixo de exploração")
+        titulo = "Obras no escopo por eixo"
+    graf = _barras(linhas, titulo, "Obras no escopo por eixo")
     vazios = [e for e, n in com_eixo if n == 0]
     texto = ["Um eixo pouco coberto descreve o corpus recuperado (as consultas e o ranking dos provedores), não "
              "necessariamente uma lacuna da literatura: vale uma consulta dirigida antes de concluir."]

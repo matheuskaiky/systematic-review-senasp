@@ -180,7 +180,7 @@ def test_colunas_da_obra_que_junta_web_e_scholar(sintetico):
     celulas = _cels(linha)
     assert celulas[0] == '<a href="/literatura/artigos/3">Artigo 3</a>'
     assert celulas[1:7] == ["Web e Scholar", "A + C", "Viés algorítmico", "Alta", "E1",
-                            "Membros divergem em: ângulo predominante"]
+                            "Os itens da obra têm rótulos diferentes em: ângulo predominante"]
     assert celulas[7] == '<a href="/literatura/artigos/3">A-3</a> · <a href="/literatura/referencias/web/3">W-3</a>'
     assert celulas[8] == '<a href="https://s.org/a3" rel="noopener noreferrer" target="_blank">abrir</a>'
 
@@ -212,7 +212,7 @@ def test_divergencia_e_duplicata_juntas_e_varios_campos(sintetico):
                             {("artigo", 1): _t("alta", "vies_algoritmico", "E1"), ("referencia", 1): _t("media", "vies_algoritmico", "E2"),
                              ("artigo", 2): _t("alta", "vies_algoritmico", "E1")})
     html = cli.get("/observatorio/obras?universo=todas").text
-    assert ("Membros divergem em: relevância, eixo; Possível duplicata: outro artigo do Scholar tem a mesma URL") in html
+    assert ("Os itens da obra têm rótulos diferentes em: relevância, eixo; Possível duplicata: outro artigo do Scholar tem a mesma URL") in html
 
 
 def test_documento_com_endereco_que_nao_e_http(sintetico):
@@ -365,7 +365,7 @@ def test_formulario_completo_e_padroes(sintetico):
     s = _selects(cli.get("/observatorio/obras").text)
     assert [(r, n) for r, n, _ in s] == [("Perspectiva", "perspectiva"), ("Universo", "universo"),
                                          ("Combinação exata dos conjuntos", "combinacao"), ("Achada no conjunto", "conjunto"),
-                                         ("Fonte", "fonte"), ("Ângulo predominante", "angulo"), ("Eixo", "eixo"),
+                                         ("Fonte", "fonte"), ("Ângulo", "angulo"), ("Eixo", "eixo"),
                                          ("Divergência entre web e Scholar", "divergencia")]
     op = {n: o for _, n, o in s}
     assert op["perspectiva"] == [(k, k == "integrada", t) for k, t in OV.PERSPECTIVAS]

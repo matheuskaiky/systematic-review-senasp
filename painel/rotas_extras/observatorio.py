@@ -60,7 +60,7 @@ def _formatar_obra(o, contexto, mapa_comb):
     partes_div = []
     if o["divergencias"]:
         campos = [bv.CAMPOS_DA_AUDITORIA[c].lower() for c in o["divergencias"]]
-        partes_div.append(f"Membros divergem em: {', '.join(campos)}")
+        partes_div.append(f"Os itens da obra têm rótulos diferentes em: {', '.join(campos)}")
     if o["possivel_duplicata"]:
         partes_div.append("Possível duplicata: outro artigo do Scholar tem a mesma URL")
     divergencia_str = "; ".join(partes_div) if partes_div else "—"

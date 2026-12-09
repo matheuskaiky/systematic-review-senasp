@@ -7,7 +7,7 @@ from dominio import analises_vies as AV
 
 FILTROS = ("perspectiva", "universo", "combinacao", "conjunto", "fonte", "angulo", "eixo", "divergencia")
 DIVERGENCIAS = (("com", "Com divergência entre os itens"), ("sem", "Sem divergência entre os itens"))
-PERSPECTIVAS = (("integrada", "Integrada"), ("vies", "Viés algorítmico e discriminação"),
+PERSPECTIVAS = (("integrada", "Visão geral"), ("vies", "Viés algorítmico e discriminação"),
                 ("tecnologias", "Aplicações tecnológicas de IA"))
 ANGULO_DA_PERSPECTIVA = {"vies": "vies_algoritmico", "tecnologias": "aplicacoes_tecnologicas"}
 UNIVERSOS = (("elegiveis", "Relevância alta ou média"), ("todas", "Todas as obras"))

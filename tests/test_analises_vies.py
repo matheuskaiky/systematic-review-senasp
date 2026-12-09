@@ -249,7 +249,7 @@ def test_titulo_dos_grupos(lista, titulo):
 
 
 @pytest.mark.parametrize("lista, titulo", [
-    (_com(1, 0), "Obras no escopo por eixo de exploração"),          # um eixo só: sem "mais" nem "menos"
+    (_com(1, 0), "Obras no escopo por eixo"),          # um eixo só: sem "mais" nem "menos"
     (_itens([_web(1), _web(2), _web(3)], [], {("referencia", 1): _t(), ("referencia", 2): _t(), ("referencia", 3): _t(eixo="Biometria e vigilância")}),
      "O eixo mais coberto é Direitos e governança (2 obras); o menos coberto, Biometria e vigilância (1 obra)"),
     (_com(0, 0), "Sem eixos para mostrar"),

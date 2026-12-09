@@ -93,7 +93,7 @@ def _abas(html):
 def test_abas_das_perspectivas_preservam_os_filtros_e_tiram_o_angulo(sintetico):
     cli, _ = sintetico
     abas = _abas(cli.get("/observatorio?fonte=web&angulo=vies_algoritmico").text)
-    assert abas == [("/observatorio?fonte=web&amp;angulo=vies_algoritmico", " aria-current=\"page\"", "Integrada"),
+    assert abas == [("/observatorio?fonte=web&amp;angulo=vies_algoritmico", " aria-current=\"page\"", "Visão geral"),
                     ("/observatorio?perspectiva=vies&amp;fonte=web", "", "Viés algorítmico e discriminação"),
                     ("/observatorio?perspectiva=tecnologias&amp;fonte=web", "", "Aplicações tecnológicas de IA")]
     abas = _abas(cli.get("/observatorio?perspectiva=tecnologias").text)

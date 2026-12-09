@@ -33,7 +33,7 @@
       <label for="v-{{ campo }}">{{ rotulos[campo]|capitalize }}</label>
       <select id="v-{{ campo }}" name="{{ campo }}" required>
         <option value="">— escolha —</option>
-        {% for op in opcoes[campo] %}<option value="{{ op }}"{% if valores[campo] == op %} selected{% endif %}>{% if campo == "eixo" %}{{ eixos.get(op, "Nenhum eixo") }}{% else %}{{ nomes.get(campo, {}).get(op, op) }}{% endif %}</option>{% endfor %}
+        {% for op in opcoes[campo] %}<option value="{{ op }}"{% if valores[campo] == op %} selected{% endif %}{% if campo == "eixo" and op in eixos %} title="{{ eixos[op] }}"{% endif %}>{% if campo == "eixo" %}{{ op if op in eixos else "Nenhum eixo" }}{% else %}{{ nomes.get(campo, {}).get(op, op) }}{% endif %}</option>{% endfor %}
       </select>
     </div>
     {% endfor %}

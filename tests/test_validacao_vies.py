@@ -428,3 +428,22 @@ def test_fluxo_no_postgres(pg_url, tmp_path):
         assert [l["ordem"] for l in de_novo] == list(range(1, len(refs) + 1)) and all(l["titulo"] for l in de_novo)
     finally:
         pool.close()
+
+
+def test_opcoes_do_eixo_mostram_o_nome_e_a_pergunta_fica_na_dica(banco, tmp_path):
+    """Q15 (UX-67): cada opção do campo "eixo" é o nome do eixo (ou "Nenhum eixo"); a pergunta orientadora vai no `title`."""
+    import re
+    cli = _cli(banco, tmp_path)
+    _post(cli, "/validacao/sortear")
+    h = cli.get("/validacao/1").text
+    sel = re.search(r'<select id="v-eixo" name="eixo" required>(.*?)</select>', h, re.S).group(1)
+    ops = re.findall(r'<option value="([^"]*)"(?: selected)?(?: title="([^"]*)")?>([^<]*)</option>', sel)
+    ops = [(v, t, txt) for v, t, txt in ops if v]
+    assert [v for v, _, _ in ops] == list(EIXOS_EXPLORACAO) + ["nenhum"]
+    import html as H
+    for v, titulo, texto in ops:
+        if v == "nenhum":
+            assert (texto, titulo) == ("Nenhum eixo", "")
+        else:
+            assert texto == H.escape(v, quote=False) and H.unescape(titulo) == EIXOS_EXPLORACAO[v]
+            assert texto != EIXOS_EXPLORACAO[v]

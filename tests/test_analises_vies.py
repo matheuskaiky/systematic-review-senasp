@@ -277,8 +277,8 @@ def test_titulo_dos_anos_usa_so_o_scholar(anos, titulo):
 
 
 @pytest.mark.parametrize("relevancias, titulo", [
-    ({"LA1": "alta", "LA2": "alta", "LB1": "fora_do_escopo"}, "A consulta com menor parte de relevância alta ou média é LB1: 0 de 1 item, 1 fora do escopo"),
-    ({"LA1": "fora_do_escopo", "LA2": "fora_do_escopo", "LB1": "alta"}, "As consultas com menor parte de relevância alta ou média, empatadas, são LA1, LA2"),
+    ({"LA1": "alta", "LA2": "alta", "LB1": "fora_do_escopo"}, "A consulta com menor parte de relevância alta ou média é LB1 · discriminação ética: 0 de 1 item, 1 fora do escopo"),
+    ({"LA1": "fora_do_escopo", "LA2": "fora_do_escopo", "LB1": "alta"}, "As consultas com menor parte de relevância alta ou média, empatadas, são LA1 · inteligência artificial viés algorítmico; LA2 · investigação criminal"),
     ({"LA1": "alta", "LA2": "alta", "LB1": "alta"}, "Todas as consultas têm a mesma parte com relevância alta ou média"),
 ])
 def test_titulo_das_consultas(relevancias, titulo):

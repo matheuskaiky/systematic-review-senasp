@@ -368,13 +368,21 @@ def _celula_conjunto(cj, mapa, textos):
     return dicas.html_dica(cj, dicas.linhas_conjunto(cj, mapa, textos), f"Conjunto {cj}")
 
 
+def _rotulo_consulta(consulta, textos):
+    """Código e texto da consulta ("LB1 · discriminação ética"); sem texto cadastrado, só o código."""
+    texto = textos.get(consulta)
+    if isinstance(texto, str) and texto:
+        return f"{consulta} · {texto}"
+    return f"{consulta}"
+
+
 def bloco_consultas(itens, ids_por_conjunto, textos):
     """A parte elegivel dos itens que cada consulta achou; a de menor parte e a candidata a ajuste."""
     linhas = AV.consultas(itens, ids_por_conjunto)
     validas = [l for l in linhas if l["triados"]]
     if not validas:
         return _bloco("vies-consultas", "Sem itens com triagem achados pelas consultas")
-    prop = [{"rotulo": f"{l['consulta']} · {textos.get(l['consulta'], '')}", "total": l["triados"], "parte": l["elegiveis"]}
+    prop = [{"rotulo": _rotulo_consulta(l["consulta"], textos), "total": l["triados"], "parte": l["elegiveis"]}
             for l in linhas]
     menor = min(l["elegiveis"] / l["triados"] for l in validas)
     piores = [l for l in validas if l["elegiveis"] / l["triados"] == menor]
@@ -382,16 +390,16 @@ def bloco_consultas(itens, ids_por_conjunto, textos):
         titulo = "Todas as consultas têm a mesma parte com relevância alta ou média"
     elif len(piores) == 1:
         p = piores[0]
-        titulo = (f"A consulta com menor parte de relevância alta ou média é {p['consulta']}: {fmt.numero(p['elegiveis'])} de "
+        titulo = (f"A consulta com menor parte de relevância alta ou média é {_rotulo_consulta(p['consulta'], textos)}: {fmt.numero(p['elegiveis'])} de "
                   f"{_itens_pl(p['triados'])}, {fmt.numero(p['fora'])} fora do escopo")
     else:
         titulo = (f"As consultas com menor parte de relevância alta ou média, empatadas, são "
-                  f"{', '.join(p['consulta'] for p in piores)}")
+                  f"{'; '.join(_rotulo_consulta(p['consulta'], textos) for p in piores)}")
     graf = g.barras_proporcao(prop, titulo, "Parte dos itens achados por cada consulta com relevância alta ou média",
                               rotulo_parte="Alta ou média", rotulo_resto="Baixa ou fora do escopo")
     mapa = {consulta: cj for cj, ids in ids_por_conjunto.items() for consulta in ids}
     tabela = {"cabecalho": ["Consulta", "Conjunto", "Web", "Scholar", "Só ela achou", "Alta", "Alta ou média", "Fora do escopo"],
-              "linhas": [[f"{l['consulta']} · {textos.get(l['consulta'], '')}", _celula_conjunto(l["conjunto"], mapa, textos), fmt.numero(l["web"]),
+              "linhas": [[_rotulo_consulta(l["consulta"], textos), _celula_conjunto(l["conjunto"], mapa, textos), fmt.numero(l["web"]),
                           fmt.numero(l["scholar"]), fmt.numero(l["exclusivos"]), fmt.numero(l["alta"]), fmt.numero(l["elegiveis"]),
                           fmt.numero(l["fora"])] for l in linhas]}
     texto = (["Uma consulta com pouca parte de relevância alta ou média, segundo o modelo, é candidata a ajuste antes de "

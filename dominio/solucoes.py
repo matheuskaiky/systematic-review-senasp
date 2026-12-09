@@ -196,6 +196,27 @@ def marcar_ocorrencias(texto, termo, inteira=True):
     return saida
 
 
+def marcar_ocorrencias_varias(texto, termos, inteira=True):
+    """Divide `texto` em `[(pedaco, marcado)]` marcando TODA ocorrência de cada termo (a união das marcas de
+    `marcar_ocorrencias`); pedaços marcados vizinhos se juntam. Sem termos, o texto inteiro vai sem marca."""
+    texto = str(texto or "")
+    if not texto:
+        return []
+    mascara = [False] * len(texto)
+    for termo in termos:
+        pos = 0
+        for pedaco, marcado in marcar_ocorrencias(texto, termo, inteira):
+            if marcado:
+                mascara[pos:pos + len(pedaco)] = [True] * len(pedaco)
+            pos += len(pedaco)
+    pedacos, inicio = [], 0
+    for fim in range(1, len(texto) + 1):
+        if fim == len(texto) or mascara[fim] != mascara[inicio]:
+            pedacos.append((texto[inicio:fim], mascara[inicio]))
+            inicio = fim
+    return pedacos
+
+
 def contar_ocorrencias(norm, termo):
     """Quantas vezes o termo (já normalizado, com ou sem espaços nas pontas) aparece no texto normalizado, sem sobreposição."""
     return norm.count(termo)

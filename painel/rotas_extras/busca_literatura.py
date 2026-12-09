@@ -255,6 +255,17 @@ def lista_de_obras(itens, params, acao, fixos):
     }
 
 
+T_SO_EXCLUSAO = "Inclua ao menos uma palavra ou frase que deva aparecer: o sinal de menos só exclui."
+
+
+def aviso_da_consulta(q):
+    """Aviso da busca por palavras: o de tamanho e de caracteres de sempre; depois, a consulta que só exclui."""
+    aviso = solucoes.aviso_da_busca(q)
+    if aviso is None and q and not busca_base.interpretar_consulta(q)["grupos"]:
+        return T_SO_EXCLUSAO
+    return aviso
+
+
 def _abas_visiveis(c, request):
     """As abas só existem com login e com a permissão de buscar por sentido; sem elas, a página é a de sempre."""
     return bool(c.contexto.autenticacao) and "buscar_por_sentido" in c.perms(request)
@@ -399,7 +410,7 @@ def registrar(c):
             return _resposta_sentido_get(c, request)
         q = (request.query_params.get("q") or "").strip()
         inteira = (request.query_params.get("inteira") or "") in ("1", "on", "true")
-        aviso = solucoes.aviso_da_busca(q)
+        aviso = aviso_da_consulta(q)
         base = {**_campos(c, abas), "q": q, "inteira": inteira, "aviso": aviso}
         if aviso is not None:
             return c.pagina(request, "busca_literatura.html", status=400, **base)
@@ -420,8 +431,8 @@ def registrar(c):
         paginas_mostradas = [
             {
                 **p,
-                "trechos": dom.trechos_marcados(
-                    *texto_por_pag[(p["documento_id"], p["numero"])][:1],
+                "trechos": busca_base.trechos_da_consulta(
+                    texto_por_pag[(p["documento_id"], p["numero"])][0],
                     q,
                     inteira,
                     solucoes.LARGURA_TRECHO,

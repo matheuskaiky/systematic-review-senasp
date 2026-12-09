@@ -26,6 +26,8 @@ from test_apresentacao_publica import _nunca_abre_o_data_real  # noqa: E402,F401
 COMO_LER = [
     "Maiúsculas, acentos e pontuação não importam (“reconhecimento-facial” acha “Reconhecimento facial”).",
     "Com <strong>só palavra inteira</strong>, “ia” acha “IA” mas não “polícia”. Sem a opção, qualquer trecho serve.",
+    ('Operadores: <code>"frase exata"</code>; <code>-palavra</code> ou <code>-"frase"</code> excluem; '
+     '<code>câmeras OR drones</code> aceita qualquer uma. Sem aspas, as palavras seguidas formam um trecho.'),
     "Entram as obras da lista de artigos; as que o modelo excluiu e ninguém decidiu ficam de fora, como lá.",
     "No texto integral entra só o documento mais recente de cada obra. Obras sem documento são pesquisadas só pelo título, pelos autores e pelo trecho.",
 ]

@@ -263,16 +263,16 @@ def _congelado(bl):
 
 @pytest.mark.parametrize("d,esperado", [
     (SEM_HUMANOS, "8ea4cd4ff605d8d4"),                                  # sem verificação humana: sem o gráfico vazio e sem "Verificados 0" (UX-58 C)
-    (_calibracao((598, 0), (300, 0), (100, 0)), "63a22ea8671b154a"),     # travada: so o texto muda (R1)
-    (_calibracao((19, 1), (6, 4), (3, 7)), "e2c802bc41576c6e"),          # travada: so o texto muda (R1)
-    (_calibracao((30, 10), (10, 10), (5, 20)), "5a95d62da9443248"),
-    (_calibracao((1, 0), (39, 40), (0, 1)), "f4a949bf20633a36"),
+    (_calibracao((598, 0), (300, 0), (100, 0)), "82ecc238db322241"),     # travada: so o texto muda (R1)
+    (_calibracao((19, 1), (6, 4), (3, 7)), "92e91d9cf8146c1e"),          # travada: so o texto muda (R1)
+    (_calibracao((30, 10), (10, 10), (5, 20)), "5dafcefaaed534a7"),
+    (_calibracao((1, 0), (39, 40), (0, 1)), "a995113aa7cd43b2"),
 ])
 def test_calibracao_mantem_os_valores(d, esperado):
     bl = b.bloco_calibracao(d)
     assert _congelado(bl) == esperado
     if d is not SEM_HUMANOS:
-        assert bl["subtitulo"].endswith("achados verificados; intervalo de Wilson 95%")
+        assert bl["subtitulo"].endswith("achados verificados; a barra de erro de cada coluna é o intervalo de confiança de 95% (método de Wilson)")
 
 
 TEXTO_COMPARA = ["Se a coluna 'alta' acerta bem mais que 'baixa', a confiança serve de guia para priorizar a revisão."]

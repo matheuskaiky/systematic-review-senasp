@@ -402,7 +402,7 @@ def bloco_calibracao(d):
             titulo = (f"Quando o modelo diz confiança alta a pessoa confirma {_pct(a['concordam'], a['n'])} ({n_a}); "
                       f"quando diz baixa, {_pct(b['concordam'], b['n'])} ({n_b})")
     return _bloco("calibracao", titulo, g.barras_calibracao(grupos, titulo), f"{fmt.numero(d.get('n_verificados'))} achados verificados; "
-                  "intervalo de Wilson 95%", texto,
+                  "a barra de erro de cada coluna é o intervalo de confiança de 95% (método de Wilson)", texto,
                   tabela={"cabecalho": ["Confiança", "Verificados", "Confirmados", "Descartados"],
                           "linhas": [[CONF[x["confianca"]], fmt.numero(x["n_verificados"]), fmt.numero(x["n_confirmados"]),
                                       fmt.numero(x["n_descartados"])] for x in d["por_confianca"]]})
@@ -476,8 +476,9 @@ def bloco_falsa_exclusao(d):
     return _bloco("falsa_exclusao",
                   f"{k} de {n} artigos excluídos pelo modelo e conferidos por uma pessoa foram incluídos pela pessoa",
                   graf + graf2,
-                  f"Taxa de falsa exclusão = {fmt.decimal(100 * taxa, 1)}% ({k} de {n}); limite superior unilateral de 95% (binomial exato) = "
-                  f"{_pct_taxa(sup)}; teste binomial exato (H₀: p ≥ {meta}) p = {fmt.decimal(binom['p_valor'], 4)}",
+                  f"Taxa de falsa exclusão = {fmt.decimal(100 * taxa, 1)}% ({k} de {n}); com 95% de confiança, a taxa verdadeira é de no máximo "
+                  f"{_pct_taxa(sup)} (limite superior unilateral, binomial exato); teste binomial exato da hipótese de que a taxa é de {meta} ou mais: "
+                  f"p = {fmt.decimal(binom['p_valor'], 4)}",
                   texto, selo=s,
                   pares=[("Falsas exclusões", str(k)), ("Excluídos conferidos por uma pessoa", fmt.numero(n)),
                          ("Artigos excluídos pelo modelo", fmt.numero(n_exc)),
@@ -711,7 +712,7 @@ def bloco_auditoria_negativos(d):
     por_tec = ", ".join(f"{_tec(x['tecnologia'])}: {x['n']}" for x in d.get("por_tecnologia") or []) or "nenhuma"
     return _bloco("auditoria_negativos",
                   f"{k} de {n} páginas sem achado conferidas tinham uma aplicação que o modelo não marcou ({_pct_taxa(taxa)})",
-                  graf, f"Falso negativo = {_pct_taxa(taxa)} ({k} de {n}); limite superior unilateral de 95% (binomial exato) = {_pct_taxa(sup)}",
+                  graf, f"Falso negativo = {_pct_taxa(taxa)} ({k} de {n}); com 95% de confiança, a taxa verdadeira é de no máximo {_pct_taxa(sup)} (limite superior unilateral, binomial exato)",
                   texto, pares=[("Páginas conferidas", fmt.numero(n)), ("Aplicações perdidas", fmt.numero(k)),
                                 ("Páginas sem achado no banco", fmt.numero(universo)),
                                 ("Ainda sem conferência", fmt.numero(d.get("n_restantes"))), ("Perdidas por tecnologia", por_tec)],

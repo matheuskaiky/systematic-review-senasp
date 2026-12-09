@@ -245,6 +245,8 @@ def test_bloco_com_conferencia_traz_taxa_semaforo_e_a_tabela_de_metas(minimo):
     assert bl["titulo"] == "1 de 10 páginas sem achado conferidas tinham uma aplicação que o modelo não marcou (10,00%)"
     assert "an-semaforo" in str(bl["grafico"]) or "semaforo" in str(bl["grafico"])
     assert "no máximo" in bl["texto"][0] and "Wilson" in bl["texto"][0] and "a amostra foi sorteada" in bl["texto"][1]
+    assert bl["subtitulo"] == ("Falso negativo = 10,00% (1 de 10); com 95% de confiança, a taxa verdadeira é de no máximo 39,42% "
+                               "(limite superior unilateral, binomial exato)")
     assert [l[0] for l in bl["tabela"]["linhas"]] == ["Abaixo de 5%", "Abaixo de 2%"] and bl["tabela"]["linhas"][0][2] == "59"
     assert all("ainda não prova" in l[3] for l in bl["tabela"]["linhas"])
 

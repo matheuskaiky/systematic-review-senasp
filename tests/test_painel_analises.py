@@ -141,7 +141,7 @@ def test_falsa_exclusao_com_humano_usa_so_os_excluidos_conferidos_e_o_limite_sup
                                                 "elegivel": {"incluir": 50, "excluir": 50, "pendente": 100}},
                                  "por_categoria_falsa": {"FORA_DO_RECORTE_TEMPORAL": 1}})
     assert "1 de 200" in bl["titulo"] and bl["selo"]
-    assert "limite superior unilateral de 95% (binomial exato)" in bl["subtitulo"] and "Wilson" not in bl["subtitulo"]
+    assert "com 95% de confiança, a taxa verdadeira é de no máximo" in bl["subtitulo"] and "Wilson" not in bl["subtitulo"]
     assert "meta de 2% definida para este projeto" in str(bl["grafico"])
     assert "limite internacional" not in str(bl) and "internacional" not in str(bl["grafico"])
     assert "só os artigos que uma pessoa triou" in str(bl["grafico"])           # legenda do fluxo

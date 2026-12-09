@@ -53,7 +53,7 @@ def _situacao(achados_h, artigos_h, prontidao, excluidos_h=True, funil=DOIS):
 def test_h2_e_h5_so_podem_ser_feitas_com_a_prontidao_atingida(achados_h, artigos_h, prontidao, h2, h5):
     s = _situacao(achados_h, artigos_h, prontidao)
     assert s["H2"][1] == h2 and s["H5"][1] == h5
-    assert s["H2"][2] == "fase 3 (`analises/`)" and s["H5"][2] == "fase 3"
+    assert s["H2"][2] == s["H3"][2] == s["H5"][2] == "quando houver verificação humana suficiente"
 
 
 @pytest.mark.parametrize("achados_h,excluidos_h,funil,h3,h4", [

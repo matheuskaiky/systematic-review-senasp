@@ -8,12 +8,12 @@
   "H2": [
    "H2 evidência e confirmação (regressão)",
    "aguarda: verificação humana dos achados",
-   "fase 3 (`analises/`)"
+   "quando houver verificação humana suficiente"
   ],
   "H3": [
    "H3 buscadores (custo por achado confirmado)",
    "aguarda: um segundo buscador usado na coleta e a verificação humana",
-   "fase 3"
+   "quando houver verificação humana suficiente"
   ],
   "H4": [
    "H4 falsa exclusão da triagem",
@@ -23,7 +23,7 @@
   "H5": [
    "H5 citações e posição × inclusão",
    "aguarda: triagem humana dos artigos",
-   "fase 3"
+   "quando houver verificação humana suficiente"
   ],
   "H6": [
    "H6 tamanho do texto e falhas",
@@ -40,12 +40,12 @@
   "H2": [
    "H2 evidência e confirmação (regressão)",
    "pode ser feita",
-   "fase 3 (`analises/`)"
+   "quando houver verificação humana suficiente"
   ],
   "H3": [
    "H3 buscadores (custo por achado confirmado)",
    "pode ser feita",
-   "fase 3"
+   "quando houver verificação humana suficiente"
   ],
   "H4": [
    "H4 falsa exclusão da triagem",
@@ -55,7 +55,7 @@
   "H5": [
    "H5 citações e posição × inclusão",
    "pode ser feita",
-   "fase 3"
+   "quando houver verificação humana suficiente"
   ],
   "H6": [
    "H6 tamanho do texto e falhas",
@@ -65,7 +65,7 @@
  },
  "maturidade_sem": {
   "id": "maturidade",
-  "subtitulo": "3 achados em 2 UFs; pesos ordinais em_uso=5 … apenas_citado=0",
+  "subtitulo": "3 achados em 2 UFs; estágios do mais avançado (em uso) ao menos avançado (apenas citado)",
   "pares": [
    [
     "Achados considerados",
@@ -90,7 +90,7 @@
  },
  "maturidade_com": {
   "id": "maturidade",
-  "subtitulo": "3 achados em 2 UFs; pesos ordinais em_uso=5 … apenas_citado=0",
+  "subtitulo": "3 achados em 2 UFs; estágios do mais avançado (em uso) ao menos avançado (apenas citado)",
   "pares": [
    [
     "Achados considerados",

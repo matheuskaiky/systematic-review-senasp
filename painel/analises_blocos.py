@@ -10,7 +10,7 @@ from markupsafe import Markup
 
 from dominio import estatistica as est, prontidao as dom_prontidao
 from dominio.auditoria_negativos import amostra_minima_sem_erros
-from painel import formatacao as fmt, graficos_analises as g, rotulos, selos_estatisticos as selos
+from painel import formatacao as fmt, graficos_analises as g, rotulos, rotulos_escopo, selos_estatisticos as selos
 
 ORDEM_REGIOES = ("Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul")
 LIMITE_FALSA_EXCLUSAO = 0.02
@@ -133,7 +133,7 @@ def bloco_maturidade(d):
     else:
         aviso = AVISO_VERIFICACAO_PARCIAL
     return _bloco("maturidade", titulo, g.matriz_maturidade(linhas, colunas, celulas),
-                  f"{fmt.numero(d.get('n_achados'))} achados em {len(com_dados)} UFs; pesos ordinais em_uso=5 … apenas_citado=0",
+                  f"{fmt.numero(d.get('n_achados'))} achados em {len(com_dados)} UFs; estágios do mais avançado (em uso) ao menos avançado (apenas citado)",
                   texto, aviso=aviso, aviso_nivel="atencao",
                   pares=[("Achados considerados", fmt.numero(d.get("n_achados"))),
                          ("Achados do mapa confirmados por revisor", fmt.numero(d.get("n_verificados"))),
@@ -201,12 +201,11 @@ def bloco_lgpd(d):
               else "Sem achados para medir a citação da LGPD")
     graf = g.barras_proporcao(itens, titulo, "Parte dos achados de cada tecnologia cujo trecho citado menciona a LGPD",
                               rotulo_parte="Cita a LGPD", rotulo_resto="Não cita")
-    return _bloco("lgpd", titulo, graf, f"{fmt.numero(tot)} achados; mede `evidencia_cita_lgpd` (o trecho cita a LGPD), "
-                  "não o que o modelo marcou",
+    return _bloco("lgpd", titulo, graf, f"{fmt.numero(tot)} achados; mede se o trecho da página cita a LGPD, não o que o modelo marcou",
                   ["Mede se o trecho da página que sustenta o achado fala de proteção de dados. Não prova que a política "
                    "não exista: ela pode estar em outra página."], aviso=None if d.get("tem_dados_humanos") else AVISO_NAO_VERIFICADO, aviso_nivel="atencao",
                   pares=[("Achados", fmt.numero(tot)), ("Trecho cita a LGPD", fmt.numero(parte)),
-                         ("Modelo marcou menciona_lgpd", fmt.numero(d.get("n_menciona_lgpd")))])
+                         ("Modelo marcou que cita a LGPD", fmt.numero(d.get("n_menciona_lgpd")))])
 
 
 def bloco_fornecedores(d):
@@ -483,7 +482,7 @@ def bloco_falsa_exclusao(d):
                   pares=[("Falsas exclusões", str(k)), ("Excluídos conferidos por uma pessoa", fmt.numero(n)),
                          ("Artigos excluídos pelo modelo", fmt.numero(n_exc)),
                          ("Limite superior unilateral de 95%", _pct_taxa(sup)),
-                         ("Categorias dos casos", ", ".join(f"{c}: {v}" for c, v in (d.get("por_categoria_falsa") or {}).items()) or "nenhum")])
+                         ("Categorias dos casos", ", ".join(f"{rotulos_escopo.rotulo(rotulos_escopo.CATEGORIAS, c, c)}: {v}" for c, v in (d.get("por_categoria_falsa") or {}).items()) or "nenhum")])
 
 
 def bloco_prontidao(d):
@@ -592,11 +591,11 @@ def bloco_hipoteses(resumo, funil, falsa_exclusao=None, prontidao=None, mapa=Non
     onde_h6 = "análise exploratória dos achados marcados pelo modelo e das respostas em formato inválido; não usa verificação humana (aba Operação)"
     linhas = [
         ["H1 região × tecnologia", "exploratória", onde_h1],
-        ["H2 evidência e confirmação (regressão)", estado_h2, "fase 3 (`analises/`)"],
-        ["H3 buscadores (custo por achado confirmado)", estado(achados_h and dois, "um segundo buscador usado na coleta e a verificação humana"), "fase 3"],
+        ["H2 evidência e confirmação (regressão)", estado_h2, "quando houver verificação humana suficiente"],
+        ["H3 buscadores (custo por achado confirmado)", estado(achados_h and dois, "um segundo buscador usado na coleta e a verificação humana"), "quando houver verificação humana suficiente"],
         ["H4 falsa exclusão da triagem", estado(excluidos_h, "conferência por uma pessoa de uma amostra sorteada dos artigos que o modelo excluiu"),
          "feita na aba Confiança na IA quando houver essa conferência"],
-        ["H5 citações e posição × inclusão", estado_h5, "fase 3"],
+        ["H5 citações e posição × inclusão", estado_h5, "quando houver verificação humana suficiente"],
         ["H6 tamanho do texto e falhas", "exploratória", onde_h6],
     ]
     texto = [

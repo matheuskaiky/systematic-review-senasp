@@ -1,4 +1,5 @@
 """Rotas do painel para a matriz de revisão de literatura (grade, célula, revisão, colunas, envio de PDF e planilha)."""
+from datetime import datetime, timezone
 import logging
 import re
 from urllib.parse import urlencode
@@ -299,6 +300,29 @@ def registrar(c):
         flag = "novo" if res["novo"] else "existente"
         base = c.query_triagem(request)
         qs = f"{base}&documento={flag}" if base else f"documento={flag}"
+        return RedirectResponse(f"/literatura/artigos/{artigo_id}?{qs}#matriz", status_code=303)
+
+    @app.post("/literatura/artigos/{artigo_id}/doi")
+    async def guardar_doi(request: Request, artigo_id: IdDoBanco):
+        form = await request.form(max_fields=5)
+        raw_csrf = form.get("csrf")
+        csrf = raw_csrf if isinstance(raw_csrf, str) else ""
+        bloqueio = c.checar_escrita(request, csrf)
+        if bloqueio:
+            return bloqueio
+        if not leitura.existe():
+            return c.sem_banco(request)
+        if leitura.artigo(artigo_id) is None:
+            return c.erro(request, 404, "Artigo não encontrado", f"Não existe o artigo nº {artigo_id} nas buscas do relatório.")
+        agora = datetime.now(timezone.utc).isoformat()
+        revisor = _revisor_da_requisicao(request)
+        doi = form.get("doi")
+        try:
+            c.escrever(lambda repo: repo.salvar_doi_informado(artigo_id, doi, revisor, agora))
+        except ValueError as exc:
+            return c.erro(request, 400, "DOI não registrado", str(exc))
+        base = c.query_triagem(request)
+        qs = f"{base}&doi=salvo" if base else "doi=salvo"
         return RedirectResponse(f"/literatura/artigos/{artigo_id}?{qs}#matriz", status_code=303)
 
     @app.get("/literatura/artigos/{artigo_id}/documento.pdf")

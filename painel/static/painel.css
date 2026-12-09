@@ -974,6 +974,9 @@ details.como-ler-pagina > p { max-width: 72ch; margin-top: var(--esp-2); padding
 details.vg-definicoes > dl > dd { margin-left: 0; padding-bottom: var(--esp-3); border-bottom: 1px solid var(--borda); }
 details.vg-definicoes > dl > dd:last-child { padding-bottom: 0; border-bottom: 0; }
 
+/* DOI informado (D226): um DOI sem espaços quebra dentro da linha em telas estreitas */
+.doi-informado-atual code { overflow-wrap: anywhere; }
+
 /* Contorno luminoso (D197): aro em degradê, claro no alto à esquerda e embaixo à direita, nos campos de texto e no botão principal; nada em campo ou botão desativado */
 
 /* função: aro do campo de texto */

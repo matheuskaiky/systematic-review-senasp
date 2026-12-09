@@ -33,6 +33,19 @@ def normalizar_doi(texto):
     return s if _RE_DOI_VALIDO.fullmatch(s) else None
 
 
+M_DOI_INVALIDO = "DOI inválido: use o formato 10.xxxx/…, como 10.1234/exemplo."
+
+
+def doi_informado_valido(texto):
+    """DOI digitado pelo pesquisador: texto de até 200 caracteres, antes de normalizar, aceito por `doi_seguro`."""
+    if not isinstance(texto, str) or len(texto) > 200:
+        raise ValueError(M_DOI_INVALIDO)
+    doi = doi_seguro(texto)
+    if doi is None:
+        raise ValueError(M_DOI_INVALIDO)
+    return doi
+
+
 def doi_seguro(doi):
     """Normaliza o DOI e recusa caracteres ou segmentos que alterariam o caminho da URL."""
     doi_norm = normalizar_doi(doi)

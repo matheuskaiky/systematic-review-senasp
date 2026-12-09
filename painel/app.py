@@ -1010,7 +1010,7 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
                 "base_sugestoes": ("/achados/%d" % alvo_id) if alvo_tipo == "achado" else ("/literatura/artigos/%d" % alvo_id)}
 
     @app.get("/literatura/artigos/{artigo_id}", response_class=HTMLResponse)
-    def artigo(request: Request, artigo_id: IdDoBanco, ok: int = 0, documento: str = ""):
+    def artigo(request: Request, artigo_id: IdDoBanco, ok: int = 0, documento: str = "", doi: str = ""):
         if not leitura.existe():
             return sem_banco(request)
         a = leitura.artigo(artigo_id)
@@ -1039,7 +1039,8 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
         return pagina(request, "artigo.html", a=a_exibir, em_fila=em_fila, restantes=len(ids), proximo=proximo, tri=leitura.contagem_triagem(),
                       posicao_fila=_posicao_fila(ids, artigo_id) if em_fila else None,
                       query=_query_triagem(request), ok=ok if 0 <= ok <= MAX_PAGINA * 1000 else 0, fila_itens=fila_itens,
-                      matriz=leitura.matriz_do_artigo(artigo_id), documento=documento, **sug_ctx)
+                      matriz=leitura.matriz_do_artigo(artigo_id), documento=documento, doi_flag=doi,
+                      doi_informado=leitura.doi_informado(artigo_id), **sug_ctx)
 
     @app.get("/literatura/artigos/{artigo_id}/parecidas", response_class=HTMLResponse)
     def obras_parecidas_artigo(request: Request, artigo_id: IdDoBanco):

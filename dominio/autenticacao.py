@@ -230,6 +230,7 @@ REGRAS_ROTAS = (
     ("GET", "/admin/auditoria", SO_ADMIN),
     ("GET", "/admin/divulgacao", SO_ADMIN),
     ("POST", "/literatura/artigos/{artigo_id}/pdf", "triar_artigos"),
+    ("POST", "/literatura/artigos/{artigo_id}/doi", "triar_artigos"),
     ("GET", "/literatura/artigos/{artigo_id}/documento.pdf", "triar_artigos"),
     ("GET", "/literatura/artigos/{artigo_id}/artigo-{nome_id}.pdf", "triar_artigos"),
     ("GET", "/literatura/matriz/pdfs", "triar_artigos"),

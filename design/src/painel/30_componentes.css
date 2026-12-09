@@ -448,3 +448,6 @@ html.icones-ok :where(details) > :where(summary:not(.botao))::before { content: 
 details.como-ler-pagina > p { max-width: 72ch; margin-top: var(--esp-2); padding: var(--esp-3) var(--esp-4); border: 1px solid var(--borda); border-radius: var(--raio-md); background: var(--superficie-subtil); color: var(--texto); line-height: 1.6; }
 details.vg-definicoes > dl > dd { margin-left: 0; padding-bottom: var(--esp-3); border-bottom: 1px solid var(--borda); }
 details.vg-definicoes > dl > dd:last-child { padding-bottom: 0; border-bottom: 0; }
+
+/* DOI informado (D226): um DOI sem espaços quebra dentro da linha em telas estreitas */
+.doi-informado-atual code { overflow-wrap: anywhere; }

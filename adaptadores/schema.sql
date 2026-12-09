@@ -1430,6 +1430,13 @@ CREATE TABLE IF NOT EXISTS artigo_metadados (
     UNIQUE (artigo_id, fonte)
 );
 
+CREATE TABLE IF NOT EXISTS artigo_doi_informado (
+    artigo_id     INTEGER PRIMARY KEY REFERENCES artigos(artigo_id),
+    doi           TEXT NOT NULL,
+    informado_por TEXT NOT NULL,
+    informado_em  TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS embeddings (
     embedding_id INTEGER PRIMARY KEY AUTOINCREMENT,
     artigo_id    INTEGER NOT NULL REFERENCES artigos(artigo_id),

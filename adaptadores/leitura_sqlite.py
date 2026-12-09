@@ -1323,6 +1323,18 @@ class LeituraPainelSQLite(LeituraClassificadores, LeituraMetodologia, LeituraTri
         ]
         return cel
 
+    def doi_informado(self, artigo_id):
+        """DOI informado pelo pesquisador para o artigo, com quem e quando; `None` sem o DOI ou sem a tabela."""
+        try:
+            linha = self._um(
+                "SELECT doi, informado_por, informado_em FROM artigo_doi_informado WHERE artigo_id = ?", (artigo_id,))
+        except sqlite3.OperationalError as exc:
+            if "no such table" in str(exc):
+                return None
+            raise
+        return None if linha is None else {"doi": linha["doi"], "informado_por": linha["informado_por"],
+                                           "informado_em": linha["informado_em"]}
+
     def pdf_do_artigo(self, artigo_id):
         """Caminho guardado do documento mais recente do artigo, quando ele é um PDF; None sem documento, com HTML ou sem a tabela."""
         try:

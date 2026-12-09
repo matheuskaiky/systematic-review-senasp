@@ -184,7 +184,7 @@ def test_regra_da_rota():
     assert regras[("GET", "/literatura/artigos/{artigo_id}/artigo-{nome_id}.pdf")] == "triar_artigos"
     ordem = [(m, p) for m, p, _ in A.REGRAS_ROTAS]
     assert ordem.index(("GET", "/literatura/artigos/{artigo_id}/documento.pdf")) == \
-        ordem.index(("POST", "/literatura/artigos/{artigo_id}/pdf")) + 1
+        ordem.index(("POST", "/literatura/artigos/{artigo_id}/doi")) + 1          # pdf, doi (D226), documento.pdf
     assert ordem.index(("GET", "/literatura/artigos/{artigo_id}/artigo-{nome_id}.pdf")) == \
         ordem.index(("GET", "/literatura/artigos/{artigo_id}/documento.pdf")) + 1
 

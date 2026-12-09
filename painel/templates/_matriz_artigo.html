@@ -5,6 +5,7 @@
   {% elif matriz.fora_da_matriz == "excluido_por_pessoa" %}<p class="aviso" role="status">Este artigo foi excluído por pessoa na triagem e não entra na matriz.</p>{% endif %}
   {% if documento == "novo" %}<p class="aviso" role="status">Documento registrado.</p>
   {% elif documento == "existente" %}<p class="aviso" role="status">Este documento já estava registrado.</p>{% endif %}
+  {% if doi_flag == "salvo" %}<p class="aviso" role="status">DOI guardado.</p>{% endif %}
 
   {% if matriz.documento %}
   {% set unid = ("seção" if matriz.documento.n_paginas == 1 else "seções") if matriz.documento.formato == "html" else ("página" if matriz.documento.n_paginas == 1 else "páginas") %}
@@ -22,6 +23,7 @@
   {% else %}
   <p>Nenhum documento registrado para este artigo.</p>
   {% endif %}
+  {% if doi_informado %}<p class="doi-informado-atual">DOI informado pelo pesquisador: <code>{{ doi_informado.doi }}</code> · {{ doi_informado.informado_por }} · {{ fmt.data_hora(doi_informado.informado_em) }}</p>{% endif %}
   {% if "triar_artigos" in perms and not ctx.somente_leitura %}
     {% if ctx.brutos_aqui %}
     <form method="post" action="/literatura/artigos/{{ a.artigo_id }}/pdf{% if query %}?{{ query }}{% endif %}" enctype="multipart/form-data">
@@ -36,6 +38,15 @@
     {% else %}
     <p>Envio de PDF disponível apenas na execução local do painel.</p>
     {% endif %}
+    <form method="post" action="/literatura/artigos/{{ a.artigo_id }}/doi{% if query %}?{{ query }}{% endif %}" class="doi-informado">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="campo campo-espaco">
+        <label for="doi-informado">DOI do artigo</label>
+        <input id="doi-informado" type="text" name="doi" maxlength="200" value="{{ doi_informado.doi if doi_informado else '' }}" placeholder="10.1234/exemplo">
+      </div>
+      <p class="explica">Se as buscas não acharam o DOI, informe-o aqui; ele fica guardado como informado por você e a busca do PDF passa a usá-lo.</p>
+      <button class="botao secundario" type="submit">Guardar o DOI</button>
+    </form>
   {% endif %}
   {% if ctx.tem_execucao_paga() and not (matriz.documento and matriz.documento.formato == "pdf") %}
   <form method="post" action="/nova-execucao" class="buscar-pdf"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="comando" value="matriz-buscar-documentos"><input type="hidden" name="ids" value="{{ a.artigo_id }}"><input type="hidden" name="doi_aberto" value="1"><input type="hidden" name="core" value="1"><input type="hidden" name="repetir_falhas" value="1"><button class="botao secundario" type="submit">Buscar o PDF</button><p class="explica">Procura o texto completo em fontes abertas (OpenAlex, Unpaywall e CORE). Antes de buscar, o painel mostra a prévia do pedido para você confirmar; a busca não usa leitura paga.</p></form>

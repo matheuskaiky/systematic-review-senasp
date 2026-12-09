@@ -1960,6 +1960,48 @@ class RepositorioSQLite:
             return False
         return True
 
+    def salvar_doi_informado(self, artigo_id, doi, informado_por, agora):
+        """Guarda o DOI que o pesquisador informou para o artigo (um por artigo); devolve `{"doi", "mudou"}`."""
+        max_id = 9223372036854775807
+        if isinstance(artigo_id, bool) or not isinstance(artigo_id, int) or not (1 <= artigo_id <= max_id):
+            raise ValueError("artigo inválido")
+        em_transacao = self.conn.in_transaction
+        try:
+            if not em_transacao:
+                self.conn.execute("BEGIN IMMEDIATE")
+            if self.conn.execute("SELECT 1 FROM artigos WHERE artigo_id = ?", (artigo_id,)).fetchone() is None:
+                raise ValueError("artigo inválido")
+            novo = DD.doi_informado_valido(doi)
+            if not isinstance(informado_por, str) or informado_por.strip() == "" or len(informado_por) > 200:
+                raise ValueError("quem informou é obrigatório")
+            atual = self.conn.execute("SELECT doi FROM artigo_doi_informado WHERE artigo_id = ?", (artigo_id,)).fetchone()
+            if atual is not None and atual["doi"] == novo:
+                mudou = False
+            else:
+                self.conn.execute(
+                    """INSERT INTO artigo_doi_informado (artigo_id, doi, informado_por, informado_em)
+                       VALUES (?, ?, ?, ?)
+                       ON CONFLICT (artigo_id) DO UPDATE SET doi = excluded.doi,
+                           informado_por = excluded.informado_por, informado_em = excluded.informado_em""",
+                    (artigo_id, novo, informado_por, agora),
+                )
+                mudou = True
+            if not em_transacao:
+                self.conn.commit()
+            return {"doi": novo, "mudou": mudou}
+        except BaseException:
+            if not em_transacao:
+                self.conn.rollback()
+            raise
+
+    def doi_informado(self, artigo_id):
+        """DOI informado pelo pesquisador para o artigo, com quem e quando; `None` se não há."""
+        linha = self.conn.execute(
+            "SELECT doi, informado_por, informado_em FROM artigo_doi_informado WHERE artigo_id = ?", (artigo_id,)
+        ).fetchone()
+        return None if linha is None else {"doi": linha["doi"], "informado_por": linha["informado_por"],
+                                           "informado_em": linha["informado_em"]}
+
     def salvar_embedding(self, artigo_id, modelo, dimensao, texto_sha256, vetor, chamada_id, agora, campo="ficha"):
         """Salva o vetor de embedding de um texto (campo) de um artigo, preservando a primeira gravação da chave."""
         max_id = 9223372036854775807

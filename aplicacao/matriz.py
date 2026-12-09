@@ -497,7 +497,8 @@ def _manipulador_pdf(repo, bruto, extrator_pdf, artigo_id, doi, run_id, max_byte
 
 
 def _escolher_doi_rotas(repo, artigo_id, meta_doi, doi_link):
-    for candidato in (meta_doi, doi_link):
+    informado = repo.doi_informado(artigo_id)
+    for candidato in ((informado or {}).get("doi"), meta_doi, doi_link):
         if isinstance(candidato, str):
             norm = doi_seguro(candidato)
             if norm is not None:

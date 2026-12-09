@@ -183,7 +183,7 @@ NOVAS = ["V0010_matriz_literatura.sql", "V0011_concessoes_execucao_paga.sql", "V
          "V0013_artigo_metadados.sql", "V0014_embeddings.sql", "V0015_termos_temporarios.sql", "V0016_cadastro_termos.sql",
          "V0017_promocao_termos.sql", "V0018_pedido_versao_cadastro.sql",
          "V0019_remocoes_resultados.sql", "V0020_prompts_execucao.sql", "V0021_dispensa_consultas.sql", "V0022_busca_sentido.sql",
-         "V0023_embeddings_campo.sql"]
+         "V0023_embeddings_campo.sql", "V0024_doi_informado.sql"]
 SO_COLUNAS = {"V0017_promocao_termos.sql", "V0018_pedido_versao_cadastro.sql", "V0021_dispensa_consultas.sql",
               "V0023_embeddings_campo.sql"}
 

@@ -11,7 +11,7 @@ import threading
 from dataclasses import dataclass, field
 from types import SimpleNamespace
 from pathlib import Path
-from urllib.parse import quote, unquote, urlencode, urlsplit
+from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit
 
 from typing import Annotated
 
@@ -24,7 +24,7 @@ from fastapi.templating import Jinja2Templates
 
 from aplicacao import catalogo as catalogo_uc, exportacao, revisao, sugestoes as sugestoes_uc
 from dominio.sugestoes import CAMPOS_ACHADO, chave_autor, ficha_da_decisao
-from dominio import apresentacao, autenticacao, comandos, divulgacao, escopo_execucao, prompt_execucao, referencias_busca, relevancia as relev
+from dominio import apresentacao, autenticacao, comandos, divulgacao, escopo_execucao, prompt_execucao, referencias_busca, relevancia as relev, vitrine_rsl
 from dominio.erros import BancoIndisponivel
 from dominio.servicos_painel import diff_config, localizar_evidencia, mascarar_segredos, trecho_mais_parecido
 from painel import dicas, execucao_tecnica
@@ -197,6 +197,7 @@ class Contexto:
     embeddings_chave: tuple = None                               # (modelo, dimensao) dos vetores de embeddings; None = sem "obras parecidas"
     busca_sentido_limite: int = 200                              # buscas pagas por sentido por pessoa e por dia (config/settings.py)
     busca_sentido_config: tuple = None                           # (hash, texto) do registro da busca por sentido; None = sem gerador
+    vitrine: bool = False                                        # vitrine pública preliminar da pesquisa rsl (PAINEL_VITRINE_RSL=1, D229)
 
     def tem_execucao_paga(self) -> bool:
         """Indica se o painel tem páginas de execução paga ativas."""
@@ -271,8 +272,11 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
             return autenticacao.pode(usuario["grupo"], usuario["permissoes"], "ver_estatisticas_usuarios")
         return False
 
+    def _eh_vitrine(request) -> bool:
+        return bool(getattr(request.state, "vitrine", False))
+
     def _anonimo(request) -> bool:
-        return bool(contexto.autenticacao and not getattr(request.state, "usuario", None))
+        return bool(contexto.autenticacao and not getattr(request.state, "usuario", None) and not _eh_vitrine(request))
 
     def _publico_libera(request, metodo: str, caminho: str) -> bool:
         return not _anonimo(request) or divulgacao.decisao_publico(metodo, caminho, getattr(request.state, "politica_publica", None)) == "liberada"
@@ -293,6 +297,11 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
         def pode_rota(metodo: str, caminho: str) -> bool:
             if metodo == "POST" and contexto.somente_leitura:
                 return False
+            if _eh_vitrine(request):
+                cam, _, consulta = caminho.partition("?")
+                secoes = [v for k, v in parse_qsl(consulta, keep_blank_values=True) if k == "secao"] if consulta else []
+                if vitrine_rsl.decisao(metodo, cam, secoes) != "liberada":
+                    return False
             if _fora(request, caminho):
                 return False
             if not contexto.autenticacao:
@@ -366,6 +375,7 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
                                                           "pode_seguir": pode_seguir,
                                                           "caminho": request.url.path, **dados,
                                                           "dados_estaduais": _dados_estaduais(request),
+                                                          "aviso_vitrine": vitrine_rsl.AVISO_PRELIMINAR if _eh_vitrine(request) else None,
                                                           "ver_detalhes_tecnicos": ver_detalhes_tecnicos,
                                                           "nome_pesquisa": rotulos.NOMES_PESQUISA.get(contexto.banco)}, status_code=status)
 
@@ -418,7 +428,15 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
                 else:
                     grupo = autenticacao.GRUPO_VISITANTE
                     permissoes = contas.permissoes_do_grupo(autenticacao.GRUPO_VISITANTE)
-                    if divulgacao.decisao_publico(request.method, request.url.path, None) != "liberada":
+                    if contexto.vitrine and contexto.banco == vitrine_rsl.BANCO:
+                        if vitrine_rsl.decisao(
+                            request.method,
+                            request.url.path,
+                            request.query_params.getlist("secao"),
+                        ) == "liberada":
+                            request.state.vitrine = True
+                            permissoes = [p for p in permissoes if p == "ver_painel"]
+                    elif divulgacao.decisao_publico(request.method, request.url.path, None) != "liberada":
                         request.state.politica_publica = contas.politica_divulgacao(contexto.banco)[0]
             except autenticacao.ContasOcupadas:
                 return _erro_contas_ocupadas(request)
@@ -637,7 +655,7 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
         if not leitura.existe():
             return sem_banco(request)
         if contexto.autenticacao:
-            logado = request.state.usuario is not None
+            logado = request.state.usuario is not None or _eh_vitrine(request)
             grupo = request.state.grupo_acesso
             permissoes = frozenset(request.state.permissoes_acesso)
         else:

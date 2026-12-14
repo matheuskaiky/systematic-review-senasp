@@ -44,7 +44,7 @@ from dominio.entrada import separar_runs, descricao_motivos_falha_download
 from dominio import parametros_coleta as PC
 from dominio.parametros_coleta import M_ESTRATIFICAR_REFERENCIAS, M_LIMITE_ACADEMICO, M_LISTAR_RETOMAR, OpcoesBuscaGeral
 from dominio import auditoria_negativos as AN
-from dominio import cadastro_termos, casos_estaduais
+from dominio import cadastro_termos, casos_estaduais, vitrine_rsl
 from dominio.erros import CotaDiariaEsgotada, ErroCadastroTermos
 from dominio.modelos import Termo
 from dominio.rotulagem import FOLGA_PADRAO as FOLGA_PADRAO_ROTULAGEM
@@ -1496,6 +1496,11 @@ def _config_busca_sentido(gerador):
     return hashlib.sha256(texto.encode()).hexdigest()[:12], texto
 
 
+def vitrine_rsl_do_ambiente(banco) -> bool:
+    """Indica se a vitrine pública preliminar (`PAINEL_VITRINE_RSL=1`) está ativa para `banco`."""
+    return vitrine_rsl.ativa(os.environ.get("PAINEL_VITRINE_RSL"), banco)
+
+
 def abrir_painel(a, fab):
     """Liga o painel aos adaptadores e o serve em 127.0.0.1; com --servidor, atras de um proxy reverso (Caddy) com HTTPS, sempre
     com login. Importa o servidor so aqui: as demais etapas nao precisam dele."""
@@ -1580,6 +1585,7 @@ def abrir_painel(a, fab):
         embeddings_chave=(S.OPCOES[S.PROVEDORES["embeddings"]]["modelo"], S.OPCOES[S.PROVEDORES["embeddings"]]["dimensao"]),
         busca_sentido_limite=S.BUSCA_SENTIDO_LIMITE_DIARIO,
         busca_sentido_config=_config_busca_sentido(gerador_busca) if gerador_busca is not None else None,
+        vitrine=vitrine_rsl_do_ambiente(banco),
     )
     if servidor:
         contexto.hosts_permitidos = dominios + ("127.0.0.1", "localhost")   # o dominio publico e o acesso de dentro da VM

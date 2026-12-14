@@ -12,7 +12,7 @@
 <details class="como-ler-pagina"><summary>Entenda esta página</summary><p>Cada título diz a conclusão; a gaveta <em>De onde vêm estes números</em> traz os números exatos para quem precisa citá-los. Clique em uma barra ou quadrado para ver os registros que a formam.</p></details>{% endif %}
 
 <nav class="an-abas" aria-label="Seções das análises">
-  {% for chave, nome in abas %}<a href="/analises?secao={{ chave }}"{% if chave == secao %} aria-current="page"{% endif %}>{{ nome }}</a>{% endfor %}
+  {% for chave, nome in abas %}{% if not (aviso_vitrine and chave == "ferramentas") %}<a href="/analises?secao={{ chave }}"{% if chave == secao %} aria-current="page"{% endif %}>{{ nome }}</a>{% endif %}{% endfor %}
 </nav>
 
 {% if secao == "panorama" and resumo_vies %}

@@ -16,12 +16,12 @@
     <div class="escolha-colunas-itens">{% for c in todas_colunas %}<label><input type="checkbox" name="colunas" value="{{ c }}"{% if c in colunas %} checked{% endif %}> {{ c }}</label>{% endfor %}</div>
   </details>
   <button class="botao" type="submit">Filtrar</button>
-  <details class="menu-baixar"><summary class="botao secundario" title="As linhas desta lista, com estes filtros">Baixar</summary>
+  {% if pode_abrir("/literatura/referencias.xlsx") %}<details class="menu-baixar"><summary class="botao secundario" title="As linhas desta lista, com estes filtros">Baixar</summary>
     <div class="menu-baixar-itens">
       <a href="/literatura/referencias.xlsx?{{ base }}{{ '&' if base }}modelo=erico">Planilha de referências ampliada</a>
       <a href="/literatura/referencias.xlsx?{{ base }}{{ '&' if base }}modelo=colunas">Colunas selecionadas</a>
     </div>
-  </details>{% if base %} <a href="/literatura/referencias">Limpar</a>{% endif %}
+  </details>{% endif %}{% if base %} <a href="/literatura/referencias">Limpar</a>{% endif %}
 </form>
 <p><strong>{{ fmt.numero(total) }}</strong> {{ fmt.pl(total, "referência", "referências") }}.</p>
 {% if not total %}

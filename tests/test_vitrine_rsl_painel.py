@@ -131,7 +131,7 @@ def test_artigo_do_demo_abre(demo, tmp_path):  # noqa: F811
 
 
 @pytest.mark.parametrize("metodo", ["POST", "PUT", "DELETE", "PATCH"])
-@pytest.mark.parametrize("rota", ["/literatura/buscar/sentido", "/termos/novo", "/", "/literatura/artigos/1", "/nova-execucao"])
+@pytest.mark.parametrize("rota", ["/termos/novo", "/", "/literatura/artigos/1", "/nova-execucao"])
 def test_visitante_nunca_escreve(demo, tmp_path, metodo, rota):  # noqa: F811
     cli, _, copia = _montar(demo, tmp_path)
     antes = sqlite3.connect(copia).execute("SELECT (SELECT COUNT(*) FROM execucoes), (SELECT COUNT(*) FROM triagem_revisoes)").fetchone()
@@ -141,12 +141,12 @@ def test_visitante_nunca_escreve(demo, tmp_path, metodo, rota):  # noqa: F811
     assert _Gerador.chamadas == 0
 
 
-def test_a_busca_por_palavras_abre_e_a_por_sentido_nunca_paga(demo, tmp_path):  # noqa: F811
+def test_a_busca_por_palavras_abre_e_ver_resultado_nunca_paga(demo, tmp_path):  # noqa: F811
     cli, _, _ = _montar(demo, tmp_path)
     r = cli.get("/literatura/buscar?q=viés", follow_redirects=False)
-    assert r.status_code == 200 and "Por sentido" not in r.text and "/literatura/buscar/sentido" not in r.text
+    assert r.status_code == 200
     cli.get("/literatura/buscar?aba=sentido&q=viés algorítmico", follow_redirects=False)
-    assert _Gerador.chamadas == 0
+    assert _Gerador.chamadas == 0       # abrir a página e ver um resultado nunca chama o provedor
 
 
 # ---------------------------------------------------------------- aviso de resultados preliminares

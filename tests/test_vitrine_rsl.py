@@ -28,7 +28,7 @@ LIBERADAS = [
     ("GET", "/literatura"), ("GET", "/literatura/prisma"),
     ("GET", "/literatura/artigos"), ("GET", "/literatura/artigos/7"), ("HEAD", "/literatura/artigos/7"),
     ("GET", "/literatura/artigos/9223372036854775807"), ("GET", "/literatura/artigos/7/parecidas"),
-    ("GET", "/literatura/buscar"), ("GET", "/literatura/referencias"), ("GET", "/literatura/referencias/web/12"),
+    ("GET", "/literatura/buscar"), ("POST", "/literatura/buscar/sentido"), ("GET", "/literatura/referencias"), ("GET", "/literatura/referencias/web/12"),
     ("GET", "/observatorio"), ("GET", "/observatorio/obras"), ("GET", "/analises"),
 ]
 
@@ -59,7 +59,7 @@ FECHADAS = [
     ("GET", "/api/coletas"), ("POST", "/api/coletas"), ("TRACE", "/"), ("FOO", "/"), ("CONNECT", "/"),
     ("GET", "/analises;secao=ferramentas"), ("GET", "/analises;x"), ("GET", "/literatura\\artigos"), ("GET", "/analises%3Fsecao=panorama"),
     # o que escreve ou paga, qualquer verbo
-    ("POST", "/literatura/buscar/sentido"), ("POST", "/termos/novo"), ("POST", "/"), ("POST", "/literatura/artigos/7"),
+    ("POST", "/termos/novo"), ("POST", "/"), ("POST", "/literatura/artigos/7"),
     ("PUT", "/"), ("DELETE", "/"), ("PATCH", "/literatura/artigos/7"), ("OPTIONS", "/"), ("get", "/"), ("", "/"),
     # forma do caminho
     ("GET", ""), ("GET", "literatura"), ("GET", "/Literatura"), ("GET", "/literatura/"), ("GET", "/literatura/artigos/"),
@@ -107,12 +107,13 @@ def test_sem_o_terceiro_argumento_vale_lista_vazia():
 
 
 def test_toda_pagina_liberada_exige_so_ver_painel():
-    """A vitrine nunca abre rota que peça mais do que `ver_painel` (a permissão que o visitante pode ter)."""
+    """A vitrine só abre rota que peça `ver_painel`, salvo o envio da busca por sentido, que recebe a permissão só no pedido."""
     from dominio import autenticacao as A
     for metodo, caminho in LIBERADAS:
         exemplo = caminho.replace("/7", "/{artigo_id}").replace("/12", "/{referencia_id}")
         regra = A.permissao_exigida(metodo if metodo != "HEAD" else "GET", caminho)
-        assert regra == "ver_painel", (metodo, caminho, exemplo, regra)
+        esperada = "buscar_por_sentido" if (metodo, caminho) == ("POST", "/literatura/buscar/sentido") else "ver_painel"
+        assert regra == esperada, (metodo, caminho, exemplo, regra)
 
 
 def test_a_vitrine_nao_mexe_na_politica_de_divulgacao():

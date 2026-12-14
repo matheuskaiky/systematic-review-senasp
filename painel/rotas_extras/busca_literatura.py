@@ -16,6 +16,7 @@ from aplicacao import busca_sentido as AB
 from dominio import busca_base
 from dominio import busca_sentido as DB
 from dominio import solucoes as dom
+from dominio import vitrine_rsl
 from dominio.autenticacao import ler_instante
 from dominio.erros import ErroBuscaSentido
 from painel import formatacao as fmt
@@ -465,6 +466,9 @@ def registrar(c):
         if not c.contexto.autenticacao:
             return c.erro(request, 404, "Página não encontrada", "O endereço não existe neste painel.")
         usuario = getattr(request.state, "usuario", None)
+        vitrine = bool(getattr(request.state, "vitrine", False))
+        if vitrine and not usuario:
+            usuario = {"usuario_id": vitrine_rsl.id_do_visitante(getattr(request.state, "csrf", ""))}
         if not usuario or "buscar_por_sentido" not in c.perms(request):
             return c.erro(request, 403, "Sem permissão", "Seu grupo não tem permissão para esta página ou ação.")
         form = await request.form()
@@ -477,16 +481,21 @@ def registrar(c):
         if gerador is None or c.contexto.busca_sentido_config is None:
             return _sentido(c, request, 503, alerta=T_INDISP)
         valores = form.getlist("frase")
-        if len(valores) != 1 or not isinstance(valores[0], str) or len(valores[0]) > 1000:
+        if len(valores) != 1 or not isinstance(valores[0], str) or len(valores[0]) > (vitrine_rsl.FRASE_MAXIMA if vitrine else 1000):
             return _sentido(c, request, 400, alerta=T_FORM)
         frase = valores[0]
         if not leitura.tem_indice_semantico(gerador.modelo, gerador.dimensao):
             return _sentido(c, request, 200, alerta=T_SEM_INDICE)
         agora = datetime.now(timezone.utc).isoformat()
         hash_config, texto_config = c.contexto.busca_sentido_config
+        limite = c.contexto.busca_sentido_limite
+        if vitrine and not getattr(request.state, "usuario", None):
+            limite = vitrine_rsl.LIMITE_POR_VISITANTE
+            if c.escrever(lambda repo: repo.reservar_busca_sentido(vitrine_rsl.ID_GLOBAL, agora, vitrine_rsl.LIMITE_GLOBAL_DIA)) is None:
+                return _sentido(c, request, 429, alerta="A busca por sentido da vitrine chegou ao limite de hoje; ela volta amanhã.")
         try:
             c.escrever(lambda repo: AB.vetor_da_frase(repo, c.bruto, gerador, frase, usuario["usuario_id"], agora,
-                                                      c.contexto.busca_sentido_limite, hash_config, texto_config))
+                                                      limite, hash_config, texto_config))
         except ErroBuscaSentido as erro:
             return _sentido(c, request, _status_do_erro(str(erro)), alerta=str(erro))
         chave = DB.chave_consulta(DB.limpar_frase(frase), gerador.nome, gerador.modelo, gerador.dimensao)

@@ -436,6 +436,9 @@ def criar_app(leitura, repositorio_fabrica, bruto, contexto, contas=None, extrat
                         ) == "liberada":
                             request.state.vitrine = True
                             permissoes = [p for p in permissoes if p == "ver_painel"]
+                            if "ver_painel" in permissoes and vitrine_rsl.permissoes_da_busca(request.method, request.url.path):
+                                grupo = vitrine_rsl.GRUPO_VITRINE
+                                permissoes = ["ver_painel", "buscar_por_sentido"]
                     elif divulgacao.decisao_publico(request.method, request.url.path, None) != "liberada":
                         request.state.politica_publica = contas.politica_divulgacao(contexto.banco)[0]
             except autenticacao.ContasOcupadas:

@@ -7,6 +7,13 @@ AVISO_PRELIMINAR = (
     "não são considerados resultados validados da pesquisa sem confirmação humana."
 )
 BANCO = "vies"
+GRUPO_VITRINE = "Visitante da vitrine"
+ROTA_BUSCA = "/literatura/buscar"
+ROTA_BUSCA_SENTIDO = "/literatura/buscar/sentido"
+LIMITE_POR_VISITANTE = 10          # buscas por sentido por visitante por dia
+LIMITE_GLOBAL_DIA = 300            # buscas por sentido por dia, somando todos os visitantes
+FRASE_MAXIMA = 200
+ID_GLOBAL = 2 ** 62                # contador do dia de todos os visitantes (mesma tabela das buscas pessoais)
 
 _ROTAS_EXATAS = frozenset({
     "/",
@@ -35,6 +42,8 @@ def ativa(valor, banco) -> bool:
 
 def decisao(metodo, caminho, secoes=()) -> str:
     """Decide se uma requisição anônima pode abrir a vitrine (`liberada`) ou vai para `/entrar` (`entrada`)."""
+    if type(metodo) is str and metodo == "POST" and type(caminho) is str and caminho == ROTA_BUSCA_SENTIDO:
+        return "liberada"
     if type(metodo) is not str or metodo not in ("GET", "HEAD"):
         return "entrada"
     if type(caminho) is not str:
@@ -55,3 +64,15 @@ def decisao(metodo, caminho, secoes=()) -> str:
         if int(ident) <= 9223372036854775807:
             return "liberada"
     return "entrada"
+
+
+def permissoes_da_busca(metodo, caminho) -> bool:
+    """Diz se o visitante da vitrine recebe, neste pedido, a permissão de buscar por sentido (a página da busca e o envio)."""
+    return (type(metodo) is str and type(caminho) is str
+            and ((metodo in ("GET", "HEAD") and caminho == ROTA_BUSCA) or (metodo == "POST" and caminho == ROTA_BUSCA_SENTIDO)))
+
+
+def id_do_visitante(token) -> int:
+    """Número estável (1 a 2**61) do visitante a partir do cookie da sessão anônima, para contar as buscas do dia."""
+    import hashlib
+    return 1 + int(hashlib.sha256(str(token).encode()).hexdigest()[:15], 16) % (2 ** 61)

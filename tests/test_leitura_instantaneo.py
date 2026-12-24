@@ -61,7 +61,7 @@ def _gravar_sqlite(banco):
     con = sqlite3.connect(banco)
     try:
         con.execute("PRAGMA busy_timeout = 5000")
-        con.execute("UPDATE triagem_escopo SET justificativa = 'depois'")
+        con.execute("UPDATE triagem_escopo SET pais_escopo = 'depois'")
         con.execute("UPDATE referencias_web SET url_original = url_original || '#depois'")
         con.commit()
     finally:
@@ -69,21 +69,21 @@ def _gravar_sqlite(banco):
 
 
 def _estado(l, versao):
-    """O que duas consultas diferentes da mesma operacao veem: as URLs das referencias e as justificativas das triagens."""
+    """O que duas consultas diferentes da mesma operacao veem: as URLs das referencias e os países das triagens."""
     return (sorted(r["url_original"] for r in l.linhas_referencias_web()),
-            sorted(t["justificativa"] for t in l.triagens_vies(versao).values()))
+            sorted(t["pais_escopo"] for t in l.triagens_vies(versao).values()))
 
 
 # ---------- A: atualizacao concorrente (SQLite) ----------
 def test_sqlite_duas_consultas_da_mesma_operacao_veem_o_mesmo_estado(banco):
     leitura, versao = LeituraPainelSQLite(banco), _contexto("vies").versao_triagem_vies
     antes = _estado(leitura, versao)
-    assert antes[0] and set(antes[1]) == {"trata de viés"}
+    assert antes[0] and set(antes[1]) == {"Brasil / SP"}
     with leitura.instantaneo() as l:
         urls = sorted(r["url_original"] for r in l.linhas_referencias_web())
         _gravar_sqlite(banco)
-        justificativas = sorted(t["justificativa"] for t in l.triagens_vies(versao).values())
-        assert (urls, justificativas) == antes                       # a segunda consulta nao ve a gravacao
+        paises = sorted(t["pais_escopo"] for t in l.triagens_vies(versao).values())
+        assert (urls, paises) == antes                       # a segunda consulta nao ve a gravacao
         assert _estado(l, versao) == antes                           # nem a primeira repetida
         assert _estado(leitura, versao) != antes                     # a leitura original nao foi presa ao bloco
     depois = _estado(leitura, versao)
@@ -150,7 +150,7 @@ def test_sqlite_operacoes_simultaneas_tem_cada_uma_o_seu_estado(banco, rastreio)
                 urls = sorted(r["url_original"] for r in l.linhas_referencias_web())
                 leram.wait(10)
                 gravou.wait(10)
-                vistos[nome] = (urls, sorted(t["justificativa"] for t in l.triagens_vies(versao).values()))
+                vistos[nome] = (urls, sorted(t["pais_escopo"] for t in l.triagens_vies(versao).values()))
         except Exception as e:                                       # pragma: no cover - so aparece se falhar
             erros.append(e)
 
@@ -335,7 +335,7 @@ def pg_vies(pg_url, banco):
 def _gravar_pg(url):
     import psycopg
     with psycopg.connect(url) as c:
-        c.execute("UPDATE vies.triagem_escopo SET justificativa = 'depois'")
+        c.execute("UPDATE vies.triagem_escopo SET pais_escopo = 'depois'")
         c.execute("UPDATE vies.referencias_web SET url_original = url_original || '#depois'")
 
 
@@ -352,12 +352,12 @@ def test_pg_duas_consultas_da_mesma_operacao_veem_o_mesmo_estado(pg_vies):
     leitura, pool, url = pg_vies
     versao = _contexto("vies").versao_triagem_vies
     antes = _estado(leitura, versao)
-    assert antes[0] and set(antes[1]) == {"trata de viés"}
+    assert antes[0] and set(antes[1]) == {"Brasil / SP"}
     with leitura.instantaneo() as l:
         assert l is not leitura and type(l) is type(leitura)
         urls = sorted(r["url_original"] for r in l.linhas_referencias_web())
         _gravar_pg(url)
-        assert (urls, sorted(t["justificativa"] for t in l.triagens_vies(versao).values())) == antes
+        assert (urls, sorted(t["pais_escopo"] for t in l.triagens_vies(versao).values())) == antes
         assert _estado(l, versao) == antes
         assert _estado(leitura, versao) != antes
     depois = _estado(leitura, versao)
@@ -425,7 +425,7 @@ def test_pg_operacoes_simultaneas_tem_cada_uma_o_seu_estado(pg_vies):
                 pids[nome] = l._consulta("SELECT pg_backend_pid() AS p")[0]["p"]
                 leram.wait(10)
                 gravou.wait(10)
-                vistos[nome] = (urls, sorted(t["justificativa"] for t in l.triagens_vies(versao).values()))
+                vistos[nome] = (urls, sorted(t["pais_escopo"] for t in l.triagens_vies(versao).values()))
         except Exception as e:                                       # pragma: no cover
             erros.append(e)
 

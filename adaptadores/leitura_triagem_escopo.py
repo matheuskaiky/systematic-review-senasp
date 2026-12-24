@@ -15,6 +15,8 @@ _COLUNAS = ("id", "run_id", "chamada_id", "fonte", "item_id", "uf", "provedor", 
             "confianca", "categoria_motivo", "justificativa", "termo_gerador", "sinal_negativo", "dominio_tematico",
             "escopo_geografico", "tipo_documento", "valido", "problemas", "prompt_versao", "criado_em")
 _LISTA = ", ".join(f"te.{c}" for c in _COLUNAS)
+_COLUNAS_VIES = ("id", "fonte", "item_id", "prompt_versao", "status_bruto", "confianca", "valido",
+                 "tipo_fonte", "pais_escopo", "topicos", "eixo", "recorte")
 
 
 def oculto_por_padrao(linha):
@@ -208,13 +210,17 @@ class LeituraTriagemEscopo:
                            ORDER BY te.criado_em DESC, te.id DESC LIMIT 1""", (fonte, item_id))
 
     def triagens_vies(self, versao):
-        """{(fonte, item_id): linha} com a triagem mais recente de cada artigo e referencia feita com o prompt `versao` (o
-        da busca de vies) ou com um prompt alterado sobre ela ("<versao>+p<sha12>"), numa passada so. Usa `te.*`: num banco
-        ainda sem as colunas novas, as linhas vem sem elas."""
+        """{(fonte, item_id): linha} com a triagem mais recente de cada artigo e referência feita com o prompt `versao` (o
+        da busca de viés) ou com um prompt alterado sobre ela ("<versao>+p<sha12>"), numa passada só. Lê do banco apenas as
+        colunas usadas pelas páginas; qualquer coluna ausente num banco antigo fica fora da linha."""
         if not versao or not self.tem_triagem_escopo():
             return {}
-        linhas = self._consulta("""SELECT * FROM (
-                SELECT te.*, ROW_NUMBER() OVER (PARTITION BY te.fonte, te.item_id ORDER BY te.criado_em DESC, te.id DESC) AS pos
+        existentes = {l["name"] for l in self._consulta("PRAGMA table_info(triagem_escopo)")}
+        colunas = [c for c in _COLUNAS_VIES if c in existentes]
+        externas = ", ".join(f"x.{c}" for c in colunas)
+        internas = ", ".join(f"te.{c}" for c in colunas)
+        linhas = self._consulta(f"""SELECT {externas} FROM (
+                SELECT {internas}, ROW_NUMBER() OVER (PARTITION BY te.fonte, te.item_id ORDER BY te.criado_em DESC, te.id DESC) AS pos
                 FROM triagem_escopo te WHERE te.fonte IN ('artigo', 'referencia') AND te.uf = '' AND (te.prompt_versao = ? OR (length(te.prompt_versao) = ? AND substr(te.prompt_versao, 1, ?) = ?))) x
             WHERE x.pos = 1""", (versao, len(versao) + 14, len(versao) + 2, versao + "+p"))
         return {(l["fonte"], l["item_id"]): l for l in linhas}

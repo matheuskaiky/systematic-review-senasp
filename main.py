@@ -1602,6 +1602,7 @@ def abrir_painel(a, fab):
                              + ", ".join(pendentes) + ").")
         contexto.nome_banco = "PostgreSQL"
         contexto.brutos_aqui = False                 # os arquivos brutos ficam no computador da coleta (D99)
+        contexto.aquecer_busca_literatura = False
         # so a nuvem recebe envios de coleta (D98): no SQLite a juntada seguraria o banco; e so o banco real (o enviar recusa o vies)
         contexto.aceita_envios = getattr(a, "banco", "real") == "real"
     elif not fab.caminho_banco.exists() and a.demo:

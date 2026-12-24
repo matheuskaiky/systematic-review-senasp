@@ -393,7 +393,8 @@ def registrar(c):
 
     @asynccontextmanager
     async def ciclo(aplicacao):
-        iniciar_aquecimento()
+        if c.contexto.aquecer_busca_literatura:
+            iniciar_aquecimento()
         async with ciclo_original(aplicacao) as estado:
             yield estado
 

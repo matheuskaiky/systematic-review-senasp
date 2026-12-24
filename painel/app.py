@@ -198,6 +198,7 @@ class Contexto:
     busca_sentido_limite: int = 200                              # buscas pagas por sentido por pessoa e por dia (config/settings.py)
     busca_sentido_config: tuple = None                           # (hash, texto) do registro da busca por sentido; None = sem gerador
     vitrine: bool = False                                        # vitrine pública preliminar da pesquisa rsl (PAINEL_VITRINE_RSL=1, D229)
+    aquecer_busca_literatura: bool = True                        # False na nuvem, para a partida não ler do banco o texto de todos os documentos
 
     def tem_execucao_paga(self) -> bool:
         """Indica se o painel tem páginas de execução paga ativas."""
